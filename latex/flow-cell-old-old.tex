@@ -1,0 +1,489 @@
+\documentclass[twoside]{article}
+
+\usepackage{amsmath,amsfonts,mathtools,amssymb}
+\usepackage{graphicx}
+\usepackage[margin=1in,includefoot]{geometry}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{xcolor}
+\usepackage{setspace}
+\usepackage{hyperref}
+
+\pagestyle{fancy}
+\fancyhf{} % clear existing header/footer entries
+% Place Page X of Y on the right-hand
+% side of the footer
+\fancyhead[L]{Ardent Confidential RCA-24-010}
+\fancyfoot[C]{Ardent Confidential RCA-24-010, Page \thepage \hspace{1pt} of \pageref{LastPage}}
+% \doublespacing
+
+\DeclareMathOperator*{\argmin}{arg\,min}
+\newcommand{\vect}[1]{\boldsymbol{#1}}
+\newcommand{\mat}[1]{\boldsymbol{#1}}
+\newcommand{\ucolor}[1]{\textcolor{blue}{#1}}
+\newcommand{\dvg}{\text{div}}
+
+\newtheorem{lemma}{Lemma}
+\newtheorem{theorem}{Theorem}
+
+\title{Parameter Identification from Flow-Cell Measurements}
+\author{Rob}
+
+\begin{document}
+    \maketitle 
+    \thispagestyle{fancy}
+    \tableofcontents
+    \clearpage
+
+    \section{Mathematical Model}
+    \subsection{Dimensional Form}
+    We model the cell
+    with the domain $\omega = (0, \ell_x)\times (0, \ell_y)$,
+    $\ell_y$ being around 10 times that of $\ell_x$,
+    and its boundary $\partial \omega = \partial \omega_\text{b} \cup 
+    \partial \omega_\text{r}\cup \partial \omega_\text{t}
+    \cup \partial \omega_\text{l}$,
+    where
+    \[
+        \left\{
+            \begin{aligned}
+                \partial \omega_\text{b} =& \left\{\left(x, 0\right) \mid 0 \le x \le \ell_x\right\}, \\
+                \partial \omega_\text{r} =& \left\{\left(\ell_x, y\right) \mid 0 < y < \ell_y\right\}, \\
+                \partial \omega_\text{t} =& \left\{\left(x, \ell_y\right) \mid 0 \le x \le \ell_x\right\}, \\
+                \partial \omega_\text{l} =& \left\{\left(0, y\right) \mid 0 < y < \ell_y\right\}. 
+            \end{aligned}
+        \right.
+    \]
+    The flow of nitrogen is governed by
+    \begin{equation}
+        \label{eq:1}
+        \widetilde{\nabla} \cdot \left(c_\text{g}^\text{n} d_\text{g} h \vect{u}_\text{g}\right)
+        = \mathbf{1}_{y\le \varphi \ell_y}\pi\left(p_\text{f} - c_\text{g}^\text{n}p_\text{g}\right),
+    \end{equation}
+    in $\omega$, where
+    \[
+        \mathbf{1}_{y \le \varphi \ell_y}
+        = \begin{cases}
+            1, & \text{if } y \le \varphi \ell_y, \\
+            0, & \text{otherwise},
+        \end{cases}
+    \]
+    and $\varphi$ is a rational number strictly between
+    0 and 1.
+    
+    In~\eqref{eq:1}, the parameter $h$ represents
+    the height of the spacer-filled channel.
+    The composition of nitrogen in the gas phase,
+    $c_\text{g}^\text{n}$, is a function of $p_\text{g}$
+    via 
+    \[
+        c_\text{g}^\text{n} = 1 - c_\text{g}^\text{w},
+        \qquad
+        c_\text{g}^\text{w} = \frac{p_\text{g}^\text{w}}{p_\text{g}},
+    \]
+    where $p_\text{g}^\text{w}$ is a constant representing
+    the partial pressure of water at room temperature.
+    The density of gas is expressed as
+    \[
+        d_\text{g} = \frac{p_\text{g}}{RT},
+    \]
+    $R$ being the gas constant and $T$ being room temperature.
+    The velocity of the gas phase is expressed as
+    \begin{equation}
+        \label{eq:2}
+        \vect{u}_\text{g} = - \frac{\lambda_\text{g}\left(s; \vect{q}_\text{g}\right)\mat{k}_\text{g}}{\mu_\text{g}}\widetilde{\nabla} p_\text{g},
+    \end{equation}
+    where $\lambda_\text{g}$ is a function of $s=s\left(x, y\right)$,
+    the volume fraction of liquid water at the point $\left(x, y\right)$,
+    and parameterized by the vector $\vect{q}_\text{g}$,
+    $\mat{k}_\text{g}$ is an unknown symmetric, positive-definite
+    matrix independent of $x$ and $y$,
+    $\mu_\text{g}$ is a constant representing
+    the viscosity of the gas,
+    and $p_\text{g}$ is the pressure of the gas.
+    In (1), the positive parameters $p_\text{f}$
+    and $\pi$ represent the feed pressure and permeance,
+    respectively. The feed pressure is known while $\pi$
+    is not.
+
+    The boundary conditions on the unknown
+    $p_\text{g} = p_\text{g}\left(x, y\right)$ are
+    \begin{equation}
+        p_\text{g}
+        =
+        \begin{cases}
+            \mathsf{p_w}, & \text{on }\partial\omega_\text{b},\\
+            \mathsf{p_{out}} < \mathsf{p_w}, & \text{on }\partial\omega_\text{t}
+        \end{cases}
+    \end{equation}
+    and
+    \begin{equation}
+        \vect{u}_\text{g}\cdot\vect{n} = 0,
+        \qquad 
+        \text{on }\partial\omega_\text{l}\cup\partial\omega_\text{r}.
+    \end{equation}
+
+    The water is modeled as
+    \begin{equation}
+        \widetilde{\nabla}
+        \cdot \left(
+            c_\text{g}^\text{w}d_\text{g}h \vect{u}_\text{g}
+            + h d_\text{l}\vect{u}_\text{l}
+        \right) = 0,
+    \end{equation}
+    in $\omega$, where $d_\text{l}$ is a constant
+    parameter representing the density of liquid water
+    at room temperature and $\vect{u}_\text{l}$
+    is expressed as 
+    \[
+        \vect{u}_\text{l}
+        = -\frac{\lambda_\text{l}\left(s; \vect{q}_\text{l}\right)\mat{k}_\text{g}}{\mu_\text{l}}
+        \widetilde{\nabla} p_\text{l}\left(s, p_\text{g}; \vect{q_\text{c}}\right).
+    \]
+    The liquid pressure $p_\text{l}$ is viewed as
+    a function of $s$ and $p_\text{g}$ via
+    \[
+        p_\text{c}\left(s; \vect{q}_\text{c}\right)
+        = p_\text{g} - p_\text{l},
+    \]
+    where $p_\text{c}$ is the capillary pressure
+    and $\vect{q}_\text{c}$ is an unknown
+    parameter vector.
+    Using the last two equations,
+    $\vect{u}_\text{l}$ can be expressed as
+    \begin{equation}
+        \vect{u}_\text{l}
+        = - \frac{\lambda_\text{l}\mat{k}_\text{g}}{\mu_\text{l}}
+        \left[
+            \widetilde{\nabla} p_\text{g} - p_\text{c}^\prime\left(s;\vect{q}_\text{c}\right)\widetilde{\nabla} s
+        \right].
+    \end{equation}
+    The boundary conditions on the unknown $s$ are
+    \begin{equation}
+        s = 1, \qquad \text{on }\partial\omega_\text{b},
+    \end{equation}
+    and
+    \begin{equation}
+        \widetilde{\nabla} s\cdot\vect{n} = 0,
+        \qquad \text{on }\partial\omega_\text{l}\cup\partial \omega_\text{r}\cup\partial\omega_\text{t}.
+    \end{equation}
+
+    \begin{figure}[ht!]
+        \centering
+        \includegraphics{pc-s.png}
+        \caption{
+            Capillary-pressure as a function
+            of saturation for 
+            experimental data of Ref.~\cite{Gostick2006b} and Equation~\eqref{eq:7}.
+            The material chosen from  Ref.~\cite{Gostick2006b}
+            is a cloth material called E-TEK Cloth `A'.
+        }
+        \label{fig:a}
+    \end{figure}
+    For initial testing of the discretization approach,
+    we will assume that all quantities are known and let
+    the phase mobilities be described by
+    \[
+        \lambda_\text{g} = \left(1 - s\right)^2,
+        \qquad
+        \lambda_\text{l} = s^2.
+    \]
+    We determine the form of $p_\text{c}$
+    for initial testing by
+    utilizing experimental 
+    data reported elsewhere\cite{Gostick2006b}
+    for an air{--}water system
+    with a porous medium similar to
+    the spacer used in our permeate channels.
+    The functional form chosen is
+    \begin{equation}
+        \label{eq:7}
+        p_\text{c}\left(s\right) = \left(1 - s\right)(r_2 s^2 + r_1s + r_0)
+    \end{equation}
+    for constants $r_2$, $r_1$, and $r_0$.
+    As illustrated
+    in Figure~\ref{fig:a},
+    this form can adequately describe
+    the experimental data and leads to
+    a function $p_\text{c}$ that is strictly decreasing.
+
+    \subsection{Assumptions}
+    In this work, we will assume that $c_\text{g}^\text{w}$ is constant.
+    In this way, (1) can be written as
+    \begin{equation}
+        \tag{1$^\prime$}
+        \widetilde{\nabla}\cdot \left(d_\text{g} h \vect{u}_\text{g}\right)
+        = \mathbf{1}_{y\le \varphi \ell_y} \pi \left(
+            \frac{p_\text{f}}{1 - c_\text{g}^\text{w}} - p_\text{g}
+        \right),
+    \end{equation}
+    and (5) can be written as
+    \begin{equation}
+        \tag{5$^\prime$}
+        \widetilde{\nabla}
+        \cdot\left(h d_\text{l}\vect{u}_\text{l}\right)
+        = - c_\text{g}^\text{w}\mathbf{1}_{y\le \varphi \ell_y} \pi \left(
+            \frac{p_\text{f}}{1 - c_\text{g}^\text{w}} - p_\text{g},
+        \right)
+    \end{equation}
+    where we have substituted $(1^\prime)$.
+
+
+    \subsection{Scaling}
+    We scale the coordinates as
+    \[
+        X = \frac{x}{\ell_x}, \qquad Y = \frac{y}{\ell_y},
+    \]
+    so that the dimensionless domain 
+    $\Omega = \left(0, 1\right) \times \left(0, 1\right)$,
+    with boundaries
+    \[
+        \left\{
+            \begin{aligned}
+                \partial \Omega_\text{b} =& \left\{\left(x, 0\right) \mid 0 \le x \le 1\right\}, \\
+                \partial \Omega_\text{r} =& \left\{\left(1, y\right) \mid 0 < y < 1\right\}, \\
+                \partial \Omega_\text{t} =& \left\{\left(x, 1\right) \mid 0 \le x \le 1\right\}, \\
+                \partial \Omega_\text{l} =& \left\{\left(0, y\right) \mid 0 < y < 1\right\}. 
+            \end{aligned}
+        \right.
+    \]
+    The dimensionless gradient operator is defined as
+    \[
+            \nabla v\left(X, Y\right) = \begin{bmatrix}
+                \dfrac{\partial v}{\partial X} \\
+                \dfrac{\partial v}{\partial Y}
+            \end{bmatrix},
+    \]
+    for any function $v: \Omega\to \mathbb{R}$,
+    impling that
+    \[
+        \widetilde{\nabla}v = \mat{L} \nabla v,
+        \qquad
+        \mat{L} \coloneqq
+        \begin{bmatrix}
+            1/\ell_x & 0 \\
+            0 & 1/\ell_y
+        \end{bmatrix}.
+    \]
+    Similarly, the dimensionless divergence operator is defined as
+    \[
+        \nabla \cdot \vect{u} = \frac{\partial u_1}{\partial X}
+        + \frac{\partial u_2}{\partial Y},
+    \]
+    for any function $\vect{u}: \Omega\to \mathbb{R}^2$,
+    implying that
+    \[
+        \nabla \cdot \left(\mat{L}\vect{u}\right) = \widetilde{\nabla} \cdot\vect{u}.
+    \]
+
+    We introduce the dimensionless pressure as
+    \[
+        P_\text{g} = \frac{p_\text{g}}{p_\text{f}},
+    \]
+    and view $s = s\left(X, Y\right)$.
+    Introducing the dimensionless matrix
+    \[
+        \mat{K}_\text{g} = \frac{d_\text{f}h}{\mu_\text{g}\pi}\mat{L}\mat{k}_\text{g}\mat{L},
+    \]
+    in which $d_\text{f} \coloneqq p_\text{f}/(RT) $,
+    Equations~(1$^\prime$) with (2) to (4) can be expressed as
+    \begin{subequations}
+        \begin{align}
+            \nabla \cdot \vect{U}_\text{g} =& \mathbf{1}_{Y\le \varphi} \left(\frac{1}{1 - c_\text{g}^\text{w}} - P_\text{g}\right), \\
+            \vect{U}_\text{g} =& P_\text{g}\lambda_\text{g}\mat{K}_\text{g}\vect{V}_\text{g}, \\
+            \vect{V}_\text{g} =& -\nabla P_\text{g}
+        \end{align}
+    \end{subequations}
+    in $\Omega$, where the positive constant 
+    $P_\text{g}^\text{w} = p_\text{g}^\text{w}/p_\text{f}$.
+    The boundary conditions are
+    \begin{equation}
+        P_\text{g}
+        = \begin{cases}
+            \mathsf{P_w}, & \text{on }\partial \Omega_\text{b}, \\
+            \mathsf{P_{out}}, & \text{on }\partial \Omega_\text{t},
+        \end{cases}
+    \end{equation}
+    and
+    \begin{equation}
+        \vect{U}_\text{g}\cdot\vect{n} = 0, \qquad\text{on }\partial \Omega_{\text{l}}\cup\partial\Omega_\text{r},
+    \end{equation}
+    where $\mathsf{P_w} = \mathsf{p_w}/p_\text{f}$
+    and $\mathsf{P_\text{out}} = \mathsf{p_{out}}/p_\text{f}$.
+    
+    Equation $(5^\prime)$, as well as
+    equations (6) to (8),
+    can be written as
+    \begin{subequations}
+        \begin{align}
+            \nabla \cdot \vect{U}_\text{c}
+            =& \mathbf{1}_{Y\le \varphi}\left(
+                \frac{1}{1 - c_\text{g}^\text{w}} - P_\text{g}
+            \right)
+            + \nabla \cdot \left(
+            \delta \lambda_\text{l}\mat{K}_\text{g}\vect{V}_\text{g}
+            \right), \\
+            \vect{U}_\text{c} =& \delta \lambda_\text{l} P_\text{c}^\prime \mat{K}_\text{g}\vect{V}_\text{s}, \\
+            \vect{V}_\text{s} =& -\nabla s,
+        \end{align}
+    \end{subequations}
+    with
+    \begin{equation}
+        s = 1, \qquad \text{on }\partial \Omega_\text{b},
+    \end{equation}
+    and
+    \begin{equation}
+        \vect{U}_\text{c}\cdot\vect{n} = 0, \qquad \text{on }\partial \Omega_\text{l}\cup\partial \Omega_\text{r}\cup\partial \Omega_\text{t}.
+    \end{equation}
+    Here, $\delta$ and $P_\text{c}^\prime\left(s\right)$
+    are defined as
+    \[
+        \delta = \frac{\mu_\text{g}/d_\text{f}}{\mu_\text{l}/d_\text{l}},
+    \]
+    and
+    \[
+        P_\text{c}\left(s\right) = 
+        \left(1 - s\right)\left(R_2 s^2 + R_1 s + R_0\right),
+    \]
+    where $R_i = r_i/p_\text{f}$ for $i=0$ to 2.
+
+    \subsection{Iterative Scheme}
+    Assuming that we have an initial guess $s^k$
+    and $P_\text{g}^k$, we split the first system of equations as
+    \begin{subequations}
+        \begin{align}
+            \nabla \cdot \vect{U}_\text{g}^{\text{n},k+1} =& \mathbf{1}_{Y\le \varphi} \left(1 - P_\text{g}^{k+1} + P_\text{g}^\text{w}\right), \\
+            \vect{U}_\text{g}^{\text{n},k+1} =& \left(P_\text{g}^{k} - P_\text{g}^\text{w}\right)\lambda_\text{g}^k\mat{K}_\text{g}\vect{V}_\text{g}^{k+1}, \\
+            \vect{V}_\text{g}^{k+1} =& -\nabla P_\text{g}^{k+1}
+        \end{align}
+    \end{subequations}
+    in $\Omega$,
+    where $\lambda_\sigma^k = \lambda_\sigma\left(s^k\right)$
+    for $\sigma=\text{g}$ or l, with
+    \begin{equation}
+        P_\text{g}^{k+1}
+        = \begin{cases}
+            \mathsf{P_w}, & \text{on }\partial \Omega_\text{b}, \\
+            \mathsf{P_{out}}, & \text{on }\partial \Omega_\text{t},
+        \end{cases}
+    \end{equation}
+    and
+    \begin{equation}
+        \vect{U}_\text{g}^{\text{n}, k+1}\cdot\vect{n} = 0, \qquad\text{on }\partial \Omega_{\text{l}}\cup\partial\Omega_\text{r}.
+    \end{equation}
+    
+    The other system is split as
+    \begin{subequations}
+        \begin{align}
+            \nabla \cdot \vect{U}_\text{c}^{k+1}
+            =& \delta^{-1}\nabla \cdot \left(P_\text{g}^\text{w}\lambda_\text{g}^k\mat{K}_\text{g}\vect{V}_\text{g}^{k+1}\right) 
+            + \nabla \cdot\left(\lambda_\text{l}^k\mat{K}_\text{g}\vect{V}_\text{g}^{k+1}\right), \\
+            \vect{U}_\text{c}^{k+1} =& \lambda_\text{l}^k \left(P_\text{c}^\prime\right)^k \mat{K}_\text{g}\vect{V}_\text{s}^{k+1}, \\
+            \vect{V}_\text{s}^{k+1} =& -\nabla s^{k+1},
+        \end{align}
+    \end{subequations}
+    where $\left(P_\text{c}^\prime\right)^k = P_\text{c}^\prime\left(s^k\right)$,
+    with
+    \begin{equation}
+        s^{k+1} = 1, \qquad \text{on }\partial \Omega_\text{b},
+    \end{equation}
+    and
+    \begin{equation}
+        \vect{U}_\text{c}^{k+1}\cdot\vect{n} = 0, \qquad \text{on }\partial \Omega_\text{l}\cup\partial \Omega_\text{r}\cup\partial \Omega_\text{t}.
+    \end{equation}
+    
+    \section{Variational Formulation}
+    In this section, we recast Equations~(15) to~(20) into
+    an expanded mixed variational form.
+    We define the function spaces
+    \[
+        \mathcal{U}_{0,\text{LR}} = 
+        \left\{ \vect{\tau} \in H\left(\dvg; \Omega\right)\mid
+        \vect{\tau}\cdot\vect{n} = 0 \text{ on }\partial \Omega_\text{l}\cup\partial\Omega_\text{r}\right\},
+        \qquad
+        \mathcal{V} = \left[L^2\left(\Omega\right)\right]^2,
+        \qquad 
+        \mathcal{P} = L^2\left(\Omega\right).
+    \]
+    The variational form of (15) with (16) and (17) is:
+    find $\left(P_\text{g}^{k+1}, \vect{V}_\text{g}^{k+1}, \vect{U}_\text{g}^{\text{n},k+1}\right)
+    \in \mathcal{P}\times 
+    \mathcal{V}\times \mathcal{U}_{0,\text{LR}}$
+    such that
+    \begin{subequations}
+        \label{eqs:21}
+        \begin{align}
+            \left(\nabla \cdot \vect{U}_\text{g}^{\text{n},k+1}, p\right) 
+            + \left(\mathbf{1}_{Y \le \varphi}P_\text{g}^{k+1}, p\right) 
+            =& \left(\mathbf{1}_{Y \le \varphi}\left(1 + P_\text{g}^\text{w}\right), p\right), \\
+            \left(\vect{U}_{\text{g}}^{\text{n},k+1}, \vect{v}\right) -  \left(
+                \left(P_\text{g}^k - P_\text{g}^\text{w}\right)\lambda_\text{g}^k\mat{K}_\text{g}\vect{V}_\text{g}^{k+1}, \vect{v}
+            \right)=&0,  \\
+            \left(P_\text{g}^{k+1}, \nabla \cdot \vect{u}\right)-\left(\vect{V}_\text{g}^{k+1}, \vect{u}\right)
+            =& \int_{\partial \Omega_\text{t}}\mathsf{P_{out}}\vect{u}\cdot\vect{n}_\text{y}
+            -\int_{\partial \Omega_\text{b}}\mathsf{P_w}\vect{u}\cdot\vect{n}_\text{y},
+        \end{align}
+    \end{subequations}
+    for all $\left(p, \vect{v}, \vect{u}\right)\in \mathcal{P}\times \mathcal{V}\times\mathcal{U}_{0,\text{LR}}$,
+    where $\left(\cdot, \cdot\right)$ denotes the inner product.
+
+    Having obtained $\vect{V}_\text{g}^{k+1}$ via (21c),
+    we can obtain $\left(s^{k+1}, \vect{V}_\text{s}^{k+1}, \vect{U}_\text{c}^{k+1}\right)\in \mathcal{P}\times\mathcal{V}\times\mathcal{U}_{0,\text{LRT}}$
+    such that
+    \begin{subequations}
+        \label{eqs:22}
+        \begin{align}
+            \left(\nabla\cdot\vect{U}_\text{c}^{k+1}, p\right)            
+            =& \left(\delta^{-1}\nabla \cdot \left(P_\text{g}^\text{w}\lambda_\text{g}^k\mat{K}_\text{g}\vect{V}_\text{g}^{k+1}\right), p\right) 
+            + \left(\nabla \cdot\left(\lambda_\text{l}^k\mat{K}_\text{g}\vect{V}_\text{g}^{k+1}\right), p\right), \\
+            \left(\vect{U}_\text{c}^{k+1}, \vect{v}\right) - \left(
+                \lambda_\text{l}^k\left(P_\text{c}^\prime\right)^k\mat{K}_\text{g}\vect{V}_\text{s}^{k+1}, \vect{v}
+            \right)=&  0, \\
+            \left(s^{k+1}, \nabla\cdot\vect{u}\right) - \left(\vect{V}_\text{s}^{k+1}, \vect{u}\right)
+            =&  - \int_{\partial\Omega_\text{b}}\vect{u}\cdot\vect{n}_\text{y},
+        \end{align}
+    \end{subequations}
+    for all $\left(p, \vect{v}, \vect{u}\right)\in\mathcal{P}\times\mathcal{V}\times \mathcal{U}_{0,\text{LRT}}$,
+    where $\mathcal{U}_{0,\text{LRT}}$ is defined as
+    $$
+        \mathcal{U}_{0,\text{LRT}} = \left\{
+            \vect{\tau}\in H\left(\dvg; \Omega\right) :
+            \vect{\tau}\cdot\vect{n} = 0 \text{ on }
+            \partial\Omega_\text{l}\cup\partial\Omega_\text{r}
+            \cup \partial \Omega_\text{t}
+        \right\}.
+    $$
+
+    \section{Analysis}
+    The system of equations~\eqref{eqs:21} or~\eqref{eqs:22} can be written as the problem:
+    find $\left(P, \vect{V}, \vect{U}\right)\in \mathcal{P}\times \mathcal{V}\times\mathcal{U}$
+    such that
+    \begin{subequations}
+        \label{eqs:23}
+        \begin{align}
+            a\left(\left(P, \vect{V}\right), \left(p, \vect{v}\right)\right)
+            + b\left(\left(p, \vect{v}\right), \vect{U}\right) =& f\left(\left(p, \vect{v}\right)\right), \\
+            b\left(\left(P, \vect{V}\right), \vect{u}\right) =& g\left(\vect{u}\right),
+        \end{align}
+    \end{subequations}
+    for all $\left(p, \vect{v}, \vect{u}\right)\in \mathcal{P}\times \mathcal{V}\times\mathcal{U}$,
+    where $a\left(\cdot, \cdot\right)$ and $b\left(\cdot, \cdot\right)$ are defined as
+    \[
+        \left\{
+            \begin{aligned}
+                a\left(\left(P, \vect{V}\right), \left(p, \vect{v}\right)\right)
+                =& \left(\mat{\Lambda}\vect{V}, \vect{v}\right) + \left(\mu P, p\right), \\
+                b\left(\left(p, \vect{v}\right), \vect{U}\right) =&
+                \left(\nabla\cdot\vect{U}, p\right) - \left(\vect{U}, \vect{v}\right),
+            \end{aligned}
+        \right.
+    \]
+    $\mat{\Lambda}$ is a known symmetric positive-definite matrix,
+    $\mu$ is a known, non-negative function.
+    According to~\cite{chen1998expanded},
+    it can be shown that~\eqref{eqs:23} has at most one solution.
+
+    \bibliographystyle{unsrt}
+    \bibliography{references}
+
+\end{document}

@@ -1,0 +1,109 @@
+from src.flow_cell import FlowCell, Parameters
+import pytest
+import matplotlib.pyplot as plt
+import numpy as np
+from src.save_to_paraview import save_mixed_expanded
+from dolfinx import default_scalar_type
+from src.error import (error_L2_refined, error_H1_refined,
+                       E_HQQ2_refined, E_flux_refined,
+                       E_fluxonly,
+                       E_fluxonly_not_mixed_space)
+from src.plot_convergence import compute_rate_and_plot
+import os
+params = Parameters()
+params.scale()
+
+
+BASE_DIR = os.path.dirname(__file__)
+PROJECT_ROOT = os.path.dirname(BASE_DIR)
+
+
+def test_init_gas_pressure():
+    with pytest.raises(AssertionError):
+        FlowCell(N=26, varphi=1./4.)
+
+    FlowCell(N=80, varphi=1./4.)
+    FlowCell(N=26, varphi=1./2.)
+
+
+def make_errors_iterative(**kwargs):
+    kls_refined = FlowCell(N=320, **kwargs)
+    kls_refined.assemble()
+    Pg_refined, s_refined = kls_refined.solve_iteratively()
+    Ug_refined, Ul_refined = kls_refined.solve_mixed_iteratively(Pg_refined, s_refined)
+
+    Ns = [20, 40, 80, 160]
+    E_Pg = np.zeros(len(Ns), dtype=default_scalar_type)
+    E_Ug = np.zeros(len(Ns), dtype=default_scalar_type)
+    E_divUg = np.zeros(len(Ns), dtype=default_scalar_type)
+    E_s = np.zeros(len(Ns), dtype=default_scalar_type)
+    E_dPg = np.zeros(len(Ns), dtype=default_scalar_type)
+    E_ds = np.zeros(len(Ns), dtype=default_scalar_type)
+    E_Ul = np.zeros(len(Ns), dtype=default_scalar_type)
+    E_divUl = np.zeros(len(Ns), dtype=default_scalar_type)
+    hs = np.zeros(len(Ns), dtype=np.float64)
+    for i, N in enumerate(Ns):
+        kls = FlowCell(N=N, **kwargs)
+        kls.assemble()
+        Pg, s = kls.solve_iteratively()
+        Ug, Ul = kls.solve_mixed_iteratively(Pg, s)
+        E_Pg[i] = error_L2_refined(Pg, Pg_refined)
+        E_s[i] = error_L2_refined(s, s_refined)
+        E_dPg[i] = error_H1_refined(Pg, Pg_refined)
+        E_ds[i] = error_H1_refined(s, s_refined)
+        E_Ug[i] = E_fluxonly_not_mixed_space(Ug, Ug_refined, L2=True)
+        E_Ul[i] = E_fluxonly_not_mixed_space(Ul, Ul_refined, L2=True)
+        E_divUg[i] = E_fluxonly_not_mixed_space(Ug, Ug_refined, L2=False)
+        E_divUl[i] = E_fluxonly_not_mixed_space(Ul, Ul_refined, L2=False)
+        hs[i] = 1. / Ns[i]
+
+    return E_Pg, E_s, E_dPg, E_ds, E_Ug, E_Ul, E_divUg, E_divUl, hs
+
+
+def test_iterative(varphi=1./10., k=1):
+    params = Parameters()
+    params.scale()
+    kwargs = dict(k=k, varphi=varphi, **params.make_kwargs())
+    (E_Pg, E_s, E_dPg, E_ds,
+     E_Ug, E_Ul, E_divUg, E_divUl, hs) = make_errors_iterative(**kwargs)
+
+    file = os.path.join(
+        PROJECT_ROOT, "out", "output-flowcell-phi=%3.2f-k=%i.csv" % (varphi, k)
+    )
+    with open(file, "w") as f:
+        f.write("h,Pg,s,dPg,ds,Ug,Ul,divUg,divUl\n")
+        for i in range(len(hs)):
+            f.write(
+                "%e,%e,%e,%e,%e,%e,%e,%e,%e\n" % (
+                    hs[i], E_Pg[i], E_s[i], E_dPg[i], E_ds[i],
+                    E_Ug[i], E_Ul[i], E_divUg[i], E_divUl[i]
+                )
+            )
+
+    for (err, name) in [
+        (E_Pg, "Pg"),
+        (E_s, "s"),
+        (E_dPg, "dPg"),
+        (E_ds, "ds"),
+        (E_Ug, "Ug"),
+        (E_Ul, "Ul"),
+        (E_divUg, "divUg"),
+        (E_divUl, "divUl")
+    ]:
+        fig, ax = plt.subplots()
+        slope, error = compute_rate_and_plot(hs, err, ax=ax)
+        print(f"Slope of {name} is {slope}, error is {error}")
+
+        ax.grid()
+        ax.set_xlabel("$h:=1/N$")
+        ax.set_ylabel("Error")
+        fig.subplots_adjust(left=0.18)
+        name = "convergence-flow-cell-varphi%3.2f-%s.png" % (varphi, name)
+        file_name = os.path.join(PROJECT_ROOT, "latex", name)
+        fig.savefig(file_name, dpi=300, transparent=True)
+        plt.close(fig)
+
+
+if __name__ == '__main__':
+    print("Testing iterative...............")
+    test_iterative()

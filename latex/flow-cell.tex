@@ -1,0 +1,568 @@
+\documentclass[twoside]{article}
+
+\usepackage{amsmath,amsfonts,mathtools,amssymb}
+\usepackage{graphicx}
+\usepackage[margin=1in,includefoot]{geometry}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{xcolor}
+\usepackage{setspace}
+\usepackage{hyperref}
+
+\pagestyle{fancy}
+\fancyhf{} % clear existing header/footer entries
+% Place Page X of Y on the right-hand
+% side of the footer
+\fancyhead[L]{Ardent Confidential RCA-24-010}
+\fancyfoot[C]{Ardent Confidential RCA-24-010, Page \thepage \hspace{1pt} of \pageref{LastPage}}
+% \doublespacing
+
+\DeclareMathOperator*{\argmin}{arg\,min}
+\newcommand{\vect}[1]{\boldsymbol{#1}}
+\newcommand{\mat}[1]{\boldsymbol{#1}}
+\newcommand{\ucolor}[1]{\textcolor{blue}{#1}}
+\newcommand{\dvg}{\text{div}}
+
+\newtheorem{lemma}{Lemma}
+\newtheorem{theorem}{Theorem}
+
+\title{Model and Simulation in Flow-Cell Measurements}
+\author{Rob}
+
+\begin{document}
+    \maketitle 
+    \thispagestyle{fancy}
+    \tableofcontents
+    \clearpage
+
+    \section{Dimensional Model}
+    In dimensionless units, the unknowns are $s=s\left(x, y\right)$,
+    the saturation, and $p_\text{g} = p_\text{g}\left(x, y\right)$,
+    the gas pressure, for each $\left(x, y\right) \in \widetilde{\Omega} = \left(0, \ell_x\right)\times\left(0, \ell_y\right)$.
+    The flow of nitrogen is governed by
+    \begin{subequations}
+        \label{eqs:1}
+        \begin{align}
+            \widetilde{\nabla}\cdot\left(
+                \left(1 - c_\text{g}^\text{w}\right)d_\text{g}h\vect{u}_\text{g}
+            \right)
+            =& \mathbf{1}_\mathsf{a}\pi\left(p_\text{f} - \left(1 - c_\text{g}^\text{w}\right)p_\text{g}\right), \\
+            \vect{u}_\text{g}\left(s, p_\text{g}\right) =& - \frac{\lambda_\text{g}\left(s\right)}{\mu_\text{g}}\mat{k}_\text{g}\widetilde{\nabla}p_\text{g},
+        \end{align}
+    \end{subequations}
+    where
+    \[
+        c_\text{g}^\text{w} = \frac{p_\text{g}^\text{w}}{p_\text{g}}
+    \]
+    ($p_\text{g}^\text{w}$ being the saturation pressure of water)
+    is the composition of water in the gas phase,
+    \[
+        d_\text{g} = \frac{p_\text{g}}{\mathcal{R}T}
+    \]
+    is the density of the gas ($\mathcal{R}$ being the gas
+    constant and $T$ being the temperature),
+    $h$ is the height of the spacer-filled channel,
+    $\pi$ is the permeance of the gas,
+    $\mathbf{1}_\mathsf{a}$ is the characteristic function
+    for the set 
+    \[
+        \mathsf{a}\coloneqq \left\{
+            \left(x, y\right)\in \widetilde{\Omega}:
+            y \le \varphi \ell_y
+        \right\},
+    \]
+    and $\varphi$ is a rational number strictly more than zero
+    and less than or equal to one.
+    The quantity $\lambda_\text{g}$ is a known
+    function of $s$ representing the relative mobility
+    of the gas, $\mu_\text{g}$ is the viscosity (constant),
+    and $\vect{k}_\text{g}$ is the constant permeability matrix.
+
+    The boundary conditions on the unknown $p_\text{g}$ are
+    \[
+        p_\text{g} = \begin{cases}
+            \mathsf{p_w} & \text{on }\widetilde{\Gamma}_\text{b}, \\
+            \mathsf{p_{out}} & \text{on }\widetilde{\Gamma}_\text{t},
+        \end{cases}
+    \]
+    and
+    \[
+        \widetilde{\nabla}p_\text{g}\cdot\vect{n} = 0, \text{ on } \widetilde{\Gamma}_\text{l}\cup \widetilde{\Gamma}_\text{r},
+    \]
+    where $\widetilde{\Gamma}_\text{b}, \widetilde{\Gamma}_\text{t}, \widetilde{\Gamma}_\text{l}, \widetilde{\Gamma}_\text{r}$
+    are lines denoting the bottom, top, left, and right boundaries of $\widetilde{\Omega}$, respectively.
+
+    The flow of water is expressed as
+    \begin{subequations}
+        \label{eqs:2}
+        \begin{align}
+            0 =& \widetilde{\nabla}\cdot\left(c_\text{g}^\text{w} d_\text{g}h\vect{u}_\text{g} + h d_\text{l}\vect{u}_\text{l}\right), \\
+            \vect{u}_\text{l} =& - \frac{\lambda_\text{l}}{\mu_\text{l}}\vect{k}_\text{l}\widetilde{\nabla} p_\text{l}\left(s, p_\text{g}\right),
+        \end{align}
+    \end{subequations}
+    $\lambda_\text{l}$, $\mu_\text{l}$, and $k_\text{l}$ being analogous quantities for l instead of g.
+    The liquid pressure $p_\text{l}$ is viewed as a function of $s$ and $p_\text{g}$ via the capillary pressure function
+    $p_\text{c}\left(s\right)$ via
+    \[
+        p_\text{c}\left(s\right) = p_\text{g} - p_\text{l}.
+    \]
+    The boundary conditions on the unknown $s$ are
+    \begin{subequations}
+        \begin{align}
+            s =& 1, &\text{on }&\widetilde{\Gamma}_\text{b}, \\
+            \nabla s\cdot\vect{n} =& 0, &\text{on }&\widetilde{\Gamma}_\text{t}\cup\widetilde{\Gamma}_\text{l}\cup\widetilde{\Gamma}_\text{r}.
+        \end{align}
+    \end{subequations}
+    To compare to experiment, we are interested in
+    \[
+        V_\text{g}\coloneqq \int_{\widetilde{\Gamma}_\text{t}} h \vect{u}_\text{g}\cdot\vect{n},
+        \qquad
+        V_\text{l}\coloneqq \int_{\widetilde{\Gamma}_\text{t}}h\vect{u}_\text{l}\cdot \vect{n},
+    \]
+    the volumetric flow-rate of gas and liquid exiting the cell.
+
+    \section{Dimensionless Model}
+    To scale the problem, we consider the domain $\Omega = \left(0, 1\right)^2$ with coordinates
+    \[
+        \begin{bmatrix}
+            X \\ Y
+        \end{bmatrix}
+        \coloneqq \mat{L}
+        \begin{bmatrix}
+            x \\ y
+        \end{bmatrix},
+        \qquad
+        \mat{L} \coloneqq
+        \begin{bmatrix}
+            1/\ell_x & 0 \\
+            0 & 1/\ell_y
+        \end{bmatrix}.
+    \]
+    We define the dimensionless gradient operator as
+    \[
+        \nabla v = \begin{bmatrix}
+            \dfrac{\partial v}{\partial X} \\
+            \dfrac{\partial v}{\partial Y}
+        \end{bmatrix},
+    \]
+    for any $v:\Omega \to \mathbb{R}$ and the dimensionless
+    divergence operator
+    \[
+        \nabla \cdot\begin{bmatrix}
+            u_1 \\ u_2
+        \end{bmatrix}
+         = \frac{\partial u_1}{\partial X} + \frac{\partial u_2}{\partial Y},
+    \]
+    for any $u_1, u_2 : \Omega \to \mathbb{R}$.
+    These definitions imply that
+    \[
+        \widetilde{\nabla}v = \mat{L}\nabla v,
+        \qquad \widetilde{\nabla}\cdot \vect{u} = \nabla \cdot\left(\mat{L}\vect{u}\right),
+        \qquad
+        \vect{u}\coloneqq\begin{bmatrix}
+            u_1 \\ u_2
+        \end{bmatrix}.
+    \]
+    After defining the dimensionless pressure
+    \[
+        P_\text{g}\left(X, Y\right) = \frac{p_\text{g}}{p_\text{f}},
+    \]
+    and the parameters
+    \[
+        P_\text{g}^\text{w} = \frac{p_\text{g}^\text{w}}{p_\text{f}},
+        \quad
+        d_\text{f} = \frac{p_\text{f}}{\mathcal{R}T},
+        \quad
+        \mat{K}_\text{g} = \frac{d_\text{f}h\mat{L}\mat{k}_\text{g}\mat{L}}{\mu_\text{g}\pi},
+        \quad
+        \mat{K}_\text{l} = \frac{d_\text{l}h\mat{L}\mat{k}_\text{l}\mat{L}}{\mu_\text{l}\pi},
+    \]
+    equations~\eqref{eqs:1} and~\eqref{eqs:2} can be expressed as
+    \begin{subequations}
+        \begin{align}
+            - \nabla \cdot \left[
+                \left(1 - c_\text{g}^\text{w}\right)P_\text{g}\lambda_\text{g}\mat{K}_\text{g}\nabla P_\text{g}
+            \right]
+            =& \mathbf{1}_\mathcal{A}\left(1 - \left(1 - c_\text{g}^\text{w}\right)P_\text{g}\right), \\
+            - \nabla \cdot \left[
+                c_\text{g}^\text{w}P_\text{g}\lambda_\text{g}\mat{K}_\text{g}\nabla P_\text{g}
+                + \lambda_\text{l}\mat{K}_\text{l}\left(\nabla P_\text{g} - P_\text{c}^\prime\nabla s\right)
+            \right]
+            =& 0,
+        \end{align}
+    \end{subequations}
+    for all $\left(X, Y\right) \in \Omega$,
+    where $\mathbf{1}_{\mathcal{A}}$ is 
+    the characteristic function for the set 
+    $\mathcal{A} \coloneqq \left\{
+        \left(X, Y\right): Y \le \varphi
+    \right\}.$
+
+    For simplicity, we assume that $\nabla c_\text{g}^\text{w}\approx 0$,
+    in which case (4) can be rearranged to
+    \begin{subequations}
+        \begin{align}
+            - \nabla \cdot \left[
+                P_\text{g}\lambda_\text{g}\mat{K}_\text{g}\nabla P_\text{g}
+            \right]
+            =& \mathbf{1}_\mathcal{A}\left(\frac{P_\text{g}}{P_\text{g} - P_\text{g}^\text{w}} - P_\text{g}\right), \label{eq:1a}\\
+            - \nabla \cdot \left[
+                \lambda_\text{l}\mat{K}_\text{l}\left(\nabla P_\text{g} - P_\text{c}^\prime\nabla s\right)
+            \right]
+            =& -\mathbf{1}_\mathcal{A}\left(\frac{P_\text{g}^\text{w}}{P_\text{g} - P_\text{g}^\text{w}} - P_\text{g}^\text{w}\right),
+        \end{align}
+    \end{subequations}
+    The boundary conditions are
+    \begin{equation}
+        P_\text{g}
+        = \begin{cases}
+            \mathsf{P_w}, & \text{on }\Gamma_\text{b}, \\
+            \mathsf{P_{out}}<\mathsf{P_w}, & \text{on }\Gamma_\text{t},
+        \end{cases}
+    \end{equation}
+    \begin{equation}
+        \nabla P_\text{g}\cdot\vect{n} = 0, \qquad\text{on }\Gamma_\text{l}\cup\Gamma_\text{r},
+    \end{equation}
+    \begin{subequations}
+        \begin{align}
+            s &= 1, &\mbox{ on }&\Gamma_\text{b}, \\
+        \nabla s\cdot \vect{n} &= 0, &\mbox{ on }&\Gamma_\text{l}\cup\Gamma_\text{r}\cup\Gamma_\text{t}.
+        \end{align}
+    \end{subequations}
+
+    \section{Variational Form}
+    We let $\left(\cdot, \cdot\right)_S$
+    denote the $L^2\left(S\right)$
+    or $\left[L^2\left(S\right)\right]^2$
+    inner product
+    (omitting $S$ if $S=\Omega$).
+    To define a finite-element method,
+    we consider a mesh $\mathcal{R}_h$ of $N\times N$
+    rectangles in $\Omega$, and define
+        \[
+            \begin{aligned}
+                V_{k}^{a}
+                =& \left\{
+                    v\in H^1\left(\Omega\right):
+                    \; v|_R \in \mathbb{P}_k, \forall R \in \mathcal{R}_h,
+                    \; v = a \text{ on }\Gamma_\text{b}
+                \right\}, \\
+                V_{k}^{a,b}
+                =& \left\{
+                    v\in H^1\left(\Omega\right):
+                    \; v|_R \in \mathbb{P}_k, \forall R \in \mathcal{R}_h,
+                    \; v = a \text{ on }\Gamma_\text{b}\right. \\
+                    & \left.
+                    \;v = b \text{ on }\Gamma_\text{t}
+                \right\}, \\
+            \end{aligned}
+        \]
+    for some $k\ge 1$.
+    The finite element method is: find $\left(s, P_\text{g}\right) \in \mathcal{V}_k^1 \times \mathcal{V}_k^{\mathsf{P_w}, \mathsf{P_{out}}}$
+    such that
+    \begin{subequations}
+        \begin{align}
+            \left(
+                P_\text{g}\lambda_\text{g}\mat{K}_\text{g}\nabla P_\text{g},
+                \nabla v_\text{g}
+            \right)
+            - \left(
+                \frac{P_\text{g}}{P_\text{g} - P_\text{g}^\text{w}} - P_\text{g},
+                v_\text{g}
+            \right)_\mathcal{A} =& 0, \\
+            \left(
+                \lambda_\text{l}\mat{K}_\text{l}\left(\nabla P_\text{g}
+                - P_\text{c}^\prime\nabla s\right),
+                \nabla v_s
+            \right)
+            - \int_{\Gamma_t} \lambda_\text{l}\mat{K}_\text{l}\nabla P_\text{g}\cdot \vect{n}_\text{y}v_s
+            + \left(
+                \frac{P_\text{g}^\text{w}}{P_\text{g} - P_\text{g}^\text{w}},
+                v_s
+            \right)_\mathcal{A}
+            =& \left(P_\text{g}^\text{w}, v_s\right)_\mathcal{A},
+        \end{align}
+    \end{subequations}
+    for all $\left(v_s, v_g\right) \in \mathcal{V}_k^0 \times \mathcal{V}_k^{0,0}$.
+    We solve the equations using Newton's method.
+
+    \clearpage
+
+
+    and 
+    \begin{align*}
+        \mathcal{U}_{0,\text{LR}} =&
+        \left\{ \vect{\tau} \in H\left(\dvg; \Omega\right)\mid
+        \vect{\tau}\cdot\vect{n} = 0 \text{ on }\partial \Omega_\text{l}\cup\partial\Omega_\text{r}\right\}, \\
+        \mathcal{U}_{0,\text{LRT}} =&
+        \left\{ \vect{\tau} \in H\left(\dvg; \Omega\right)\mid
+        \vect{\tau}\cdot\vect{n} = 0 \text{ on }\partial \Omega_\text{l}\cup\partial\Omega_\text{r}\cup\partial \Omega_\text{t}\right\}.
+    \end{align*}
+    The variational form of the problem is:
+    find $P_\text{g}, s\in \mathcal{W}$,
+    $\vect{V}_\text{g}, \vect{V}_\text{s}\in \mathcal{V}$,
+    $\vect{U}_\text{g}, \vect{U}_\text{d}\in \mathcal{U}_{0,\text{LR}}$,
+    and $\vect{U}_\text{c}\in \mathcal{U}_{0,\text{LRT}}$ such that
+    \begin{subequations}
+        \label{eqs:7}
+        \begin{align}
+            \left(\nabla \cdot \vect{U}_\text{g}, q_g\right)
+            + \left(P_\text{g}, q_g\right)_\mathcal{A}
+            =& \frac{\left(1, q_g\right)_\mathcal{A}}{1 - c_\text{g}^\text{w}}, 
+            &\forall& q_g\in \mathcal{W},\\
+            \left(\vect{U}_\text{g},\vect{r}_g\right) - \left(P_\text{g}\mat{\Lambda}_\text{g}\left(s\right)\vect{V}_\text{g}, \vect{r}_\text{g}\right) =& 0, &\forall& \vect{r}_\text{g}\in \mathcal{V}, \\
+            \left(\vect{V}_\text{g}, \vect{\tau}_\text{g}\right) - \left(P_\text{g}, \nabla\cdot\vect{\tau}_\text{g}\right)=&
+            g_\text{g}\left(\vect{\tau}_\text{g}\right),
+            &\forall& \vect{\tau}_\text{g}\in \mathcal{U}_{0,\text{LR}}, \\
+            \left(\vect{U}_\text{d}, \vect{r}_\text{d}\right)
+            - \left(\mat{\Lambda}_\text{d}\left(s\right)\vect{V}_\text{g}, \vect{r}_\text{d}\right)
+            =& 0, &\forall&\vect{r}_\text{d}\in\mathcal{V}, \\
+            \left(\nabla \cdot \vect{U}_\text{c}, q_s\right)
+            -\left(\nabla \cdot \vect{U}_\text{d}, q_s\right)
+            =& c_\text{g}^\text{w}
+            \left(\nabla \cdot\vect{U}_\text{g}, q_s\right) 
+            &\forall& q_s\in \mathcal{W},\\
+            \left(\vect{U}_\text{c},\vect{r}_c\right) - \left(\mat{\Lambda}_\text{c}\left(s\right)\vect{V}_\text{s}, \vect{r}_\text{c}\right) =& 0, &\forall & \vect{r}_\text{c}\in \mathcal{V}, \\
+            \left(\vect{V}_\text{s}, \vect{\tau}_\text{s}\right) - \left(s, \nabla\cdot\vect{\tau}_\text{s}\right)=&
+            g_\text{s}\left(\vect{\tau}_\text{s}\right),
+            &\forall& \vect{\tau}_\text{s}\in \mathcal{U}_{0,\text{LRT}}.
+        \end{align}
+    \end{subequations}
+    The linear functionals $g_\text{g}\left(\vect{\tau}\right)$ and $ g_\text{s}\left(\vect{\tau}\right)$
+    are defined as
+    \[ 
+    \left\{
+        \begin{aligned}
+            g_\text{g}\left(\vect{\tau}\right) 
+            =& \int_{\Gamma_\text{b}}\mathsf{P_w}\vect{\tau}\cdot\vect{n}_\text{y}
+            -  \int_{\Gamma_\text{t}}\mathsf{P_{out}}\vect{\tau}\cdot\vect{n}_\text{y}, &\vect{\tau}\in&\mathcal{U}_{0,\text{LR}}\\
+            g_\text{s}\left(\vect{\tau}\right)
+            =& \int_{\Gamma_\text{b}}\vect{\tau}\cdot\vect{n}_\text{y}, &\vect{\tau}\in& \mathcal{U}_{0,\text{LRT}},
+        \end{aligned}
+    \right.
+    \]
+    where $\vect{n}_\text{y}$ is the unit vector in the $y$-direction,
+    and $\mat{\Lambda}_\text{g}$, $\mat{\Lambda}_\text{d}$, $\mat{\Lambda}_\text{c}$
+    are defined as
+    \[
+        \mat{\Lambda}_\text{g} = \lambda_\text{g}\left(s\right)\mat{K}_\text{g},
+        \qquad
+        \mat{\Lambda}_\text{d} = \delta\lambda_\text{l}\left(s\right)\mat{K}_\text{g}
+        \qquad
+        \mat{\Lambda}_\text{c} = \delta\lambda_\text{l}\left(s\right)P_\text{c}^\prime\left(s\right)\mat{K}_\text{g}.
+    \]
+
+    \section{Finite Elements}
+    We partition $\Omega$ into a regular
+    triangulation $\mathcal{T}_h$ of triangles $T$
+    with diameters $h$
+    (and adjacent elements completely share a
+    common edge).
+    
+    We define
+    \[
+        \begin{aligned}
+            \mathcal{W}_h 
+            =& \left\{
+                w\in \mathcal{W}:
+                w|_T \in \mathbb{P}_k
+                \text{ for each } T \in \mathcal{T}_h
+            \right\}, \\
+            \mathcal{V}_h
+            =& \left\{
+                \vect{v} \in \mathcal{V}:
+                \vect{v}|_T \in RT_k
+                \text{ for each }T\in \mathcal{T}_h
+            \right\}, \\
+            \mathcal{U}_{0,\text{LR},h}
+            =& \left\{
+                 \vect{u}\in \mathcal{U}_{0,\text{LR},h}:
+                \vect{u}|_T \in RT_k
+                \text{ for each }T\in \mathcal{T}_h
+            \right\}, \\
+            \mathcal{U}_{0,\text{LRT},h}
+            =& \left\{
+                 \vect{u}\in \mathcal{U}_{0,\text{LRT},h}:
+                \vect{u}|_T \in RT_k
+                \text{ for each }T\in \mathcal{T}_h
+            \right\}, 
+        \end{aligned}
+    \]
+    where $RT_k$ is the Raviart{--}Thomas 
+    finite element space 
+    of degree $k$ and $\mathbb{P}_k$ denotes
+    the space of polynomials with degree $\le k$.
+
+    The expanded finite element method 
+    for~\eqref{eqs:7} is to find 
+    $P_{\text{g},h}, s_h\in \mathcal{W}_h$;
+    $\vect{V}_{\text{g},h}, \vect{V}_{\text{s},h}\in \mathcal{V}_h$;
+    $\vect{U}_{\text{g},h}, \vect{U}_{\text{d},h}\in \mathcal{U}_{0,\text{LR},h}$;
+    and $\vect{U}_{\text{c},h}\in \mathcal{U}_{0,\text{LRT},h}$ such that
+    \begin{subequations}
+        \begin{align}
+            \left(\nabla \cdot \vect{U}_{\text{g},h}, q_{g,h}\right)
+            + \left(P_{\text{g},h}, q_{g,h}\right)_\mathcal{A}
+            =& \frac{\left(1, q_{g,h}\right)_\mathcal{A}}{1 - c_\text{g}^\text{w}}, 
+            &\forall& q_{g,h}\in \mathcal{W}_h,\label{eq:8a}\\
+            \left(\vect{U}_{\text{g},h},\vect{r}_{g,h}\right) 
+            - \left(P_{\text{g},h}\mat{\Lambda}_\text{g}\left(s_h\right)\vect{V}_{\text{g},h}, \vect{r}_{\text{g},h}\right) =& 0, &\forall& \vect{r}_{\text{g},h}\in \mathcal{V}_h, \label{eq:8b}\\
+            \left(\vect{V}_{\text{g},h}, \vect{\tau}_{\text{g},h}\right) - \left(P_{\text{g},h}, \nabla\cdot\vect{\tau}_{\text{g},h}\right)=&
+            g_{\text{g},h}\left(\vect{\tau}_{\text{g},h}\right),
+            &\forall& \vect{\tau}_{\text{g},h}\in \mathcal{U}_{0,\text{LR},h}, \label{eq:8c}\\
+            \left(\vect{U}_{\text{d},h}, \vect{r}_{\text{d},h}\right)
+            - \left(\mat{\Lambda}_\text{d}\left(s_h\right)\vect{V}_{\text{g},h}, \vect{r}_{\text{d},h}\right)
+            =& 0,
+            & \forall&\vect{r}_{\text{d},h}\in\mathcal{V}_h,\label{eq:8d}\\
+            \left(\nabla \cdot \vect{U}_{\text{c},h}, q_{s,h}\right)
+            -\left(\nabla \cdot \vect{U}_{\text{d},h}, q_{s,h}\right)
+            =& c_\text{g}^\text{w}
+            \left(\nabla \cdot\vect{U}_{\text{g},h}, q_{s,h}\right) 
+            &\forall& q_{s,h}\in \mathcal{W}_h, \label{eq:8e}\\
+            \left(\vect{U}_{\text{c},h},\vect{r}_{c,h}\right) - \left(\mat{\Lambda}_\text{c}\left(s_h\right)\vect{V}_{\text{s},h}, \vect{r}_{\text{c},h}\right) =& 0, &\forall & \vect{r}_{\text{c},h}\in \mathcal{V}_h, \label{eq:8f}\\
+            \left(\vect{V}_{\text{s},h}, \vect{\tau}_{\text{s},h}\right) - \left(s_h, \nabla\cdot\vect{\tau}_{\text{s},h}\right)=&
+            g_\text{s}\left(\vect{\tau}_{\text{s},h}\right),
+            &\forall& \vect{\tau}_{\text{s},h}\in \mathcal{U}_{0,\text{LRT},h}. \label{eq:8g}
+        \end{align}
+    \end{subequations}
+
+    The mixed finite element space we are using has the property
+    that there are projection operators $\Pi_h : \left(H^1\left(\Omega\right)\right)^2\to \mathcal{U}_{0,\text{LR},h}$
+    and $P_h: L^2\left(\Omega\right)\to \mathcal{W}_h$
+    such that
+    \begin{subequations}
+        \begin{align}
+                \|\vect{U} - \Pi_h \vect{U}\| \le & \|\vect{U}\|_r h^r, &1 \le r& \le k + 1, \\
+                \|\nabla \cdot \left(\vect{U} - \Pi_h\vect{U}\right)\|
+                \le & \|\nabla \cdot\vect{U}\|_R h^r,
+                & 0 \le& r \le k + 1, \\
+                \| w - P_h w \| \le & \|w\|_r h^r, & 0 \le& r\le k + 1,
+        \end{align}
+    \end{subequations}
+    and
+    \begin{subequations}
+        \begin{align}
+            \left(\nabla \cdot\left(\vect{U} - \Pi_h \vect{U}\right), w\right) =&0 \quad \forall w \in \mathcal{W}_h, \\
+            \left(\nabla \cdot \vect{U}, w - P_h w\right) =& 0, \qquad \forall \vect{U} \in \mathcal{U}_{0,\text{LR},h}.
+        \end{align}
+    \end{subequations}
+    
+
+    \section{Iterative Solution}
+    We first assume that we have an iterate
+    $P_g^k, s^k \in \mathcal{W}_h$
+    (dropping the subscript $h$ for ease in notation).
+
+    Second, we then search for $\left(\left(P_g^{k+1}, \vect{V}_g\right), \mathcal{U}_{g}\right)
+    \in \mathcal{W}_h \times \mathcal{V}_h\times \mathcal{U}_{0,\text{LR},h}$
+    such that 
+    \begin{subequations}
+        \begin{align}
+            \left(\nabla \cdot \vect{U}_{\text{g}}, q_{g}\right)
+            + \left(P_{\text{g}}^{k+1}, q_{g}\right)_\mathcal{A}
+            =& \frac{\left(1, q_{g}\right)_\mathcal{A}}{1 - c_\text{g}^\text{w}}, 
+            &\forall& q_{g}\in \mathcal{W}_h,\\
+            \left(\vect{U}_{\text{g}},\vect{r}_{g}\right) 
+            - \left(P_{\text{g}}^k\mat{\Lambda}_\text{g}\left(s^k\right)\vect{V}_{\text{g}}, \vect{r}_{\text{g}}\right) =& 0, &\forall& \vect{r}_{\text{g}}\in \mathcal{V}_h, \\
+            \left(\vect{V}_{\text{g}}, \vect{\tau}_{\text{g}}\right) - \left(P_{\text{g}}^{k+1}, \nabla\cdot\vect{\tau}_{\text{g}}\right)=&
+            g_{\text{g}}\left(\vect{\tau}_{\text{g}}\right),
+            &\forall& \vect{\tau}_{\text{g}}\in \mathcal{U}_{0,\text{LR},h}, 
+        \end{align}
+    \end{subequations}
+    a linearization of~\eqref{eq:8a},~\eqref{eq:8b}, and~\eqref{eq:8c}.
+    If $\Lambda_\text{g}\left(s^k\right)$ is symmetric positive definite,
+    this problem (as well as the nonlinear form of~\eqref{eq:8a},~\eqref{eq:8b},~\eqref{eq:8c}
+    if $s_h$ is known) has been studied in Ref.~\cite{chen1998expandedII}.
+
+    Third, we find $U_\text{d}\in \mathcal{U}_{0,\text{LR},h}$ such that 
+    \begin{equation}
+        \left(\mat{\Lambda}_\text{d}\left(s^k\right)\vect{U}_{\text{d}}, \vect{\tau}_{\text{d}}\right)
+        = g_\text{g}\left(\vect{\tau}_{\text{d}}\right)
+        +\left(P_{\text{g}}^{k+1}, \nabla \cdot\vect{\tau}_{\text{d}}\right)
+        ,\qquad
+        \forall\quad\vect{\tau}_{\text{d}}\in \mathcal{U}_{0,\text{LR},h},
+    \end{equation}
+    a linearization of~\eqref{eq:8d}.
+    Existence and uniqueness follows from Lax{--}Milgram
+    if $\Lambda_\text{d}\left(s^k\right)$ is symmetric positive
+    definite.
+
+    Finally, we find $\left(\left(s^{k+1}, \vect{V}_s\right), \mathcal{U}_{c}\right)
+    \in \mathcal{W}_h \times \mathcal{V}_h\times \mathcal{U}_{0,\text{LRT},h}$
+    such that 
+    \begin{subequations}
+        \begin{align}
+            \left(\nabla \cdot \vect{U}_{\text{c}}, q_{s}\right)
+            =& c_\text{g}^\text{w}
+            \left(\nabla \cdot\vect{U}_{\text{g}}, q_{s}\right) 
+            +\left(\nabla \cdot \vect{U}_{\text{d}}, q_{s}\right)
+            &\forall& q_{s}\in \mathcal{W}_h, \\
+            \left(\vect{U}_{\text{c}},\vect{r}_{c}\right) - \left(\mat{\Lambda}_\text{c}\left(s^k\right)\vect{V}_{\text{s}}, \vect{r}_{\text{c}}\right) =& 0,
+            &\forall & \vect{r}_{\text{c}}\in \mathcal{V}_h, \\
+            \left(\vect{V}_{\text{s}}, \vect{\tau}_{\text{s}}\right) 
+            - \left(s^{k+1}, \nabla\cdot\vect{\tau}_{\text{s}}\right)=&
+            g_\text{s}\left(\vect{\tau}_{\text{s}}\right),
+            &\forall& \vect{\tau}_{\text{s}}\in \mathcal{U}_{0,\text{LRT},h}.
+        \end{align}
+    \end{subequations}
+    a linearization of~\eqref{eq:8e} through~\eqref{eq:8g}.
+
+    \begin{figure}
+        \centering
+        \includegraphics{output-flowcell-phi=0.25-k=0.png}
+        \caption{
+            Convergence results.
+            The quantity of interest is
+            depicted in the top left corner of each subplot.
+            The vertical coordinate corresponds to the
+            error in the $L^2$-norm of the quantity of interest,
+            estimated with respect to a reference mesh.
+        }
+    \end{figure}
+
+    In this work, we take $\lambda_{\text{g}}$, $\lambda_{\text{l}}$,
+    and $P_\text{c}$ to be given by the Brooks and Corey model~\cite{brookscorey1966}
+    \[
+        P_\text{c}\left(s\right) =
+        \begin{cases}
+            R s^{-1/m}, & 0<s\le 1, \\
+            R, & s \ge 1,
+        \end{cases}
+        \left\{
+            \begin{aligned}
+                \lambda_\text{g} =& \left(1 - s\right)^2\left(1 - s^{2/m + 1}\right), \\
+                \lambda_\text{l} =& s^{2/m + 3}.
+            \end{aligned}
+        \right.
+    \]
+    Here, $R$ represents the bubbling pressure
+    and $m$ is called the pore size distribution index.
+    % If $
+    the last equation coming from the Brutsaert (1966) model on p. 381 of Bear,
+    where $R$ and $m$ are positive parameters.
+    We will futher assume that $m=1$, which implies that
+    \begin{equation}
+            \lambda_l P_\text{c}^\prime\left(s\right) = - R,
+    \end{equation}
+    making the problem dramatically less nonlinear.
+
+    \begin{figure}[ht!]
+        \centering
+        \includegraphics{pc-s.png}
+        \caption{
+            Capillary-pressure as a function
+            of saturation for 
+            experimental data of Ref.~\cite{Gostick2006b} (open circles)
+            and $s=1/(1 + p_\text{c}/0.15)$ (orange).
+            The material chosen from  Ref.~\cite{Gostick2006b}
+            is a cloth material called E-TEK Cloth `A'.
+            Note that this correponds to $P_\text{c} = R \left(1/s - 1\right)$
+            with $R$ being 0.15 bar in dimensionless units.
+        }
+        \label{fig:a}
+    \end{figure}
+
+    \bibliographystyle{unsrt}
+    \bibliography{references}
+
+\end{document}

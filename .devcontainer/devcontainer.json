@@ -1,0 +1,46 @@
+{
+	"name": "OP Gen2",
+	// Update the 'dockerComposeFile' list if you have more compose files or use different names.
+	"dockerComposeFile": "docker-compose.yml",
+	// The 'service' property is the name of the service for the container that VS Code should
+	// use. Update this value and .devcontainer/docker-compose.yml to the real service name.
+	"service": "app",
+	// The optional 'workspaceFolder' property is the path VS Code should open by default when
+	// connected. This is typically a volume mount in .devcontainer/docker-compose.yml
+	"workspaceFolder": "/workspace-gen2",
+	// Set *default* container specific settings.json values on container create.
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"ms-vscode.cpptools-extension-pack",
+				"ms-azuretools.vscode-docker",
+				"ms-python.python",
+				"ms-vscode.makefile-tools",
+				"tdennis4496.cmantic",
+				"wayou.vscode-todo-highlight",
+				"vscodevim.vim",
+				"mechatroner.rainbow-csv",
+				"njpwerner.autodocstring",
+				"ms-python.flake8"
+			],
+		    "settings": {
+	            "files.eol": "\n",
+	            "files.associations": {
+	                "*.tex": "latex",
+	                "*.h": "c",
+	                "*.c": "c"
+	            },
+	        	"files.autoSave": "onFocusChange",
+	        	"autoDocstring.docstringFormat": "numpy",
+	        	"workbench.editor.enablePreview": false
+		    }
+		}
+	},
+	// Uncomment the next line if you want to keep your containers running after VS Code shuts down.
+	// "shutdownAction": "none",
+	// Uncomment the next line to use 'postCreateCommand' to run commands after the container is created.
+	// "postCreateCommand": "uname -a",
+	"postStartCommand": "git config --global --add safe.directory ${containerWorkspaceFolder}",
+	// Comment out to connect as root instead. To add a non-root user, see: https://aka.ms/vscode-remote/containers/non-root.
+	"remoteUser": "vscode"
+}

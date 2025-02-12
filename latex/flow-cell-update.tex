@@ -1,0 +1,598 @@
+\documentclass[12pt]{beamer}
+
+% ****************
+% ***** INFO *****
+% ****************
+\usepackage[english]{babel}
+\usepackage{mathtools}
+\usepackage{amsmath}
+
+\title{Update on Numerical Methods for Flow Cell Model}
+% \subtitle{Assets for \LaTeX}
+\author{Robert DeJaco}
+\institute{Ardent Process Technologies, New Castle, DE}
+\date{\today} % or \today
+
+% *******************
+% ***** PROJECT *****
+% *******************
+% white = "#FFFFF"
+% off_white = "#F0F0F0"
+% black = "#1F2820"
+% yellow = "#DBFF00"
+% red = "#FF4C14"
+% light_blue = "#0188AA"
+% dark_blue = "#037BA2"
+% light_grey = "#EFE2FE"
+% dark_grey = "#CAD1EB"
+\definecolor{main}{HTML}{0188AA}
+\definecolor{background}{HTML}{F0F0F0}
+
+\setbeamercolor{palette primary}{bg=background,fg=main}
+\setbeamercolor{palette secondary}{bg=background,fg=main}
+\setbeamercolor{palette tertiary}{bg=background,fg=main}
+\setbeamercolor{palette quaternary}{bg=background,fg=main}
+\setbeamercolor{structure}{fg=main, bg=background}
+\setbeamercolor{background canvas}{bg=background}
+\setbeamercolor{section in toc}{fg=main} % TOC sections
+
+% Override palette coloring with secondary
+\setbeamercolor{subsection in head/foot}{bg=background,fg=white}
+\setbeamertemplate{navigation symbols}{}
+\logo{\includegraphics[width=.15\textwidth]{logo}}
+
+% \setbeamertemplate{headline}{\hfill\includegraphics[width=1.5cm]{logo}\hspace{0.2cm}\vspace{-1cm}}
+\addtobeamertemplate{navigation symbols}{}{%
+    \usebeamerfont{footline}%
+    \usebeamercolor[fg]{footline}%
+    \hspace{1em}%
+    Confidential RCA-24-010
+    \insertframenumber/\inserttotalframenumber
+}
+\usefonttheme{serif}
+
+
+\newcommand{\vect}[1]{\boldsymbol{#1}}
+\newcommand{\mat}[1]{\boldsymbol{#1}}
+\newcommand{\ucolor}[1]{\textcolor{blue}{#1}}
+\newcommand{\dvg}{\text{div}}
+
+
+% *****************
+% ***** THEME *****
+% *****************
+\usetheme{default}
+% \usepackage{helvet}
+% \renewcommand{\familydefault}{\sfdefault}
+% \setbeamertemplate{frametitle continuation}{\gdef\beamer@frametitle{}}
+% \setbeamertemplate{footline}{}
+
+
+% **********************
+% ***** ALGORITHMS *****
+% **********************
+% \usepackage{algorithm}
+% \usepackage{algpseudocode}
+
+% *****************
+% ***** UTILS *****
+% *****************
+\usepackage{xcolor}
+
+% ********************
+% ***** DOCUMENT *****
+% ********************
+\begin{document}
+
+% **********************
+% ***** TITLEPAGE ******
+% **********************
+\begin{frame}{}
+
+\vspace{\fill}
+
+\Large
+\color{main}
+\inserttitle
+\medskip
+\large
+\color{black}
+\insertsubtitle
+
+
+\vspace{\fill}
+
+\footnotesize
+\begin{center}
+\insertauthor
+\end{center}
+\vspace{\fill}
+\begin{center}
+\insertinstitute.
+\hspace{5pt}
+\insertdate
+\end{center}
+
+\end{frame}
+
+% *****************
+% ***** START *****
+% *****************
+
+\begin{frame}{The Measurement}
+    \begin{center}
+        \includegraphics[width=0.8\textwidth]{flow-cell-diagram}
+    \end{center}
+    \begin{itemize}
+        \item Rectangular domain scaled to unit square $\Omega = \left(0, 1\right)^2$
+        \item Flow along long dimensional direction ($Y$ in
+        dimensionless units)
+        \item Orange represents \textit{active} region ($\mathcal{A}$
+        in dimensionless units) where N$_2$ permeates through membrane
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{The Problem, without BCs}
+    Seek gas pressure, $P_\text{g}\left(X, Y\right)$, and volume
+    fraction of water, $s\left(X, Y\right)$, such that
+    (for all $\left(X, Y\right) \in \Omega$ with BCs)
+    \begin{subequations}
+        \begin{align}
+            - \nabla \cdot\left(
+                P_\text{g}\lambda_\text{g}\mat{K}_\text{g}\nabla P_\text{g}
+            \right)
+            =& \mathbf{1}_{\mathcal{A}}\left(
+                1 - P_\text{g}
+                \right), \\
+            - \nabla \cdot\left[
+                \lambda_\text{l} \mat{K}_\text{l}
+                \left(\nabla P_\text{g} - P_c^\prime\nabla s\right)
+            \right]
+            =& 0,
+        \end{align}
+    \end{subequations}
+    \begin{itemize}
+        \item $\lambda_\alpha=\lambda_\alpha\left(s\right)$ for $\alpha=\text{l, g}$
+        and $P_\text{c}=P_\text{c}\left(s\right)$ are prescribed
+        \item $\mat{K}_\alpha$ for each $\alpha$ is known, fixed matrix
+        \item $\mathbf{1}_\mathcal{A}$ is characteristic function for $\mathcal{A}$
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Boundary conditions}
+    \[
+    \text{Define} \qquad
+    \left\{
+        \begin{aligned}
+            \Gamma_\text{b} =& \{\left(X, 0\right): \; 0\le X \le 1\}, \\
+            \Gamma_\text{l} =& \{\left(0, Y\right): \; 0< Y < 1\}, \\
+            \Gamma_\text{r} =& \{\left(1, Y\right): \; 0< Y < 1\}, \\
+            \Gamma_\text{t} =& \{\left(X, 1\right): \; 0\le X \le 1\}. \\
+        \end{aligned}
+    \right.
+    \]
+    The boundary conditions are
+    \begin{subequations}
+        \begin{align}
+            P_\text{g} =& \mathsf{P_{g,in}} &\textcolor{red}{s =}&\textcolor{red}{1}, &\text{on }&\Gamma_\text{b}, \\
+            \nabla P_\text{g}\cdot \vect{n} =& 0 &\nabla s\cdot\vect{n} =&0, &\text{on }&\Gamma_\text{l}\cup\Gamma_\text{r}, \\
+            P_\text{g} =& \mathsf{P_{out}}<\mathsf{P_{g,in}} & \nabla s\cdot\vect{n} =&0, &\text{on }&\Gamma_\text{t}.
+        \end{align}
+    \end{subequations}
+\end{frame}
+
+\begin{frame}{Finite Element Method}
+    \begin{itemize}
+        \item Let $\left(\cdot, \cdot\right)_S$ denote the $L^2\left(S\right)$ 
+        or $\left[L^2\left(S\right)\right]^2$ inner product (omit $S$ if $S=\Omega$)
+        \item Consider mesh $\mathcal{R}_h$ of $N\times N$ rectangles in $\Omega$
+        \item Define
+        \[
+            \begin{aligned}
+                V_{k}^{a}
+                =& \left\{
+                    v\in H^1\left(\Omega\right):
+                    \; v|_R \in \mathbb{P}_k, \forall R \in \mathcal{R}_h,
+                    \; v = a \text{ on }\Gamma_\text{b}
+                \right\}, \\
+                V_{k}^{a,b}
+                =& \left\{
+                    v\in H^1\left(\Omega\right):
+                    \; v|_R \in \mathbb{P}_k, \forall R \in \mathcal{R}_h,
+                    \; v = a \text{ on }\Gamma_\text{b}\right. \\
+                    & \left.
+                    \;v = b \text{ on }\Gamma_\text{t}
+                \right\}. \\
+            \end{aligned}
+        \]
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Finite Element Method}
+    Find $\left(s, P_\text{g}\right) \in V_k^1 \times V_k^{\mathsf{P_{g,in}}, \mathsf{P_{out}}}$
+    such that
+    \begin{subequations}
+    \begin{align}
+        \left(
+            P_\text{g}\lambda_\text{g}\mat{K}_\text{g}\nabla P_\text{g},
+            \nabla v_\text{g}
+        \right)
+        + \left(
+            P_\text{g},
+            v_\text{g}
+        \right)_\mathcal{A} =& \left(1, v_\text{g}\right)_\mathcal{A}, \\
+        \left(
+        \lambda_\text{l}\mat{K}_\text{l}\left(\nabla P_\text{g}
+        - P_\text{c}^\prime\nabla s\right),
+        \nabla v_s
+        \right)  
+        - \int_{\Gamma_\text{t}} \lambda_\text{l}\mat{K}_\text{l}\nabla P_\text{g}\cdot \vect{n}v_s
+        =& 0,
+    \end{align}
+    \end{subequations}
+    for all $\left(v_s, v_g\right) \in V_k^0 \times V_k^{0,0}$.
+    \begin{block}{Important Quantities}
+        Sizes of $P_\text{g}\lambda_\text{g}\left(s\right)$,
+        $\lambda_\text{l}\left(s\right)$, and $-\lambda_\text{l}P_c^\prime\left(s\right)$
+    \end{block}
+\end{frame}
+
+\begin{frame}{van Genuchten{--}Mualem Model: $\lambda_\text{l}, \lambda_\text{g}, P_\text{c}$}
+    \[
+        \left\{
+            \begin{aligned}
+                \lambda_\text{l}\left(s\right)
+                =& \sqrt{s}\left[1 - \left(1 - s^{1/m}\right)^m\right]^2, \\
+                \lambda_\text{g}\left(s\right) =& \sqrt{1 - s} \left(1 - s^{1/m}\right)^{2m},  \\
+                P_\text{c}\left(s\right)
+                =& R\left(s^{-1/m} - 1\right)^{1-m}
+            \end{aligned}
+        \right.
+    \]
+    \begin{itemize}
+        \item Taking parameters from Ref [1], $R=0.0089$ (dimensionless)
+        and $m=0.59$.
+    \end{itemize}
+    {
+        \footnotesize
+        [1] J.T. Gostick et al. / Journal of Power Sources 156 (2006) 375{--}387
+    }
+\end{frame}
+
+\begin{frame}{van Genuchten{--}Mualem Model: $\lambda_\text{l}, \lambda_\text{g}, P_\text{c}$}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \includegraphics[width=\textwidth]{pc1}
+            $P_\text{c}$ as a function of $s$
+            \begin{block}{Note}
+                $P_\text{c}^\prime\left(s\right)\to-\infty$
+                as $s \to 1^{-}$ and $s\to 0^{+}$.
+            \end{block}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \includegraphics[width=\textwidth]{lmalpha}
+            $\lambda_\alpha$ as a function of $s$
+            \begin{block}{Note}
+                $\lambda_\text{l}^\prime\left(s\right)\to\infty$
+                as $s \to 1$.
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{van Genuchten{--}Mualem Model: $\lambda_\text{l}, \lambda_\text{g}, P_\text{c}$}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \includegraphics[width=\textwidth]{pcplml-p}
+            $-\left(P_\text{c}^\prime\lambda_\text{l}\right)^\prime\to \infty$ as $s\to 1^{-}$
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \includegraphics[width=\textwidth]{lml-p}
+            $\lambda_\text{l}^\prime$ as a function of $s$
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{van Genuchten{--}Mualem Model: $\lambda_\text{l}, \lambda_\text{g}, P_\text{c}$}
+    \begin{block}{Challenges}
+        $- P_c^\prime \lambda_l$, as well as $\lambda_l^\prime$
+        and $- \left(P_c^\prime \lambda_l\right)^{\prime}$ become very
+        large as $s \to 1^{-}$.
+    \end{block}
+    \begin{block}{Solution: use cutoff}
+        Pick $s_\star$ slightly less than 1, (currently 0.995), and change
+        $\lambda_l$ and $P_c$ to $\overline{\lambda}_l$ and $\overline{P}_c$,
+        \[
+            \overline{\lambda}_\mathrm{l}
+            = \begin{cases}
+                \lambda_l & \text{if }s \le s_\star \\
+                \sum_{i=0}^4 p_i s^i & \text{if }s \ge s_\star
+            \end{cases},
+            \qquad
+            \overline{P}_\mathrm{c}
+            = \begin{cases}
+                P_\mathrm{c} & \text{if }s \le s_\star \\
+                \sum_{i=0}^5 q_i s^i & \text{if }s \ge s_\star
+            \end{cases}
+        \]
+    \end{block}
+\end{frame}
+
+\begin{frame}{Choosing Cutoff Parameters}
+    \[
+        \overline{\lambda}_\mathrm{l}
+            = \begin{cases}
+            \lambda_l & \text{if }s \le s_\star \\
+            \sum_{i=0}^4 p_i s^i & \text{if }s \ge s_\star
+        \end{cases}, \qquad
+        \overline{P}_\mathrm{c}
+        = \begin{cases}
+        P_\mathrm{c} & \text{if }s \le s_\star \\
+        \sum_{i=0}^5 q_i s^i & \text{if }s \ge s_\star
+        \end{cases}
+    \]
+    \begin{itemize}
+        \item Choose $\left(p_0, \ldots, p_4\right)$ so that
+            $\overline{\lambda}_l\left(1\right) = 1,$
+            $\overline{\lambda}_l^{\prime\prime}\left(1\right) = 0,$
+        and $\overline{\lambda}_l$ is twice-continuously differentiable.
+        \item Choose $\left(q_0, \ldots, q_5\right)$ so that 
+            $\overline{P}_c\left(1\right) = 0,$
+            $\overline{P}_c^{\prime\prime\prime}\left(1\right) = 0,$
+        and $\overline{P}_\mathrm{c}$
+        is thrice-continuously differentiable.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Modified van Genuchten{--}Mualem Model: $\lambda_\text{l}, \lambda_\text{g}, P_\text{c}$}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \includegraphics[width=\textwidth]{pcplml-p2}
+            $-\left(\overline{P}_\text{c}^\prime\overline{\lambda}_\text{l}\right)^\prime\to \infty$ as $s\to 1^{-}$
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \includegraphics[width=\textwidth]{lml-p2}
+            $\overline{\lambda}_\text{l}^\prime$ as a function of $s$
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Other Parameters}
+    \begin{subequations}
+    \begin{align}
+        \left(
+            P_\text{g}\lambda_\text{g}\mat{K}_\text{g}\nabla P_\text{g},
+            \nabla v_\text{g}
+        \right)
+        + \left(
+            P_\text{g},
+            v_\text{g}
+        \right)_\mathcal{A} =& \left(1, v_\text{g}\right)_\mathcal{A}, \tag{3a}\\
+        \left(
+        \lambda_\text{l}\mat{K}_\text{l}\left(\nabla P_\text{g}
+        - P_\text{c}^\prime\nabla s\right),
+        \nabla v_s
+        \right)  
+        - \int_{\Gamma_\text{t}} \lambda_\text{l}\mat{K}_\text{l}\nabla P_\text{g}\cdot \vect{n}v_s
+        =& 0, \tag{3b}
+    \end{align}
+    \end{subequations}
+    \[
+        \mat{K}_\text{l} = 100\begin{bmatrix}
+            173. & 0 \\
+            0 & 1.21
+        \end{bmatrix},
+        \qquad
+        \mat{K}_\text{g} = 100\begin{bmatrix}
+            79. & 0 \\
+            0 & 0.79
+        \end{bmatrix},
+    \]
+    \[
+        \mathsf{P_{out}} = 0.091,
+    \]
+    $\mathsf{P_{g,in}}$ typically ranges between 0.13 and 0.36
+\end{frame}
+
+
+\begin{frame}{Convergence of nonlinear iteration}
+    \begin{center}
+        \includegraphics[width=0.7\textwidth]{convergence-nonlinear}
+    \end{center}
+\end{frame}
+
+\begin{frame}{Convergence rates: $k=1$, $\mathsf{P_{g,in}} = 0.34$}
+    \begin{center}
+        \includegraphics[width=0.7\textwidth]{fem-convergence}
+    \end{center}
+\end{frame}
+
+
+\begin{frame}{Improving accuracy of velocity}
+    Having obtained 
+    \[
+        f_\alpha = \begin{cases}
+            \mathbf{1}_\mathcal{A}\left(1 - P_g\right)
+            & \text{if }\alpha=\text{g},\\
+            0 & \text{if }\alpha=\text{l},
+        \end{cases},
+    \]
+    \[
+        \vect{g}_\alpha = \begin{cases}
+            - P_\text{g}\lambda_\text{g}\mat{K}_\text{g}\nabla P_\text{g}
+            & \text{if }\alpha=\text{g},\\
+            -\lambda_\text{l}\mat{K}_\text{l}\left(
+                \nabla P_\text{g} - P_\text{c}^\prime\left(s\right)\nabla s
+            \right) & \text{if }\alpha=\text{l},
+        \end{cases},
+    \]
+    numerically, we 
+    a `flux' $\vect{U}_\alpha$ 
+    such that
+    \begin{subequations}
+        \begin{align}
+            \nabla \cdot \vect{U}_\alpha =& f_\alpha, \\
+            \vect{U}_\alpha =& \vect{g}_\alpha,
+        \end{align}
+    \end{subequations}
+    in $\Omega$ for each $\alpha$.
+    We want
+    the flux to conserve mass 
+    and potentially be more accurate.
+\end{frame}
+
+
+\begin{frame}{Improving accuracy of velocity}
+    Variational form and remote subscript:
+    find $\vect{U}\in H\left(\dvg; \Omega\right),$
+    \[
+        H\left(\dvg;\Omega\right) \coloneqq
+        \left\{
+            \vect{v} \in \left[L^2\left(\Omega\right)\right]^2:
+            \nabla \cdot \vect{v} \in L^2\left(\Omega\right)
+        \right\},
+    \]
+    such that 
+    \begin{subequations}
+        \begin{align}
+            \left(\nabla \cdot \vect{U}, \nabla \cdot \vect{\tau}\right) 
+            =& \left(f, \nabla \cdot\vect{\tau}\right),\\
+            \left(\vect{U}, \vect{\tau}\right) =& \left(\vect{g}, \vect{\tau}\right),
+        \end{align}
+    \end{subequations}
+    or
+    \begin{equation}
+        a\left(\vect{U}, \vect{\tau}\right)
+        \coloneqq
+        \left(\nabla \cdot \vect{U}, \nabla \cdot \vect{\tau}\right) 
+        +\left(\vect{U}, \vect{\tau}\right)
+        = \left(f, \nabla \cdot\vect{\tau}\right) + \left(\vect{g}, \vect{\tau}\right),
+    \end{equation}
+    for all $\vect{\tau} \in H\left(\dvg; \Omega\right)$.
+\end{frame}
+
+
+\begin{frame}{Improving accuracy of velocity}
+    Find $\vect{U}\in H\left(\dvg; \Omega\right)$ such that
+    \begin{equation}
+        a\left(\vect{U}, \vect{\tau}\right)
+        \coloneqq
+        \left(\nabla \cdot \vect{U}, \nabla \cdot \vect{\tau}\right) 
+        +\left(\vect{U}, \vect{\tau}\right)
+        = \left(f, \nabla \cdot\vect{\tau}\right) + \left(\vect{g}, \vect{\tau}\right),
+    \end{equation}
+    for all $\vect{\tau} \in H\left(\dvg; \Omega\right)$.
+    \begin{itemize}
+        \item Since $a\left(\vect{\tau}, \vect{\tau}\right) = \|\vect{\tau}\|^2_{H\left(\dvg; \Omega\right)}$, coercive
+        \item Since $a\left(\cdot, \cdot\right)$ with $H\left(\dvg; \Omega\right)$
+        is an inner-product space, we can use Cauchy-Schwarz inequality
+        \[
+            |a\left(\vect{U}, \vect{\tau}\right)| \le \|\vect{U}\|_{H\left(\dvg; \Omega\right)} \|\vect{\tau}\|_{H\left(\dvg; \Omega\right)}.
+        \]
+        to show that $a$ is bounded
+        \item Thus, we can use Lax-Milgram for well-posedness
+    \end{itemize}
+\end{frame}
+
+
+\begin{frame}{Velocity convergence rates}
+    \begin{itemize}
+        \item Using the lowest-order Raviart{--}Thomas space
+        \item Expect $O\left(h\right)$ in $\vect{U}$ and $\nabla \cdot \vect{U}$
+    \end{itemize}
+    \begin{center}
+        \includegraphics[width=0.6\textwidth]{velocities}
+    \end{center}
+\end{frame}
+
+
+\begin{frame}{Comparing to Experiment}
+    \begin{itemize}
+        \item Varied $\mathsf{P_{g,in}}$, measured outlet flows of liquid and gas
+        \item Quantities of interest are
+        \[
+            \begin{aligned}
+                Q_\text{g} =& p_\text{f}\ell_x \pi \int_{\Gamma_\text{t}}\mat{L}^{-1} \vect{U}_\text{g}\cdot \vect{n}_\text{y}, \\
+                Q_\text{l} =& p_\text{f}\ell_x \pi \int_{\Gamma_\text{t}}\mat{L}^{-1}\vect{U}_\text{l}\cdot \vect{n}_\text{y},
+            \end{aligned}
+        \]
+        where $p_\text{f}$, $\ell_x$, and $\pi$ are constants
+        and $\mat{L}$ is a known constant matrix
+    \end{itemize}
+\end{frame}
+
+
+\begin{frame}{Comparing to Experiment}
+    \begin{center}
+        \includegraphics[width=0.7\textwidth]{fc-results}
+    \end{center}
+\end{frame}
+
+
+\begin{frame}{Visualization}
+    \begin{center}
+        \includegraphics[width=0.8\textwidth]{s-out}
+    \end{center}
+    Saturation exiting, $\int_{\Gamma_\text{t}}s$,
+    as a function of water pressure, $\mathsf{P_{g,in}}$.
+\end{frame}
+
+
+\begin{frame}{Visualization}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \begin{center}
+                \includegraphics[width=\textwidth]{s}
+            \end{center}
+            Saturation $s$
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \begin{center}
+                \includegraphics[width=\textwidth]{Pg}
+            \end{center}
+            Gas pressure $P_\text{g}$
+        \end{column}
+    \end{columns}
+\end{frame}
+
+
+\begin{frame}{Visualization}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \begin{center}
+                \includegraphics[width=\textwidth]{Ugx}
+            \end{center}
+            Gas velocity in x direction $\vect{U}_\text{g}\cdot\vect{n}_\text{x}$
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \begin{center}
+                \includegraphics[width=\textwidth]{Ugy}
+            \end{center}
+            Gas velocity in y direction $\vect{U}_\text{g}\cdot\vect{n}_\text{y}$
+        \end{column}
+    \end{columns}
+\end{frame}
+
+
+\begin{frame}{Visualization}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \begin{center}
+                \includegraphics[width=\textwidth]{Ulx}
+            \end{center}
+            Liquid velocity in x direction $\vect{U}_\text{l}\cdot\vect{n}_\text{x}$
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \begin{center}
+                \includegraphics[width=\textwidth]{Uly}
+            \end{center}
+            Liquid velocity in y direction $\vect{U}_\text{l}\cdot\vect{n}_\text{y}$
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ***************
+% ***** END *****
+% ***************
+
+\end{document}

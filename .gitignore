@@ -1,0 +1,33 @@
+# C programming executables and compiled objects
+*.exe
+*.o
+
+# latex
+
+*.log
+*.out
+*.aux
+*.toc
+
+# bibtex
+*.bbl
+*.blg
+
+# beamer
+*.nav
+*.snm
+
+# python
+__pycache__/
+.pytest_cache
+
+
+build/
+
+# ipython
+.ipynb_checkpoints/
+
+results/
+
+scratch/
+visualization/

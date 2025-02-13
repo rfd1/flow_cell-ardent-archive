@@ -37,7 +37,8 @@
 
     \section{Dimensional Model}
     In dimensionless units, the unknowns are $s=s\left(x, y\right)$,
-    the saturation, and $p_\text{g} = p_\text{g}\left(x, y\right)$,
+    the effective saturation of the liquid phase,
+    and $p_\text{g} = p_\text{g}\left(x, y\right)$,
     the gas pressure, for each $\left(x, y\right) \in \widetilde{\Omega} = \left(0, \ell_x\right)\times\left(0, \ell_y\right)$.
     The flow of nitrogen is governed by
     \begin{subequations}
@@ -52,15 +53,15 @@
     \end{subequations}
     where
     \[
-        c_\text{g}^\text{w} = \frac{p_\text{g}^\text{w}}{p_\text{g}}
+        c_\text{g}^\text{w} = c_\text{g}^\text{w}\left(P_\text{g}\right) = \frac{p_\text{g}^\text{w}}{p_\text{g}}
     \]
-    ($p_\text{g}^\text{w}$ being the saturation pressure of water)
-    is the composition of water in the gas phase,
+    is the composition of water in the gas phase
+    ($p_\text{g}^\text{w}$ being the saturation pressure of water, a constant),
     \[
         d_\text{g} = \frac{p_\text{g}}{\mathcal{R}T}
     \]
     is the density of the gas ($\mathcal{R}$ being the gas
-    constant and $T$ being the temperature),
+    constant and $T$ being the room temperature),
     $h$ is the height of the spacer-filled channel,
     $\pi$ is the permeance of the gas,
     $\mathbf{1}_\mathsf{a}$ is the characteristic function
@@ -71,8 +72,9 @@
             y \le \varphi \ell_y
         \right\},
     \]
-    and $\varphi$ is a rational number strictly more than zero
-    and less than or equal to one.
+    $\varphi$ is a rational number strictly more than zero
+    and less than or equal to one,
+    and $p_\text{f}$ is a constant representing the feed pressure.
     The quantity $\lambda_\text{g}$ is a known
     function of $s$ representing the relative mobility
     of the gas, $\mu_\text{g}$ is the viscosity (constant),
@@ -82,25 +84,26 @@
     \[
         p_\text{g} = \begin{cases}
             \mathsf{p_w} & \text{on }\widetilde{\Gamma}_\text{b}, \\
-            \mathsf{p_{out}} & \text{on }\widetilde{\Gamma}_\text{t},
+            \mathsf{p_{out}}<\mathsf{p_w} & \text{on }\widetilde{\Gamma}_\text{t},
         \end{cases}
     \]
     and
     \[
         \widetilde{\nabla}p_\text{g}\cdot\vect{n} = 0, \text{ on } \widetilde{\Gamma}_\text{l}\cup \widetilde{\Gamma}_\text{r},
     \]
-    where $\widetilde{\Gamma}_\text{b}, \widetilde{\Gamma}_\text{t}, \widetilde{\Gamma}_\text{l}, \widetilde{\Gamma}_\text{r}$
+    where $\widetilde{\Gamma}_\text{b}, \widetilde{\Gamma}_\text{t}, \widetilde{\Gamma}_\text{l},$
+    and $\widetilde{\Gamma}_\text{r}$
     are lines denoting the bottom, top, left, and right boundaries of $\widetilde{\Omega}$, respectively.
 
     The flow of water is expressed as
     \begin{subequations}
         \label{eqs:2}
         \begin{align}
-            0 =& \widetilde{\nabla}\cdot\left(c_\text{g}^\text{w} d_\text{g}h\vect{u}_\text{g} + h d_\text{l}\vect{u}_\text{l}\right), \\
+             \widetilde{\nabla}\cdot\left(c_\text{g}^\text{w} d_\text{g}h\vect{u}_\text{g} + h d_\text{l}\vect{u}_\text{l}\right)=& 0, \\
             \vect{u}_\text{l} =& - \frac{\lambda_\text{l}}{\mu_\text{l}}\vect{k}_\text{l}\widetilde{\nabla} p_\text{l}\left(s, p_\text{g}\right),
         \end{align}
     \end{subequations}
-    $\lambda_\text{l}$, $\mu_\text{l}$, and $k_\text{l}$ being analogous quantities for l instead of g.
+    $\lambda_\text{l}$, $\mu_\text{l}$, and $\mat{k}_\text{l}$ being analogous quantities for l instead of g.
     The liquid pressure $p_\text{l}$ is viewed as a function of $s$ and $p_\text{g}$ via the capillary pressure function
     $p_\text{c}\left(s\right)$ via
     \[
@@ -121,6 +124,22 @@
     \]
     the volumetric flow-rate of gas and liquid exiting the cell.
 
+    In this work, we express $\lambda_\text{g}$, $\lambda_\text{l}$, and $p_\text{c}$
+    via the van Genuchten{--}Maulem model:
+    \begin{equation}
+    \begin{aligned}
+        \lambda_\text{l}\left(s\right) =& \sqrt{s}\left[
+            1 - \left(1 - s^{1/m}\right)^m
+        \right]^2, \\
+        \lambda_\text{g}\left(s\right) =& \sqrt{1-s}\left(1 - s^{1/m}\right)^{2m}, \\
+        p_\text{c}\left(s\right) =& r\left(s^{-1/m} - 1\right)^{1-m},
+    \end{aligned}
+    \end{equation}
+    where $r>0$ and $0<m<1$ are constants.
+    Using parameters from~\cite{Gostick2006b},
+    we obtain $m=0.59$ and $r=0.099$~bar.
+
+    % DIMENSIONLESS MODEL
     \section{Dimensionless Model}
     To scale the problem, we consider the domain $\Omega = \left(0, 1\right)^2$ with coordinates
     \[
@@ -167,7 +186,8 @@
     \[
         P_\text{g}\left(X, Y\right) = \frac{p_\text{g}}{p_\text{f}},
     \]
-    and the parameters
+    viewing $s=s\left(X, Y\right)$,
+    as well as the dimensionless parameters
     \[
         P_\text{g}^\text{w} = \frac{p_\text{g}^\text{w}}{p_\text{f}},
         \quad
@@ -198,13 +218,19 @@
         \left(X, Y\right): Y \le \varphi
     \right\}.$
 
-    For simplicity, we assume that $\nabla c_\text{g}^\text{w}\approx 0$,
-    in which case (4) can be rearranged to
+    Since
+    \[
+        \nabla c_\text{g}^\text{w}
+        = \nabla \left(\frac{P_\text{g}^\text{w}}{P_\text{g}}\right)
+        = - c_\text{g} ^\text{w}\nabla \ln{P_\text{g}},
+    \]
+    is small, we assume that $\nabla c_\text{g}^\text{w}\approx 0$.
+    In this case, (4) can be rearranged to
     \begin{subequations}
         \begin{align}
-            - \nabla \cdot \left[
+            - \nabla \cdot \left(
                 P_\text{g}\lambda_\text{g}\mat{K}_\text{g}\nabla P_\text{g}
-            \right]
+            \right)
             =& \mathbf{1}_\mathcal{A}\left(\frac{P_\text{g}}{P_\text{g} - P_\text{g}^\text{w}} - P_\text{g}\right), \label{eq:1a}\\
             - \nabla \cdot \left[
                 \lambda_\text{l}\mat{K}_\text{l}\left(\nabla P_\text{g} - P_\text{c}^\prime\nabla s\right)
@@ -217,18 +243,31 @@
         P_\text{g}
         = \begin{cases}
             \mathsf{P_w}, & \text{on }\Gamma_\text{b}, \\
-            \mathsf{P_{out}}<\mathsf{P_w}, & \text{on }\Gamma_\text{t},
+            \mathsf{P_{out}}, & \text{on }\Gamma_\text{t},
         \end{cases}
     \end{equation}
     \begin{equation}
         \nabla P_\text{g}\cdot\vect{n} = 0, \qquad\text{on }\Gamma_\text{l}\cup\Gamma_\text{r},
     \end{equation}
+    where $\mathsf{P_w}\coloneqq \mathsf{p_w}/p_\text{f}$,
+    $\mathsf{P_{out}}\coloneqq \mathsf{p_{out}}/p_\text{f}$, and
     \begin{subequations}
         \begin{align}
             s &= 1, &\mbox{ on }&\Gamma_\text{b}, \\
         \nabla s\cdot \vect{n} &= 0, &\mbox{ on }&\Gamma_\text{l}\cup\Gamma_\text{r}\cup\Gamma_\text{t}.
         \end{align}
     \end{subequations}
+    The boundaries are defined as
+    \[
+    \left\{
+        \begin{aligned}
+            \Gamma_\text{b} =& \{\left(X, 0\right): \; 0\le X \le 1\}, \\
+            \Gamma_\text{l} =& \{\left(0, Y\right): \; 0< Y < 1\}, \\
+            \Gamma_\text{r} =& \{\left(1, Y\right): \; 0< Y < 1\}, \\
+            \Gamma_\text{t} =& \{\left(X, 1\right): \; 0\le X \le 1\}. 
+        \end{aligned}
+    \right.
+    \]
 
     \section{Variational Form}
     We let $\left(\cdot, \cdot\right)_S$
@@ -244,13 +283,13 @@
                 V_{k}^{a}
                 =& \left\{
                     v\in H^1\left(\Omega\right):
-                    \; v|_R \in \mathbb{P}_k, \forall R \in \mathcal{R}_h,
+                    \; v|_R \in \mathbb{P}_k, \;\forall R \in \mathcal{R}_h,
                     \; v = a \text{ on }\Gamma_\text{b}
                 \right\}, \\
                 V_{k}^{a,b}
                 =& \left\{
                     v\in H^1\left(\Omega\right):
-                    \; v|_R \in \mathbb{P}_k, \forall R \in \mathcal{R}_h,
+                    \; v|_R \in \mathbb{P}_k, \;\forall R \in \mathcal{R}_h,
                     \; v = a \text{ on }\Gamma_\text{b}\right. \\
                     & \left.
                     \;v = b \text{ on }\Gamma_\text{t}
@@ -507,18 +546,18 @@
     \end{subequations}
     a linearization of~\eqref{eq:8e} through~\eqref{eq:8g}.
 
-    \begin{figure}
-        \centering
-        \includegraphics{output-flowcell-phi=0.25-k=0.png}
-        \caption{
-            Convergence results.
-            The quantity of interest is
-            depicted in the top left corner of each subplot.
-            The vertical coordinate corresponds to the
-            error in the $L^2$-norm of the quantity of interest,
-            estimated with respect to a reference mesh.
-        }
-    \end{figure}
+    % \begin{figure}
+    %     \centering
+    %     \includegraphics{output-flowcell-phi=0.25-k=0.png}
+    %     \caption{
+    %         Convergence results.
+    %         The quantity of interest is
+    %         depicted in the top left corner of each subplot.
+    %         The vertical coordinate corresponds to the
+    %         error in the $L^2$-norm of the quantity of interest,
+    %         estimated with respect to a reference mesh.
+    %     }
+    % \end{figure}
 
     In this work, we take $\lambda_{\text{g}}$, $\lambda_{\text{l}}$,
     and $P_\text{c}$ to be given by the Brooks and Corey model~\cite{brookscorey1966}
@@ -546,21 +585,21 @@
     \end{equation}
     making the problem dramatically less nonlinear.
 
-    \begin{figure}[ht!]
-        \centering
-        \includegraphics{pc-s.png}
-        \caption{
-            Capillary-pressure as a function
-            of saturation for 
-            experimental data of Ref.~\cite{Gostick2006b} (open circles)
-            and $s=1/(1 + p_\text{c}/0.15)$ (orange).
-            The material chosen from  Ref.~\cite{Gostick2006b}
-            is a cloth material called E-TEK Cloth `A'.
-            Note that this correponds to $P_\text{c} = R \left(1/s - 1\right)$
-            with $R$ being 0.15 bar in dimensionless units.
-        }
-        \label{fig:a}
-    \end{figure}
+    % \begin{figure}[ht!]
+    %     \centering
+    %     \includegraphics{pc-s.png}
+    %     \caption{
+    %         Capillary-pressure as a function
+    %         of saturation for 
+    %         experimental data of Ref.~\cite{Gostick2006b} (open circles)
+    %         and $s=1/(1 + p_\text{c}/0.15)$ (orange).
+    %         The material chosen from  Ref.~\cite{Gostick2006b}
+    %         is a cloth material called E-TEK Cloth `A'.
+    %         Note that this correponds to $P_\text{c} = R \left(1/s - 1\right)$
+    %         with $R$ being 0.15 bar in dimensionless units.
+    %     }
+    %     \label{fig:a}
+    % \end{figure}
 
     \bibliographystyle{unsrt}
     \bibliography{references}

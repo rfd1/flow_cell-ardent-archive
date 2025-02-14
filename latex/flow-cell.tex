@@ -197,6 +197,11 @@
         \quad
         \mat{K}_\text{l} = \frac{d_\text{l}h\mat{L}\mat{k}_\text{l}\mat{L}}{\mu_\text{l}\pi},
     \]
+    and the dimensionless capillary pressure function
+    \[
+        P_\text{c} = \frac{p_\text{c}}{p_\text{f}} = R\left(\frac{1 - s^{1/m}}{s^{1/m}}\right)^{1-m},
+        \qquad R \coloneqq \frac{r}{p_\text{f}},
+    \]
     equations~\eqref{eqs:1} and~\eqref{eqs:2} can be expressed as
     \begin{subequations}
         \begin{align}
@@ -323,6 +328,53 @@
         \end{align}
     \end{subequations}
     for all $\left(v_s, v_g\right) \in \mathcal{V}_k^0 \times \mathcal{V}_k^{0,0}$.
+    The left-hand-side is a nonlinear variational form,
+    while the right-hand-side is a linear variational form.
+
+    Since we will be taking derivatives of the left-hand-side
+    in the process of Newton's method, it is important
+    to investigate the quantities
+    \[
+    \left\{
+        \begin{aligned}
+            \lambda_\text{g}^\prime\left(s\right) =& 
+            - \frac{\left(1 - s^{1/m}\right)^{2m}}{2\sqrt{1 - s}}
+            - 2s^{1/m-1}\sqrt{1-s}\left(1 - s^{1/m}\right)^{2m-1}, \\
+            \lambda_\text{l}^\prime\left(s\right) =&
+            \frac{\left[1 - \left(1 - s^{1/m}\right)^m\right]^2}{2\sqrt{s}}
+            + 2s^{1/m-1/2}\left[
+                1 - \left(1 - s^{1/m}\right)^m
+            \right]\left(1 - s^{1/m}\right)^{m-1}, \\
+            P_\text{c}^\prime\left(s\right) =&
+            - \frac{R\left(1/m - 1\right)}{s^{1/m}\left(1 - s^{1/m}\right)^m}, \\
+            P_\text{c}^{\prime\prime}\left(s\right)
+            =&  -\frac{R\left(1 - m\right)\left(s^{1/m}\left(m + 1\right) - 1\right)}{m^2s^{1/m+1}\left(1 - s^{1/m}\right)^{m+1}}
+        \end{aligned}
+    \right.
+    \]
+    If $1/2<m<1$, it can be verified that
+    \[
+    \begin{aligned}
+        \lim_{s\to 0^+}\lambda_\text{g}\left(s\right) =& 1,
+        &\lim_{s\to 1^-}\lambda_\text{g}\left(s\right) =& 0, \\
+        \lim_{s\to 0^+}\lambda_\text{g}^\prime\left(s\right) =& -\frac{1}{2},
+        &\lim_{s\to 1^-}\lambda_\text{g}^\prime\left(s\right) =& 0, \\
+        \lim_{s\to 0^+}\lambda_\text{l}\left(s\right) =& 0,
+        &\lim_{s\to 1^-}\lambda_\text{l}\left(s\right) =& 1, \\
+        \lim_{s\to 0^+}\lambda_\text{l}^\prime\left(s\right) \to& \infty
+        &\lim_{s\to 1^-}\lambda_\text{l}^\prime\left(s\right) \to& \infty, \\
+        \lim_{s\to 0^+}-P_\text{c}^\prime\left(s\right) \to& \infty,
+        &\lim_{s\to 1^-}-P_\text{c}^\prime\left(s\right) \to& \infty, \\
+        \lim_{s\to 0^+}-P_\text{c}^{\prime\prime}\left(s\right) \to& \infty,
+        &\lim_{s\to 1^-}-P_\text{c}^{\prime\prime}\left(s\right) \to& \infty. \\
+    \end{aligned}
+    \]
+    From this it is also immediately apparent that
+    \[
+        \lim_{s\to 1^{-}} -\left(\lambda_\text{l}P_\text{c}^\prime\right)^\prime\left(s\right)
+        \to \infty.
+    \]
+
     We solve the equations using Newton's method.
 
     \clearpage

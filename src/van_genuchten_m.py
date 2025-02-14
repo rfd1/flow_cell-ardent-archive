@@ -6,12 +6,8 @@ def lm_g(s, b, m):
 
 
 def lm_g_prime(s, b, m):
-    term = 1 - s**(1/m)
-    num = term**(2*m)
-    return (
-        -b*(1 - s)**b*num/(1 - s)
-        - 2*s**(1/m)*(1 - s)**b*num/(s*term)
-        )
+    return -b*(1 - s**(1/m))**(2*m)/(1-s)**b \
+        - 2*s**(1/m-1)*(1-s)**b*(1-s**(1/m))**(2*m-1)
 
 
 def lm_g_primeprime(s, b, m):
@@ -57,18 +53,18 @@ def p_c_below_cut(s, R, m):
 
 
 def p_c_prime_below_cut(s, R, m):
-    return -R*(-1 + s**(-1/m))**(1 - m)*(1-m)/(
-        m*s*(1 - s**(1/m))
+    return -R*(1/m-1)/(
+        s**(1/m)*(1 - s**(1/m))**m
     )
 
 
 def p_c_primeprime_below_cut(s, R, m):
-    return (
-        R*s**(-1/m)*(-1 + s**(-1/m))**(1 - m)*(m-1)*(
-            1 + 1/m + s**(-1/m)*(m-1)/(m*(1 - s**(-1/m)))
-            + s**(-1/m)/(m*(1 - s**(-1/m)))
-        )/(m*s*s*(1 - s**(-1/m)))
-    )
+    # return -R*(1/m-1)/(m*s**(1 + 1/m)*(1 - s**(1/m))**(m+1))*(
+    #     s**(1/m)*(m+1) - 1
+    # )
+    return -R*(1-m)*(
+        s**(1/m)*(m+1) - 1
+    )/(m*m*s**(1 + 1/m)*(1 - s**(1/m))**(m+1))
 
 
 def p_c_prime3_below_cut(s, R, m):

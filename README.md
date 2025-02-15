@@ -6,15 +6,15 @@ Flow Cell
 TODO
 ====
 
-o [ ] Add description of cut-off to latex
+o [x] Add description of cut-off to latex
 
-    o [ ] implement method for calculating in van_g*.py
+    o [x] implement method for calculating in van_g*.py
 
-    o [ ] Update tests if needed
+    o [x] Update tests if needed
 
-    o [ ] Visualize again
+    o [x] Visualize again
 
-    o [ ] Add description and plots to latex
+    o [x] Add description and plots to latex
 
 o [ ] Update calculations in presentation with new model and in latex, no post-processing yet
 

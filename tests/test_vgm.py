@@ -40,7 +40,6 @@ def test_lmlp():
 
 def test_pcpp():
     from src.van_genuchten_m import p_c_primeprime_below_cut as f
-    print(simplify(f(s, R, m) / diff(p_c, s, s)))
     assert simplify(f(s, R, m) - diff(p_c, s, s)) == 0
 
 
@@ -57,38 +56,47 @@ def test_lml_coeffs():
     ps = kls.get_coeffs_lml()
     sc2 = kls.sc*kls.sc
     sc3 = kls.sc*sc2
-    assert np.isclose(1., ps[0] + ps[1] + ps[2] + ps[3] + ps[4])
+    assert np.isclose(1., kls.lm_l(1.))
     assert np.isclose(ps[0] + ps[1]*kls.sc + ps[2]*sc2
-                      + ps[3]*sc3 + ps[4]*sc3*kls.sc,
+                      + ps[3]*sc3,
                       lm_l_below_cut(kls.sc, kls.a, kls.m))
     assert np.isclose(ps[1] + 2.*ps[2]*kls.sc
-                      + 3.*ps[3]*sc2 + 4.*ps[4]*sc3,
+                      + 3.*ps[3]*sc2,
                       lm_l_prime_below_cut(kls.sc, kls.a, kls.m))
     assert np.isclose(2.*ps[2]
-                      + 6.*ps[3]*kls.sc + 12.*ps[4]*sc2,
+                      + 6.*ps[3]*kls.sc,
                       lm_l_primeprime_below_cut(kls.sc, kls.a, kls.m))
+    assert np.isclose(ps[1] + 2.*ps[2] + 3.*ps[3], kls.M1*np.sum(ps))
 
 
-def test_pc_coeffs():
-    from src.van_genuchten_m import VGM_Expressions, p_c_below_cut
-    from src.van_genuchten_m import p_c_prime_below_cut, p_c_primeprime_below_cut
+def test_negativepclml_coeffs():
+    from src.van_genuchten_m import (
+        VGM_Expressions,
+        negative_lml_pcp_below_cut,
+        negative_lmlpcp_p_below_cut,
+        negative_lmlpcp_pp_below_cut
+    )
 
     kls = VGM_Expressions()
-    ps = kls.get_coeffs_pc()
+    qs = kls.get_coeffs_negativelmlpcp()
     sc2 = kls.sc*kls.sc
     sc3 = kls.sc*sc2
-    sc4 = kls.sc*sc3
-    print(ps[0] + ps[1] + ps[2] + ps[3] + ps[4] + ps[5])
-    assert np.abs(ps[0] + ps[1] + ps[2] + ps[3] + ps[4] + ps[5]<1e-7)
-    l = ps[0] + ps[1]*kls.sc + ps[2]*sc2 + ps[3]*sc3 + ps[4]*sc4 + ps[5]*sc4*kls.sc
-    r = p_c_below_cut(kls.sc, kls.R, kls.m)
-    assert np.isclose(l, r, atol=1e-6, rtol=1e-8)
-    assert np.isclose(ps[1] + 2.*ps[2]*kls.sc
-                      + 3.*ps[3]*sc2 + 4.*ps[4]*sc3 + 5.*ps[5]*sc4,
-                      p_c_prime_below_cut(kls.sc, kls.R, kls.m))
-    assert np.isclose(2.*ps[2]
-                      + 6.*ps[3]*kls.sc + 12.*ps[4]*sc2 + 20.*ps[5]*sc3,
-                      p_c_primeprime_below_cut(kls.sc, kls.R, kls.m))
+    assert np.isclose(
+        qs[0] + qs[1]*kls.sc + qs[2]*sc2 + qs[3]*sc3,
+        negative_lml_pcp_below_cut(kls.sc, kls.a, kls.m, kls.R)
+    )
+    assert np.isclose(
+        qs[1] + 2.*qs[2]*kls.sc + 3.*qs[3]*sc2,
+        negative_lmlpcp_p_below_cut(kls.sc, kls.a, kls.m, kls.R)
+    )
+    assert np.isclose(
+        2.*qs[2] + 6.*qs[3]*kls.sc,
+        negative_lmlpcp_pp_below_cut(kls.sc, kls.a, kls.m, kls.R)
+    )
+    assert np.isclose(
+        qs[1] + 2.*qs[2] + 3.*qs[3],
+        kls.M2
+    )
 
 
 def test_lm_g():
@@ -111,5 +119,5 @@ if __name__ == '__main__':
     test_pcpp()
     test_lmlpp()
     test_lml_coeffs()
-    test_pc_coeffs()
+    test_negativepclml_coeffs()
     test_pc_ppp()

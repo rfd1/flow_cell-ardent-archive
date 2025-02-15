@@ -375,6 +375,50 @@
         \to \infty.
     \]
 
+    To address the large values in values and derivatives of $\lambda_\text{l}$
+    and $-\lambda_\text{l}P_\text{c}^\prime$, we use a cubic polynomial
+    to extrapolate above a cutoff $s^\star$.
+    That is, we define
+    \[
+        \begin{aligned}
+            \overline{\lambda}_\text{l}\left(s\right) =&
+            \begin{cases}
+                \lambda_\text{l}\left(s\right)/\sum_{i=0}^3 p_i, & s < s_\star, \\
+                \sum_{i=0}^3 p_i s^i/\sum_{i=0}^3 p_i, & s \ge s_\star,
+            \end{cases} \\
+            D\left(s\right) =&
+            \begin{cases}
+                -\lambda_\text{l}P_\text{c}^\prime\left(s\right), & s < s_\star, \\
+                \sum_{i=0}^3 q_i s^i, & s \ge s_\star.
+            \end{cases}
+        \end{aligned}
+    \]
+    The values of the coefficients $\left\{p_i\right\}_{i=0}^3$ and $\left\{q_i\right\}_{i=0}^3$
+    are chosen so that $\overline{\lambda}_\text{l}$ and $D$ are twice
+    continuously differentiable at $s_\star$ and 
+    \[
+        \overline{\lambda}_\text{l}^\prime\left(1\right)
+        = M_1,
+        \qquad
+        D^\prime\left(1\right) = M_2,
+    \]
+    where $M_1$ and $M_2$ are constants usually chosen to be 100.
+    It can be shown that
+    \[
+        \sum_{i=0}^3 q_i
+        = D\left(1\right)
+        = \frac{1}{6}\left[
+            2M_2 + 6D\left(s_\star\right)
+            + 4 D^\prime\left(s_\star\right)
+            + D^{\prime\prime}\left(s_\star\right)s_\star^2
+            + D^{\prime\prime}\left(s_\star\right)
+            - s_\star\left(
+                2M_2 + 4D^\prime\left(s_\star\right)
+                + 2 D^{\prime\prime}\left(s_\star\right)
+            \right)
+        \right]
+    \]
+
     We solve the equations using Newton's method.
 
     \clearpage

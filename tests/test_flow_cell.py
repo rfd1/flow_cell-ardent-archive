@@ -106,4 +106,5 @@ def test_iterative(varphi=1./10., k=1):
 
 if __name__ == '__main__':
     print("Testing iterative...............")
-    test_iterative()
+    test_init_gas_pressure()
+    # test_iterative()

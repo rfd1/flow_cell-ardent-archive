@@ -162,7 +162,7 @@ class Base:
 class FlowCell(Base):
     def __init__(self, N: int = 10, k: int = 1, K_l=None,
                  K_g=None, P_w=0.28, P_out=0.1, P_gw=0.01,
-                 R=None, petsc_options=None, varphi=1./10.):
+                 R=0.0089, petsc_options=None, varphi=1./10.):
 
         # assert that varphi is consistent with N
         int1 = int(N*varphi)

@@ -5,22 +5,6 @@ def lm_g(s, b, m):
     return (1 - s)**b*(1 - s**(1/m))**(2*m)
 
 
-def lm_g_prime(s, b, m):
-    return -b*(1 - s**(1/m))**(2*m)/(1-s)**b \
-        - 2*s**(1/m-1)*(1-s)**b*(1-s**(1/m))**(2*m-1)
-
-
-def lm_g_primeprime(s, b, m):
-    return (1 - s)**b*(1 - s**(1/m))**(2*m)*(
-        b*(b - 1)/(s - 1)**2
-        + 4*b*s**(1/m)/(s*(s - 1)*(s**(1/m) - 1))
-        + 2*s**(1/m)*(
-            2*s**(1/m)/(s**(1/m) - 1)
-            - 1 - s**(1/m)/(m*(s**(1/m) - 1)) + 1/m
-            )/(s**2*(s**(1/m) - 1))
-        )
-
-
 def lm_l_below_cut(s, a, m):
     return s**a*(1 - (1 - s**(1/m))**m)**2
 

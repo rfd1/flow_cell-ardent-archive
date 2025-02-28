@@ -99,12 +99,6 @@ def test_negativepclml_coeffs():
     )
 
 
-def test_lm_g():
-    from src.van_genuchten_m import lm_g_prime, lm_g_primeprime 
-    assert simplify(lm_g_prime(s, b, m) - diff(lm_g, s)) == 0
-    assert simplify(lm_g_primeprime(s, b, m) - diff(lm_g, s, s)) == 0
-
-
 def test_pc_ppp():
     from src.van_genuchten_m import p_c_prime3_below_cut
     assert simplify(p_c_prime3_below_cut(s, R, m) - diff(p_c, s, s, s)) == 0

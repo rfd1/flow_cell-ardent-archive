@@ -212,10 +212,11 @@ class FlowCell(Base):
         ]
         self.qs = [
             Constant(self.mesh, default_scalar_type(q_))
-            for q_ in self.vgm.get_coeffs_pc()
+            for q_ in self.vgm.get_coeffs_negativelmlpcp()
         ]
         self.sc = Constant(self.mesh, default_scalar_type(self.vgm.sc))
         self.a = Constant(self.mesh, default_scalar_type(self.vgm.a))
+        self.b = Constant(self.mesh, default_scalar_type(self.vgm.b))
 
         # function spaces
         V = element("P", self.mesh.basix_cell(), self.k)
@@ -293,7 +294,7 @@ class FlowCell(Base):
         Ug = TrialFunction(self.H)
         tau = TestFunction(self.H)
 
-        Pg_x_lmg = Pg*lm_g(s, self.vgm.b, self.m)
+        Pg_x_lmg = Pg*lm_g(s, self.b, self.m)
 
         a1 = ufl.div(Ug)*ufl.div(tau)*self.dx
         l1 = self.indicator*ufl.div(tau)*(
@@ -326,8 +327,7 @@ class FlowCell(Base):
         Ul = TrialFunction(self.H)
         tau = TestFunction(self.H)
 
-        a_ = Constant(self.mesh, default_scalar_type(self.vgm.a))
-        lm_l_ = lm_l_below_cut(s, a_, self.m)
+        lm_l_ = lm_l_below_cut(s, self.a, self.m)
         pc_p_ = p_c_prime_below_cut(s, self.R, self.m)
 
         a1 = ufl.div(Ul)*ufl.div(tau)*self.dx
@@ -338,6 +338,26 @@ class FlowCell(Base):
         self.Ul_problem = LinearProblem(
             a1 + a2, l2,
             petsc_options=self.petsc_options)
+
+    def get_lmlbar_and_D(self, s, below_cut=False):
+        one = Constant(self.mesh, default_scalar_type(1.))
+        coeffs = [one, s, s*s, s*s*s]
+        sum_ps = sum(self.ps)
+        lm_l = lm_l_below_cut(s, self.a, self.m)
+        if below_cut:
+            return lm_l/sum_ps, -lm_l*p_c_prime_below_cut(s, self.R, self.m)
+
+        lm_l__bar = ufl.conditional(
+            ufl.le(s, self.sc),
+            lm_l/sum_ps,
+            sum(i*j/sum_ps for (i, j) in zip(coeffs, self.ps))
+        )
+        D = ufl.conditional(
+            ufl.le(s, self.sc),
+            -lm_l*p_c_prime_below_cut(s, self.R, self.m),
+            sum(i*j for (i, j) in zip(coeffs, self.qs))
+        )
+        return lm_l__bar, D
 
     def assemble(self):
         """Assemble Entire Problem"""
@@ -363,17 +383,8 @@ class FlowCell(Base):
         bc_g = dirichletbc(P_bc2, dofs_D, V1)
 
         # VGM model, cut
-        cubic = sum(self.ps[i]*s**i for i in range(5))
-        cubic2 = sum(self.qs[i]*s**i for i in range(6))
-        lm_l = lm_l_below_cut(s, self.a, self.m)
-        lm_l__bar = ufl.conditional(
-            ufl.le(s, self.sc), lm_l,
-            cubic
-        )
-        D = ufl.conditional(ufl.le(s, self.sc),
-                            -lm_l*p_c_prime_below_cut(s, self.R, self.m),
-                            cubic*cubic2)
-        Pg_x_lmg = Pg*lm_g(s, self.vgm.b, self.m)
+        lm_l__bar, D = self.get_lmlbar_and_D(s)
+        Pg_x_lmg = Pg*lm_g(s, self.b, self.m)
 
         # Brooks and Corey model
         # lm_l = s**(two/self.m + three)
@@ -436,7 +447,7 @@ class FlowCell(Base):
             "ksp_monitor": None,
             "snes_monitor": None,
             "ksp_converged_reason": None,
-            # "ksp_converged_reason": None,
+            "snes_converged_reason": None,
             # "pc_type": "lu",
             # "pc_type": "lu",
             "pc_factor_mat_solver_type": "mumps",
@@ -463,30 +474,17 @@ class FlowCell(Base):
     def compute_stream_info(self, s, Pg, k_l,
                             k_g, L, h, p_f, l_x,
                             mu_g, mu_l):
-        ps = self.vgm.get_coeffs_lml()
-        ps = [Constant(self.mesh, default_scalar_type(p_)) for p_ in ps]
-        qs = self.vgm.get_coeffs_pc()
-        qs = [Constant(self.mesh, default_scalar_type(q_)) for q_ in qs]
-        sc = Constant(self.mesh, default_scalar_type(self.vgm.sc))
-        a_ = Constant(self.mesh, default_scalar_type(self.vgm.a))
-        cubic = ps[0] + ps[1]*s + ps[2]*s*s + ps[3]*s*s*s + ps[4]*s*s*s*s
-        cubic2 = qs[0] + qs[1]*s + qs[2]*s*s + qs[3]*s*s*s + qs[4]*s*s*s*s + qs[5]*s*s*s*s*s
-        lm_l_ = lm_l_below_cut(s, a_, self.m)
-        lm_l = ufl.conditional(ufl.le(s, sc), lm_l_, cubic)
-        pc_p_ = p_c_prime_below_cut(s, self.R, self.m)
-        neg_dPcds_x_lml = ufl.conditional(ufl.le(s, sc),
-                                          -lm_l_*pc_p_,
-                                          cubic*cubic2)
+        lm_l__bar, D = self.get_lmlbar_and_D(s)
 
         k_g = as_matrix(k_g)
         L = as_matrix(L)
         k_l = as_matrix(k_l)
 
         Vg = ufl.dot(
-            lm_g(s, self.vgm.b, self.vgm.m)*k_g*L*ufl.grad(Pg), self.n_y
+            lm_g(s, self.b, self.m)*k_g*L*ufl.grad(Pg), self.n_y
         )
         Vl = ufl.dot(
-            k_l*L*(lm_l*ufl.grad(Pg) + neg_dPcds_x_lml*ufl.grad(s)),
+            k_l*L*(lm_l__bar*ufl.grad(Pg) + D*ufl.grad(s)),
             self.n_y
         )
 

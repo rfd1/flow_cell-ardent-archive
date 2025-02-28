@@ -369,7 +369,7 @@ class FlowCell(Base):
         lm_l_bar = ufl.conditional(
             ufl.le(s, self.sc),
             lm_l/sum_ps,
-            self.ps[0] + self.ps[1]*s + self.ps[2]*s*s + self.ps[3]*s*s*s
+            sum(self.ps[i]*s**i for i in range(4))/sum_ps
         )
         D = ufl.conditional(
             ufl.le(s, self.sc),

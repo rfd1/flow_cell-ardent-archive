@@ -325,6 +325,7 @@
                 v_s
             \right)_\mathcal{A}
             =& \left(P_\text{g}^\text{w}, v_s\right)_\mathcal{A},
+            \label{eq:10b}
         \end{align}
     \end{subequations}
     for all $\left(v_s, v_g\right) \in \mathcal{V}_k^0 \times \mathcal{V}_k^{0,0}$.
@@ -407,17 +408,34 @@
     \[
         \sum_{i=0}^3 q_i
         = D\left(1\right)
-        = \frac{1}{6}\left[
-            2M_2 + 6D\left(s_\star\right)
+        = D\left(s_\star\right)
+        + \left(
+            \frac{1 - s_\star}{6}
+        \right)\left[
+            2 M_2
             + 4 D^\prime\left(s_\star\right)
-            + D^{\prime\prime}\left(s_\star\right)s_\star^2
-            + D^{\prime\prime}\left(s_\star\right)
-            - s_\star\left(
-                2M_2 + 4D^\prime\left(s_\star\right)
-                + 2 D^{\prime\prime}\left(s_\star\right)
-            \right)
-        \right]
+            + D^{\prime\prime}\left(s_\star\right)\left(1 - s_\star\right)
+        \right].
     \]
+    Since $-\lambda_\text{l}P_\text{c}^\prime$ is
+    twice-continuously differentiable and bounded at $s_\star$,
+    $D\left(1\right)$ is bounded.
+    In this notation, the variational form~\eqref{eq:10b}
+    becomes
+    \begin{equation}
+        \left(
+            \mat{K}_\text{l}\left(
+                \overline{\lambda}_\text{l}\nabla P_\text{g}
+            + D\nabla s\right),
+            \nabla v_s
+        \right)
+        - \int_{\Gamma_t} \overline{\lambda}_\text{l}\mat{K}_\text{l}\nabla P_\text{g}\cdot \vect{n}_\text{y}v_s
+        + \left(
+            \frac{P_\text{g}^\text{w}}{P_\text{g} - P_\text{g}^\text{w}},
+            v_s
+        \right)_\mathcal{A}
+        = \left(P_\text{g}^\text{w}, v_s\right)_\mathcal{A}.
+    \end{equation}
 
     We solve the equations using Newton's method.
 

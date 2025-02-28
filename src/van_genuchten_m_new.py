@@ -1,0 +1,192 @@
+import numpy as np
+
+
+def lm_g(s, b, m):
+    return (1 - s)**b*(1 - s**(1/m))**(2*m)
+
+
+def lm_g_prime(s, b, m):
+    return -b*(1 - s**(1/m))**(2*m)/(1-s)**b \
+        - 2*s**(1/m-1)*(1-s)**b*(1-s**(1/m))**(2*m-1)
+
+
+def lm_g_primeprime(s, b, m):
+    return (1 - s)**b*(1 - s**(1/m))**(2*m)*(
+        b*(b - 1)/(s - 1)**2
+        + 4*b*s**(1/m)/(s*(s - 1)*(s**(1/m) - 1))
+        + 2*s**(1/m)*(
+            2*s**(1/m)/(s**(1/m) - 1)
+            - 1 - s**(1/m)/(m*(s**(1/m) - 1)) + 1/m
+            )/(s**2*(s**(1/m) - 1))
+        )
+
+
+def lm_l_below_cut(s, a, m):
+    return s**a*(1 - (1 - s**(1/m))**m)**2
+
+
+def lm_l_prime_below_cut(s, a, m):
+    den = 1 - (1 - s**(1/m))**m
+    return (
+        a*s**(a - 1)*den**2
+        + 2*s**(a + 1/m - 1)*(1 - s**(1/m))**m*den/(
+            1 - s**(1/m)
+        )
+    )
+
+
+def lm_l_primeprime_below_cut(s, a, m):
+    term = 1 - s**(1/m)
+    return s**(a - 2)*(
+        -4*a*m*s**(1/m)*term**(m + 3)*(term**m - 1)
+        + a*m*(a - 1)*(s**(1/m) - 1)**4*(term**m - 1)**2
+        - 2*s**(1/m)*term**(m + 2)*(
+            -m*s**(1/m)*(2*term**m - 1)
+            - m*term*(term**m - 1)
+            + s**(1/m)*(term**m - 1) + term*(term**m - 1)
+            )
+        )/(m*term**4)
+
+
+def p_c_below_cut(s, R, m):
+    return R*(-1 + s**(-1/m))**(1 - m)
+
+
+def p_c_prime_below_cut(s, R, m):
+    return -R*(1/m-1)/(
+        s**(1/m)*(1 - s**(1/m))**m
+    )
+
+
+def p_c_primeprime_below_cut(s, R, m):
+    # return -R*(1/m-1)/(m*s**(1 + 1/m)*(1 - s**(1/m))**(m+1))*(
+    #     s**(1/m)*(m+1) - 1
+    # )
+    return -R*(1-m)*(
+        s**(1/m)*(m+1) - 1
+    )/(m*m*s**(1 + 1/m)*(1 - s**(1/m))**(m+1))
+
+
+def p_c_prime3_below_cut(s, R, m):
+    term = 1 - 1/s**(1/m)
+    return -R*(-1 + s**(-1/m))**(1 - m)*(m - 1)*(
+        2 + 3/m + 3*(m - 1)/(m*s**(1/m)*term)
+        + 3/(m*s**(1/m)*term)
+        + m**(-2) + 3*(m - 1)/(m**2*s**(1/m)*term)
+        + 3/(m**2*s**(1/m)*term)
+        + (m - 1)**2/(m**2*s**(2/m)*term*term)
+        + 3*(m - 1)/(m**2*s**(2/m)*term*term)
+        + 2/(m**2*s**(2/m)*term*term)
+        )/(m*s**3*s**(1/m)*term)
+
+
+def negative_lml_pcp_below_cut(s, a, m, R):
+    return -lm_l_below_cut(s, a, m)*p_c_prime_below_cut(s, R, m)
+
+
+def negative_lmlpcp_p_below_cut(s, a, m, R):
+    return -(
+        lm_l_prime_below_cut(s, a, m)*p_c_prime_below_cut(s, R, m)
+        + lm_l_below_cut(s, a, m)*p_c_primeprime_below_cut(s, R, m)
+    )
+
+
+def negative_lmlpcp_pp_below_cut(s, a, m, R):
+    return -(
+        lm_l_prime_below_cut(s, a, m)*p_c_primeprime_below_cut(s, R, m)
+        + lm_l_primeprime_below_cut(s, a, m)*p_c_prime_below_cut(s, R, m)
+        + lm_l_prime_below_cut(s, a, m)*p_c_primeprime_below_cut(s, R, m)
+        + lm_l_below_cut(s, a, m)*p_c_prime3_below_cut(s, R, m)
+    )
+
+
+class VGM_Expressions:
+    def __init__(self, a=0.5, b=0.5, m=0.59, R=0.0089, sc=0.995):
+        self.a = a
+        self.b = b
+        self.m = m
+        self.R = R
+        self.sc = sc
+
+        # estimate M1
+        self.M1 = 100.  #max(self.estimate_M1(), 100.)
+        self.M2 = 100.  #max(self.estimate_M2(), 100.)
+
+        self.ps = np.poly1d(self.get_coeffs_lml()[::-1])
+        self.qs = np.poly1d(self.get_coeffs_negativelmlpcp()[::-1])
+
+    # def estimate_M1(self):
+    #     fpstar = lm_l_prime_below_cut(self.sc, self.a, self.m)
+    #     fppstar = lm_l_primeprime_below_cut(self.sc, self.a, self.m)
+    #     return 2.*fppstar*(1. - self.sc) + fpstar
+
+    # def estimate_M2(self):
+    #     fpstar = negative_lmlpcp_p_below_cut(self.sc, self.a, self.m, self.R)
+    #     fppstar = negative_lmlpcp_pp_below_cut(self.sc, self.a, self.m, self.R)
+    #     return 2.*fppstar*(1. - self.sc) + fpstar
+
+    def get_coeffs_lml(self):
+        sc = self.sc
+        sc2 = sc*sc
+        sc3 = sc2*sc
+        X = np.array([
+            [1., sc, sc2, sc3],
+            [0., 1., 2.*sc, 3.*sc2],
+            [0., 0., 2., 6.*sc],
+            [-self.M1, 1. - self.M1, 2. - self.M1, 3. - self.M1],
+        ])
+        B = np.array([
+            lm_l_below_cut(sc, self.a, self.m),
+            lm_l_prime_below_cut(sc, self.a, self.m),
+            lm_l_primeprime_below_cut(sc, self.a, self.m),
+            0.   # derivative at s == 1 is M1
+        ], dtype=float)
+        return np.linalg.solve(X, B)
+
+    def get_coeffs_negativelmlpcp(self):
+        sc = self.sc
+        sc2 = sc*sc
+        sc3 = sc2*sc
+        X = np.array([
+            [1., sc, sc2, sc3],
+            [0., 1., 2.*sc, 3.*sc2],
+            [0., 0., 2., 6.*sc],
+            [0., 1., 2., 3.],
+        ])
+        B = np.array([
+            negative_lml_pcp_below_cut(sc, self.a, self.m, self.R),
+            negative_lmlpcp_p_below_cut(sc, self.a, self.m, self.R),
+            negative_lmlpcp_pp_below_cut(sc, self.a, self.m, self.R),
+            self.M2   # derivative at s == 1 is M2
+        ], dtype=float)
+        return np.linalg.solve(X, B)
+
+    def lm_l(self, s: np.array):
+        val = self.ps(1)
+        conditions = [s <= self.sc, s > self.sc]
+        choices = [lm_l_below_cut(s, self.a, self.m)/val, self.ps(s)/val]
+        return np.select(conditions, choices)
+
+    def lm_l_p(self, s: np.array):
+        val = self.ps(1)
+        poly = np.polyder(self.ps)
+        conditions = [s <= self.sc, s > self.sc]
+        choices = [lm_l_prime_below_cut(s, self.a, self.m)/val, poly(s)/val]
+        return np.select(conditions, choices)
+
+    def negative_lml_pcp(self, s):
+        conditions = [s <= self.sc, s > self.sc]
+        choices = [
+            negative_lml_pcp_below_cut(s, self.a, self.m, self.R),
+            self.qs(s)
+        ]
+        return np.select(conditions, choices)
+
+    def negative_lml_pcp_p(self, s):
+        poly = np.polyder(self.qs)
+        conditions = [s <= self.sc, s > self.sc]
+        choices = [
+            negative_lmlpcp_p_below_cut(s, self.a, self.m, self.R),
+            poly(s)
+        ]
+        return np.select(conditions, choices)

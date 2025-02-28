@@ -19,8 +19,31 @@ from basix.ufl import element, mixed_element
 from src.units import (inches_to_meters, celcius_to_kelvin,
                        psig_to_Pa, mil_to_meters, R_SI_UNITS,
                        GPU_to_SI, bar_to_Pa)
-import src.parameters as p
 from src.van_genuchten_m import VGM_Expressions, lm_l_below_cut, lm_g, p_c_prime_below_cut
+
+
+def get_p_wg(T):
+    """Get saturation pressure of water
+
+    Note
+    ----
+    Quadratic used for fit over small regime
+
+
+    Parameters
+    ----------
+    T : float
+        temperature in kelvin
+
+    Returns
+    -------
+    float
+        saturation pressure of water
+    """
+    a1 = 875278.  # Pa
+    a2 = -5958.08  # Pa/K
+    a3 = 10.18  # Pa/K/K
+    return a1 + a2*T + a3*T*T
 
 
 class Parameters:
@@ -47,7 +70,7 @@ class Parameters:
         self.p_f = psig_to_Pa(p_f__psig)
         self.p_w = psig_to_Pa(p_w__psig)
         self.p_out = psig_to_Pa(p_out__psig)
-        self.p_gw = p.get_p_wg(self.T)
+        self.p_gw = get_p_wg(self.T)
 
         self.is_scaled = False
 

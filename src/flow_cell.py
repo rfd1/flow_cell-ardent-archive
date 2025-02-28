@@ -202,7 +202,7 @@ class FlowCell(Base):
         self.P_w = Constant(self.mesh, default_scalar_type(P_w))
         self.P_out = Constant(self.mesh, default_scalar_type(P_out))
         self.P_gw = Constant(self.mesh, default_scalar_type(P_gw))
-        self.vgm = VGM_Expressions()
+        self.vgm = VGM_Expressions(R=R)
         self.R = Constant(self.mesh, default_scalar_type(R))
         self.m = Constant(self.mesh, default_scalar_type(self.vgm.m))
         self.n = 1./(1. - self.m)

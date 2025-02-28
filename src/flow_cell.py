@@ -22,6 +22,16 @@ from src.units import (inches_to_meters, celcius_to_kelvin,
 from src.van_genuchten_m import VGM_Expressions, lm_l_below_cut, lm_g, p_c_prime_below_cut
 
 
+def get_default_matrix(K):
+    import ufl
+    if K is None:
+        return ufl.Identity(2)
+    elif isinstance(K, np.ndarray):
+        return ufl.as_matrix(K)
+    else:
+        raise Exception("Type {} not accounted for in K".format(type(K)))
+
+
 def get_p_wg(T):
     """Get saturation pressure of water
 
@@ -170,26 +180,12 @@ class FlowCell(Base):
         self.h = 1./N
         self.k = k
 
+        self.K_g = get_default_matrix(K_g)
+        self.K_l = get_default_matrix(K_l)
+
         print("K_l: ", K_l)
         print("K_g: ", K_g)
         print("P_gw: ", P_gw)
-        # defaults
-        if K_g is None:
-            K_g = ufl.Identity(2)
-            K_ginv = ufl.Identity(2)
-        elif isinstance(K_g, np.ndarray):
-            K_ginv = as_matrix(np.linalg.inv(K_g))
-            K_g = as_matrix(K_g)
-        self.K_g = K_g
-        self.K_ginv = K_ginv
-        if K_l is None:
-            K_l = ufl.Identity(2)
-            K_linv = ufl.Identity(2)
-        elif isinstance(K_l, np.ndarray):
-            K_linv = as_matrix(np.linalg.inv(K_l))
-            K_l = as_matrix(K_l)
-        self.K_l = K_l
-        self.K_linv = K_linv
 
         # mesh
         self.mesh = create_unit_square(MPI.COMM_WORLD, N, N,
@@ -307,22 +303,6 @@ class FlowCell(Base):
             a1 + a2, l1 + l2,
             petsc_options=self.petsc_options)
 
-    def assemble_saturation_problem(self, Pc):
-        """Assemble problem to calculate s(k+1),
-        the dimensionless liquid pressure on the permeate side"""
-        s = TrialFunction(self.V2)
-        v = TestFunction(self.V2)
-
-        s_expr = ufl.conditional(ufl.ge(Pc, 0.),
-                                 (1. + (Pc/self.R)**self.n)**(-self.m),
-                                 1.)
-        a = s*v*self.dx
-        L = s_expr*v*self.dx
-
-        self.s_problem = LinearProblem(
-            a, L,
-            petsc_options=self.petsc_options)
-
     def assemble_liquid_problem(self, s, Pg):
         Ul = TrialFunction(self.H)
         tau = TestFunction(self.H)
@@ -386,34 +366,15 @@ class FlowCell(Base):
         lm_l__bar, D = self.get_lmlbar_and_D(s)
         Pg_x_lmg = Pg*lm_g(s, self.b, self.m)
 
-        # Brooks and Corey model
-        # lm_l = s**(two/self.m + three)
-        # lm_g = (one - s)*(one - s)*(one - s**(two/self.m + one))
-        # neg_dPcds_x_lml = self.R/self.m*s**(one/self.m + two)
-        # Pg_x_lmg = Pg*lm_g
+        a_g = ufl.dot(Pg_x_lmg*self.K_g*ufl.grad(Pg), ufl.grad(v_g))*self.dx
+        a_g -= self.indicator*(Pg/(Pg - self.P_gw) - Pg)*v_g*self.dx
 
-        # simple
-        # lm_l = 1. #s*s
-        # lm_g = 1.  #(one - s)*(one - s)
-        # neg_dPcds_x_lml = self.R
-        # Pg_x_lmg = lm_g
+        a_s = ufl.dot(self.K_l*(lm_l__bar*ufl.grad(Pg) + D*ufl.grad(s)), ufl.grad(v_s)) * self.dx
+        a_s -= v_s*lm_l__bar*dot(self.K_l*ufl.grad(Pg), self.n_y)*self.dGt
+        a_s += self.P_gw*v_s*self.indicator/(Pg - self.P_gw)*self.dx
+        l_s = self.indicator*self.P_gw*v_s*self.dx
 
-        a_s = ufl.dot(
-                self.K_l*(lm_l__bar*ufl.grad(Pg)
-                          + D*ufl.grad(s)),
-                ufl.grad(v_s)
-                ) * self.dx - v_s*lm_l__bar*dot(
-                self.K_l*ufl.grad(Pg), self.n_y
-                )*self.dGt
-        # + self.P_gw*v_s*self.indicator/(Pg - self.P_gw)*self.dx
-        # l_s = self.indicator*self.P_gw*v_s*self.dx
-
-        a_g = ufl.dot(
-            Pg_x_lmg*self.K_g*ufl.grad(Pg), ufl.grad(v_g)
-        )*self.dx + self.indicator*Pg*v_g*self.dx
-        l_g = self.indicator*v_g*self.dx
-
-        snes_problem = NonlinearPDE_SNESProblem(a_s + a_g - l_g,
+        snes_problem = NonlinearPDE_SNESProblem(a_g + a_s - l_s,
                                                 u,
                                                 bcs=[bc_s, bc_g])
 

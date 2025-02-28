@@ -206,6 +206,16 @@ class FlowCell(Base):
         self.R = Constant(self.mesh, default_scalar_type(R))
         self.m = Constant(self.mesh, default_scalar_type(self.vgm.m))
         self.n = 1./(1. - self.m)
+        self.ps = [
+            Constant(self.mesh, default_scalar_type(p_))
+            for p_ in self.vgm.get_coeffs_lml()
+        ]
+        self.qs = [
+            Constant(self.mesh, default_scalar_type(q_))
+            for q_ in self.vgm.get_coeffs_pc()
+        ]
+        self.sc = Constant(self.mesh, default_scalar_type(self.vgm.sc))
+        self.a = Constant(self.mesh, default_scalar_type(self.vgm.a))
 
         # function spaces
         V = element("P", self.mesh.basix_cell(), self.k)
@@ -353,20 +363,16 @@ class FlowCell(Base):
         bc_g = dirichletbc(P_bc2, dofs_D, V1)
 
         # VGM model, cut
-        ps = self.vgm.get_coeffs_lml()
-        ps = [Constant(self.mesh, default_scalar_type(p_)) for p_ in ps]
-        qs = self.vgm.get_coeffs_pc()
-        qs = [Constant(self.mesh, default_scalar_type(q_)) for q_ in qs]
-        sc = Constant(self.mesh, default_scalar_type(self.vgm.sc))
-        a_ = Constant(self.mesh, default_scalar_type(self.vgm.a))
-        cubic = ps[0] + ps[1]*s + ps[2]*s*s + ps[3]*s*s*s + ps[4]*s*s*s*s
-        cubic2 = qs[0] + qs[1]*s + qs[2]*s*s + qs[3]*s*s*s + qs[4]*s*s*s*s + qs[5]*s*s*s*s*s
-        lm_l_ = lm_l_below_cut(s, a_, self.m)
-        pc_p_ = p_c_prime_below_cut(s, self.R, self.m)
-        lm_l = ufl.conditional(ufl.le(s, sc), lm_l_, cubic)
-        neg_dPcds_x_lml = ufl.conditional(ufl.le(s, sc),
-                                          -lm_l_*pc_p_,
-                                          cubic*cubic2)
+        cubic = sum(self.ps[i]*s**i for i in range(5))
+        cubic2 = sum(self.qs[i]*s**i for i in range(6))
+        lm_l = lm_l_below_cut(s, self.a, self.m)
+        lm_l__bar = ufl.conditional(
+            ufl.le(s, self.sc), lm_l,
+            cubic
+        )
+        D = ufl.conditional(ufl.le(s, self.sc),
+                            -lm_l*p_c_prime_below_cut(s, self.R, self.m),
+                            cubic*cubic2)
         Pg_x_lmg = Pg*lm_g(s, self.vgm.b, self.m)
 
         # Brooks and Corey model
@@ -382,10 +388,10 @@ class FlowCell(Base):
         # Pg_x_lmg = lm_g
 
         a_s = ufl.dot(
-                self.K_l*(lm_l*ufl.grad(Pg)
-                          + neg_dPcds_x_lml*ufl.grad(s)),
+                self.K_l*(lm_l__bar*ufl.grad(Pg)
+                          + D*ufl.grad(s)),
                 ufl.grad(v_s)
-                ) * self.dx - v_s*lm_l*dot(
+                ) * self.dx - v_s*lm_l__bar*dot(
                 self.K_l*ufl.grad(Pg), self.n_y
                 )*self.dGt
         # + self.P_gw*v_s*self.indicator/(Pg - self.P_gw)*self.dx

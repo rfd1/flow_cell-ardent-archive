@@ -16,7 +16,9 @@ o [x] Add description of cut-off to latex
 
     o [x] Add description and plots to latex
 
-o [ ] Update calculations in presentation with new model and in latex, no post-processing yet
+o [x] Update calculations in presentation with new model and in latex, no post-processing yet
+
+o [ ] Go through notes again and see whether it would make sense to scale pressure by the inlet water pressure
 
 o [ ] Add description of post-processing to latex
 

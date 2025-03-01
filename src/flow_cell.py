@@ -321,21 +321,20 @@ class FlowCell(Base):
 
     def get_lmlbar_and_D(self, s, below_cut=False):
         one = Constant(self.mesh, default_scalar_type(1.))
-        coeffs = [one, s, s*s, s*s*s]
-        sum_ps = sum(self.ps)
+        coeffs = [one, s, s*s, s*s*s, s*s*s*s]
         lm_l = lm_l_below_cut(s, self.a, self.m)
         if below_cut:
-            return lm_l/sum_ps, -lm_l*p_c_prime_below_cut(s, self.R, self.m)
+            return lm_l, -lm_l*p_c_prime_below_cut(s, self.R, self.m)
 
         lm_l__bar = ufl.conditional(
             ufl.le(s, self.sc),
-            lm_l/sum_ps,
-            sum(i*j/sum_ps for (i, j) in zip(coeffs, self.ps))
+            lm_l,
+            sum(i*j for (i, j) in zip(coeffs, self.ps))
         )
         D = ufl.conditional(
             ufl.le(s, self.sc),
             -lm_l*p_c_prime_below_cut(s, self.R, self.m),
-            sum(i*j for (i, j) in zip(coeffs, self.qs))
+            sum(i*j for (i, j) in zip(coeffs[:-1], self.qs))
         )
         return lm_l__bar, D
 

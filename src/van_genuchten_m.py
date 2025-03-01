@@ -93,7 +93,7 @@ class VGM_Expressions:
         self.sc = sc
 
         # estimate M1
-        self.M1 = 100.  #max(self.estimate_M1(), 100.)
+        self.M1 = 50.  #max(self.estimate_M1(), 100.)
         self.M2 = 100.  #max(self.estimate_M2(), 100.)
 
         self.ps = np.poly1d(self.get_coeffs_lml()[::-1])
@@ -114,16 +114,18 @@ class VGM_Expressions:
         sc2 = sc*sc
         sc3 = sc2*sc
         X = np.array([
-            [1., sc, sc2, sc3],
-            [0., 1., 2.*sc, 3.*sc2],
-            [0., 0., 2., 6.*sc],
-            [-self.M1, 1. - self.M1, 2. - self.M1, 3. - self.M1],
+            [1., sc, sc2, sc3, sc3*sc],
+            [0., 1., 2.*sc, 3.*sc2, 4*sc3],
+            [0., 0., 2., 6.*sc, 12.*sc2],
+            [-self.M1, 1. - self.M1, 2. - self.M1, 3. - self.M1, 4. - self.M1],
+            [1., 1., 1., 1., 1.]
         ])
         B = np.array([
             lm_l_below_cut(sc, self.a, self.m),
             lm_l_prime_below_cut(sc, self.a, self.m),
             lm_l_primeprime_below_cut(sc, self.a, self.m),
-            0.   # derivative at s == 1 is M1
+            0.,   # derivative at s == 1 is M1
+            1.  # value at 1 is 1
         ], dtype=float)
         return np.linalg.solve(X, B)
 
@@ -146,16 +148,14 @@ class VGM_Expressions:
         return np.linalg.solve(X, B)
 
     def lm_l(self, s: np.array):
-        val = self.ps(1)
         conditions = [s <= self.sc, s > self.sc]
-        choices = [lm_l_below_cut(s, self.a, self.m)/val, self.ps(s)/val]
+        choices = [lm_l_below_cut(s, self.a, self.m), self.ps(s)]
         return np.select(conditions, choices)
 
     def lm_l_p(self, s: np.array):
-        val = self.ps(1)
         poly = np.polyder(self.ps)
         conditions = [s <= self.sc, s > self.sc]
-        choices = [lm_l_prime_below_cut(s, self.a, self.m)/val, poly(s)/val]
+        choices = [lm_l_prime_below_cut(s, self.a, self.m), poly(s)]
         return np.select(conditions, choices)
 
     def negative_lml_pcp(self, s):

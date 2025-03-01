@@ -20,6 +20,8 @@ o [x] Update calculations in presentation with new model and in latex, no post-p
 
 o [ ] Go through notes again and see whether it would make sense to scale pressure by the inlet water pressure
 
+o [ ] Update quartic extrapolation for lambda l
+
 o [ ] Add description of post-processing to latex
 
 o [ ] Update post-processing calculations in presentation with new model and in latex

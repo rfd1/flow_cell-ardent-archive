@@ -297,28 +297,28 @@
 \end{frame}
 
 \begin{frame}{Finite Element Method}
-    Find $\left(s, P_\text{g}\right) \in V_k^1 \times V_k^{\mathsf{P_{g,in}}, \mathsf{P_{out}}}$
+    Find $\left(s_h, P_h\right) \in V_k^1 \times V_k^{\mathsf{P_{g,in}}, \mathsf{P_{out}}}$
     such that
     \begin{equation}
             \left(
-                P_\text{g}\lambda_\text{g}\mat{K}_\text{g}\nabla P_\text{g},
+                P_h\lambda_\text{g}\left(s_h\right)\mat{K}_\text{g}\nabla P_h,
                 \nabla v_\text{g}
             \right)
             - \left(
-                \frac{P_\text{g}}{P_\text{g} - P_\text{g}^\text{w}} - P_\text{g},
+                \frac{P_h}{P_h - P_\text{g}^\text{w}} - P_h,
                 v_\text{g}
             \right)_\mathcal{A} = 0, 
     \end{equation}
     \begin{align}
             \left(
                 \mat{K}_\text{l}\left(
-                    \overline{\lambda}_\text{l}\nabla P_\text{g}
-                + \overline{D}\nabla  s\right),
+                    \overline{\lambda}_\text{l}\left(s_h\right)\nabla P_h
+                + \overline{D}\left(s_h\right)\nabla  s_h\right),
                 \nabla v_s
             \right)
-            - \int_{\Gamma_t} \overline{\lambda}_\text{l}\mat{K}_\text{l}\nabla P_\text{g}\cdot \vect{n}_\text{y}v_s\nonumber\\
+            - \int_{\Gamma_t} \overline{\lambda}_\text{l}\left(s_h\right)\mat{K}_\text{l}\nabla P_h\cdot \vect{n}_\text{y}v_s\nonumber\\
             + \left(
-                \frac{P_\text{g}^\text{w}}{P_\text{g} - P_\text{g}^\text{w}},
+                \frac{P_\text{g}^\text{w}}{P_h - P_\text{g}^\text{w}},
                 v_s
             \right)_\mathcal{A}
             = \left(P_\text{g}^\text{w}, v_s\right)_\mathcal{A},
@@ -328,25 +328,6 @@
 
 
 \begin{frame}{Other Parameters}
-    \begin{subequations}
-    \begin{align}
-        \left(
-            P_\text{g}\lambda_\text{g}\mat{K}_\text{g}\nabla P_\text{g},
-            \nabla v_\text{g}
-        \right)
-        + \left(
-            P_\text{g},
-            v_\text{g}
-        \right)_\mathcal{A} =& \left(1, v_\text{g}\right)_\mathcal{A}, \tag{3a}\\
-        \left(
-        \lambda_\text{l}\mat{K}_\text{l}\left(\nabla P_\text{g}
-        - P_\text{c}^\prime\nabla s\right),
-        \nabla v_s
-        \right)  
-        - \int_{\Gamma_\text{t}} \lambda_\text{l}\mat{K}_\text{l}\nabla P_\text{g}\cdot \vect{n}v_s
-        =& 0, \tag{3b}
-    \end{align}
-    \end{subequations}
     \[
         \mat{K}_\text{l} = 100\begin{bmatrix}
             173. & 0 \\
@@ -366,13 +347,71 @@
     $\mathsf{P_{g,in}}$ typically ranges between 0.13 and 0.36
 \end{frame}
 
+\begin{frame}{Visualization: Mesh}
+    \includegraphics[width=0.7\textwidth]{mesh}
+\end{frame}
+
+\begin{frame}{Visualization: Gas Pressure}
+    \includegraphics[width=0.7\textwidth]{gas-pressure}
+\end{frame}
+
+\begin{frame}{Visualization: Saturation}
+    \includegraphics[width=0.7\textwidth]{saturation}
+\end{frame}
+
 \begin{frame}{Convergence rates: $k=1$, $\mathsf{P_{g,in}} = 0.34$}
     \begin{center}
-        \includegraphics[width=0.7\textwidth]{fem-convergence}
+        \includegraphics[width=0.6\textwidth]{fem-convergence}
     \end{center}
     Discrete $L^2\left(\Omega\right)$ 
     or $L^2\left(\Omega\right)^2$ norm of error 
     as a function of square side length.
+\end{frame}
+
+\begin{frame}{Global Conservation of Mass}
+    Taking strong form of equations, integrate over $\Omega$,
+    applying Divergence theorem, and using boundary conditions,
+    \begin{subequations}
+        \begin{align}
+            E_g \coloneqq&
+            \int_{\Gamma_\text{t}}\vect{U}_\text{g}\left(P_h, s_h\right)\cdot \vect{n}_\text{y}
+            - \int_{\mathcal{A}}\left(
+                \frac{P_h}{P_h - P_\text{g}^\text{w}} - P_h
+            \right), \\
+            E_l \coloneqq& 
+            \int_{\Gamma_\text{t}}\vect{U}_\text{l}\left(P_h, s\right)\cdot \vect{n}_\text{y}
+            - \int_{\Gamma_\text{b}}\vect{U}_\text{l}\left(P_h, s\right)\cdot \vect{n}_\text{y}\nonumber\\
+            &+ \int_{\mathcal{A}}\left(
+                \frac{P_\text{g}^\text{w}}{P_h - P_\text{g}^\text{w}} - P_\text{g}^\text{w}
+            \right),
+        \end{align}
+    \end{subequations}
+    where $\vect{U}_\text{g} \coloneqq -\lambda_\text{g}\left(s_h\right)P_h\mat{K}_\text{g}\nabla P_h,$
+    \[
+        \vect{U}_\text{l} \coloneqq -\mat{K}_\text{l}\left(
+            \overline{\lambda}_\text{l}\left(s_h\right)\nabla P_h
+            + \overline{D}\left(s_h\right)\nabla s_h
+        \right).
+    \]
+\end{frame}
+
+\begin{frame}{Global Conservation of Mass}
+    Normalize gas error by flux in, liquid error by water flow in.
+    \begin{subequations}
+        \begin{align}
+            \mathcal{E}_g \coloneqq& \frac{E_g}{
+                \int_{\mathcal{A}}
+                P_h\left(1/(P_h - P_\text{g}^\text{w}) - 1\right)
+                }, \\
+            \mathcal{E}_l \coloneqq& \frac{E_l}{\int_{\Gamma_\text{t}}\vect{U}_\text{l}\cdot \vect{n}_\text{y}}, 
+        \end{align}
+    \end{subequations}
+\end{frame}
+
+\begin{frame}{Global Conservation of Mass $k=1$, $\mathsf{P_{g,in}} = 0.34$}
+    \begin{center}
+        \includegraphics[width=0.7\textwidth]{mberrs-reg}
+    \end{center}
 \end{frame}
 
 

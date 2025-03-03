@@ -22,7 +22,9 @@ o [x] Visualize solution
 
 <!-- o [ ] Go through notes again and see whether it would make sense to scale pressure by the inlet water pressure. I don't want to do this because then we have dramatically different scalings for OP Gen2 and the flow cell. It would be confusing -->
 
-o [ ] Update quartic extrapolation for lambda l in latex
+o [x] Update quartic extrapolation for lambda l in latex
+
+o [ ] Investigate global conservation of mass
 
 o [ ] Add description of post-processing to latex
 

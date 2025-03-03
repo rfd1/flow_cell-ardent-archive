@@ -41,11 +41,16 @@ def make_errors_iterative(**kwargs):
     E_ds = np.zeros(len(Ns), dtype=default_scalar_type)
     E_Ul = np.zeros(len(Ns), dtype=default_scalar_type)
     E_divUl = np.zeros(len(Ns), dtype=default_scalar_type)
+    E_Eg =  np.zeros(len(Ns), dtype=default_scalar_type)
+    E_El =  np.zeros(len(Ns), dtype=default_scalar_type)
     hs = np.zeros(len(Ns), dtype=np.float64)
     for i, N in enumerate(Ns):
         kls = FlowCell(N=N, **kwargs)
         kls.assemble()
         s, Pg = kls.solve_iteratively()
+        kls.get_mass_balance_error(s, Pg)
+        E_Eg[i] = kls.Eg
+        E_El[i] = kls.El
         Ug, Ul = kls.solve_mixed_iteratively(Pg, s)
         E_Pg[i] = error_L2_refined(Pg, Pg_refined)
         E_s[i] = error_L2_refined(s, s_refined)
@@ -57,7 +62,7 @@ def make_errors_iterative(**kwargs):
         E_divUl[i] = E_fluxonly_not_mixed_space(Ul, Ul_refined, L2=False)
         hs[i] = 1. / Ns[i]
 
-    return E_Pg, E_s, E_dPg, E_ds, E_Ug, E_Ul, E_divUg, E_divUl, hs
+    return E_Pg, E_s, E_dPg, E_ds, E_Ug, E_Ul, E_divUg, E_divUl, hs, E_Eg, E_El
 
 
 def test_iterative(varphi=1./10., k=1):
@@ -65,18 +70,20 @@ def test_iterative(varphi=1./10., k=1):
     params.scale()
     kwargs = dict(k=k, varphi=varphi, **params.make_kwargs())
     (E_Pg, E_s, E_dPg, E_ds,
-     E_Ug, E_Ul, E_divUg, E_divUl, hs) = make_errors_iterative(**kwargs)
+     E_Ug, E_Ul, E_divUg, E_divUl, hs,
+     E_Eg, E_El) = make_errors_iterative(**kwargs)
 
     file = os.path.join(
         PROJECT_ROOT, "out", "output-flowcell-phi=%3.2f-k=%i.csv" % (varphi, k)
     )
     with open(file, "w") as f:
-        f.write("h,Pg,s,dPg,ds,Ug,Ul,divUg,divUl\n")
+        f.write("h,Pg,s,dPg,ds,Ug,Ul,divUg,divUl,El,Eg\n")
         for i in range(len(hs)):
             f.write(
-                "%e,%e,%e,%e,%e,%e,%e,%e,%e\n" % (
+                "%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e\n" % (
                     hs[i], E_Pg[i], E_s[i], E_dPg[i], E_ds[i],
-                    E_Ug[i], E_Ul[i], E_divUg[i], E_divUl[i]
+                    E_Ug[i], E_Ul[i], E_divUg[i], E_divUl[i],
+                    E_El[i], E_Eg[i]
                 )
             )
 

@@ -211,7 +211,7 @@
             =& \mathbf{1}_\mathcal{A}\left(1 - \left(1 - c_\text{g}^\text{w}\right)P_\text{g}\right), \\
             - \nabla \cdot \left[
                 c_\text{g}^\text{w}P_\text{g}\lambda_\text{g}\mat{K}_\text{g}\nabla P_\text{g}
-                + \lambda_\text{l}\mat{K}_\text{l}\left(\nabla P_\text{g} - P_\text{c}^\prime\nabla s\right)
+                + \mat{K}_\text{l}\left(\lambda_\text{l}\nabla P_\text{g}  + D\nabla s\right)
             \right]
             =& 0,
         \end{align}
@@ -221,7 +221,11 @@
     the characteristic function for the set 
     $\mathcal{A} \coloneqq \left\{
         \left(X, Y\right): Y \le \varphi
-    \right\}.$
+    \right\}$ and $D$ is defined as
+    \[
+        D\left(s\right)
+        = - \lambda_\text{l} P_\text{c}^\prime.
+    \]
 
     Since
     \[
@@ -274,67 +278,7 @@
     \right.
     \]
 
-    \section{Variational Form}
-    We let $\left(\cdot, \cdot\right)_S$
-    denote the $L^2\left(S\right)$
-    or $\left[L^2\left(S\right)\right]^2$
-    inner product
-    (omitting $S$ if $S=\Omega$).
-    To define a finite-element method,
-    we consider a mesh $\mathcal{R}_h$ of $N\times N$
-    rectangles in $\Omega$, and define
-        \[
-            \begin{aligned}
-                V_{k}^{a}
-                =& \left\{
-                    v\in H^1\left(\Omega\right):
-                    \; v|_R \in \mathbb{P}_k, \;\forall R \in \mathcal{R}_h,
-                    \; v = a \text{ on }\Gamma_\text{b}
-                \right\}, \\
-                V_{k}^{a,b}
-                =& \left\{
-                    v\in H^1\left(\Omega\right):
-                    \; v|_R \in \mathbb{P}_k, \;\forall R \in \mathcal{R}_h,
-                    \; v = a \text{ on }\Gamma_\text{b}\right. \\
-                    & \left.
-                    \;v = b \text{ on }\Gamma_\text{t}
-                \right\}, \\
-            \end{aligned}
-        \]
-    for some $k\ge 1$.
-    The finite element method is: find $\left(s, P_\text{g}\right) \in \mathcal{V}_k^1 \times \mathcal{V}_k^{\mathsf{P_w}, \mathsf{P_{out}}}$
-    such that
-    \begin{subequations}
-        \begin{align}
-            \left(
-                P_\text{g}\lambda_\text{g}\mat{K}_\text{g}\nabla P_\text{g},
-                \nabla v_\text{g}
-            \right)
-            - \left(
-                \frac{P_\text{g}}{P_\text{g} - P_\text{g}^\text{w}} - P_\text{g},
-                v_\text{g}
-            \right)_\mathcal{A} =& 0, \\
-            \left(
-                \lambda_\text{l}\mat{K}_\text{l}\left(\nabla P_\text{g}
-                - P_\text{c}^\prime\nabla s\right),
-                \nabla v_s
-            \right)
-            - \int_{\Gamma_t} \lambda_\text{l}\mat{K}_\text{l}\nabla P_\text{g}\cdot \vect{n}_\text{y}v_s
-            + \left(
-                \frac{P_\text{g}^\text{w}}{P_\text{g} - P_\text{g}^\text{w}},
-                v_s
-            \right)_\mathcal{A}
-            =& \left(P_\text{g}^\text{w}, v_s\right)_\mathcal{A},
-            \label{eq:10b}
-        \end{align}
-    \end{subequations}
-    for all $\left(v_s, v_g\right) \in \mathcal{V}_k^0 \times \mathcal{V}_k^{0,0}$.
-    The left-hand-side is a nonlinear variational form,
-    while the right-hand-side is a linear variational form.
-
-    Since we will be taking derivatives of the left-hand-side
-    in the process of Newton's method, it is important
-    to investigate the quantities
+    It is important to investigate the quantities
     \[
     \left\{
         \begin{aligned}
@@ -377,52 +321,75 @@
     \]
 
     To address the large values in values and derivatives of $\lambda_\text{l}$
-    and $-\lambda_\text{l}P_\text{c}^\prime$, we use a cubic polynomial
-    to extrapolate above a cutoff $s^\star$.
-    That is, we define
+    and $-\lambda_\text{l}P_\text{c}^\prime$, we define
     \[
         \begin{aligned}
             \overline{\lambda}_\text{l}\left(s\right) =&
             \begin{cases}
-                \lambda_\text{l}\left(s\right)/\sum_{i=0}^3 p_i, & s < s_\star, \\
-                \sum_{i=0}^3 p_i s^i/\sum_{i=0}^3 p_i, & s \ge s_\star,
+                \lambda_\text{l}\left(s\right), & s < s_\star, \\
+                \sum_{i=0}^4 p_i s^i, & s \ge s_\star,
             \end{cases} \\
-            D\left(s\right) =&
+            \overline{D}\left(s\right) =&
             \begin{cases}
-                -\lambda_\text{l}P_\text{c}^\prime\left(s\right), & s < s_\star, \\
+                D\left(s\right), & s < s_\star, \\
                 \sum_{i=0}^3 q_i s^i, & s \ge s_\star.
             \end{cases}
         \end{aligned}
     \]
-    The values of the coefficients $\left\{p_i\right\}_{i=0}^3$ and $\left\{q_i\right\}_{i=0}^3$
-    are chosen so that $\overline{\lambda}_\text{l}$ and $D$ are twice
+    The values of the coefficients $\left\{p_i\right\}_{i=0}^4$ and $\left\{q_i\right\}_{i=0}^3$
+    are chosen so that $\overline{\lambda}_\text{l}$ and $\overline{D}$ are twice
     continuously differentiable at $s_\star$ and 
     \[
         \overline{\lambda}_\text{l}^\prime\left(1\right)
         = M_1,
         \qquad
+        \overline{\lambda}_\text{l}\left(1\right) = 1,
+        \qquad
         D^\prime\left(1\right) = M_2,
     \]
-    where $M_1$ and $M_2$ are constants usually chosen to be 100.
-    It can be shown that
-    \[
-        \sum_{i=0}^3 q_i
-        = D\left(1\right)
-        = D\left(s_\star\right)
-        + \left(
-            \frac{1 - s_\star}{6}
-        \right)\left[
-            2 M_2
-            + 4 D^\prime\left(s_\star\right)
-            + D^{\prime\prime}\left(s_\star\right)\left(1 - s_\star\right)
-        \right].
-    \]
-    Since $-\lambda_\text{l}P_\text{c}^\prime$ is
-    twice-continuously differentiable and bounded at $s_\star$,
-    $D\left(1\right)$ is bounded.
-    In this notation, the variational form~\eqref{eq:10b}
-    becomes
-    \begin{equation}
+    where $M_1$ and $M_2$ are constants usually chosen to be 50
+    and 100, respectively.
+
+    \section{Variational Form}
+    We let $\left(\cdot, \cdot\right)_S$
+    denote the $L^2\left(S\right)$
+    or $\left[L^2\left(S\right)\right]^2$
+    inner product
+    (omitting $S$ if $S=\Omega$).
+    To define a finite-element method,
+    we consider a mesh $\mathcal{R}_h$ of $N\times N$
+    rectangles in $\Omega$, and define
+        \[
+            \begin{aligned}
+                V_{k}^{a}
+                =& \left\{
+                    v\in H^1\left(\Omega\right):
+                    \; v|_R \in \mathbb{P}_k, \;\forall R \in \mathcal{R}_h,
+                    \; v = a \text{ on }\Gamma_\text{b}
+                \right\}, \\
+                V_{k}^{a,b}
+                =& \left\{
+                    v\in H^1\left(\Omega\right):
+                    \; v|_R \in \mathbb{P}_k, \;\forall R \in \mathcal{R}_h,
+                    \; v = a \text{ on }\Gamma_\text{b}\right. \\
+                    & \left.
+                    \;v = b \text{ on }\Gamma_\text{t}
+                \right\}, \\
+            \end{aligned}
+        \]
+    for some $k\ge 1$.
+    The finite element method is: find $\left(s, P_\text{g}\right) \in \mathcal{V}_k^1 \times \mathcal{V}_k^{\mathsf{P_w}, \mathsf{P_{out}}}$
+    such that
+    \begin{subequations}
+        \begin{align}
+            \left(
+                P_\text{g}\lambda_\text{g}\mat{K}_\text{g}\nabla P_\text{g},
+                \nabla v_\text{g}
+            \right)
+            - \left(
+                \frac{P_\text{g}}{P_\text{g} - P_\text{g}^\text{w}} - P_\text{g},
+                v_\text{g}
+            \right)_\mathcal{A} =& 0, \\
         \left(
             \mat{K}_\text{l}\left(
                 \overline{\lambda}_\text{l}\nabla P_\text{g}
@@ -434,9 +401,12 @@
             \frac{P_\text{g}^\text{w}}{P_\text{g} - P_\text{g}^\text{w}},
             v_s
         \right)_\mathcal{A}
-        = \left(P_\text{g}^\text{w}, v_s\right)_\mathcal{A}.
-    \end{equation}
-
+        =& \left(P_\text{g}^\text{w}, v_s\right)_\mathcal{A},
+        \end{align}
+    \end{subequations}
+    for all $\left(v_s, v_g\right) \in \mathcal{V}_k^0 \times \mathcal{V}_k^{0,0}$.
+    The left-hand-side is a nonlinear variational form,
+    while the right-hand-side is a linear variational form.
     We solve the equations using Newton's method.
 
     \clearpage

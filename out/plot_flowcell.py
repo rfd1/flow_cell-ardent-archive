@@ -76,6 +76,20 @@ def main(file: str):
     fig.subplots_adjust(wspace=0.5, right=0.98, top=0.97, left=0.18)
     fig.savefig(file[:-4] + ".png", transparent=True)
 
+    fig, axs = plt.subplots(nrows=2, ncols=1,
+                            figsize=(5.0, 5.0), sharex=True)
+    axs[0].plot(df['h'], df['Eg'], 'o-', label="$E_g$")
+    axs[1].plot(df['h'], df['El'], 'x-', label="$E_l$")
+    axs[1].grid()
+    axs[0].grid()
+    axs[0].set_ylabel("$\\mathcal{E}_g$", rotation=0.)
+    axs[1].set_ylabel("$\\mathcal{E}_l$", rotation=0.)
+    axs[1].set_xlabel("$h$")
+    fig.subplots_adjust(left=0.18, bottom=0.18, top=0.98)
+    fig.savefig(
+        os.path.join(PROJECT_ROOT, "latex", "mberrs-reg.png"),
+        transparent=True)
+
 
 def main_velocities(file: str):
     df = pd.read_csv(file)

@@ -431,6 +431,25 @@ class FlowCell(Base):
         # self.snes_solver.setVariableBounds(zero.x.petsc_vec, one.x.petsc_vec)
         self.snes_solver.setConvergenceHistory()
 
+    def get_mass_balance_error(self, s, Pg):
+        lm_l__bar, D = self.get_lmlbar_and_D(s)
+        Pg_x_lmg = Pg*lm_g(s, self.b, self.m)
+        Ug = -Pg_x_lmg*self.K_g*ufl.grad(Pg)
+        Ul = -self.K_l*(lm_l__bar*ufl.grad(Pg) + D*ufl.grad(s))
+        self.Eg = assemble_scalar(form(ufl.dot(Ug, self.n_y)*self.dGt))
+        gas_going_in = assemble_scalar(form(
+            self.indicator*(Pg/(Pg - self.P_gw) - Pg)*self.dx
+        ))
+        self.Eg -= gas_going_in
+        self.Eg /= gas_going_in
+        Ulin = assemble_scalar(form(ufl.dot(Ul, self.n_y)*self.dGt))
+        self.El = Ulin
+        self.El -= assemble_scalar(form(ufl.dot(Ul, self.n_y)*self.dGb))
+        self.El += assemble_scalar(form(
+            self.indicator*(self.P_gw/(Pg - self.P_gw) - self.P_gw)*self.dx
+        ))
+        self.El /= Ulin
+
     def compute_stream_info(self, s, Pg, k_l,
                             k_g, L, h, p_f, l_x,
                             mu_g, mu_l):

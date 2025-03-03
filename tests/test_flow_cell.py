@@ -29,7 +29,7 @@ def test_init_gas_pressure():
 def make_errors_iterative(**kwargs):
     kls_refined = FlowCell(N=320, **kwargs)
     kls_refined.assemble()
-    Pg_refined, s_refined = kls_refined.solve_iteratively()
+    s_refined, Pg_refined = kls_refined.solve_iteratively()
     Ug_refined, Ul_refined = kls_refined.solve_mixed_iteratively(Pg_refined, s_refined)
 
     Ns = [20, 40, 80, 160]
@@ -45,7 +45,7 @@ def make_errors_iterative(**kwargs):
     for i, N in enumerate(Ns):
         kls = FlowCell(N=N, **kwargs)
         kls.assemble()
-        Pg, s = kls.solve_iteratively()
+        s, Pg = kls.solve_iteratively()
         Ug, Ul = kls.solve_mixed_iteratively(Pg, s)
         E_Pg[i] = error_L2_refined(Pg, Pg_refined)
         E_s[i] = error_L2_refined(s, s_refined)

@@ -18,13 +18,17 @@ o [x] Add description of cut-off to latex
 
 o [x] Update calculations in presentation with new model and in latex, no post-processing yet
 
-o [ ] Go through notes again and see whether it would make sense to scale pressure by the inlet water pressure
+o [x] Visualize solution
 
-o [ ] Update quartic extrapolation for lambda l
+<!-- o [ ] Go through notes again and see whether it would make sense to scale pressure by the inlet water pressure. I don't want to do this because then we have dramatically different scalings for OP Gen2 and the flow cell. It would be confusing -->
+
+o [ ] Update quartic extrapolation for lambda l in latex
 
 o [ ] Add description of post-processing to latex
 
 o [ ] Update post-processing calculations in presentation with new model and in latex
+
+o [ ] Visualize solution with velocities
 
 o [ ] Do convergence analysis using nodal-point norms
 

@@ -120,6 +120,8 @@ def main_velocities(file: str):
                             figsize=(5.0, 5.0), sharex=True)
     axs[0].plot(df['h'], df['Egmixed'], 'o-', label="$E_g$ (RT0)")
     axs[0].plot(df['h'], df['Egmixed-bot'], '--', label="$E_g$ (RT0)")
+    axs[0].annotate("$\\frac{\\int_{\\Gamma_\\mathrm{b}}\\boldsymbol{U}_\\mathrm{g}\\cdot\\boldsymbol{n}_\\mathrm{y}}{\\int_\\mathcal{A}P_h\\left(1/(P_h - P_g^w) - 1\\right)}$", color='C1',
+                    xy=(0.05, 0.15), xycoords='axes fraction', size=20)
     axs[1].plot(df['h'], df['Elmixed'], 'x-', label="$E_l$ (RT0)" )
     axs[1].grid()
     axs[0].grid()

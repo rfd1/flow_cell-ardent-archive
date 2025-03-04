@@ -183,10 +183,6 @@ class FlowCell(Base):
         self.K_g = get_default_matrix(K_g)
         self.K_l = get_default_matrix(K_l)
 
-        print("K_l: ", K_l)
-        print("K_g: ", K_g)
-        print("P_gw: ", P_gw)
-
         # mesh
         self.mesh = create_unit_square(MPI.COMM_WORLD, N, N,
                                        cell_type=CellType.quadrilateral)
@@ -305,7 +301,6 @@ class FlowCell(Base):
 
     def assemble(self):
         """Assemble Entire Problem"""
-        one = Constant(self.mesh, default_scalar_type(1.))
         u = Function(self.V)
         s, Pg = ufl.split(u)
         v = TestFunction(self.V)

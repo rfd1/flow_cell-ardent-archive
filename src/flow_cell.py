@@ -284,41 +284,6 @@ class FlowCell(Base):
         H_el = element("Raviart-Thomas", self.mesh.basix_cell(), self.k)
         self.H = functionspace(self.mesh, H_el)
 
-    def assemble_gas_problem(self, s, Pg):
-        one = Constant(self.mesh, default_scalar_type(1.))
-
-        Ug = TrialFunction(self.H)
-        tau = TestFunction(self.H)
-
-        Pg_x_lmg = Pg*lm_g(s, self.b, self.m)
-
-        a1 = ufl.div(Ug)*ufl.div(tau)*self.dx
-        l1 = self.indicator*ufl.div(tau)*(
-            one - Pg
-        )*self.dx
-        a2 = ufl.dot(Ug, tau)*self.dx
-        l2 = - Pg_x_lmg*ufl.dot(self.K_g*ufl.grad(Pg), tau)*self.dx
-
-        self.Ug_problem = LinearProblem(
-            a1 + a2, l1 + l2,
-            petsc_options=self.petsc_options)
-
-    def assemble_liquid_problem(self, s, Pg):
-        Ul = TrialFunction(self.H)
-        tau = TestFunction(self.H)
-
-        lm_l_ = lm_l_below_cut(s, self.a, self.m)
-        pc_p_ = p_c_prime_below_cut(s, self.R, self.m)
-
-        a1 = ufl.div(Ul)*ufl.div(tau)*self.dx
-        a2 = ufl.dot(Ul, tau)*self.dx
-        l2 = - ufl.dot(lm_l_*self.K_l*(ufl.grad(Pg) - pc_p_*ufl.grad(s)),
-                       tau)*self.dx
-
-        self.Ul_problem = LinearProblem(
-            a1 + a2, l2,
-            petsc_options=self.petsc_options)
-
     def get_lmlbar_and_D(self, s, below_cut=False):
         one = Constant(self.mesh, default_scalar_type(1.))
         coeffs = [one, s, s*s, s*s*s, s*s*s*s]
@@ -420,15 +385,6 @@ class FlowCell(Base):
         opts.prefixPop()
         self.snes_solver.setFromOptions()
 
-        zero = Function(self.V)
-        with zero.x.petsc_vec.localForm() as loc:
-            loc.set(0.01)
-
-        one = Function(self.V)
-        with one.x.petsc_vec.localForm() as loc:
-            loc.set(0.99)
-
-        # self.snes_solver.setVariableBounds(zero.x.petsc_vec, one.x.petsc_vec)
         self.snes_solver.setConvergenceHistory()
 
     def get_mass_balance_error(self, s, Pg):
@@ -525,13 +481,39 @@ class FlowCell(Base):
     def solve_mixed_iteratively(self, s, Pg):
         """Solve equations iteratively"""
         self._init_mixed()
-        self.assemble_gas_problem(s, Pg)
-        self.assemble_liquid_problem(s, Pg)
 
-        Ug = self.Ug_problem.solve()
-        Ul = self.Ul_problem.solve()
+        def _assemble_problem(f, g, Q, T):
+            a = ufl.div(Q)*ufl.div(T)*self.dx
+            a += ufl.dot(Q, T)*self.dx
+            L = f*ufl.div(T)*self.dx
+            L += ufl.dot(g, T)*self.dx
+            return LinearProblem(
+                a, L, petsc_options=self.petsc_options)
 
-        return Ug, Ul
+        # Gas problem
+        Q_g = TrialFunction(self.H)
+        tau_g = TestFunction(self.H)
+
+        f_g = self.indicator*(Pg/(Pg - self.P_gw) - Pg)
+        Pg_x_lmg = Pg*lm_g(s, self.b, self.m)
+        g_g = - Pg_x_lmg*self.K_g*ufl.grad(Pg)
+
+        Q_g_problem = _assemble_problem(f_g, g_g, Q_g, tau_g)
+
+        # Liquid Problem
+        Q_l = TrialFunction(self.H)
+        tau_l = TestFunction(self.H)
+
+        f_l = -self.indicator*(self.P_gw/(Pg - self.P_gw) - self.P_gw)
+        lm_l__bar, D = self.get_lmlbar_and_D(s)
+        g_l = -self.K_l*(lm_l__bar*ufl.grad(Pg) + D*ufl.grad(s))
+
+        Q_l_problem = _assemble_problem(f_l, g_l, Q_l, tau_l)
+
+        Qg = Q_g_problem.solve()
+        Ql = Q_l_problem.solve()
+
+        return Qg, Ql
 
     def compute_stream_info_mixed(self, Ug, Ul,
                                   L, p_f, l_x, pi):
@@ -542,3 +524,21 @@ class FlowCell(Base):
 
         self.Vg_out = p_f*l_x*pi*assemble_scalar(form(Vg*self.dGt))
         self.Vl_out = p_f*l_x*pi*assemble_scalar(form(Vl*self.dGt))
+
+    def get_mass_balance_error_mixed(self, Ul, Ug, s, Pg):
+        lm_l__bar, D = self.get_lmlbar_and_D(s)
+        self.Eg_mixed = assemble_scalar(form(ufl.dot(Ug, self.n_y)*self.dGt))
+        gas_going_in = assemble_scalar(form(
+            self.indicator*(Pg/(Pg - self.P_gw) - Pg)*self.dx
+        ))
+        self.Eg_mixed -= gas_going_in
+        self.Eg_mixed /= gas_going_in
+        Ulin = assemble_scalar(form(ufl.dot(Ul, self.n_y)*self.dGt))
+        self.El_mixed = Ulin
+        self.El_mixed -= assemble_scalar(form(ufl.dot(Ul, self.n_y)*self.dGb))
+        self.El_mixed += assemble_scalar(form(
+            self.indicator*(self.P_gw/(Pg - self.P_gw) - self.P_gw)*self.dx
+        ))
+        self.El_mixed /= Ulin
+        self.Eg_mixed_bot = assemble_scalar(form(
+            ufl.dot(Ug, self.n_y)*self.dGb))/gas_going_in

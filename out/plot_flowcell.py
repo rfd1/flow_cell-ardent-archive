@@ -116,6 +116,21 @@ def main_velocities(file: str):
     fig.subplots_adjust(wspace=0.5, right=0.98, top=0.97, left=0.18)
     fig.savefig(os.path.join(BASE_DIR, "velocities.png"), transparent=True)
 
+    fig, axs = plt.subplots(nrows=2, ncols=1,
+                            figsize=(5.0, 5.0), sharex=True)
+    axs[0].plot(df['h'], df['Egmixed'], 'o-', label="$E_g$ (RT0)")
+    axs[0].plot(df['h'], df['Egmixed-bot'], '--', label="$E_g$ (RT0)")
+    axs[1].plot(df['h'], df['Elmixed'], 'x-', label="$E_l$ (RT0)" )
+    axs[1].grid()
+    axs[0].grid()
+    axs[0].set_ylabel("$\\mathcal{E}_g$", rotation=0.)
+    axs[1].set_ylabel("$\\mathcal{E}_l$", rotation=0.)
+    axs[1].set_xlabel("$h$")
+    fig.subplots_adjust(left=0.18, bottom=0.18, top=0.98)
+    fig.savefig(
+        os.path.join(PROJECT_ROOT, "latex", "mberrs-mixed.png"),
+        transparent=True)
+
 
 if __name__ == "__main__":
     file = os.path.join(BASE_DIR, "output-flowcell-phi=0.10-k=1.csv")

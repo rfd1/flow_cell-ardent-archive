@@ -24,16 +24,21 @@ o [x] Visualize solution
 
 o [x] Update quartic extrapolation for lambda l in latex
 
-o [ ] Investigate global conservation of mass
+o [x] Investigate global conservation of mass
 
-o [ ] Add description of post-processing to latex
+o [x] Update post-processing calculations in presentation with new model and in latex
 
-o [ ] Update post-processing calculations in presentation with new model and in latex
+o [ ] Investigate global conservation of mass with mixed.
+      Does inlet flow rate not being zero account for error?
 
 o [ ] Visualize solution with velocities
 
 o [ ] Do convergence analysis using nodal-point norms
 
-o [ ] Add small Identity to Hessian
-
 o [ ] Use more nodes closer to inlet water boundary
+
+    o [ ] How does global conservation of mass with mixed change? Is it better?
+
+o [ ] Update post-processing calculation in latex
+
+o [ ] Add description of post-processing to latex

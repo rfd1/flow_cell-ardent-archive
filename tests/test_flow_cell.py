@@ -30,7 +30,8 @@ def make_errors_iterative(**kwargs):
     kls_refined = FlowCell(N=320, **kwargs)
     kls_refined.assemble()
     s_refined, Pg_refined = kls_refined.solve_iteratively()
-    Ug_refined, Ul_refined = kls_refined.solve_mixed_iteratively(Pg_refined, s_refined)
+    Ug_refined, Ul_refined = kls_refined.solve_mixed_iteratively(s_refined, Pg_refined)
+    del kls_refined
 
     Ns = [20, 40, 80, 160]
     E_Pg = np.zeros(len(Ns), dtype=default_scalar_type)
@@ -41,8 +42,11 @@ def make_errors_iterative(**kwargs):
     E_ds = np.zeros(len(Ns), dtype=default_scalar_type)
     E_Ul = np.zeros(len(Ns), dtype=default_scalar_type)
     E_divUl = np.zeros(len(Ns), dtype=default_scalar_type)
-    E_Eg =  np.zeros(len(Ns), dtype=default_scalar_type)
-    E_El =  np.zeros(len(Ns), dtype=default_scalar_type)
+    E_Eg = np.zeros(len(Ns), dtype=default_scalar_type)
+    E_El = np.zeros(len(Ns), dtype=default_scalar_type)
+    E_Eg_mixed = np.zeros(len(Ns), dtype=default_scalar_type)
+    E_Eg_mixed_bot = np.zeros(len(Ns), dtype=default_scalar_type)
+    E_El_mixed = np.zeros(len(Ns), dtype=default_scalar_type)
     hs = np.zeros(len(Ns), dtype=np.float64)
     for i, N in enumerate(Ns):
         kls = FlowCell(N=N, **kwargs)
@@ -51,7 +55,11 @@ def make_errors_iterative(**kwargs):
         kls.get_mass_balance_error(s, Pg)
         E_Eg[i] = kls.Eg
         E_El[i] = kls.El
-        Ug, Ul = kls.solve_mixed_iteratively(Pg, s)
+        Ug, Ul = kls.solve_mixed_iteratively(s, Pg)
+        kls.get_mass_balance_error_mixed(Ul, Ug, s, Pg)
+        E_Eg_mixed[i] = kls.Eg_mixed
+        E_El_mixed[i] = kls.El_mixed
+        E_Eg_mixed_bot[i] = kls.Eg_mixed_bot
         E_Pg[i] = error_L2_refined(Pg, Pg_refined)
         E_s[i] = error_L2_refined(s, s_refined)
         E_dPg[i] = error_H1_refined(Pg, Pg_refined)
@@ -62,7 +70,8 @@ def make_errors_iterative(**kwargs):
         E_divUl[i] = E_fluxonly_not_mixed_space(Ul, Ul_refined, L2=False)
         hs[i] = 1. / Ns[i]
 
-    return E_Pg, E_s, E_dPg, E_ds, E_Ug, E_Ul, E_divUg, E_divUl, hs, E_Eg, E_El
+    return (E_Pg, E_s, E_dPg, E_ds, E_Ug, E_Ul, E_divUg, E_divUl, hs,
+            E_Eg, E_El, E_Eg_mixed, E_El_mixed, E_Eg_mixed_bot)
 
 
 def test_iterative(varphi=1./10., k=1):
@@ -71,19 +80,20 @@ def test_iterative(varphi=1./10., k=1):
     kwargs = dict(k=k, varphi=varphi, **params.make_kwargs())
     (E_Pg, E_s, E_dPg, E_ds,
      E_Ug, E_Ul, E_divUg, E_divUl, hs,
-     E_Eg, E_El) = make_errors_iterative(**kwargs)
+     E_Eg, E_El, Eg_mixed, El_mixed, Eg_mixed_bot) = make_errors_iterative(**kwargs)
 
     file = os.path.join(
         PROJECT_ROOT, "out", "output-flowcell-phi=%3.2f-k=%i.csv" % (varphi, k)
     )
     with open(file, "w") as f:
-        f.write("h,Pg,s,dPg,ds,Ug,Ul,divUg,divUl,El,Eg\n")
+        f.write("h,Pg,s,dPg,ds,Ug,Ul,divUg,divUl,El,Eg,Elmixed,Egmixed,Egmixed-bot\n")
         for i in range(len(hs)):
             f.write(
-                "%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e\n" % (
+                "%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e\n" % (
                     hs[i], E_Pg[i], E_s[i], E_dPg[i], E_ds[i],
                     E_Ug[i], E_Ul[i], E_divUg[i], E_divUl[i],
-                    E_El[i], E_Eg[i]
+                    E_El[i], E_Eg[i], El_mixed[i], Eg_mixed[i],
+                    Eg_mixed_bot[i]
                 )
             )
 

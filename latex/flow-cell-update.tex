@@ -414,32 +414,51 @@
     \end{center}
 \end{frame}
 
+\begin{frame}{Minimal improvment with $k=2$}
+    \begin{center}
+        \includegraphics[width=0.6\textwidth]{fem-convergence2}
+    \end{center}
+\end{frame}
+
+\begin{frame}{Minimal improvment with $k=2$}
+    \begin{center}
+        \includegraphics[width=0.6\textwidth]{mberrs-reg2}
+    \end{center}
+\end{frame}
+
 
 \begin{frame}{Improving accuracy of velocity}
     Having obtained 
     \[
         f_\alpha = \begin{cases}
-            \mathbf{1}_\mathcal{A}\left(1 - P_g\right)
+            \mathbf{1}_\mathcal{A}\left(
+                \dfrac{P_h}{P_h - P_\text{g}^\text{w}}
+                - P_h
+            \right)
             & \text{if }\alpha=\text{g},\\
-            0 & \text{if }\alpha=\text{l},
+            -\mathbf{1}_\mathcal{A}\left(
+                \dfrac{P_\text{g}^\text{w}}{P_h - P_\text{g}^\text{w}}
+                - P_\text{g}^\text{w}
+            \right)  & \text{if }\alpha=\text{l},
         \end{cases},
     \]
     \[
         \vect{g}_\alpha = \begin{cases}
-            - P_\text{g}\lambda_\text{g}\mat{K}_\text{g}\nabla P_\text{g}
+            - P_h\lambda_\text{g}\mat{K}_\text{g}\nabla P_h
             & \text{if }\alpha=\text{g},\\
-            -\lambda_\text{l}\mat{K}_\text{l}\left(
-                \nabla P_\text{g} - P_\text{c}^\prime\left(s\right)\nabla s
+            -\mat{K}_\text{l}\left(
+                \overline{\lambda}_\text{l}\nabla P_\text{g} + 
+                \overline{D}\nabla s
             \right) & \text{if }\alpha=\text{l},
         \end{cases},
     \]
     numerically, we 
-    a `flux' $\vect{U}_\alpha$ 
+    a `flux' $\vect{Q}_\alpha$ 
     such that
     \begin{subequations}
         \begin{align}
-            \nabla \cdot \vect{U}_\alpha =& f_\alpha, \\
-            \vect{U}_\alpha =& \vect{g}_\alpha,
+            \nabla \cdot \vect{Q}_\alpha =& f_\alpha, \\
+            \vect{Q}_\alpha =& \vect{g}_\alpha,
         \end{align}
     \end{subequations}
     in $\Omega$ for each $\alpha$.
@@ -451,7 +470,7 @@
 
 \begin{frame}{Improving accuracy of velocity}
     Variational form and remote subscript:
-    find $\vect{U}\in H\left(\dvg; \Omega\right),$
+    find $\vect{Q}\in H\left(\dvg; \Omega\right),$
     \[
         H\left(\dvg;\Omega\right) \coloneqq
         \left\{
@@ -462,17 +481,17 @@
     such that 
     \begin{subequations}
         \begin{align}
-            \left(\nabla \cdot \vect{U}, \nabla \cdot \vect{\tau}\right) 
+            \left(\nabla \cdot \vect{Q}, \nabla \cdot \vect{\tau}\right) 
             =& \left(f, \nabla \cdot\vect{\tau}\right),\\
-            \left(\vect{U}, \vect{\tau}\right) =& \left(\vect{g}, \vect{\tau}\right),
+            \left(\vect{Q}, \vect{\tau}\right) =& \left(\vect{g}, \vect{\tau}\right),
         \end{align}
     \end{subequations}
     or
     \begin{equation}
-        a\left(\vect{U}, \vect{\tau}\right)
+        a\left(\vect{Q}, \vect{\tau}\right)
         \coloneqq
-        \left(\nabla \cdot \vect{U}, \nabla \cdot \vect{\tau}\right) 
-        +\left(\vect{U}, \vect{\tau}\right)
+        \left(\nabla \cdot \vect{Q}, \nabla \cdot \vect{\tau}\right) 
+        +\left(\vect{Q}, \vect{\tau}\right)
         = \left(f, \nabla \cdot\vect{\tau}\right) + \left(\vect{g}, \vect{\tau}\right),
     \end{equation}
     for all $\vect{\tau} \in H\left(\dvg; \Omega\right)$.
@@ -480,12 +499,12 @@
 
 
 \begin{frame}{Improving accuracy of velocity}
-    Find $\vect{U}\in H\left(\dvg; \Omega\right)$ such that
+    Find $\vect{Q}\in H\left(\dvg; \Omega\right)$ such that
     \begin{equation}
-        a\left(\vect{U}, \vect{\tau}\right)
+        a\left(\vect{Q}, \vect{\tau}\right)
         \coloneqq
-        \left(\nabla \cdot \vect{U}, \nabla \cdot \vect{\tau}\right) 
-        +\left(\vect{U}, \vect{\tau}\right)
+        \left(\nabla \cdot \vect{Q}, \nabla \cdot \vect{\tau}\right) 
+        +\left(\vect{Q}, \vect{\tau}\right)
         = \left(f, \nabla \cdot\vect{\tau}\right) + \left(\vect{g}, \vect{\tau}\right),
     \end{equation}
     for all $\vect{\tau} \in H\left(\dvg; \Omega\right)$.
@@ -494,7 +513,7 @@
         \item Since $a\left(\cdot, \cdot\right)$ with $H\left(\dvg; \Omega\right)$
         is an inner-product space, we can use Cauchy-Schwarz inequality
         \[
-            |a\left(\vect{U}, \vect{\tau}\right)| \le \|\vect{U}\|_{H\left(\dvg; \Omega\right)} \|\vect{\tau}\|_{H\left(\dvg; \Omega\right)}.
+            |a\left(\vect{Q}, \vect{\tau}\right)| \le \|\vect{Q}\|_{H\left(\dvg; \Omega\right)} \|\vect{\tau}\|_{H\left(\dvg; \Omega\right)}.
         \]
         to show that $a$ is bounded
         \item Thus, we can use Lax-Milgram for well-posedness
@@ -505,10 +524,17 @@
 \begin{frame}{Velocity convergence rates}
     \begin{itemize}
         \item Using the lowest-order Raviart{--}Thomas space
-        \item Expect $O\left(h\right)$ in $\vect{U}$ and $\nabla \cdot \vect{U}$
+        \item Expect $O\left(h\right)$ in $\vect{Q}$ and $\nabla \cdot \vect{Q}$
     \end{itemize}
     \begin{center}
-        % \includegraphics[width=0.6\textwidth]{velocities}
+        \includegraphics[width=0.6\textwidth]{velocities}
+    \end{center}
+\end{frame}
+
+
+\begin{frame}{Global conservation of mass, RT Space}
+    \begin{center}
+        \includegraphics[width=0.6\textwidth]{mberrs-mixed}
     \end{center}
 \end{frame}
 

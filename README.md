@@ -41,7 +41,7 @@ o [x] Use more nodes closer to inlet water boundary
 
     o [x] How does velocity change at the bottom, is it closer to zero? It is smaller and the 
 
-o [ ] Finish presentation and send to T/R
+o [x] Finish presentation and send to T/R
 
 o [ ] Update post-processing calculation in latex
 

@@ -128,7 +128,7 @@ def make_gmsh_structured(N):
     return (domain, cells, facets, markers, h)
 
 
-def make_gmsh_unstructured(N, phi, r=1.2):
+def make_gmsh_unstructured(N, phi, r=2.):
     # N is the number of elements in the active layer along the y-direction
     import gmsh
     from dolfinx.io import gmshio, XDMFFile

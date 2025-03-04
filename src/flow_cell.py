@@ -116,7 +116,7 @@ def make_gmsh_structured(N):
     h = 100
     for tag in tags:
         qual = gmsh.model.mesh.getElementQualities(tag, qualityName="minEdge")
-        smallest_diameter, t = min(zip(qual, tag))
+        smallest_diameter, t = max(zip(qual, tag))
         if smallest_diameter < h:
             h = smallest_diameter
 
@@ -128,8 +128,8 @@ def make_gmsh_structured(N):
     return (domain, cells, facets, markers, h)
 
 
-def make_gmsh_unstructured(N, phi):
-    # assert that N is divisible by 2
+def make_gmsh_unstructured(N, phi, r=1.2):
+    # N is the number of elements in the active layer along the y-direction
     import gmsh
     from dolfinx.io import gmshio, XDMFFile
     gmsh.initialize()
@@ -186,15 +186,20 @@ def make_gmsh_unstructured(N, phi):
         markers[key] = gmsh.model.addPhysicalGroup(1, [markers[key]], markers[key])
         gmsh.model.setPhysicalName(1, markers[key], key)
 
-    gmsh.model.mesh.setTransfiniteCurve(top_top, N + 1)
-    gmsh.model.mesh.setTransfiniteCurve(top_right, N + 1)
-    gmsh.model.mesh.setTransfiniteCurve(top_bottom, N + 1)
-    gmsh.model.mesh.setTransfiniteCurve(top_left, N + 1)
+    # length of last element in y-direction
+    h_inf = phi*(1. - r)/(1. - r**N)*r**(N-1)
+    Ny_inactive = int(np.ceil(1./h_inf))
+    Nx = N + Ny_inactive
+
+    gmsh.model.mesh.setTransfiniteCurve(top_top, Nx + 1)
+    gmsh.model.mesh.setTransfiniteCurve(top_right, Ny_inactive + 1)
+    gmsh.model.mesh.setTransfiniteCurve(top_bottom, Nx + 1)
+    gmsh.model.mesh.setTransfiniteCurve(top_left, Ny_inactive + 1)
     gmsh.model.mesh.setTransfiniteSurface(markers['top_fluid'], "Left", [1, 2, 3, 4])
 
-    gmsh.model.mesh.setTransfiniteCurve(bot_left, N + 1, "Progression", 1.2)
-    gmsh.model.mesh.setTransfiniteCurve(bot_right, N + 1, "Progression", -1.2)
-    gmsh.model.mesh.setTransfiniteCurve(bot_bot, N + 1)
+    gmsh.model.mesh.setTransfiniteCurve(bot_left, N + 1, "Progression", r)
+    gmsh.model.mesh.setTransfiniteCurve(bot_right, N + 1, "Progression", -r)
+    gmsh.model.mesh.setTransfiniteCurve(bot_bot, Nx + 1)
     gmsh.model.mesh.setTransfiniteSurface(markers['bot_fluid'], "Left")
 
     gmsh.model.mesh.setRecombine(2, markers['top_fluid'])
@@ -208,6 +213,7 @@ def make_gmsh_unstructured(N, phi):
         if smallest_diameter < h:
             h = smallest_diameter
 
+    print(h, phi*(1. - r)/(1. - r**N))
     domain, cells, facets = gmshio.model_to_mesh(
         gmsh.model, mesh_comm, model_rank, gdim=gdim,
     )
@@ -288,11 +294,10 @@ class Parameters:
 class FlowCell:
     def __init__(self, N: int = 10, k: int = 1, K_l=None,
                  K_g=None, P_w=0.28, P_out=0.1, P_gw=0.01,
-                 R=0.0089, petsc_options=None, varphi=1./10.):
+                 R=0.0089, petsc_options=None, varphi=1./10.,
+                 structured=True):
 
         # assert that varphi is consistent with N
-        int1 = int(N*varphi)
-        assert abs(int1 - N*varphi) < np.finfo(float).eps, "phi/N inconsistent"
         self.k = k
 
         self.K_g = get_default_matrix(K_g)
@@ -300,8 +305,14 @@ class FlowCell:
 
         # mesh
         self.varphi = varphi
-        (self.mesh, self.ct,
-         self.ft, self.markers, self.h) = make_gmsh_structured(N)
+        if structured:
+            int1 = int(N*varphi)
+            assert abs(int1 - N*varphi) < np.finfo(float).eps, "phi/N inconsistent"
+            (self.mesh, self.ct,
+             self.ft, self.markers, self.h) = make_gmsh_structured(N)
+        else:
+            (self.mesh, self.ct,
+             self.ft, self.markers, self.h) = make_gmsh_unstructured(N, varphi, r=1.3)
         self.dx = Measure("dx", domain=self.mesh, subdomain_data=self.ct)
         ds = Measure("ds", domain=self.mesh, subdomain_data=self.ft)
         self.dGt = ds(self.markers['top'])

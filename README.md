@@ -35,11 +35,13 @@ o [x] Visualize solution with velocities
 
 o [x] Do convergence analysis using nodal-point norms
 
-o [ ] Use more nodes closer to inlet water boundary
+o [x] Use more nodes closer to inlet water boundary
 
-    o [ ] How does global conservation of mass with mixed change? Is it better?
+    o [x] How does global conservation of mass with mixed change? Is it better? It is smaller
 
-    o [ ] How does velocity change at the bottom, is it closer to zero?
+    o [x] How does velocity change at the bottom, is it closer to zero? It is smaller and the 
+
+o [ ] Finish presentation and send to T/R
 
 o [ ] Update post-processing calculation in latex
 

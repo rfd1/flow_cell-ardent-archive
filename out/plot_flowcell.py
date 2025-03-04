@@ -44,7 +44,7 @@ def old(file: str):
         df['h'], df['divUc'], ax=axs[3, 1], legend=False)
     axs[3, 1].annotate("$\\nabla\\cdot\\boldsymbol{U}_\\mathrm{c}: \\;%3.2f\\pm%3.2f$" % (slp, err),
                        xy=(0.02, 0.8), xycoords='axes fraction')
-    axs[3, 1].set_xlim([0.01, 0.14])
+    # axs[3, 1].set_xlim([0.01, 0.14])
     axs[3, 0].set_xlabel("$h$")
     axs[3, 1].set_xlabel("$h$")
     fig.subplots_adjust(wspace=0.5, right=0.98, top=0.97, left=0.18)
@@ -72,7 +72,7 @@ def main(file: str):
         df['h'], df['ds'], ax=axs[1, 1], legend=False)
     axs[1, 1].annotate("$\\nabla s: \\;%3.2f\\pm%3.2f$" % (slp, err),
                        xy=(0.02, 0.8), xycoords='axes fraction')
-    axs[0, 0].set_xlim([0.004, 0.08])
+    # axs[0, 0].set_xlim([0.004, 0.08])
     fig.subplots_adjust(wspace=0.5, right=0.98, top=0.97, left=0.18)
     fig.savefig(file[:-4] + ".png", transparent=True)
 
@@ -101,7 +101,7 @@ def main(file: str):
         df['h'], df['snodal'], ax=axs[1], legend=False)
     axs[1].annotate("$s nodal: \\;%3.2f\\pm%3.2f$" % (slp, err),
                        xy=(0.02, 0.8), xycoords='axes fraction')
-    axs[0].set_xlim([0.004, 0.08])
+    # axs[0].set_xlim([0.004, 0.08])
     fig.subplots_adjust(wspace=0.5, right=0.98, top=0.97, left=0.18)
     fig.savefig(file[:-4] + "2.png", transparent=True)
 
@@ -127,7 +127,7 @@ def main_velocities(file: str):
         df['h'], df['divUl'], ax=axs[1, 1], legend=False)
     axs[1, 1].annotate("$\\nabla \\cdot \\boldsymbol{U}_\\mathrm{l}:$\n$\\;%3.2f\\pm%3.2f$" % (slp, err),
                        xy=(0.02, 0.8), xycoords='axes fraction')
-    axs[0, 0].set_xlim([0.004, 0.08])
+    # axs[0, 0].set_xlim([0.004, 0.08])
     fig.subplots_adjust(wspace=0.5, right=0.98, top=0.97, left=0.18)
     fig.savefig(os.path.join(BASE_DIR, "velocities.png"), transparent=True)
 
@@ -151,5 +151,9 @@ def main_velocities(file: str):
 
 if __name__ == "__main__":
     file = os.path.join(BASE_DIR, "output-flowcell-phi=0.10-k=1.csv")
+    main(file)
+    main_velocities(file)
+
+    file = os.path.join(BASE_DIR, "output-flowcell-phi=0.10-k=1-unstructured.csv")
     main(file)
     main_velocities(file)

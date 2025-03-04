@@ -33,7 +33,7 @@ o [x] Investigate global conservation of mass with mixed.
 
 o [x] Visualize solution with velocities
 
-o [ ] Do convergence analysis using nodal-point norms
+o [x] Do convergence analysis using nodal-point norms
 
 o [ ] Use more nodes closer to inlet water boundary
 

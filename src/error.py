@@ -7,6 +7,24 @@ import ufl
 from basix.ufl import element, mixed_element
 
 
+def error_L2nodal_refined(u1, u2, ord=None):
+    """Ord=None means 2-norm for vectors, Ord=`np.inf` means max(abs(x))"""
+    # Create higher order function space
+    V1 = u1.function_space
+    V2 = u2.function_space
+    indices1 = np.arange(V1.dofmap.index_map.size_global, dtype=np.int32)
+    indices2 = np.zeros_like(indices1, dtype=np.int32)
+    coords1 = V1.tabulate_dof_coordinates()
+    coords2 = V2.tabulate_dof_coordinates()
+    assert len(coords1) <= len(coords2), "Too few coordinates in V2"
+    for i, val in enumerate(indices1):
+        indices2[i] = np.argmin(np.linalg.norm(coords1[i] - coords2, axis=1))
+        erri = coords1[i] - coords2[indices2[i]]
+        assert np.linalg.norm(erri) < np.sqrt(np.finfo(np.float64).eps), "Error too large"
+    err = u1.x.array[indices1] - u2.x.array[indices2]
+    return np.linalg.norm(err, ord=ord)
+
+
 def error_L2_refined(uh, uh_refined, degree_raise=3):
     """Evaluate L2 error
 

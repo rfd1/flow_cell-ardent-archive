@@ -90,6 +90,21 @@ def main(file: str):
         os.path.join(PROJECT_ROOT, "latex", "mberrs-reg.png"),
         transparent=True)
 
+    fig, axs = plt.subplots(nrows=2, ncols=1,
+                            figsize=(5.0, 5.0), sharex=True)
+
+    slp, err = compute_rate_and_plot(
+        df['h'], df['Pgnodal'], ax=axs[0], legend=False)
+    axs[0].annotate("$P_\\mathrm{g} nodal: \\;%3.2f\\pm%3.2f$" % (slp, err),
+                       xy=(0.02, 0.8), xycoords='axes fraction')
+    slp, err = compute_rate_and_plot(
+        df['h'], df['snodal'], ax=axs[1], legend=False)
+    axs[1].annotate("$s nodal: \\;%3.2f\\pm%3.2f$" % (slp, err),
+                       xy=(0.02, 0.8), xycoords='axes fraction')
+    axs[0].set_xlim([0.004, 0.08])
+    fig.subplots_adjust(wspace=0.5, right=0.98, top=0.97, left=0.18)
+    fig.savefig(file[:-4] + "2.png", transparent=True)
+
 
 def main_velocities(file: str):
     df = pd.read_csv(file)

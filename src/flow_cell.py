@@ -1,7 +1,8 @@
 import numpy as np
 from dolfinx.fem import (Function, functionspace,
                          dirichletbc, locate_dofs_geometrical,
-                         Constant, assemble_scalar, form)
+                         Constant, assemble_scalar, form,
+                         locate_dofs_topological)
 from dolfinx.fem.petsc import LinearProblem, create_matrix
 from dolfinx.la import create_petsc_vector
 from src.NonlinearProblems import NonlinearPDE_SNESProblem
@@ -15,7 +16,6 @@ from ufl import (TestFunction, TrialFunction,
                  dot, as_matrix,
                  unit_vector, Measure)
 import ufl
-from basix.ufl import element, mixed_element
 from src.units import (inches_to_meters, celcius_to_kelvin,
                        psig_to_Pa, mil_to_meters, R_SI_UNITS,
                        GPU_to_SI, bar_to_Pa)
@@ -54,6 +54,182 @@ def get_p_wg(T):
     a2 = -5958.08  # Pa/K
     a3 = 10.18  # Pa/K/K
     return a1 + a2*T + a3*T*T
+
+
+def make_gmsh_structured(N):
+    # assert that N is divisible by 2
+    import gmsh
+    from dolfinx.io import gmshio
+    gmsh.initialize()
+    gdim = 2
+    mesh_comm = MPI.COMM_WORLD
+    model_rank = 0
+
+    # gmsh.option.setNumber("General.Terminal", 0)  # to disable meshing info
+    gmsh.model.add("Model")
+
+    markers = {}
+
+    z = 0
+
+    # We start by defining some points and some lines.
+    # To make the code shorter we
+    # can redefine a namespace:
+    factory = gmsh.model.occ
+    factory.addPoint(0., 1., z, tag=1)
+    factory.addPoint(1., 1., z, tag=2)
+    top = factory.addLine(1, 2)
+    factory.addPoint(1., 0., z, tag=3)
+    right = factory.addLine(2, 3)
+    factory.addPoint(0., 0., z, tag=4)
+    bottom = factory.addLine(3, 4)
+    left = factory.addLine(4, 1)
+
+    markers['top'] = top
+    markers['right'] = right
+    markers['bottom'] = bottom
+    markers['left'] = left
+
+    loop_fluid = factory.addCurveLoop([top, right, bottom, left])
+    markers['fluid'] = factory.addPlaneSurface([loop_fluid])
+
+    factory.synchronize()
+
+    key = 'fluid'
+    gmsh.model.addPhysicalGroup(2, [markers[key]], markers[key])
+    gmsh.model.setPhysicalName(2, markers[key], key)
+
+    # for key in ('permeate_inflow', 'permeate_outflow', 'feed_outflow', 'left'):
+    for key in ('left', 'right', 'bottom', 'top'):  # cant use perm out because same as left
+        gmsh.model.addPhysicalGroup(1, [markers[key]], markers[key])
+        gmsh.model.setPhysicalName(1, markers[key], key)
+
+    gmsh.model.mesh.setTransfiniteCurve(top, N + 1)
+    gmsh.model.mesh.setTransfiniteCurve(right, N + 1)
+    gmsh.model.mesh.setTransfiniteCurve(bottom, N + 1)
+    gmsh.model.mesh.setTransfiniteCurve(left, N + 1)
+    gmsh.model.mesh.setTransfiniteSurface(markers['fluid'], "Left", [1, 2, 3, 4])
+
+    gmsh.model.mesh.setRecombine(2, markers['fluid'])
+    gmsh.model.mesh.generate(gdim)
+    types, tags, _ = gmsh.model.mesh.getElements(dim=2) # 2D elements only
+    h = 100
+    for tag in tags:
+        qual = gmsh.model.mesh.getElementQualities(tag, qualityName="minEdge")
+        smallest_diameter, t = min(zip(qual, tag))
+        if smallest_diameter < h:
+            h = smallest_diameter
+
+    domain, cells, facets = gmshio.model_to_mesh(
+        gmsh.model, mesh_comm, model_rank, gdim=gdim,
+    )
+
+    gmsh.finalize()
+    return (domain, cells, facets, markers, h)
+
+
+def make_gmsh_unstructured(N, phi):
+    # assert that N is divisible by 2
+    import gmsh
+    from dolfinx.io import gmshio, XDMFFile
+    gmsh.initialize()
+    gdim = 2
+    mesh_comm = MPI.COMM_WORLD
+    model_rank = 0
+
+    # gmsh.option.setNumber("General.Terminal", 0)  # to disable meshing info
+    gmsh.model.add("Model")
+
+    markers = {}
+
+    z = 0
+
+    # first define top fluid
+    factory = gmsh.model.occ
+    factory.addPoint(0., phi, z, tag=1)
+    factory.addPoint(0., 1., z, tag=2)
+    top_left = factory.addLine(1, 2)
+    factory.addPoint(1., 1., z, tag=3)
+    top_top = factory.addLine(2, 3)
+    factory.addPoint(1., phi, z, tag=4)
+    top_right = factory.addLine(3, 4)
+    top_bottom = factory.addLine(4, 1)
+
+    loop_top_fluid = factory.addCurveLoop([top_top, top_right, top_bottom, top_left])
+    markers['top_fluid'] = factory.addPlaneSurface([loop_top_fluid])
+
+    markers['top'] = top_top
+
+    # make bottom fluid
+    factory.addPoint(0., 0., z, tag=5)
+    bot_left = factory.addLine(5, 1)
+    factory.addPoint(1., 0., z, tag=6)
+    bot_right = factory.addLine(4, 6)
+    bot_bot = factory.addLine(6, 5)
+
+    loop_bot_fluid = factory.addCurveLoop([top_bottom, bot_right, bot_bot, bot_left])
+    markers['bot_fluid'] = factory.addPlaneSurface([loop_bot_fluid])
+    markers['bottom'] = bot_bot
+
+    factory.synchronize()
+
+    for key in ('top_fluid', 'bot_fluid'):
+        gmsh.model.addPhysicalGroup(2, [markers[key]], markers[key])
+        gmsh.model.setPhysicalName(2, markers[key], key)
+
+    # for key in ('permeate_inflow', 'permeate_outflow', 'feed_outflow', 'left'):
+    markers['left'] = gmsh.model.addPhysicalGroup(1, [top_left, bot_left])
+    gmsh.model.setPhysicalName(1, markers['left'], 'left')
+    markers['right'] = gmsh.model.addPhysicalGroup(1, [top_right, bot_right])
+    gmsh.model.setPhysicalName(1, markers['right'], 'right')
+    for key in ('bottom', 'top'):  # cant use perm out because same as left
+        markers[key] = gmsh.model.addPhysicalGroup(1, [markers[key]], markers[key])
+        gmsh.model.setPhysicalName(1, markers[key], key)
+
+    gmsh.model.mesh.setTransfiniteCurve(top_top, N + 1)
+    gmsh.model.mesh.setTransfiniteCurve(top_right, N + 1)
+    gmsh.model.mesh.setTransfiniteCurve(top_bottom, N + 1)
+    gmsh.model.mesh.setTransfiniteCurve(top_left, N + 1)
+    gmsh.model.mesh.setTransfiniteSurface(markers['top_fluid'], "Left", [1, 2, 3, 4])
+
+    gmsh.model.mesh.setTransfiniteCurve(bot_left, N + 1, "Progression", 1.2)
+    gmsh.model.mesh.setTransfiniteCurve(bot_right, N + 1, "Progression", -1.2)
+    gmsh.model.mesh.setTransfiniteCurve(bot_bot, N + 1)
+    gmsh.model.mesh.setTransfiniteSurface(markers['bot_fluid'], "Left")
+
+    gmsh.model.mesh.setRecombine(2, markers['top_fluid'])
+    gmsh.model.mesh.setRecombine(2, markers['bot_fluid'])
+    gmsh.model.mesh.generate(gdim)
+    types, tags, _ = gmsh.model.mesh.getElements(dim=2) # 2D elements only
+    h = 100
+    for tag in tags:
+        qual = gmsh.model.mesh.getElementQualities(tag, qualityName="minEdge")
+        smallest_diameter, t = min(zip(qual, tag))
+        if smallest_diameter < h:
+            h = smallest_diameter
+
+    domain, cells, facets = gmshio.model_to_mesh(
+        gmsh.model, mesh_comm, model_rank, gdim=gdim,
+    )
+    gmsh.finalize()
+
+    with XDMFFile(domain.comm, 'unstructured-mesh.xdmf', 'w') as file:
+        # domain.topology.create_connectivity(1, 2)
+        file.write_mesh(domain)
+        # if cells is not None:
+        #     file.write_meshtags(
+        #         cells,
+        #         domain.geometry,
+        #         geometry_xpath=f"/Xdmf/Domain/Grid[@Name='{name}']/Geometry",
+        #     )
+        # if facets is not None:
+        #     file.write_meshtags(
+        #         facets,
+        #         domain.geometry,
+        #         geometry_xpath=f"/Xdmf/Domain/Grid[@Name='{name}']/Geometry",
+        #     
+
+    return (domain, cells, facets, markers, h)
 
 
 class Parameters:
@@ -109,67 +285,7 @@ class Parameters:
                             'P_out', 'K_l', 'K_g', 'R']}
 
 
-class Base:
-
-    def initialize_boundaries(self):
-        boundaries = [
-            (1, self.on_bottom),
-            (2, self.on_top),
-            (3, self.on_left),
-            (4, self.on_right)
-        ]
-
-        facet_indices, facet_markers = [], []
-        fdim = self.mesh.topology.dim - 1
-        for (marker, locator) in boundaries:
-            facets = locate_entities(self.mesh, fdim, locator)
-            facet_indices.append(facets)
-            facet_markers.append(np.full_like(facets, marker))
-        facet_indices = np.hstack(facet_indices).astype(np.int32)
-        facet_markers = np.hstack(facet_markers).astype(np.int32)
-        sorted_facets = np.argsort(facet_indices)
-        facet_tag = meshtags(
-            self.mesh, fdim,
-            facet_indices[sorted_facets],
-            facet_markers[sorted_facets]
-        )
-        ds = ufl.Measure("ds", domain=self.mesh, subdomain_data=facet_tag)
-        self.dGb = ds(1)
-        self.dGt = ds(2)
-        self.dGl = ds(3)
-        self.dGr = ds(4)
-
-    def initial_guess_Pg(self, x):
-        """Function for interpolating initial guess for permeate pressure
-
-        Parameters
-        ----------
-        x : np.array
-            coordinates
-
-        Returns
-        -------
-        float
-            value of pressure at x
-        """
-        return self.P_gin - x[1]*(self.P_gin - self.P_out)
-
-    def on_left(self, x):
-        """Whether or not on feed inlet boundary"""
-        return np.isclose(x[0], 0., atol=1e-10)
-
-    def on_right(self, x):
-        """Whether or not on feed exit boundary"""
-        return np.isclose(x[0], 1.)
-
-    def on_top(self, x):
-        return np.isclose(x[1], 1.)
-
-    def on_bottom(self, x):
-        return np.isclose(x[1], 0., atol=1e-10)
-
-
-class FlowCell(Base):
+class FlowCell:
     def __init__(self, N: int = 10, k: int = 1, K_l=None,
                  K_g=None, P_w=0.28, P_out=0.1, P_gw=0.01,
                  R=0.0089, petsc_options=None, varphi=1./10.):
@@ -177,17 +293,21 @@ class FlowCell(Base):
         # assert that varphi is consistent with N
         int1 = int(N*varphi)
         assert abs(int1 - N*varphi) < np.finfo(float).eps, "phi/N inconsistent"
-        self.h = 1./N
         self.k = k
 
         self.K_g = get_default_matrix(K_g)
         self.K_l = get_default_matrix(K_l)
 
         # mesh
-        self.mesh = create_unit_square(MPI.COMM_WORLD, N, N,
-                                       cell_type=CellType.quadrilateral)
         self.varphi = varphi
-        self.dx = Measure("dx", domain=self.mesh)
+        (self.mesh, self.ct,
+         self.ft, self.markers, self.h) = make_gmsh_structured(N)
+        self.dx = Measure("dx", domain=self.mesh, subdomain_data=self.ct)
+        ds = Measure("ds", domain=self.mesh, subdomain_data=self.ft)
+        self.dGt = ds(self.markers['top'])
+        self.dGr = ds(self.markers['right'])
+        self.dGb = ds(self.markers['bottom'])
+        self.dGl = ds(self.markers['left'])
 
         # define constants
         self.P_gin = Constant(self.mesh, default_scalar_type(P_w))
@@ -211,11 +331,8 @@ class FlowCell(Base):
         self.b = Constant(self.mesh, default_scalar_type(self.vgm.b))
 
         # function spaces
-        V = element("P", self.mesh.basix_cell(), self.k)
-        V_el = mixed_element([V, V])
-        self.V = functionspace(self.mesh, V_el)
+        self.V = functionspace(self.mesh, ("CG", self.k, (2,)))
 
-        self.initialize_boundaries()
         self.n_y = unit_vector(1, 2)
 
         # discontinuous flux
@@ -251,21 +368,6 @@ class FlowCell(Base):
         """The liquid velocity on the left and right is zero"""
         return np.zeros((2, x.shape[1]))
 
-    def initial_guess_saturation(self, x):
-        """Function for interpolating initial guess for saturation
-
-        Parameters
-        ----------
-        x : np.array
-            coordinates
-
-        Returns
-        -------
-        float
-            value of saturation at x
-        """
-        return 0.99 - x[1]*0.3
-
     def _init_mixed(self):
         # function spaces
         self.petsc_options = {
@@ -277,8 +379,7 @@ class FlowCell(Base):
             "pc_type": "qr",
             # "pc_factor_mat_solver_type": "mumps",
         }
-        H_el = element("Raviart-Thomas", self.mesh.basix_cell(), self.k)
-        self.H = functionspace(self.mesh, H_el)
+        self.H = functionspace(self.mesh, ("Raviart-Thomas", self.k))
 
     def get_lmlbar_and_D(self, s, below_cut=False):
         one = Constant(self.mesh, default_scalar_type(1.))
@@ -310,16 +411,26 @@ class FlowCell(Base):
         V_s, _ = V0.collapse()
         s_bc = Function(V_s)
         s_bc.interpolate(lambda x: 1. + x[1])
-        dofs_D = locate_dofs_geometrical((V0, V_s), self.on_bottom)
+        dofs_D = locate_dofs_topological(
+            (V0,  V_s), self.mesh.topology.dim - 1,
+            self.ft.find(self.markers['bottom']))
         bc_s = dirichletbc(s_bc, dofs_D, V0)
 
         V1 = self.V.sub(1)
         V_g, _ = V1.collapse()
         P_bc2 = Function(V_g)
-        P_bc2.interpolate(lambda x: self.P_gin + x[1]*(self.P_out - self.P_gin))
-        dofs_D = locate_dofs_geometrical(
-            (V1, V_g), lambda x: np.logical_or(self.on_bottom(x), self.on_top(x)))
-        bc_g = dirichletbc(P_bc2, dofs_D, V1)
+        P_bc2.x.array[:] = self.P_gin.value
+        dofs_2 = locate_dofs_topological(
+            (V1,  V_g), self.mesh.topology.dim - 1,
+            self.ft.find(self.markers['bottom']))
+        bc_g = dirichletbc(P_bc2, dofs_2, V1)
+
+        P_bc3 = Function(V_g)
+        P_bc3.x.array[:] = self.P_out.value
+        dofs_3 = locate_dofs_topological(
+            (V1,  V_g), self.mesh.topology.dim - 1,
+            self.ft.find(self.markers['top']))
+        bc_g2 = dirichletbc(P_bc3, dofs_3, V1)
 
         # VGM model, cut
         lm_l__bar, D = self.get_lmlbar_and_D(s)
@@ -335,7 +446,7 @@ class FlowCell(Base):
 
         snes_problem = NonlinearPDE_SNESProblem(a_g + a_s - l_s,
                                                 u,
-                                                bcs=[bc_s, bc_g])
+                                                bcs=[bc_s, bc_g, bc_g2])
 
         b = create_petsc_vector(self.V.dofmap.index_map,
                                 self.V.dofmap.index_map_bs)

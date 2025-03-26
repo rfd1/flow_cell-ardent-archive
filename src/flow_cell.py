@@ -1,5 +1,5 @@
 import numpy as np
-from dolfinx.fem import (Function, functionspace,
+from dolfinx.fem import (Function, functionspace, Expression,
                          dirichletbc, locate_dofs_geometrical,
                          Constant, assemble_scalar, form,
                          locate_dofs_topological)
@@ -616,13 +616,14 @@ class FlowCell:
         """Solve equations iteratively"""
         self._init_mixed()
 
-        def _assemble_problem(f, g, Q, T):
+        def _assemble_problem(f, g, Q, T, **kwargs):
             a = ufl.div(Q)*ufl.div(T)*self.dx
             a += ufl.dot(Q, T)*self.dx
             L = f*ufl.div(T)*self.dx
             L += ufl.dot(g, T)*self.dx
             return LinearProblem(
-                a, L, petsc_options=self.petsc_options)
+                a, L, petsc_options=self.petsc_options,
+                **kwargs)
 
         # Gas problem
         Q_g = TrialFunction(self.H)
@@ -632,17 +633,65 @@ class FlowCell:
         Pg_x_lmg = Pg*lm_g(s, self.b, self.m)
         g_g = - Pg_x_lmg*self.K_g*ufl.grad(Pg)
 
-        Q_g_problem = _assemble_problem(f_g, g_g, Q_g, tau_g)
+        # BC for gas
+        def f1(x):
+            values = np.zeros((2, x.shape[1]))
+            return values
+
+        markers_left_right = self.ft.find(self.markers['left']).tolist()
+        markers_left_right += self.ft.find(self.markers['right']).tolist()
+
+        markers_left_bottom_right = (
+            markers_left_right 
+            + self.ft.find(self.markers['bottom']).tolist()
+        )
+        markers_left_bottom_right = np.array(
+            sorted(markers_left_bottom_right), dtype=np.int32
+        )
+        Ugbc = Function(self.H)
+        Ugbc.interpolate(f1)
+        dofs_g = locate_dofs_topological(
+            self.H, self.mesh.topology.dim - 1,
+            markers_left_bottom_right)
+        bc_g = dirichletbc(Ugbc, dofs_g)
+
+        Q_g_problem = _assemble_problem(
+            f_g, g_g, Q_g, tau_g, bcs=[bc_g])
 
         # Liquid Problem
         Q_l = TrialFunction(self.H)
         tau_l = TestFunction(self.H)
 
-        f_l = -self.indicator*(self.P_gw/(Pg - self.P_gw) - self.P_gw)
+        markers_left_right = self.ft.find(self.markers['left']).tolist()
+        markers_left_right += self.ft.find(self.markers['right']).tolist()
+        markers_left_right = np.array(
+            sorted(markers_left_right), dtype=np.int32
+        )
+        Ulbc_1 = Function(self.H)
+        Ulbc_1.interpolate(f1)
+        dofs_l = locate_dofs_topological(
+            self.H, self.mesh.topology.dim - 1,
+            markers_left_right)
+        bc_l1 = dirichletbc(Ulbc_1, dofs_l)
+
         lm_l__bar, D = self.get_lmlbar_and_D(s)
+
+        Ulbc_2 = Function(self.H)
+        Ulbc_2.interpolate(
+            Expression(
+                -self.K_l*lm_l__bar*ufl.grad(Pg),
+                self.H.element.interpolation_points()
+            ))
+        dofs_l2 = locate_dofs_topological(
+            self.H, self.mesh.topology.dim - 1,
+            self.ft.find(self.markers['top']))
+        bc_l2 = dirichletbc(Ulbc_2, dofs_l2)
+
+        f_l = -self.indicator*(self.P_gw/(Pg - self.P_gw) - self.P_gw)
         g_l = -self.K_l*(lm_l__bar*ufl.grad(Pg) + D*ufl.grad(s))
 
-        Q_l_problem = _assemble_problem(f_l, g_l, Q_l, tau_l)
+        Q_l_problem = _assemble_problem(
+            f_l, g_l, Q_l, tau_l, bcs=[bc_l1, bc_l2])
 
         Qg = Q_g_problem.solve()
         Ql = Q_l_problem.solve()

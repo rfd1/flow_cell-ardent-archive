@@ -128,7 +128,7 @@ def make_gmsh_structured(N):
     return (domain, cells, facets, markers, h)
 
 
-def make_gmsh_unstructured(N, phi, r=2.):
+def make_gmsh_unstructured(N, phi, r=2., num_refinements=0):
     # N is the number of elements in the active layer along the y-direction
     import gmsh
     from dolfinx.io import gmshio, XDMFFile
@@ -205,6 +205,13 @@ def make_gmsh_unstructured(N, phi, r=2.):
     gmsh.model.mesh.setRecombine(2, markers['top_fluid'])
     gmsh.model.mesh.setRecombine(2, markers['bot_fluid'])
     gmsh.model.mesh.generate(gdim)
+    if num_refinements > 0:
+        gmsh.option.setNumber("Mesh.SubdivisionAlgorithm", 0)
+    for i in range(num_refinements):
+        # each refinement cuts each rectangle into 4 smaller rectangles,
+        # bisecting by the midpoint
+        gmsh.model.mesh.refine()
+
     types, tags, _ = gmsh.model.mesh.getElements(dim=2) # 2D elements only
     h = 100
     for tag in tags:
@@ -213,7 +220,7 @@ def make_gmsh_unstructured(N, phi, r=2.):
         if smallest_diameter < h:
             h = smallest_diameter
 
-    print(h, phi*(1. - r)/(1. - r**N))
+    print(h, phi*(1. - r)/(1. - r**N)/2**num_refinements)
     domain, cells, facets = gmshio.model_to_mesh(
         gmsh.model, mesh_comm, model_rank, gdim=gdim,
     )
@@ -295,7 +302,7 @@ class FlowCell:
     def __init__(self, N: int = 10, k: int = 1, K_l=None,
                  K_g=None, P_w=0.28, P_out=0.1, P_gw=0.01,
                  R=0.0089, petsc_options=None, varphi=1./10.,
-                 structured=True):
+                 structured=True, num_refinements=0):
 
         # assert that varphi is consistent with N
         self.k = k
@@ -312,7 +319,8 @@ class FlowCell:
              self.ft, self.markers, self.h) = make_gmsh_structured(N)
         else:
             (self.mesh, self.ct,
-             self.ft, self.markers, self.h) = make_gmsh_unstructured(N, varphi, r=1.3)
+             self.ft, self.markers, self.h) = make_gmsh_unstructured(
+                 N, varphi, r=1.3, num_refinements=num_refinements)
         self.dx = Measure("dx", domain=self.mesh, subdomain_data=self.ct)
         ds = Measure("ds", domain=self.mesh, subdomain_data=self.ft)
         self.dGt = ds(self.markers['top'])

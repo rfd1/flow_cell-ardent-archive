@@ -129,31 +129,35 @@ def test_iterative(varphi=1./10., k=1):
 
 
 def make_errors_unstructured(**kwargs):
-    kls_refined = FlowCell(N=32, **kwargs)
+    N_0 = 4
+    num_refinements_max = 3
+    kls_refined = FlowCell(
+        N=N_0, num_refinements=num_refinements_max, **kwargs)
     kls_refined.assemble()
     s_refined, Pg_refined = kls_refined.solve_iteratively()
-    Ug_refined, Ul_refined = kls_refined.solve_mixed_iteratively(s_refined, Pg_refined)
+    Ug_refined, Ul_refined = kls_refined.solve_mixed_iteratively(
+        s_refined, Pg_refined)
     del kls_refined
 
-    Ns = [8, 9, 10, 11, 12, 13]
-    E_Pg = np.zeros(len(Ns), dtype=default_scalar_type)
-    E_Pg_nodal = np.zeros(len(Ns), dtype=default_scalar_type)
-    E_Ug = np.zeros(len(Ns), dtype=default_scalar_type)
-    E_divUg = np.zeros(len(Ns), dtype=default_scalar_type)
-    E_s = np.zeros(len(Ns), dtype=default_scalar_type)
-    E_s_nodal = np.zeros(len(Ns), dtype=default_scalar_type)
-    E_dPg = np.zeros(len(Ns), dtype=default_scalar_type)
-    E_ds = np.zeros(len(Ns), dtype=default_scalar_type)
-    E_Ul = np.zeros(len(Ns), dtype=default_scalar_type)
-    E_divUl = np.zeros(len(Ns), dtype=default_scalar_type)
-    E_Eg = np.zeros(len(Ns), dtype=default_scalar_type)
-    E_El = np.zeros(len(Ns), dtype=default_scalar_type)
-    E_Eg_mixed = np.zeros(len(Ns), dtype=default_scalar_type)
-    E_Eg_mixed_bot = np.zeros(len(Ns), dtype=default_scalar_type)
-    E_El_mixed = np.zeros(len(Ns), dtype=default_scalar_type)
-    hs = np.zeros(len(Ns), dtype=np.float64)
-    for i, N in enumerate(Ns):
-        kls = FlowCell(N=N, **kwargs)
+    E_Pg = np.zeros(num_refinements_max, dtype=default_scalar_type)
+    E_Pg_nodal = E_Pg.copy()
+    E_Ug = E_Pg.copy()
+    E_divUg = E_Pg.copy()
+    E_s = E_Pg.copy()
+    E_s_nodal = E_Pg.copy()
+    E_dPg = E_Pg.copy()
+    E_ds = E_Pg.copy()
+    E_Ul = E_Pg.copy()
+    E_divUl = E_Pg.copy()
+    E_Eg = E_Pg.copy()
+    E_El = E_Pg.copy()
+    E_Eg_mixed = E_Pg.copy()
+    E_Eg_mixed_bot = E_Pg.copy()
+    E_El_mixed = E_Pg.copy()
+    hs = E_Pg.copy()
+    num_nodes = E_Pg.copy()
+    for i in range(num_refinements_max):
+        kls = FlowCell(N=N_0, num_refinements=i, **kwargs)
         kls.assemble()
         s, Pg = kls.solve_iteratively()
         kls.get_mass_balance_error(s, Pg)
@@ -172,13 +176,15 @@ def make_errors_unstructured(**kwargs):
         E_Ul[i] = E_fluxonly_not_mixed_space(Ul, Ul_refined, L2=True)
         E_divUg[i] = E_fluxonly_not_mixed_space(Ug, Ug_refined, L2=False)
         E_divUl[i] = E_fluxonly_not_mixed_space(Ul, Ul_refined, L2=False)
-        # E_Pg_nodal[i] = error_L2nodal_refined(Pg, Pg_refined, ord=np.inf)
-        # E_s_nodal[i] = error_L2nodal_refined(s, s_refined, ord=np.inf)
+        E_Pg_nodal[i] = error_L2nodal_refined(Pg, Pg_refined, ord=np.inf)
+        E_s_nodal[i] = error_L2nodal_refined(s, s_refined, ord=np.inf)
         hs[i] = kls.h
+        imap = Pg.function_space.dofmap.index_map  # Index map
+        num_nodes[i] = imap.size_global  # Number of glocal nodes
 
     return (E_Pg, E_s, E_dPg, E_ds, E_Ug, E_Ul, E_divUg, E_divUl, hs,
             E_Eg, E_El, E_Eg_mixed, E_El_mixed, E_Eg_mixed_bot,
-            E_Pg_nodal, E_s_nodal)
+            E_Pg_nodal, E_s_nodal, num_nodes)
 
 
 def test_unstructured(varphi=1./10., k=1):
@@ -188,20 +194,21 @@ def test_unstructured(varphi=1./10., k=1):
     (E_Pg, E_s, E_dPg, E_ds,
      E_Ug, E_Ul, E_divUg, E_divUl, hs,
      E_Eg, E_El, Eg_mixed, El_mixed, Eg_mixed_bot,
-     E_Pg_nodal, E_s_nodal) = make_errors_unstructured(**kwargs)
+     E_Pg_nodal, E_s_nodal, num_nodes) = make_errors_unstructured(**kwargs)
 
     file = os.path.join(
         PROJECT_ROOT, "out", "output-flowcell-phi=%3.2f-k=%i-unstructured.csv" % (varphi, k)
     )
     with open(file, "w") as f:
-        f.write("h,Pg,s,dPg,ds,Ug,Ul,divUg,divUl,El,Eg,Elmixed,Egmixed,Egmixed-bot,Pgnodal,snodal\n")
+        f.write("h-min,Pg,s,dPg,ds,Ug,Ul,divUg,divUl,El,Eg,Elmixed,Egmixed,Egmixed-bot,Pgnodal,snodal,Nv\n")
         for i in range(len(hs)):
             f.write(
-                "%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e\n" % (
+                "%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e\n" % (
                     hs[i], E_Pg[i], E_s[i], E_dPg[i], E_ds[i],
                     E_Ug[i], E_Ul[i], E_divUg[i], E_divUl[i],
                     E_El[i], E_Eg[i], El_mixed[i], Eg_mixed[i],
-                    Eg_mixed_bot[i], E_Pg_nodal[i], E_s_nodal[i]
+                    Eg_mixed_bot[i], E_Pg_nodal[i], E_s_nodal[i],
+                    num_nodes[i]
                 )
             )
 

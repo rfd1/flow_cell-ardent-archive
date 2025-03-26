@@ -71,8 +71,8 @@ def make_errors_iterative(**kwargs):
         E_Ul[i] = E_fluxonly_not_mixed_space(Ul, Ul_refined, L2=True)
         E_divUg[i] = E_fluxonly_not_mixed_space(Ug, Ug_refined, L2=False)
         E_divUl[i] = E_fluxonly_not_mixed_space(Ul, Ul_refined, L2=False)
-        E_Pg_nodal[i] = error_L2nodal_refined(Pg, Pg_refined, ord=np.inf)
-        E_s_nodal[i] = error_L2nodal_refined(s, s_refined, ord=np.inf)
+        E_Pg_nodal[i] = error_L2nodal_refined(Pg, Pg_refined, ord=None)
+        E_s_nodal[i] = error_L2nodal_refined(s, s_refined, ord=None)
         hs[i] = 1. / Ns[i]
 
     return (E_Pg, E_s, E_dPg, E_ds, E_Ug, E_Ul, E_divUg, E_divUl, hs,
@@ -130,7 +130,7 @@ def test_iterative(varphi=1./10., k=1):
 
 def make_errors_unstructured(**kwargs):
     N_0 = 4
-    num_refinements_max = 3
+    num_refinements_max = 4
     kls_refined = FlowCell(
         N=N_0, num_refinements=num_refinements_max, **kwargs)
     kls_refined.assemble()

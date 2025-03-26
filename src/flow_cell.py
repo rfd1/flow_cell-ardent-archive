@@ -188,13 +188,22 @@ def make_gmsh_unstructured(N, phi, r=2., num_refinements=0):
 
     # length of last element in y-direction
     h_inf = phi*(1. - r)/(1. - r**N)*r**(N-1)
-    Ny_inactive = int(np.ceil(1./h_inf))
-    Nx = N + Ny_inactive
+
+    N2 = 10
+    def fun(x):
+        return (h_inf - (1-phi)*(1. - x)/(1 - x**N2))**2
+    from scipy.optimize import minimize_scalar
+    res = minimize_scalar(fun, bounds=(1., 2.), method='bounded')
+    assert res.success, "Unsuccessful minimum"
+
+    r2 = res.x
+
+    Nx = N + N2
 
     gmsh.model.mesh.setTransfiniteCurve(top_top, Nx + 1)
-    gmsh.model.mesh.setTransfiniteCurve(top_right, Ny_inactive + 1)
+    gmsh.model.mesh.setTransfiniteCurve(top_right, N2 + 1, "Progression", -r2)
     gmsh.model.mesh.setTransfiniteCurve(top_bottom, Nx + 1)
-    gmsh.model.mesh.setTransfiniteCurve(top_left, Ny_inactive + 1)
+    gmsh.model.mesh.setTransfiniteCurve(top_left, N2 + 1, "Progression", r2)
     gmsh.model.mesh.setTransfiniteSurface(markers['top_fluid'], "Left", [1, 2, 3, 4])
 
     gmsh.model.mesh.setTransfiniteCurve(bot_left, N + 1, "Progression", r)

@@ -1,0 +1,61 @@
+import numpy as np
+import matplotlib.pyplot as plt
+from water import Data
+
+
+def get_dec_19_medPfin():
+    return Data(
+        indices=np.array([1, 2, 3, 4, 5], dtype=int),
+        Pwins=np.array([5.25, 9.8, 16.4, 22.5, 28.3]),
+        ts=np.array([59.99, 60.+1.52, 60.+2.56, 34.61, 33.70]),
+        mtots=np.array([23.17, 44.64, 72.70, 56.55, 69.94]),
+        Pfins=np.array([121., 121., 121., 121., 121.]),
+        m_vial=0.,
+    )
+
+
+def get_dec_19_highPfin():
+    return Data(
+        indices=np.array(list(range(1, 15)), dtype=int),
+        Pwins=np.array([28.5, 22.3, 22.6, 18.8, 14.4, 9.6, 5.6, 6.2, 10.2, 15.5, 19.9, 24.2, 25.1, 28.5]),
+        ts=np.array([33.10, 47.44, 44.80, 40.37, 43.52, 45.19, 60.+16.32, 60. + 57.37, 60.+55.71, 51.14, 60.83, 63.72, 60.21, 52.59]),
+        mtots=np.array([
+            68.79, 80.82, 76.69, 58.02, 48.06, 33.8, 32.8, 50.81, 84.49, 55.55, 86.7, 110.76, 109.66, 107.07
+      ]),
+        Pfins=np.array([146.]*14),
+        m_vial=0.,
+        notes=['air not displaces'] + [None]*13
+    )
+
+
+def get_dec_19_lowPfin():
+    return Data(
+        indices=np.array(list(range(1, 6)), dtype=int),
+        Pwins=np.array([28.8, 22.4, 18.2, 10.6, 3.8]),
+        ts=np.array([59.58, 44.53, 58.34, 60.*3 + 2.89, 60.*3+45.23]),
+        mtots=np.array([
+            131.47, 77.82, 82.27, 160.77,  61.88
+      ]),
+        Pfins=np.array([82.5]*5),
+        m_vial=0.,
+    )
+
+
+if __name__ == '__main__':
+    fig, ax = plt.subplots(figsize=(5., 5.), dpi=300)
+
+    data = get_dec_19_medPfin()
+    data.calculate()
+    data.plot(ax, label="Pf=121psig, Dec")
+
+    data = get_dec_19_highPfin()
+    data.calculate()
+    data.plot(ax, label="Pf=146psig, Dec", color='C1', symbol='x')
+
+    data = get_dec_19_lowPfin()
+    data.calculate()
+    data.plot(ax, label="Pf=83psig, Dec", color='C2', symbol='s')
+
+    ax.legend(ncol=2)
+    ax.grid()
+    fig.savefig("water-transverse.png")

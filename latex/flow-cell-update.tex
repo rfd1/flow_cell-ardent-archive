@@ -7,7 +7,7 @@
 \usepackage{mathtools}
 \usepackage{amsmath}
 
-\title{Update on Numerical Methods for Flow Cell Model}
+\title{Report on Flow Cell Modeling and Experimentation}
 % \subtitle{Assets for \LaTeX}
 \author{Robert DeJaco}
 \institute{Ardent Process Technologies, New Castle, DE}
@@ -67,12 +67,13 @@
 % \setbeamertemplate{frametitle continuation}{\gdef\beamer@frametitle{}}
 % \setbeamertemplate{footline}{}
 
-
-% **********************
-% ***** ALGORITHMS *****
-% **********************
-% \usepackage{algorithm}
-% \usepackage{algpseudocode}
+\AtBeginSection[]
+{
+    \begin{frame}
+        \frametitle{Table of Contents}
+        \tableofcontents[currentsection]
+    \end{frame}
+}
 
 % *****************
 % ***** UTILS *****
@@ -119,20 +120,180 @@
 % ***** START *****
 % *****************
 
-\begin{frame}{The Measurement}
+\begin{frame}{The Flow Cell}
     \begin{center}
         \includegraphics[width=0.8\textwidth]{flow-cell-diagram}
     \end{center}
     \begin{itemize}
-        \item Rectangular domain scaled to unit square $\Omega = \left(0, 1\right)^2$
-        \item Flow along long dimensional direction ($Y$ in
-        dimensionless units)
+        \item Let $Y$ direction be direction along the grooves of the spacers
+        \item Let $X$ direction be direction perpendicular 
         \item Orange represents \textit{active} region ($\mathcal{A}$
         in dimensionless units) where N$_2$ permeates through membrane
         \item Goal: use experiments and simulations to infer
         permeabilities $\mat{K}_\alpha$ of each phase $\alpha=\text{l, g}$,
         as well as characteristic capillary pressure $R$
     \end{itemize}
+\end{frame}
+
+\begin{frame}{Outline}
+    \tableofcontents
+\end{frame}
+
+\section{Mathematical Model}
+\begin{frame}{\textbf{Dimensionless} Unknowns and Domain}
+    \begin{itemize}
+        \item  Domain is $\Omega = \left[0, 1\right]^2$ (a square with side length 1 and 
+                bottom left corner being the origin) 
+        \item Gas pressure represented by $P_\text{g}\left(X, Y\right)$ for each $\left(X, Y\right)\in \Omega$
+        \item Volume fraction of water represented by $s\left(X, Y\right)$ for each $\left(X, Y\right)\in \Omega$
+        \item $\mathcal{A} \subset \Omega$ the active region where gas permeates through
+    \end{itemize}
+    \[
+    \text{Define sides of square} \qquad
+    \left\{
+        \begin{aligned}
+            \Gamma_\text{b} =& \{\left(X, 0\right): \; 0\le X \le 1\}, \\
+            \Gamma_\text{l} =& \{\left(0, Y\right): \; 0< Y < 1\}, \\
+            \Gamma_\text{r} =& \{\left(1, Y\right): \; 0< Y < 1\}, \\
+            \Gamma_\text{t} =& \{\left(X, 1\right): \; 0\le X \le 1\}. \\
+        \end{aligned}
+    \right.
+    \]
+\end{frame}
+
+\begin{frame}{Gas-Phase Mass Balance}
+    \begin{equation}
+        - \nabla \cdot \left(
+            P_\text{g}\lambda_\text{g}\left(s\right)\mat{K}_\text{g}\nabla P_\text{g}
+        \right)
+        =
+        \begin{dcases}
+            \frac{P_\text{g}}{P_\text{g} - P_\text{g}^\text{w}} - P_\text{g},
+            & \text{if } \left(X, Y\right) \in \mathcal{A},\\
+            0, & \text{otherwise}.
+        \end{dcases}
+    \end{equation}
+    \begin{itemize}
+        \item The relative mobility of the gas (will discuss again later) \[
+            \lambda_\text{g}\left(s\right) = \sqrt{1 - s} \left(1 - s^{1/m}\right)^{2m}, 
+            \qquad \frac{1}{2} < m < 1.
+        \] 
+        \item $\mat{K}_\text{g}$ is a \textbf{diagonal?} matrix representing the
+        permeability of the gas through the spacer
+        \item $P_\text{g}^\text{w}$ is a constant representing the partial pressure of water
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Water Mass Balance}
+    \begin{equation}
+        -\nabla \cdot \left[
+            \mat{K}_\text{l}\left(\lambda_\text{l}\nabla P_\text{g} + D\nabla s\right)
+        \right]
+        = 
+        \begin{dcases}
+            P_\text{g}^\text{w} - \frac{P_\text{g}^\text{w}}{P_\text{g} - P_\text{g}^\text{w}},
+            & \text{if } \left(X, Y\right) \in \mathcal{A},\\
+            0, & \text{otherwise}.
+        \end{dcases}
+    \end{equation}
+    \begin{itemize}
+        \item RHS represents amount of water vaporized due to N$_2$ permeation
+        (Here, neglect permeation of water)
+        \item $\lambda_\text{l}\left(s\right)$ is the relative mobility of the liquid,
+        \[
+        \sqrt{s}\left[1 - \left(1 - s^{1/m}\right)^m\right]^2,
+        \]
+        \item $\mat{K}_\text{l}$ is a \textbf{diagonal} matrix representing the ease
+        with which the liquid moves through the spacer
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Water Mass Balance}
+    \begin{equation}
+        -\nabla \cdot \left[
+            \mat{K}_\text{l}\left(\lambda_\text{l}\nabla P_\text{g} + D\nabla s\right)
+        \right]
+        = 
+        \begin{dcases}
+            P_\text{g}^\text{w} - \frac{P_\text{g}^\text{w}}{P_\text{g} - P_\text{g}^\text{w}},
+            & \text{if } \left(X, Y\right) \in \mathcal{A},\\
+            0, & \text{otherwise}.
+        \end{dcases}
+        \tag{2}
+    \end{equation}
+    \begin{itemize}
+        \item $D$ is a function of $s$, defined as
+        \[
+            D\left(s\right) = -\lambda_\text{l}P_\text{c}^\prime\left(s\right)
+        \]
+        \item $P_\text{c}^\prime\left(s\right)$ is the derivative of the capillary
+        pressure
+    \end{itemize}
+    \[
+    P_\text{c}\left(s\right)
+    = R\left(\frac{1 - s^{1/m}}{s^{1/m}}\right)^{1-m}, \quad \text{$R$ characteristic capillary press.}
+    \]
+\end{frame}
+
+\section{Unknown Parameters and Parameter Identification}
+\begin{frame}{Summary of unknown quantities}
+    \begin{itemize}
+        \item $\mat{K}_\text{g}$
+        \item $\mat{K}_\text{l}$
+        \item $\frac{1}{2} < m < 1$
+        \item $R$
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Obtain $\mat{K}_\text{l}$ from pure water measurement}
+    \begin{itemize}
+        \item Use pure water measurement to obtain $\mat{K}_\text{l}$
+        \item Relatively easy to seal flow cell with impermeable membrane on top
+    \end{itemize}
+    Mathematical model is instead
+    \begin{equation}
+        - \nabla \cdot \left(\mat{K}_\text{l}\nabla P_\text{l}\right) = 0, \text{ in }\Omega,
+    \end{equation}
+    with \textit{either}
+    \begin{equation}
+        - \mat{K}_\text{l}\nabla P_\text{l}\cdot \vect{n} = 0, \text{ on }\Gamma_\text{l}\cup\Gamma_\text{r},
+        \quad
+        P_\text{l} = \begin{cases}
+            \mathsf{P_w}, & \text{on }\Gamma_\text{b}, \\
+            \mathsf{P_{out}}<\mathsf{P_w}, & \text{on }\Gamma_\text{t},
+        \end{cases}
+    \end{equation}
+    (flow along $Y$-direction through grooves) or
+    \begin{equation}
+        - \mat{K}_\text{l}\nabla P_\text{l}\cdot \vect{n} = 0, \text{ on }\Gamma_\text{b}\cup\Gamma_\text{t},
+        \quad
+        P_\text{l} = \begin{cases}
+            \mathsf{P_w}, & \text{on }\Gamma_\text{l}, \\
+            \mathsf{P_{out}}<\mathsf{P_w}, & \text{on }\Gamma_\text{r},
+        \end{cases}
+    \end{equation}
+    (flow along $X$-direction transverse to grooves).
+\end{frame}
+
+\begin{frame}{Manufactured Solutions}
+    \[
+    \text{Write} \quad \mat{K}_l = \begin{bmatrix}K_{xx}& 0 \\ 0 & K_{yy}\end{bmatrix}.\]
+    For (3) with (4), outlet velocity is
+    \[
+        - \mat{K}_\text{l}\nabla P_\text{l}\cdot\vect{n}_\text{y} = K_{yy}\left(\mathsf{P_w} - \mathsf{P_{out}}\right)
+    \]
+    For (3) with (5),  outlet velocity is
+    \[
+        - \mat{K}_\text{l}\nabla P_\text{l}\cdot\vect{n}_\text{x} = K_{xx}\left(\mathsf{P_w} - \mathsf{P_{out}}\right)
+    \]
+    \textit{
+        Plots of
+    }
+\end{frame}
+
+\begin{frame}{Reasonable estimate for $\mat{K}_\text{l}$}
+    \centering
+    \includegraphics[width=0.7\textwidth]{water-plots-feed-pressure-comparison}
 \end{frame}
 
 \begin{frame}{The Problem, without BCs}
@@ -162,17 +323,6 @@
 \end{frame}
 
 \begin{frame}{Boundary conditions}
-    \[
-    \text{Define} \qquad
-    \left\{
-        \begin{aligned}
-            \Gamma_\text{b} =& \{\left(X, 0\right): \; 0\le X \le 1\}, \\
-            \Gamma_\text{l} =& \{\left(0, Y\right): \; 0< Y < 1\}, \\
-            \Gamma_\text{r} =& \{\left(1, Y\right): \; 0< Y < 1\}, \\
-            \Gamma_\text{t} =& \{\left(X, 1\right): \; 0\le X \le 1\}. \\
-        \end{aligned}
-    \right.
-    \]
     The boundary conditions are
     \begin{subequations}
         \begin{align}

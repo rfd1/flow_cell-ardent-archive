@@ -144,14 +144,19 @@ class Data:
         ])
         self.pi = GPU_to_SI(210.)
         density_water_g__mL = 0.997
-        self.d_l = density_water_g__mL/18.02*1e-6   # density of water in mol/m3
+        self.d_l = density_water_g__mL/18.02/1e-6   # density of water in mol/m3
         self.l_x = inches_to_meters(3.)
         self.l_y = inches_to_meters(30.)
         self.h = 2.*mil_to_meters(12.)  # meters
+        self.mu_l = 1.0016e-3  # Pa.s
+
 
     def calculate(self):
         # d is the density of water in g/mL
         self.slope = np.inner(self.Vs, self.dPs) / np.inner(self.dPs, self.dPs)
+        self.K_yy = self.slope/self.pi/self.l_x/self.l_y
+        self.k_yy = self.K_yy/self.d_l/self.h*self.mu_l*self.pi*self.l_y*self.l_y
+        print("k_yy is: ", self.k_yy, "at feed pressure: ", self.Pfins.mean())
 
     def plot(self, ax, label_axis=True, label=None,
              ls='-', symbol='o', color="C0"):

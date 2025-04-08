@@ -1,5 +1,97 @@
 import numpy as np
+from scipy.stats import linregress
 import matplotlib.pyplot as plt
+
+
+def inches_to_meters(L):
+    """Convert inches to meters
+
+    >>> inches_to_meters(1.)
+    0.0254
+
+    Parameters
+    ----------
+    L : float
+        length in inches
+
+    Returns
+    -------
+    float
+        length in meters
+    """
+    return L*2.54/100.
+
+
+def mil_to_meters(L):
+    """Convert milli(inches) to meters
+
+    >>> mil_to_meters(1000.)
+    0.0254
+
+    Parameters
+    ----------
+    L : float
+        length in mils (milliinches)
+
+    Returns
+    -------
+    float
+        length in meters
+    """
+    return inches_to_meters(L/1000.)
+
+
+def GPU_to_SI(x):
+    """Convert permeance in GPU unit to SI units
+
+    Note
+    ----
+    SI units are mol/Pa/m2/s
+
+    Parameters
+    ----------
+    x : float
+        permeance in GPU units
+    """
+    return x*3.35e-10
+
+
+
+def inches_to_meters(L):
+    """Convert inches to meters
+
+    >>> inches_to_meters(1.)
+    0.0254
+
+    Parameters
+    ----------
+    L : float
+        length in inches
+
+    Returns
+    -------
+    float
+        length in meters
+    """
+    return L*2.54/100.
+
+
+
+
+def psig_to_Pa(P):
+    """Convert pressure in psig to pa
+
+    Parameters
+    ----------
+    P : float
+        pressure in psig
+
+    Returns
+    -------
+    float
+        pressure in Pa
+    """
+    return (P + 14.695979)*1e5/14.5038
 
 
 class Data:
@@ -21,6 +113,10 @@ class Data:
         notes for each experiment, defaults to None
     Q_mL_min : np.array
         flow arate of water in mL/min
+    dPs : np.array
+        pressure drop across the membrane in Pa
+    Vs : np.array
+        flow rate of water in mol/s
 
     """
     def __init__(self, indices: np.array, Pwins: np.array,
@@ -40,25 +136,34 @@ class Data:
         self.ms = mtots - m_vial
         self.Pfins = Pfins
         self.notes = notes
+        self.dPs = np.array([
+            psig_to_Pa(Pw) - psig_to_Pa(0.) for Pw in Pwins
+        ])
+        self.Vs = np.array([
+            m/t/18.02 for (t, m) in zip(self.ts, self.ms)
+        ])
+        self.pi = GPU_to_SI(210.)
+        density_water_g__mL = 0.997
+        self.d_l = density_water_g__mL/18.02*1e-6   # density of water in mol/m3
+        self.l_x = inches_to_meters(3.)
+        self.l_y = inches_to_meters(30.)
+        self.h = 2.*mil_to_meters(12.)  # meters
 
-    def calculate(self, d=0.997):
+    def calculate(self):
         # d is the density of water in g/mL
-        self.Q_mL_min = self.ms/d/(self.ts/60.)
-        self.slope_mL_min_psi = np.inner(
-            self.Pwins, self.Q_mL_min
-        ) / np.inner(self.Q_mL_min, self.Q_mL_min)
+        self.slope = np.inner(self.Vs, self.dPs) / np.inner(self.dPs, self.dPs)
 
     def plot(self, ax, label_axis=True, label=None,
              ls='-', symbol='o', color="C0"):
 
-        ax.plot(self.Q_mL_min, self.Pwins, symbol,
+        ax.plot(self.dPs, self.Vs, symbol,
                 label=label, mfc='None', color=color)
-        Qs = np.linspace(0., self.Q_mL_min.max())
-        ax.plot(Qs, Qs*self.slope_mL_min_psi, ls, color=color,
-                label="slp=$%3.2f$" % self.slope_mL_min_psi)
+        dPs = np.linspace(0., self.dPs.max())
+        ax.plot(dPs, dPs*self.slope, ls, color=color,
+                label="slp=$%3.2f$" % self.slope)
         if label_axis:
-            ax.set_xlabel("Flow rate (mL/min)")
-            ax.set_ylabel("Pressure drop (psi)")
+            ax.set_xlabel("Pressure drop (Pa)")
+            ax.set_ylabel("Flow rate (mol/s)")
 
 
 def get_june_19_lowPfin():

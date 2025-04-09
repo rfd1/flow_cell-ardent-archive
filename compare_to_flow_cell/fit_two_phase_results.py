@@ -1,0 +1,80 @@
+import pandas as pd
+import os, sys
+import numpy as np
+from scipy.optimize import minimize_scalar
+from src.units import SI_to_GPU
+import matplotlib.pyplot as plt
+from src.units import psig_to_Pa
+from src.flow_cell import Parameters
+from src.gas_flow_only import VaporOnly
+
+
+DIR_NAME = os.path.dirname(__file__)
+PROJECT_ROOT = os.path.dirname(DIR_NAME)
+sys.path.append(PROJECT_ROOT)
+
+
+DATA_DIR = os.path.join(DIR_NAME, "data")
+df = pd.read_csv(os.path.join(DATA_DIR, "sept3-gas-only.csv"))
+
+V_g__m3_s = df["Vgas (mL)"] / df["tgas (s)"] * 1e-6
+d_g = psig_to_Pa(0.)/8.314/298.  # mol/m^3
+V_g = d_g*V_g__m3_s
+
+# now we simulate
+params = Parameters(p_out__psig=0., p_f__psig=df['Pfin (psig)'][0],
+                    p_w__psig=df['Pw (psig)'][0])
+params.scale()
+kls = VaporOnly(N=4, num_refinements=4, structured=False,
+                P_out=params.P_out, Kg_xx=params.K_g[0, 0],
+                Kg_yy=params.K_g[1, 1], varphi=0.10, k=1)
+kls.assemble()
+
+
+def objective(x):
+    kls.K_g.value[0, 0] = x*100.
+    kls.K_g.value[1, 1] = x*100.
+
+    results = kls.solve()
+    Pg, V, U = results.split()
+    # V_g_sim = kls.calculate_exit_flowrate(
+    #     U, params.l_x, params.l_y, params.pi, params.p_f)
+    P_bottom_sim = kls.calculate_bottom_pressure(Pg)
+    return np.abs(P_bottom_sim - params.P_w)
+
+
+res = minimize_scalar(objective, bounds=(0.1, 2.),
+                      method='bounded', options=dict(disp=True, maxiter=1000))
+
+
+print(res)
+print("Optimal K_g:", res.x*100.)
+kls.K_g.value[0, 0] = res.x*100.
+kls.K_g.value[1, 1] = res.x*100.
+print(kls.Pg_old.x.array.max(), kls.Pg_old.x.array.min())
+results = kls.solve()
+Pg, V, U = results.split()
+V_g_sim = kls.calculate_exit_flowrate(
+    U, params.l_x, params.l_y, params.pi, params.p_f)
+Vg2 = V_g_sim / params.pi
+print("Relative permeance is: ", V_g_sim / V_g.mean())
+print("V_g_sim", V_g_sim, "V_g_exp", V_g.mean(), "V_g_exp_std:", V_g.std(),
+      "V_g_sim - exp:", V_g_sim - V_g.mean())
+print("Pressure drop:", kls.Pg_old.x.array.max(), kls.Pg_old.x.array.min())
+K_yy = kls.K_g.value[0, 0]
+k_yy = K_yy*params.mu_g*params.l_y*params.l_y*params.pi/params.d_f/params.h
+print("kyy", k_yy)
+
+
+# n = 20
+# xs = np.linspace(0.01, 2., n)
+# vals = np.zeros_like(xs)
+# for i in range(n):
+#     vals[i] = objective(xs[i])
+
+# fig, ax = plt.subplots()
+# ax.plot(xs, vals)
+# ax.plot(xs, np.ones_like(xs)*V_g.mean(), 'k--')
+# ax.set_xlabel("K_g")
+# ax.set_ylabel("Objective function")
+# fig.savefig("Kg.png", dpi=300, transparent=True)

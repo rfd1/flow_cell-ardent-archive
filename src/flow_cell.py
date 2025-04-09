@@ -255,7 +255,8 @@ def make_gmsh_unstructured(N, phi, r=2., num_refinements=0):
 
 class Parameters:
     def __init__(self, p_f__psig=140., p_w__psig=38.,
-                 p_out__psig=0.):
+                 p_out__psig=0., r_bar=0.0990, m=0.59,
+                 a=0.5, b=0.5):
         self.l_x = inches_to_meters(3.)
         self.l_y = inches_to_meters(30.)
         self.h = 2.*mil_to_meters(12.)  # NOTE: really decreases with inc. p_f
@@ -264,6 +265,7 @@ class Parameters:
             [0., 1.04e-10]
         ])
         beta = self.k_l[0, 0]/self.k_l[1, 1]
+        self.k_g = self.k_l[:, :]
         self.k_g = np.zeros((2, 2))
         self.k_g[1, 1] = 9.028e-11
         self.k_g[0, 0] = beta*self.k_g[1, 1]
@@ -271,8 +273,12 @@ class Parameters:
         self.mu_g = 1.81e-5  # Pa * s
         self.d_l = 55300.  # mol/m3 (corresponds to 997 kg/m3)
         self.T = celcius_to_kelvin(20.)
-        self.r = bar_to_Pa(0.0990)
+        self.r = bar_to_Pa(r_bar)
         self.pi = GPU_to_SI(131.3)
+        # self.pi = GPU_to_SI(210.)
+        self.m = m
+        self.a = a
+        self.b = b
 
         self.p_f = psig_to_Pa(p_f__psig)
         self.p_w = psig_to_Pa(p_w__psig)
@@ -303,14 +309,16 @@ class Parameters:
             self.scale()
         return {key: getattr(self, key)
                 for key in ['P_gw', 'P_w',
-                            'P_out', 'K_l', 'K_g', 'R']}
+                            'P_out', 'K_l', 'K_g', 'R', 'm',
+                            'a', 'b']}
 
 
 class FlowCell:
     def __init__(self, N: int = 10, k: int = 1, K_l=None,
                  K_g=None, P_w=0.28, P_out=0.1, P_gw=0.01,
                  R=0.0089, petsc_options=None, varphi=1./10.,
-                 structured=True, num_refinements=0):
+                 structured=True, num_refinements=0, m=0.59,
+                 a=0.5, b=0.5):
 
         # assert that varphi is consistent with N
         self.k = k
@@ -341,8 +349,8 @@ class FlowCell:
         self.P_w = Constant(self.mesh, default_scalar_type(P_w))
         self.P_out = Constant(self.mesh, default_scalar_type(P_out))
         self.P_gw = Constant(self.mesh, default_scalar_type(P_gw))
-        self.vgm = VGM_Expressions(R=R)
         self.R = Constant(self.mesh, default_scalar_type(R))
+        self.vgm = VGM_Expressions(R=R, m=m, a=a, b=b)
         self.m = Constant(self.mesh, default_scalar_type(self.vgm.m))
         self.n = 1./(1. - self.m)
         self.ps = [

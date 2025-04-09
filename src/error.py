@@ -579,6 +579,95 @@ def E_fluxonly_not_mixed_space(Uh: Function, Uh_refined: Function,
         return np.sqrt(error_global_div)
 
 
+def E_L2squaredonly(wh: Function, wh_refined: Function,
+                    degree_raise=3):
+    """Compute errors for mixed function space
+
+    Note
+    ----
+    The first subspace must be the pressure space
+    (discontinuous polynomial),
+    the second subspace must be the velocity space
+    (gradient of pressure),
+    and the third subspace must be the RT space
+
+    Parameters
+    ----------
+    wh : Function
+        function space
+    wh_refined : Function
+        refined, mixed function space
+    degree_raise : int, optional
+        degree to try to raise each function space, by default 3
+    L2 : bool, optional
+        L2 norm or divergenc eof L2 norm, defautlt o Lt
+    """
+    # create mixed element with higher degree
+    Ph_refined, Vh_refined, Uh_refined = wh_refined.split()
+    mesh = wh_refined.function_space.mesh
+
+    deg_RT = Uh_refined.function_space.ufl_element().degree
+    family_RT = Uh_refined.function_space.ufl_element().family_name
+
+    deg_DG = Ph_refined.function_space.ufl_element().degree
+    family_DG = Ph_refined.function_space.ufl_element().family_name
+
+    Q_el = element(family_DG, mesh.basix_cell(), deg_DG+degree_raise,
+                   discontinuous=True)
+    Q2_el = element(family_DG, mesh.basix_cell(), deg_DG+degree_raise,
+                    discontinuous=True, shape=(2,))
+    H_el = element(family_RT, mesh.basix_cell(), deg_RT+degree_raise)
+    V_el = mixed_element([Q_el, Q2_el, H_el])
+
+    V = functionspace(mesh, V_el)
+
+    # Interpolate approximate solution
+    w_V = Function(V)
+
+    fine_mesh_cell_map = mesh.topology.index_map(mesh.topology.dim)
+    num_cells = fine_mesh_cell_map.size_local + fine_mesh_cell_map.num_ghosts
+    cells = np.arange(num_cells, dtype=np.int32)
+
+    w_V.sub(0).interpolate_nonmatching(
+        wh.sub(0),
+        cells,
+        interpolation_data=create_interpolation_data(
+            V.sub(0), wh.function_space.sub(0), cells
+        )
+    )
+    w_V.sub(1).interpolate_nonmatching(
+        wh.sub(1),
+        cells,
+        interpolation_data=create_interpolation_data(
+            V.sub(1), wh.function_space.sub(1), cells
+        )
+    )
+    w_V.sub(2).interpolate_nonmatching(
+        wh.sub(2),
+        cells,
+        interpolation_data=create_interpolation_data(
+            V.sub(2), wh.function_space.sub(2), cells
+        )
+    )
+
+    # Interpolate refined solution
+    w_r_V = Function(V)
+    w_r_V.sub(0).interpolate(wh_refined.sub(0))
+    w_r_V.sub(1).interpolate(wh_refined.sub(1))
+    w_r_V.sub(2).interpolate(wh_refined.sub(2))
+
+    # Compute the L2 error in the higher order function space
+    e_V = Function(V)
+    e_V.x.array[:] = w_V.x.array - w_r_V.x.array
+    e_sigma_W = e_V.sub(1)
+
+    error = form(
+        ufl.dot(e_sigma_W, e_sigma_W) * ufl.dx)
+    error_local = assemble_scalar(error)
+    error_global_L2 = mesh.comm.allreduce(error_local, op=MPI.SUM)
+    return np.sqrt(error_global_L2)
+
+
 def E_fluxonly(wh: Function, wh_refined: Function,
                degree_raise=3, L2=True):
     """Compute errors for mixed function space

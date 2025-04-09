@@ -259,20 +259,20 @@ class Parameters:
         self.l_x = inches_to_meters(3.)
         self.l_y = inches_to_meters(30.)
         self.h = 2.*mil_to_meters(12.)  # NOTE: really decreases with inc. p_f
-        self.k_g = np.array([
-            [1e-10, 0.],
-            [0., 8e-10]
-        ])
         self.k_l = np.array([
             [1.75e-10, 0.],
             [0., 1.04e-10]
         ])
+        beta = self.k_l[0, 0]/self.k_l[1, 1]
+        self.k_g = np.zeros((2, 2))
+        self.k_g[1, 1] = 9.028e-11
+        self.k_g[0, 0] = beta*self.k_g[1, 1]
         self.mu_l = 1e-3  # Pa * s
         self.mu_g = 1.81e-5  # Pa * s
         self.d_l = 55300.  # mol/m3 (corresponds to 997 kg/m3)
         self.T = celcius_to_kelvin(20.)
         self.r = bar_to_Pa(0.0990)
-        self.pi = GPU_to_SI(100.)
+        self.pi = GPU_to_SI(131.3)
 
         self.p_f = psig_to_Pa(p_f__psig)
         self.p_w = psig_to_Pa(p_w__psig)

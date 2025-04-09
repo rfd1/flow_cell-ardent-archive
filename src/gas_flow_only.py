@@ -37,7 +37,6 @@ class VaporOnly:
         self.V = fem.functionspace(self.mesh, V_el)
         self.Q = fem.functionspace(self.mesh, Q_el)
 
-        self.Pg_old = fem.Function(self.Q)
         self.n_x = ufl.unit_vector(0, 2)
         self.n_y = ufl.unit_vector(1, 2)
         self.dx = ufl.Measure("dx", domain=self.mesh, subdomain_data=self.ct)
@@ -72,6 +71,10 @@ class VaporOnly:
             cells_inactive, 0.0, dtype=default_real_type
             )
 
+        # Set up initial guess
+        self.Pg_old = fem.Function(self.Q)
+        self.Pg_old.interpolate(lambda x: self.P_out + 0.1*(1. - x[1]))
+
     def assemble(self, petsc_options=None):
         if petsc_options is None:
             petsc_options = {
@@ -89,12 +92,12 @@ class VaporOnly:
         (p, v, tau) = ufl.TestFunctions(self.V)
 
         a = self.indicator*Pg*p*ufl.dx
-        a += ufl.dot(self.Pg_old*ufl.dot(self.Kg, V), v) * ufl.dx
+        a += ufl.dot(self.Pg_old*ufl.dot(self.K_g, V), v) * ufl.dx
         b = b_(p, v, U)
         b_t = b_(Pg, V, tau)
 
         F = self.indicator*p*ufl.dx
-        G = ufl.dot(tau, self.n_y)*self.dGt
+        G = self.P_out*ufl.dot(tau, self.n_y)*self.dGt
 
         V2 = self.V.sub(2)
         fdim = self.mesh.topology.dim - 1
@@ -118,20 +121,22 @@ class VaporOnly:
         self.problem = LinearProblem(
             a + b + b_t, F + G, bcs=[bc], petsc_options=petsc_options)
 
-    def calculate_exit_flowrate(self, U):
+    def calculate_exit_flowrate(self, U, lx, ly, pi, pf):
         n = self.n_y
         dG = self.dGt
+        # Uy = fem.ufl.dot(U, n)
 
         result = fem.assemble_scalar(fem.form(ufl.dot(U, n)*dG))
 
-        return result
+        return result*lx*ly*pi*pf  # mol/s
+
+    def calculate_bottom_pressure(self, P):
+        dG = self.dGb
+        return fem.assemble_scalar(fem.form(P*dG))
 
     def solve(self, tol=1e-8, max_iter=100):
         """Solve the flow problem."""
         V_Q, subset_Pg = self.V.sub(0).collapse()
-
-        # Set up the problem
-        self.Pg_old.interpolate(lambda x: self.P_out + 0.1*(1. - x[1]))
 
         dPg = fem.Function(self.Q)
         dPg2 = fem.form(dPg*dPg*ufl.dx)

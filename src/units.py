@@ -105,3 +105,18 @@ def GPU_to_SI(x):
         permeance in GPU units
     """
     return x*3.35e-10
+
+
+def SI_to_GPU(x):
+    """Convert permeance in GPU unit to SI units
+
+    Note
+    ----
+    SI units are mol/Pa/m2/s
+
+    Parameters
+    ----------
+    x : float
+        permeance in GPU units
+    """
+    return x/3.35e-10

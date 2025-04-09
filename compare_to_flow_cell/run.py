@@ -8,7 +8,7 @@ BASE_DIR = os.path.dirname(__file__)
 PROJECT_ROOT = os.path.dirname(BASE_DIR)
 
 
-def main(file, N=80, num_points=20):
+def main(file, num_points=20):
     df = pd.read_csv(file)
     Pfin = df['Pfin (psig)'][0]  # Assume all feed pressure same
     Pws = df['Pw (psig)'].to_numpy()
@@ -29,7 +29,7 @@ def main(file, N=80, num_points=20):
         print("Pw = ", Pws[i])
         params = Parameters(p_f__psig=Pfin, p_w__psig=Pws[i])
         kwargs = dict(k=1, varphi=1./10., **params.make_kwargs())
-        kls = FlowCell(N=N, **kwargs)
+        kls = FlowCell(N=4, num_refinements=1, structured=False, **kwargs)
         kls.assemble()
         try:
             s, Pg = kls.solve_iteratively()

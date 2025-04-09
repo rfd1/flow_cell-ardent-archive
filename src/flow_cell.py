@@ -23,7 +23,6 @@ from src.van_genuchten_m import VGM_Expressions, lm_l_below_cut, lm_g, p_c_prime
 
 
 def get_default_matrix(K):
-    import ufl
     if K is None:
         return ufl.Identity(2)
     elif isinstance(K, np.ndarray):
@@ -265,8 +264,8 @@ class Parameters:
             [0., 8e-10]
         ])
         self.k_l = np.array([
-            [1e-10, 0.],
-            [0., 5.e-11]
+            [1.75e-10, 0.],
+            [0., 1.04e-10]
         ])
         self.mu_l = 1e-3  # Pa * s
         self.mu_g = 1.81e-5  # Pa * s

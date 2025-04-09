@@ -49,4 +49,5 @@
 
     // Enable parameter hints
     "editor.parameterHints.enabled": true,
+    "python.REPL.enableREPLSmartSend": false,
 }

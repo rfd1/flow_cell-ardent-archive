@@ -571,7 +571,7 @@ def E_fluxonly_not_mixed_space(Uh: Function, Uh_refined: Function,
         error_global_L2 = mesh.comm.allreduce(error_local, op=MPI.SUM)
         return np.sqrt(error_global_L2)
     else:
-        # Add the divergence error
+        # return divergence error
         error = form(ufl.inner(ufl.div(e_sigma_W), ufl.div(e_sigma_W))
                      * ufl.dx)
         error_local = assemble_scalar(error)

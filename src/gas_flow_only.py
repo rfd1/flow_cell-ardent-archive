@@ -6,73 +6,71 @@ from dolfinx import default_real_type
 from dolfinx.fem.petsc import LinearProblem
 import ufl
 from basix.ufl import element, mixed_element
+from src.flow_cell import make_gmsh_structured, make_gmsh_unstructured
 
 
-class LiquidWater:
-    def __init__(self, N: int, P_w: float = 0.5, P_out: float = 0.1,
-                 Kl_xx=1., Kl_yy=1., flow_along_y_direction=True,
-                 k: int = 1):
-        self.mesh = mesh.create_unit_square(
-            MPI.COMM_WORLD, N, N, cell_type=mesh.CellType.quadrilateral)
+class VaporOnly:
+    def __init__(self, N: int, P_out: float = 0.1,
+                 Kg_xx=1., Kg_yy=1., k: int = 1, structured=False,
+                 varphi=0.10, num_refinements=0):
+        """Note: flow is always along y direction"""
 
-        self.flow_along_y_direction = flow_along_y_direction
-
-        K_linv = PETSc.ScalarType(((1 / Kl_xx, 0), (0, 1 / Kl_yy)))
-        self.K_linv = fem.Constant(self.mesh, K_linv)
-        self.P_w = fem.Constant(self.mesh, default_real_type(P_w))
-        self.P_out = fem.Constant(self.mesh, default_real_type(P_out))
+        # mesh
+        self.varphi = varphi
+        if structured:
+            int1 = int(N*varphi)
+            assert abs(int1 - N*varphi) < np.finfo(float).eps, "phi/N inconsistent"
+            (self.mesh, self.ct,
+             self.ft, self.markers, self.h) = make_gmsh_structured(N)
+        else:
+            (self.mesh, self.ct,
+             self.ft, self.markers, self.h) = make_gmsh_unstructured(
+                 N, varphi, r=1.3, num_refinements=num_refinements)
 
         H_el = element("RT", self.mesh.basix_cell(), k,
                        dtype=default_real_type)
         Q_el = element("DG", self.mesh.basix_cell(), k - 1,
                        dtype=default_real_type)
-        V_el = mixed_element([H_el, Q_el])
+        Q2_el = element("DG", self.mesh.basix_cell(), k - 1,
+                        dtype=default_real_type, shape=(2,))
+        V_el = mixed_element([Q_el, Q2_el, H_el])
         self.V = fem.functionspace(self.mesh, V_el)
+        self.Q = fem.functionspace(self.mesh, Q_el)
 
+        self.Pg_old = fem.Function(self.Q)
         self.n_x = ufl.unit_vector(0, 2)
         self.n_y = ufl.unit_vector(1, 2)
+        self.dx = ufl.Measure("dx", domain=self.mesh, subdomain_data=self.ct)
+        ds = ufl.Measure("ds", domain=self.mesh, subdomain_data=self.ft)
+        self.dGt = ds(self.markers['top'])
+        self.dGr = ds(self.markers['right'])
+        self.dGb = ds(self.markers['bottom'])
+        self.dGl = ds(self.markers['left'])
 
-    def on_left(self, x):
-        """Whether or not on feed inlet boundary"""
-        return np.isclose(x[0], 0., atol=1e-10)
+        # define constants
+        K_g = PETSc.ScalarType(((Kg_xx, 0), (0, Kg_yy)))
+        self.K_g = fem.Constant(self.mesh, K_g)
+        self.P_out = fem.Constant(self.mesh, default_real_type(P_out))
 
-    def on_right(self, x):
-        """Whether or not on feed exit boundary"""
-        return np.isclose(x[0], 1.)
+        # discontinuous flux
+        def in_active_region(x):
+            return x[1] <= self.varphi
 
-    def on_top(self, x):
-        return np.isclose(x[1], 1.)
+        def in_impermeable_region(x):
+            return x[1] >= self.varphi
 
-    def on_bottom(self, x):
-        return np.isclose(x[1], 0., atol=1e-10)
+        self.indicator = fem.Function(fem.functionspace(self.mesh, ("DG", 0)))
+        cells_active = mesh.locate_entities(
+            self.mesh, self.mesh.topology.dim, in_active_region)
+        cells_inactive = mesh.locate_entities(
+            self.mesh, self.mesh.topology.dim, in_impermeable_region)
 
-    def initialize_boundaries(self):
-        boundaries = [
-            (1, self.on_bottom),
-            (2, self.on_top),
-            (3, self.on_left),
-            (4, self.on_right)
-        ]
-
-        facet_indices, facet_markers = [], []
-        fdim = self.mesh.topology.dim - 1
-        for (marker, locator) in boundaries:
-            facets = mesh.locate_entities(self.mesh, fdim, locator)
-            facet_indices.append(facets)
-            facet_markers.append(np.full_like(facets, marker))
-        facet_indices = np.hstack(facet_indices).astype(np.int32)
-        facet_markers = np.hstack(facet_markers).astype(np.int32)
-        sorted_facets = np.argsort(facet_indices)
-        facet_tag = mesh.meshtags(
-            self.mesh, fdim,
-            facet_indices[sorted_facets],
-            facet_markers[sorted_facets]
-        )
-        ds = ufl.Measure("ds", domain=self.mesh, subdomain_data=facet_tag)
-        self.dGb = ds(1)
-        self.dGt = ds(2)
-        self.dGl = ds(3)
-        self.dGr = ds(4)
+        self.indicator.x.array[cells_active] = np.full_like(
+            cells_active, 1.0, dtype=default_real_type
+            )
+        self.indicator.x.array[cells_inactive] = np.full_like(
+            cells_inactive, 0.0, dtype=default_real_type
+            )
 
     def assemble(self, petsc_options=None):
         if petsc_options is None:
@@ -83,56 +81,75 @@ class LiquidWater:
                 "pc_type": "qr",
                 # "pc_factor_mat_solver_type": "mumps",
                 }
-        self.initialize_boundaries()
-        (U, p) = ufl.TrialFunctions(self.V)
-        (tau, q) = ufl.TestFunctions(self.V)
 
-        a = ufl.dot(ufl.dot(self.K_linv, U), tau) * ufl.dx
-        b_1 = p*ufl.div(tau)*ufl.dx
-        b_2 = q*ufl.div(U)*ufl.dx
+        def b_(p_, v_, U_):
+            return p_*ufl.div(U_)*ufl.dx - ufl.dot(v_, U_)*ufl.dx
 
-        if self.flow_along_y_direction:
-            L = self.P_w*ufl.dot(tau, self.n_y)*self.dGb
-            L -= self.P_out*ufl.dot(tau, self.n_y)*self.dGt
-        else:
-            L = self.P_w*ufl.dot(tau, self.n_x)*self.dGl
-            L -= self.P_out*ufl.dot(tau, self.n_x)*self.dGr
+        (Pg, V, U) = ufl.TrialFunctions(self.V)
+        (p, v, tau) = ufl.TestFunctions(self.V)
 
-        V0 = self.V.sub(0)
+        a = self.indicator*Pg*p*ufl.dx
+        a += ufl.dot(self.Pg_old*ufl.dot(self.Kg, V), v) * ufl.dx
+        b = b_(p, v, U)
+        b_t = b_(Pg, V, tau)
+
+        F = self.indicator*p*ufl.dx
+        G = ufl.dot(tau, self.n_y)*self.dGt
+
+        V2 = self.V.sub(2)
         fdim = self.mesh.topology.dim - 1
-        H, _ = V0.collapse()
-        if self.flow_along_y_direction:
-            facets = mesh.locate_entities_boundary(
-                self.mesh, fdim,
-                lambda x: np.logical_or(self.on_left(x), self.on_right(x))
-            )
-        else:
-            facets = mesh.locate_entities_boundary(
-                self.mesh, fdim,
-                lambda x: np.logical_or(self.on_bottom(x), self.on_top(x))
-            )
-        dofs_wall = fem.locate_dofs_topological((V0, H), fdim, facets)
+        H, _ = V2.collapse()
 
-        def f1(x):
-            values = np.zeros((2, x.shape[1]))
-            values[1, :] = np.sin(5 * x[0])
-            return values
+        facets_left = self.ft.find(self.markers['left'])
+        facets_bottom = self.ft.find(self.markers['bottom'])
+        facets_right = self.ft.find(self.markers['right'])
+        facets_lbr = np.array(sorted(
+            facets_left.tolist()
+            + facets_bottom.tolist()
+            + facets_right.tolist()
+        ))
+
+        dofs_wall = fem.locate_dofs_topological((V2, H), fdim, facets_lbr)
 
         f_h1 = fem.Function(H)
         f_h1.interpolate(lambda x: np.zeros((2, x.shape[1])))
-        bc = fem.dirichletbc(f_h1, dofs_wall, V0)
+        bc = fem.dirichletbc(f_h1, dofs_wall, V2)
 
         self.problem = LinearProblem(
-            a - b_1 + b_2, L, bcs=[bc], petsc_options=petsc_options)
+            a + b + b_t, F + G, bcs=[bc], petsc_options=petsc_options)
 
     def calculate_exit_flowrate(self, U):
-        n = self.n_y if self.flow_along_y_direction else self.n_x
-        dG = self.dGt if self.flow_along_y_direction else self.dGr
+        n = self.n_y
+        dG = self.dGt
 
         result = fem.assemble_scalar(fem.form(ufl.dot(U, n)*dG))
 
-        Kinv_dot_n = 1./self.K_linv.value[1, 1] if self.flow_along_y_direction else 1./self.K_linv.value[0, 0]
-        estimation = Kinv_dot_n * (self.P_w.value - self.P_out.value)
-        print(result, estimation)
-
         return result
+
+    def solve(self, tol=1e-8, max_iter=100):
+        """Solve the flow problem."""
+        V_Q, subset_Pg = self.V.sub(0).collapse()
+
+        # Set up the problem
+        self.Pg_old.interpolate(lambda x: self.P_out + 0.1*(1. - x[1]))
+
+        dPg = fem.Function(self.Q)
+        dPg2 = fem.form(dPg*dPg*ufl.dx)
+
+        error = 100.
+        self.num_iter = 0
+
+        while (error > tol) and (max_iter > self.num_iter):
+            solution = self.problem.solve()
+            Pg, V, U = solution.split()
+
+            dPg.x.array[:] = Pg.x.array[subset_Pg] - self.Pg_old.x.array[:]
+            error = np.sqrt(fem.assemble_scalar(dPg2))
+            self.num_iter += 1
+
+            if MPI.COMM_WORLD.rank == 0:
+                print(f"Error: {error:.4e}, Iteration: {self.num_iter}")
+
+            self.Pg_old.x.array[:] += dPg.x.array[:]
+
+        return solution

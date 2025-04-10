@@ -26,7 +26,7 @@ def evaluate_objective(x):
     Pws = df_exp['Pw (psig)'].to_numpy()
     objective = 0.
 
-    params = Parameters(p_f__psig=Pfin, p_w__psig=Pws[0], a=x[0], b=x[1])
+    params = Parameters(p_f__psig=Pfin, p_w__psig=Pws[0], r_bar=x[0], b=x[1])
     kwargs = dict(k=1, varphi=1./10., **params.make_kwargs())
     kls = FlowCell(N=4, num_refinements=1, structured=False, **kwargs)
     kls.assemble()
@@ -45,7 +45,7 @@ def evaluate_objective(x):
                                       params.l_x, params.pi)
 
         objective += np.abs(kls.Vg_out - u_g)/u_g
-        objective += np.abs(kls.Vg_out - u_w)/u_w
+        objective += np.abs(kls.Vl_out - u_w)/u_w
 
     return objective
 
@@ -54,13 +54,13 @@ def main(file, num_points=10):
     df = pd.read_csv(file)
     Pfin = df['Pfin (psig)'][0]  # Assume all feed pressure same
     Pws = df['Pw (psig)'].to_numpy()
-    Pws = np.linspace(Pws.min(), Pws.max(), num_points).tolist() + list(set(Pws))
+    # Pws = np.linspace(Pws.min(), Pws.max(), num_points).tolist() + list(set(Pws))
     Pws = np.array(sorted(Pws))[::-1]
 
     print(Pws)
     data = {
         "Pfin (psig)": np.full((len(Pws),), fill_value=Pfin),
-        "Pw (psig)": Pws,
+        "Pw (psig)": Pws.copy(),
         "Vg out": np.zeros((len(Pws),)),
         "Vl out": np.zeros((len(Pws),)),
         "Vg bot": np.zeros((len(Pws),)),
@@ -69,15 +69,17 @@ def main(file, num_points=10):
         "Vg out mixed": np.zeros((len(Pws),)),
         "Vl out mixed": np.zeros((len(Pws),)),
     }
-    params = Parameters(p_f__psig=Pfin, p_w__psig=Pws[0])
-    kwargs = dict(k=1, varphi=1./10., **params.make_kwargs())
-    kls = FlowCell(N=4, num_refinements=2, structured=False, **kwargs)
-    kls.assemble()
     for i in range(len(Pws)):
         print("Pw = ", Pws[i])
         params = Parameters(p_f__psig=Pfin, p_w__psig=Pws[i])
+        params.pi = 0.73142667*params.pi
         params.scale()
-        kls.P_w.value = Pws[i]
+        params.K_g = params.K_l*0.65854599
+        params.K_l = params.K_l*0.65854599
+        kwargs = dict(k=1, varphi=1./10., **params.make_kwargs())
+        kls = FlowCell(N=4, num_refinements=0, structured=False, **kwargs)
+        kls.assemble()
+
         try:
             s, Pg = kls.solve_iteratively()
             kls.compute_stream_info(s, Pg, params.k_l, params.k_g, params.L,
@@ -115,7 +117,7 @@ if __name__ == '__main__':
     # s, Pg = kls.solve_iteratively()
     # kls.smlve_mixed_iteratively(s, Pg)
     # rs = np.linspace(0.3, 0.7, 4)
-    # ms = np.linspace(0.3, 0.7, 4)
+    # ms = np.linspace(0.5, 0.95, 4)
     # rvals = []
     # mvals = []
     # objectives = []

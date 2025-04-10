@@ -410,8 +410,8 @@ class FlowCell:
             "ksp_monitor": None,
             "ksp_converged_reason": None,
             # "ksp_converged_reason": None,
-            # "pc_type": "lu",
-            "pc_type": "qr",
+            "pc_type": "lu",
+            # "pc_type": "qr",
             # "pc_factor_mat_solver_type": "mumps",
         }
         self.H = functionspace(self.mesh, ("Raviart-Thomas", self.k))

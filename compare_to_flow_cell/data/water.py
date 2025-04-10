@@ -76,8 +76,6 @@ def inches_to_meters(L):
     return L*2.54/100.
 
 
-
-
 def psig_to_Pa(P):
     """Convert pressure in psig to pa
 

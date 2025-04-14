@@ -22,59 +22,63 @@ d_g = psig_to_Pa(0.)/8.314/298.  # mol/m^3
 V_g = d_g*V_g__m3_s
 
 # now we simulate
-params = Parameters(p_out__psig=0., p_f__psig=df['Pfin (psig)'][0],
-                    p_w__psig=df['Pw (psig)'][0])
-params.scale()
-kls = VaporOnly(N=4, num_refinements=4, structured=False,
-                P_out=params.P_out, Kg_xx=params.K_g[0, 0],
-                Kg_yy=params.K_g[1, 1], varphi=0.10, k=1)
-kls.assemble()
 
 
 def objective(x):
-    kls.K_g.value[0, 0] = x*100.
-    kls.K_g.value[1, 1] = x*100.
+    params = Parameters(p_out__psig=0., p_f__psig=df['Pfin (psig)'][0],
+                        p_w__psig=df['Pw (psig)'][0])
+    # modify default values
+    params.pi = params.pi*x[0]
+    params.k_g = params.k_l  #*x[0]
+    params.scale()
+    kls = VaporOnly(N=4, num_refinements=1, structured=False,
+                    P_out=params.P_out, Kg_xx=params.K_g[0, 0],
+                    Kg_yy=params.K_g[1, 1], varphi=0.10, k=1)
+    kls.assemble()
 
     results = kls.solve()
     Pg, V, U = results.split()
-    # V_g_sim = kls.calculate_exit_flowrate(
-    #     U, params.l_x, params.l_y, params.pi, params.p_f)
+    V_g_sim = kls.calculate_exit_flowrate(
+        U, params.l_x, params.l_y, params.pi, params.p_f)
+    V_g.mean()
     P_bottom_sim = kls.calculate_bottom_pressure(Pg)
-    return np.abs(P_bottom_sim - params.P_w)
+    # return np.abs(P_bottom_sim - params.P_w) \
+    return np.abs(V_g_sim - V_g.mean())/V_g.mean()
 
 
-res = minimize_scalar(objective, bounds=(0.1, 2.),
-                      method='bounded', options=dict(disp=True, maxiter=1000))
+from scipy.optimize import minimize
+res = minimize(objective, np.array([0.8]), bounds=((0.1, 2.),),
+               method='Nelder-Mead')
 
 
 print(res)
-print("Optimal K_g:", res.x*100.)
-kls.K_g.value[0, 0] = res.x*100.
-kls.K_g.value[1, 1] = res.x*100.
-print(kls.Pg_old.x.array.max(), kls.Pg_old.x.array.min())
-results = kls.solve()
-Pg, V, U = results.split()
-V_g_sim = kls.calculate_exit_flowrate(
-    U, params.l_x, params.l_y, params.pi, params.p_f)
-Vg2 = V_g_sim / params.pi
-print("Relative permeance is: ", V_g_sim / V_g.mean())
-print("V_g_sim", V_g_sim, "V_g_exp", V_g.mean(), "V_g_exp_std:", V_g.std(),
-      "V_g_sim - exp:", V_g_sim - V_g.mean())
-print("Pressure drop:", kls.Pg_old.x.array.max(), kls.Pg_old.x.array.min())
-K_yy = kls.K_g.value[0, 0]
-k_yy = K_yy*params.mu_g*params.l_y*params.l_y*params.pi/params.d_f/params.h
-print("kyy", k_yy)
+# print("Optimal K_g:", res.x*100.)
+# kls.K_g.value[0, 0] = res.x*100.
+# kls.K_g.value[1, 1] = res.x*100.
+# print(kls.Pg_old.x.array.max(), kls.Pg_old.x.array.min())
+# results = kls.solve()
+# Pg, V, U = results.split()
+# V_g_sim = kls.calculate_exit_flowrate(
+#     U, params.l_x, params.l_y, params.pi, params.p_f)
+# Vg2 = V_g_sim / params.pi
+# print("Relative permeance is: ", V_g_sim / V_g.mean())
+# print("V_g_sim", V_g_sim, "V_g_exp", V_g.mean(), "V_g_exp_std:", V_g.std(),
+#       "V_g_sim - exp:", V_g_sim - V_g.mean())
+# print("Pressure drop:", kls.Pg_old.x.array.max(), kls.Pg_old.x.array.min())
+# K_yy = kls.K_g.value[0, 0]
+# k_yy = K_yy*params.mu_g*params.l_y*params.l_y*params.pi/params.d_f/params.h
+# print("kyy", k_yy)
 
 
-# n = 20
-# xs = np.linspace(0.01, 2., n)
-# vals = np.zeros_like(xs)
-# for i in range(n):
-#     vals[i] = objective(xs[i])
+# # n = 20
+# # xs = np.linspace(0.01, 2., n)
+# # vals = np.zeros_like(xs)
+# # for i in range(n):
+# #     vals[i] = objective(xs[i])
 
-# fig, ax = plt.subplots()
-# ax.plot(xs, vals)
-# ax.plot(xs, np.ones_like(xs)*V_g.mean(), 'k--')
-# ax.set_xlabel("K_g")
-# ax.set_ylabel("Objective function")
-# fig.savefig("Kg.png", dpi=300, transparent=True)
+# # fig, ax = plt.subplots()
+# # ax.plot(xs, vals)
+# # ax.plot(xs, np.ones_like(xs)*V_g.mean(), 'k--')
+# # ax.set_xlabel("K_g")
+# # ax.set_ylabel("Objective function")
+# # fig.savefig("Kg.png", dpi=300, transparent=True)

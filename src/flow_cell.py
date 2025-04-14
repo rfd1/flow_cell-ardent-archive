@@ -265,10 +265,10 @@ class Parameters:
             [0., 1.04e-10]
         ])
         beta = self.k_l[0, 0]/self.k_l[1, 1]
-        self.k_g = self.k_l[:, :]
         self.k_g = np.zeros((2, 2))
-        self.k_g[1, 1] = 9.028e-11
-        self.k_g[0, 0] = beta*self.k_g[1, 1]
+        # self.k_g[1, 1] = 9.028e-11
+        # self.k_g[0, 0] = beta*self.k_g[1, 1]
+        self.k_g[:, :] = self.k_l[:, :]
         self.mu_l = 1e-3  # Pa * s
         self.mu_g = 1.81e-5  # Pa * s
         self.d_l = 55300.  # mol/m3 (corresponds to 997 kg/m3)

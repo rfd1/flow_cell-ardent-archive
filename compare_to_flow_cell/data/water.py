@@ -56,7 +56,6 @@ def GPU_to_SI(x):
     return x*3.35e-10
 
 
-
 def inches_to_meters(L):
     """Convert inches to meters
 
@@ -162,7 +161,8 @@ class Data:
                 label=label, mfc='None', color=color)
         dPs = np.linspace(0., self.dPs.max())
         ax.plot(dPs, dPs*self.slope, ls, color=color,
-                label="slp=$%3.2f$" % self.slope)
+                # label="slp=$%3.2f$" % self.slope
+                )
         if label_axis:
             ax.set_xlabel("Pressure drop (Pa)")
             ax.set_ylabel("Flow rate (mol/s)")

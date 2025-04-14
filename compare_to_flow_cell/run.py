@@ -72,10 +72,12 @@ def main(file, num_points=10):
     for i in range(len(Pws)):
         print("Pw = ", Pws[i])
         params = Parameters(p_f__psig=Pfin, p_w__psig=Pws[i])
-        params.pi = 0.73142667*params.pi
+        params.pi = 0.7432387*params.pi
+        params.k_l = 0.7850858*params.k_l
+        params.k_g = 0.7850858*params.k_l
         params.scale()
-        params.K_g = params.K_l*0.65854599
-        params.K_l = params.K_l*0.65854599
+        # params.K_g = params.K_l*0.65854599
+        # params.K_l = params.K_l*0.65854599
         kwargs = dict(k=1, varphi=1./10., **params.make_kwargs())
         kls = FlowCell(N=4, num_refinements=0, structured=False, **kwargs)
         kls.assemble()

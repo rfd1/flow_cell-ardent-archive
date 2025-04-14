@@ -41,9 +41,9 @@ def objective(x):
 
         params = Parameters(p_f__psig=Pfin, p_w__psig=Pw)
         params.pi = pi_scale*params.pi
+        params.k_l = kappa*params.k_l
+        params.k_g = kappa*params.k_l
         params.scale()
-        params.K_g = params.K_l*kappa
-        params.K_l = params.K_l*kappa
         kwargs = dict(k=1, varphi=1./10., **params.make_kwargs())
         kls = FlowCell(N=4, num_refinements=0, structured=False, **kwargs)
         kls.assemble()

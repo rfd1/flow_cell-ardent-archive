@@ -15,6 +15,7 @@ if __name__ == '__main__':
     u_water = df["Vwater (mL)"] / df["twater (s)"] * 1. / 18.02
     dPs = df["Pw (psig)"]
     df2 = pd.read_csv(os.path.join(BASE_DIR, "results.csv"))
+    print(len(dPs))
     ax[0].plot(dPs, u_gas*60., 'o', label='Experiment', mfc='None')
     ax[1].plot(dPs, u_water, 'o', label='Experiment', mfc='None')
 
@@ -22,6 +23,7 @@ if __name__ == '__main__':
     ax[0].set_ylabel("Outlet flow rate (mol/s)")
     ax[1].set_ylabel("Outlet flow rate (mol/min)")
 
+    print(len(df2))
     ax[0].plot(df2["Pw (psig)"], df2["Vg out mixed"]*60., '--d',
                label='Simulation', mfc='None')
     ax[1].plot(df2["Pw (psig)"], df2["Vl out mixed"], '--d',
@@ -43,3 +45,19 @@ if __name__ == '__main__':
     ax2.grid()
     ax2.set_ylabel("Saturation")
     fig2.savefig(os.path.join(BASE_DIR, "s-out.png"))
+
+    mean_relative_error_gas_flow = 0.
+    mean_relative_error_water_flow = 0.
+
+    for i in range(3):
+        Pw = dPs[i*3:(i+1)*3]
+        u_g = u_gas[i*3:(i+1)*3]
+        u_w = u_water[i*3:(i+1)*3]
+
+        mean_relative_error_gas_flow += (df2["Vg out mixed"][i] - u_g.mean()) / u_g.mean()
+        mean_relative_error_water_flow += (df2["Vl out mixed"][i] - u_w.mean()) / u_w.mean()
+
+    mean_relative_error_gas_flow /= 3.
+    mean_relative_error_water_flow /= 3.
+    print("Mean relative error gas flow:", mean_relative_error_gas_flow)
+    print("Mean relative error water flow:", mean_relative_error_water_flow)

@@ -119,24 +119,183 @@
 % *****************
 % ***** START *****
 % *****************
+\begin{frame}
+    \frametitle{Table of Contents}
+    \tableofcontents
+\end{frame}
+
+\section{Introduction}
+
+\begin{frame}
+    \begin{block}{Goal of this work}
+    \begin{itemize}
+        \item Understand momentum balance along permeate channels
+        (`disk' is for mass transfer through membrane,
+        flow cell is for momentum balance along permeate)
+        \item Develop accurate numerical method for PDEs involved in two-phase flow
+        \item Validate simulations by determining unknown
+        parameters in comparing to experimental data
+    \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}
+    \begin{block}{Parameters to fit}
+        \begin{itemize}
+            \item Diagonal matrix $\mat{K}$ representing ease with which fluid flows through
+            spacer (permeability of spacer), dimensionless
+            \item Constant $R$, characteristic capillary pressure, dimensionless
+            \item Constant $1/2<m<1$, exponent in van Genuchten{--}Mualem model, dimensionless
+            \item Permeance of membrane, $\pi$, dimensional
+        \end{itemize}
+    \end{block}
+\end{frame}
 
 \begin{frame}{The Flow Cell}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \begin{center}
+                \includegraphics[width=0.8\textwidth]{flow-cell-sketch}
+            \end{center}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \begin{itemize}
+                \item Feed gas compresses porous spacer
+                \item Liquid water is drawn through porous spacer
+                from inlet at pressure $\mathsf{P_w}$
+                to outlet at pressure $\mathsf{P_{out}}$
+                \item Single O-ring presses on membrane (larger than grooves)
+                to create seal with glue
+                \item Very challenging to seal, discuss later
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\section{Liquid flow}
+
+\begin{frame}{Liquid flow}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \begin{center}
+                \includegraphics[width=0.8\textwidth]{flow-cell-sketch}
+            \end{center}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \begin{itemize}
+                \item Use impermeable membrane so no gas can go through
+                \item Compare different feed pressures
+                to assess compression of spacer by feed
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Mathematical Model for Liquid Flow (Dimensionless)}
+    \[
+        \left\{
+            \begin{aligned}
+            \nabla \cdot \vect{U}_\text{l} =& 0, \\
+            \vect{U}_\text{l} =& -\mat{K}\nabla P_\text{l},
+            \end{aligned}
+        \right.
+    \]
+    in $\Omega \coloneqq \left[0, 1\right]\times \left[0, 1\right]$ with boundary conditions
+    \[
+        P_\text{l}
+        = \begin{cases}
+            \mathsf{P_w}, & \text{on }\Gamma_\text{b} \coloneqq \left\{
+                \left(X, 0\right): \; 0\le X \le 1
+            \right\}, \\
+            \mathsf{P_{out}}<\mathsf{P_w}, & \text{on }\Gamma_\text{t} \coloneqq \left\{
+                \left(X, 1\right): \; 0\le X \le 1
+            \right\}, \\
+        \end{cases}
+    \]
+    \[
+        \vect{U}_\text{l}\cdot \vect{n} = 0, \text{ on }\Gamma_\text{l}\cup\Gamma_\text{r},
+    \]
+    \[
+    \left\{
+        \begin{aligned}
+    \Gamma_\text{l} \coloneqq& \left\{\left(0, Y\right): \; 0 < Y < 1\right\}, \\
+    \Gamma_\text{r} \coloneqq& \left\{\left(1, Y\right): \; 0 < Y < 1\right\}.
+        \end{aligned}
+    \right.
+    \]
+\end{frame}
+
+\begin{frame}{Manufactured Solution for Liquid Flow (Dimensionless)}
+    A solution is
+    \[
+        \begin{aligned}
+            P_\text{l} =& \mathsf{P_w} - Y \Delta P, \\
+            \vect{U}_\text{l} = &
+            \begin{pmatrix}
+                0 \\
+                K_{yy}\Delta P
+            \end{pmatrix},
+        \end{aligned}
+    \]
+    where $\Delta P = \mathsf{P_w} - \mathsf{P_{out}}$
+    and $K_{yy}$ is the $yy$ entry of $\mat{K}$.
+
+    \begin{block}{Experiments}
+        \begin{itemize}
+            \item Measure outlet flow-rate vs $\Delta P$ across spacer
+            \item Slope of line intercepting origin gives $K_{yy}$
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Liquid flow experiments (June, '24)}
     \begin{center}
-        \includegraphics[width=0.8\textwidth]{flow-cell-diagram}
+        \includegraphics[width=0.6\textwidth]{water-plots-june}
+    \end{center}
+            \begin{itemize}
+                \item At higher feed pressure, spacer is compressed
+                making it more challenging for water to flow 
+                (decreased slope or permeability of spacer)
+                \item Need to extend to higher pressures near 150 psig where we typically operate.
+            \end{itemize}
+\end{frame}
+
+\begin{frame}{Further liquid flow Experiments (Aug, '24)}
+    \begin{center}
+        \includegraphics[width=0.6\textwidth]{water-plots-august}
     \end{center}
     \begin{itemize}
-        \item Let $Y$ direction be direction along the grooves of the spacers
-        \item Let $X$ direction be direction perpendicular 
-        \item Orange represents \textit{active} region ($\mathcal{A}$
-        in dimensionless units) where N$_2$ permeates through membrane
-        \item Goal: use experiments and simulations to infer
-        permeabilities $\mat{K}_\alpha$ of each phase $\alpha=\text{l, g}$,
-        as well as characteristic capillary pressure $R$
+        \item Perform another set of measurements at higher pressures,
+        but get inconsistent results with June data
     \end{itemize}
 \end{frame}
 
-\begin{frame}{Outline}
-    \tableofcontents
+\begin{frame}{Further liquid flow Experiments (Aug, '24)}
+    \begin{center}
+        \includegraphics[width=0.4\textwidth]{water-plots-august}
+    \end{center}
+    \begin{block}{Explanation of discrepancy}
+        \begin{itemize}
+            \item Data from June drops below line
+            at small $\Delta P$, may suggest leak
+            \item With exposure to water, permeability
+            of spacer increases with time (not likely)
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Further liquid flow Experiments (Dec, '24)}
+    \begin{center}
+        \includegraphics[width=0.4\textwidth]{water-plots-feed-pressure-comparison}
+    \end{center}
+    \begin{block}{Explanation of discrepancy}
+        \begin{itemize}
+            \item Data from June drops below line
+            at small $\Delta P$, may suggest leak
+            \item With exposure to water, permeability
+            of spacer increases with time (not likely)
+        \end{itemize}
+    \end{block}
 \end{frame}
 
 \section{Mathematical Model}

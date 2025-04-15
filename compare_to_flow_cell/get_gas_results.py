@@ -20,16 +20,22 @@ df = pd.read_csv(os.path.join(DATA_DIR, "sept3-gas-only.csv"))
 V_g__m3_s = df["Vgas (mL)"] / df["tgas (s)"] * 1e-6
 d_g = psig_to_Pa(0.)/8.314/298.  # mol/m^3
 V_g = d_g*V_g__m3_s
+print(df['Vgas (mL)'])
+print(V_g*1000.)
+# quit()
 
 # now we simulate
 
 
 def objective(x):
-    params = Parameters(p_out__psig=0., p_f__psig=df['Pfin (psig)'][0],
-                        p_w__psig=df['Pw (psig)'][0])
+    i_meas = 2
+    params = Parameters(p_out__psig=0., p_f__psig=df['Pfin (psig)'][i_meas],
+                        p_w__psig=df['Pw (psig)'][i_meas])
     # modify default values
     params.pi = params.pi*x[0]
-    params.k_g = params.k_l  #*x[0]
+    params.k_g = params.k_l
+    params.k_g[0, 0] = params.k_l[1, 1]*x[1]
+    params.k_g[1, 1] = params.k_l[1, 1]*x[1]
     params.scale()
     kls = VaporOnly(N=4, num_refinements=1, structured=False,
                     P_out=params.P_out, Kg_xx=params.K_g[0, 0],
@@ -42,12 +48,12 @@ def objective(x):
         U, params.l_x, params.l_y, params.pi, params.p_f)
     V_g.mean()
     P_bottom_sim = kls.calculate_bottom_pressure(Pg)
-    # return np.abs(P_bottom_sim - params.P_w) \
-    return np.abs(V_g_sim - V_g.mean())/V_g.mean()
+    return np.abs(P_bottom_sim - params.P_w) \
+        + np.abs(V_g_sim - V_g[i_meas])/V_g[i_meas]
 
 
 from scipy.optimize import minimize
-res = minimize(objective, np.array([0.8]), bounds=((0.1, 2.),),
+res = minimize(objective, np.array([0.8, 1.0]), bounds=((0.1, 2.), (0.01, 100.)),
                method='Nelder-Mead')
 
 

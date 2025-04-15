@@ -286,16 +286,168 @@
 
 \begin{frame}{Further liquid flow Experiments (Dec, '24)}
     \begin{center}
-        \includegraphics[width=0.4\textwidth]{water-plots-feed-pressure-comparison}
+        \includegraphics[width=0.6\textwidth]{water-plots-feed-pressure-comparison}
     \end{center}
-    \begin{block}{Explanation of discrepancy}
-        \begin{itemize}
-            \item Data from June drops below line
-            at small $\Delta P$, may suggest leak
-            \item With exposure to water, permeability
-            of spacer increases with time (not likely)
-        \end{itemize}
-    \end{block}
+    \begin{itemize}
+        \item Less resistence to flow when grooves are aligned
+        tangential to flow direction (contrary to expectation)
+    \end{itemize}
+\end{frame}
+
+\section{Gas Flow}
+
+\begin{frame}{Gas Flow}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \begin{center}
+                \includegraphics[width=0.8\textwidth]{flow-cell-sketch}
+            \end{center}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \begin{itemize}
+                \item Partially permeable membrane
+                \item Close off liquid inlet, run
+                for long enough to dry out
+                \item Unlike liquid water flow,
+                gas flow is now dictated by
+                permeability of N$_2$ through membrane
+                \item Can measure gas pressure
+                at liquid water inlet
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Gas Flow Experiments}
+    \begin{table}
+        \caption{Experiments at feed pressure of 150 psig}
+        \begin{tabular}{l|ccc}
+            & Pressure Drop & Flow Rate \\
+            Measurement & (psig) & (mmol/s) \\
+            \hline
+            1 & 2.6 & 0.259 \\
+            2 & 2.6 & 0.272 \\
+            3 & 2.6 & 0.249 \\
+        \end{tabular}
+    \end{table}
+
+    \begin{itemize}
+        \item Pressure changes by approximately
+        $2.6/14.7\times 100 \approx 18$~\% along flow path
+        \item Modeling pressure locally along flow
+        path may be necessary for reasonable permeance
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Math Model for gas flow}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+    \begin{subequations}
+        \begin{align}
+            \nabla \cdot \vect{U}_\text{g} =& 
+            \begin{dcases}
+                1 - P_\text{g}, & \text{in } \mathcal{A}, \\
+                0,&\text{otherwise},
+            \end{dcases} \\
+            \vect{U}_\text{g} =& -P_\text{g}\mat{K}\nabla P_\text{g},
+        \end{align}
+    \end{subequations}
+    in $\Omega$ with boundary conditions
+    \begin{equation}
+        \left\{
+            \begin{aligned}
+        \vect{U}_\text{g}\cdot \vect{n} =& 0, \text{ on }\Gamma_\text{l}\cup\Gamma_\text{r}\cup\Gamma_\text{b}, \\
+        P_\text{g} =& \mathsf{P_{out}}, \text{ on }\Gamma_\text{t}. 
+            \end{aligned}
+        \right.
+    \end{equation}
+\end{column}
+\begin{column}{0.5\textwidth}
+    \begin{itemize}
+        \item $\vect{U}_\text{g}$ is the gas velocity
+        \item $\mat{K}$ is same diagonal matrix as before
+        \item $\mathcal{A}$ is the active region where gas permeates through
+    \end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Numerical simulations for gas flow}
+    \begin{itemize}
+        \item Approximate RHS of (1b) by $-P_\text{g}^{(i-1)}\mat{K}\nabla P_\text{g}^{(i)}$
+        for iteration $i$
+        \item Solve linear system with expanded-mixed finite element method
+        \item RT0 elements for velocity, discontinuous piecewise constant
+        for pressure and pressure gradient (mesh of rectangles
+        separating active/inactive layer)
+        \item Convergence rates estimated
+        by comparison to refined mesh in line with theory
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Parameter Identification}
+    Given a measurement, choose $\mat{K}=\beta\mat{I}$ and $\pi$ such that
+    \[
+    \min_{\beta,\pi}  \quad \left\lvert\int_{\Gamma_\text{b}} P_\text{g} - \hat{P}_\text{b}\right\rvert 
+    + \left\lvert a\pi \int_{\Gamma_\text{t}}\vect{U}_\text{g}\cdot\vect{n}_\text{y}  - \hat{V}\right\rvert / \hat{V}
+    \]
+    where $a$ is known constant, $\hat{P}_\text{b}$ is the (dimensionless) pressure read on the bottom gauge,
+    $\hat{V}$ is the outlet flow-rate measured.
+    \begin{itemize}
+        \item Goal is to match pressure drop \textit{and} outlet flow-rate
+        \item Solve optimization problem with Nelder-Mead
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Results from Gas flow}
+    \begin{table}
+        \begin{tabular}{l|cc}
+            & Pressure Drop & Flow Rate \\
+            Num. & (psig) & (mmol/s) \\
+            \hline
+            1 & 2.6 & 0.259 \\
+            2 & 2.6 & 0.272 \\
+            3 & 2.6 & 0.249 \\
+        \end{tabular}
+        \begin{tabular}{l|cccc}
+            & $\pi$  & $k_{yy}$ & $\hat{\pi}$\\
+            Num. & (GPU) & (m2) & (GPU, no $\Delta P$) \\
+            \hline
+            1 & 130.8 & $8.99\times10^{-11}$ & 129 \\
+            2 & 137.5 & $9.45\times10^{-11}$ & 135\\
+            3 & 125.7 & $8.64\times10^{-11}$ & 124\\
+        \end{tabular}
+    \end{table}
+    \begin{itemize}
+        \item Objective function is $\approx 10^{-7}$ for each case
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Results from Gas flow}
+    \begin{table}
+        \begin{tabular}{l|cc}
+            & Pressure Drop & Flow Rate \\
+            Num. & (psig) & (mmol/s) \\
+            \hline
+            1 & 2.6 & 0.259 \\
+            2 & 2.6 & 0.272 \\
+            3 & 2.6 & 0.249 \\
+        \end{tabular}
+        \begin{tabular}{l|cccc}
+            & $\pi$  & $k_{yy}$ & $\hat{\pi}$\\
+            Num. & (GPU) & (m2) & (GPU, no $\Delta P$) \\
+            \hline
+            1 & 130.8 & $8.99\times10^{-11}$ & 129 \\
+            2 & 137.5 & $9.45\times10^{-11}$ & 135\\
+            3 & 125.7 & $8.64\times10^{-11}$ & 124\\
+        \end{tabular}
+    \end{table}
+    \begin{itemize}
+        \item N$_2$ permeance from disk punch is approximately $205$~GPU,
+        may be larger due to scratches observed after this experiment
+        \item $k_{yy}$ determined by liquid-flow measurements
+        was $1.05\times10^{-10}$~m$^2$, so this is quite close
+    \end{itemize}
 \end{frame}
 
 \section{Mathematical Model}

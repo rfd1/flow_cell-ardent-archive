@@ -93,8 +93,8 @@ class VGM_Expressions:
         self.sc = sc
 
         # estimate M1
-        self.M1 = 50.  #max(self.estimate_M1(), 100.)
-        self.M2 = 100.  #max(self.estimate_M2(), 100.)
+        self.M1 = lm_l_primeprime_below_cut(sc, self.a, self.m)
+        self.M2 = negative_lmlpcp_pp_below_cut(sc, self.a, self.m, self.R)
 
         self.ps = np.poly1d(self.get_coeffs_lml()[::-1])
         self.qs = np.poly1d(self.get_coeffs_negativelmlpcp()[::-1])
@@ -117,14 +117,14 @@ class VGM_Expressions:
             [1., sc, sc2, sc3, sc3*sc],
             [0., 1., 2.*sc, 3.*sc2, 4*sc3],
             [0., 0., 2., 6.*sc, 12.*sc2],
-            [-self.M1, 1. - self.M1, 2. - self.M1, 3. - self.M1, 4. - self.M1],
+            [0., 0., 2., 6., 12.],
             [1., 1., 1., 1., 1.]
         ])
         B = np.array([
             lm_l_below_cut(sc, self.a, self.m),
             lm_l_prime_below_cut(sc, self.a, self.m),
             lm_l_primeprime_below_cut(sc, self.a, self.m),
-            0.,   # derivative at s == 1 is M1
+            self.M1,   # second derivative at s == 1 is M1
             1.  # value at 1 is 1
         ], dtype=float)
         return np.linalg.solve(X, B)
@@ -137,7 +137,7 @@ class VGM_Expressions:
             [1., sc, sc2, sc3],
             [0., 1., 2.*sc, 3.*sc2],
             [0., 0., 2., 6.*sc],
-            [0., 1., 2., 3.],
+            [0., 0., 2., 6.],
         ])
         B = np.array([
             negative_lml_pcp_below_cut(sc, self.a, self.m, self.R),
@@ -150,6 +150,12 @@ class VGM_Expressions:
     def lm_l(self, s: np.array):
         conditions = [s <= self.sc, s > self.sc]
         choices = [lm_l_below_cut(s, self.a, self.m), self.ps(s)]
+        return np.select(conditions, choices)
+
+    def lm_l_pp(self, s: np.array):
+        poly = np.polyder(self.ps, m=2)
+        conditions = [s <= self.sc, s > self.sc]
+        choices = [lm_l_primeprime_below_cut(s, self.a, self.m), poly(s)]
         return np.select(conditions, choices)
 
     def lm_l_p(self, s: np.array):
@@ -171,6 +177,15 @@ class VGM_Expressions:
         conditions = [s <= self.sc, s > self.sc]
         choices = [
             negative_lmlpcp_p_below_cut(s, self.a, self.m, self.R),
+            poly(s)
+        ]
+        return np.select(conditions, choices)
+
+    def negative_lml_pcp_pp(self, s):
+        poly = np.polyder(self.qs, m=2)
+        conditions = [s <= self.sc, s > self.sc]
+        choices = [
+            negative_lmlpcp_pp_below_cut(s, self.a, self.m, self.R),
             poly(s)
         ]
         return np.select(conditions, choices)

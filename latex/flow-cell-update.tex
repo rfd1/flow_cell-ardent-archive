@@ -702,12 +702,11 @@
     \[
         \overline{\lambda}_\text{l}\left(1\right) = 1,
         \qquad
-        \overline{\lambda}_\text{l}^\prime\left(1\right)
-        = M_1,
+        \overline{\lambda}_\text{l}^{\prime\prime}\left(1\right)
+        = \overline{\lambda}_\text{l}^{\prime\prime}\left(s_\star\right),
         \qquad
-        \overline{D}^\prime\left(1\right) = M_2,
+        \overline{D}^{\prime\prime}\left(1\right) = \overline{D}^{\prime\prime}\left(s_\star\right),
     \]
-    let $M_1 = 50$ and $M_2 = 100$.
 \end{frame}
 
 \begin{frame}{Modified values}
@@ -716,6 +715,10 @@
 
 \begin{frame}{Modified derivatives}
     \includegraphics[width=0.9\textwidth]{modified-derivatives}
+\end{frame}
+
+\begin{frame}{Modified second derivatives}
+    \includegraphics[width=0.9\textwidth]{modified-second-derivatives}
 \end{frame}
 
 \subsection{Numerical Method}
@@ -816,8 +819,8 @@
         \begin{tabular}{l|ccc}
             Quantity & $L^2\left(\Omega\right)$ & $\ell^2$ (nodal) \\
             \hline
-            $P_h$ & $1.33\pm0.12$ & $0.87\pm0.24$ \\
-            $s_h$ & $1.46\pm0.29$ & $1.10\pm0.10$ \\
+            $P_h$ & $1.48\pm0.20$ & $0.90\pm0.14$ \\
+            $s_h$ & $1.45\pm0.29$ & $1.24\pm0.28$ \\
         \end{tabular}
     \end{table}
     \begin{itemize}

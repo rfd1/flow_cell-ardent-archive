@@ -649,7 +649,7 @@ class FlowCell:
         markers_left_right += self.ft.find(self.markers['right']).tolist()
 
         markers_left_bottom_right = (
-            markers_left_right 
+            markers_left_right
             + self.ft.find(self.markers['bottom']).tolist()
         )
         markers_left_bottom_right = np.array(

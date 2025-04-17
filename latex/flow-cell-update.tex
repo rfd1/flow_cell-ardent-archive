@@ -135,12 +135,32 @@
         \item Develop accurate numerical method for PDEs involved in two-phase flow
         \item Validate simulations by determining unknown
         parameters in comparing to experimental data
+        \item Use parameters in Gen2 model
+        \item (*) Optimal spacer configurations
+        \item (*) Degradation of spacers
     \end{itemize}
     \end{block}
 \end{frame}
 
 \begin{frame}
-    \begin{block}{Parameters to fit}
+    \begin{block}{Summary}
+    \begin{itemize}
+        \item Accurate numerical method for nonlinear PDEs
+        \item Conventional FEM does not conserve mass, mitigate with RT space
+        \item Fit two parameters in PDEs to 6 experimental data points, get great agreement with two-phase flow measurements
+        \item Due to challenges with sealing flow cell experiment and time constraints,
+        but also due to underlying error in model,
+        it is likely that parameters are only accurate to within 10 to 20\%
+        \item While we should develop an improved flow cell
+        that is easier to seal and perform experiments,
+        to obtain very accurate parameters we would also need
+        to figure out how to perform all the measurements at 50 deg C
+    \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}
+    \begin{block}{Parameters in PDEs that we do not know}
         \begin{itemize}
             \item Diagonal matrix $\mat{K}$ representing ease with which fluid flows through
             spacer (permeability of spacer), dimensionless
@@ -594,7 +614,7 @@
     }
 \end{frame}
 
-\begin{frame}{van Genuchten{--}Mualem Model: $\lambda_\text{l}, \lambda_\text{g}, P_\text{c}$}
+\begin{frame}{Relative Mobilities}
     \begin{columns}
         \begin{column}{0.5\textwidth}
     \begin{center}
@@ -615,7 +635,7 @@
     \end{columns}
 \end{frame}
 
-\begin{frame}{van Genuchten{--}Mualem Model: $\lambda_\text{l}, \lambda_\text{g}, P_\text{c}$}
+\begin{frame}{Relative Mobilities}
     \begin{columns}
         \begin{column}{0.5\textwidth}
     \begin{center}
@@ -633,33 +653,34 @@
     \end{columns}
 \end{frame}
 
-\begin{frame}{van Genuchten{--}Mualem Model: $\lambda_\text{l}, \lambda_\text{g}, P_\text{c}$}
-    \[
-        \left\{
-            \begin{aligned}
-                \lambda_\text{l}\left(s\right)
-                =& \sqrt{s}\left[1 - \left(1 - s^{1/m}\right)^m\right]^2, \\
-                \lambda_\text{g}\left(s\right) =& \sqrt{1 - s} \left(1 - s^{1/m}\right)^{2m},  \\
-                P_\text{c}\left(s\right)
-                =& R\left(\frac{1 - s^{1/m}}{s^{1/m}}\right)^{1-m}
-            \end{aligned}
-        \right.
-    \]
-    \begin{itemize}
-        \item From engineering perspective, interested in solutions
-        where $0.5 < s \le 1$ 
-        \item But
-        \[
-            \lim_{s\to 1^{-}} \lambda_\text{l}^\prime\left(s\right)
-            = \lim_{s\to 1^{-}} D\left(s\right) 
-            = \lim_{s\to 1^{-}} D^{\prime}\left(s\right) 
-            \to \infty.
-        \]
-    \end{itemize}
+\begin{frame}{Capillary Pressure and Water{--}Spacer Diffusivity}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+    \begin{center}
+        \includegraphics[width=\textwidth]{pc-D-vs-s}
+    \end{center}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \begin{itemize}
+                \item $P_\text{c}$ increases
+                dramatically from 0 as $s$ decreases from 1
+                \item Pressure required for gas to enter pore
+                is related to top of this increases
+                \item $D\left(s\right)\to \infty$ as $s\to 1$
+            \end{itemize}
+        \end{column}
+    \end{columns}
 \end{frame}
 
 \begin{frame}{van Genuchten{--}Mualem Model: $\lambda_\text{l}, \lambda_\text{g}, P_\text{c}$}
-    Solution: replace $\lambda_\text{l}$ by $\overline{\lambda}_\text{l}$
+    \[
+        \textbf{Challenge:} \quad
+            \lim_{s\to 1^{-}} \lambda_\text{l}^\prime\left(s\right)
+            = \lim_{s\to 1^{-}} D\left(s\right) 
+            = \lim_{s\to 1^{-}} D^{\prime}\left(s\right) 
+            \to \infty,
+    \]
+    Instead, replace $\lambda_\text{l}$ by $\overline{\lambda}_\text{l}$
     and $D$ by $\overline{D}$.
     \[
         \begin{aligned}
@@ -675,7 +696,7 @@
             \end{cases}
         \end{aligned}
     \]
-    The values of the coefficients $\left\{p_i\right\}_{i=0}^4$ and $\left\{q_i\right\}_{i=0}^3$
+    Coefficients $\left\{p_i\right\}_{i=0}^4$, $\left\{q_i\right\}_{i=0}^3$,
     are chosen so that $\overline{\lambda}_\text{l}$ and $\overline{D}$ are twice
     continuously differentiable at $s_\star$ and 
     \[
@@ -690,18 +711,41 @@
 \end{frame}
 
 \begin{frame}{Modified values}
-    \includegraphics[width=\textwidth]{modified-values}
+    \includegraphics[width=0.9\textwidth]{modified-values}
 \end{frame}
 
 \begin{frame}{Modified derivatives}
-    \includegraphics[width=\textwidth]{modified-derivatives}
+    \includegraphics[width=0.9\textwidth]{modified-derivatives}
+\end{frame}
+
+\subsection{Numerical Method}
+\begin{frame}{Numerical Method: Mesh}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+    \begin{itemize}
+        \item Consider mesh $\mathcal{R}_h$ of rectangles in $\Omega$
+        \item Active portion is yellow (flow is upward)
+        \item Rectangles formed by removing all lines not horizontal or vertical
+        \item Can refine mesh by bisecting edges of each rectangle
+    \end{itemize}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \begin{center}
+                \includegraphics[width=0.9\textwidth]{two-phase-flow-mesh}
+            \end{center}
+        \end{column}
+    \end{columns}
 \end{frame}
 
 \begin{frame}{Finite Element Method}
     \begin{itemize}
-        \item Let $\left(\cdot, \cdot\right)_S$ denote the $L^2\left(S\right)$ 
-        or $\left[L^2\left(S\right)\right]^2$ inner product (omit $S$ if $S=\Omega$)
-        \item Consider mesh $\mathcal{R}_h$ of $N\times N$ rectangles in $\Omega$
+        \item Define
+        \[
+            \left(a, b\right)_S = \int_S a b
+            \qquad
+            \left(\vect{u}, \vect{v} \right)_S = \int_S \vect{u} \cdot \vect{v}
+        \]
+        for $S\subset \Omega$ (omit if $S=\Omega$)
         \item Define
         \[
             \begin{aligned}
@@ -721,15 +765,18 @@
                 \right\}. \\
             \end{aligned}
         \]
+        \item $s \in V_k^1$, since $s=1$ on $\Gamma_\text{b}$
+        \item $P_\text{g} \in V_k^{\mathsf{P_w}, \mathsf{P_{out}}}$, since $P_\text{g}=\mathsf{P_w}$ on $\Gamma_\text{b}$
+        and $P_\text{g}=\mathsf{P_{out}}$ on $\Gamma_\text{t}$
     \end{itemize}
 \end{frame}
 
 \begin{frame}{Finite Element Method}
-    Find $\left(s_h, P_h\right) \in V_k^1 \times V_k^{\mathsf{P_{g,in}}, \mathsf{P_{out}}}$
+    Find $\left(s_h, P_h\right) \in V_k^1 \times V_k^{\mathsf{P_{w}}, \mathsf{P_{out}}}$
     such that
     \begin{equation}
             \left(
-                P_h\lambda_\text{g}\left(s_h\right)\mat{K}_\text{g}\nabla P_h,
+                P_h\lambda_\text{g}\mat{K}\nabla P_h,
                 \nabla v_\text{g}
             \right)
             - \left(
@@ -739,12 +786,12 @@
     \end{equation}
     \begin{align}
             \left(
-                \mat{K}_\text{l}\left(
-                    \overline{\lambda}_\text{l}\left(s_h\right)\nabla P_h
-                + \overline{D}\left(s_h\right)\nabla  s_h\right),
+                \nu\mat{K}\left(
+                    \overline{\lambda}_\text{l}\nabla P_h
+                + \overline{D}\nabla  s_h\right),
                 \nabla v_s
             \right)
-            - \int_{\Gamma_t} \overline{\lambda}_\text{l}\left(s_h\right)\mat{K}_\text{l}\nabla P_h\cdot \vect{n}_\text{y}v_s\nonumber\\
+            - \int_{\Gamma_t} \nu \overline{\lambda}_\text{l}\mat{K}\nabla P_h\cdot \vect{n}_\text{y}v_s\nonumber\\
             + \left(
                 \frac{P_\text{g}^\text{w}}{P_h - P_\text{g}^\text{w}},
                 v_s
@@ -752,117 +799,66 @@
             = \left(P_\text{g}^\text{w}, v_s\right)_\mathcal{A},
     \end{align}
     for all $\left(v_s, v_g\right) \in V_k^0 \times V_k^{0,0}$.
+    \begin{itemize}
+        \item Solve using Newton's method with a linesearch
+    \end{itemize}
 \end{frame}
 
 
-\begin{frame}{Other Parameters}
+\begin{frame}{Mesh Refinement Analysis}
+    Estimate convergence rate $r > 0$ in some norm for
     \[
-        \mat{K}_\text{l} = 100\begin{bmatrix}
-            173. & 0 \\
-            0 & 1.21
-        \end{bmatrix},
-        \qquad
-        \mat{K}_\text{g} = 100\begin{bmatrix}
-            79. & 0 \\
-            0 & 0.79
-        \end{bmatrix},
+        E \approx a \left(\sqrt{N_v}\right)^{-r},
     \]
-    \[
-        \mathsf{P_{out}} = 0.091,
-        \qquad
-        P_\text{g}^\text{w} = 0.0033,
-    \]
-    $\mathsf{P_{g,in}}$ typically ranges between 0.13 and 0.36
+    where $N_v$ is the number of vertices in the mesh
+    \begin{table}
+        \caption{Convergence rates $r$ for $k=1$, $\mathsf{P_{w}} = 0.34$}
+        \begin{tabular}{l|ccc}
+            Quantity & $L^2\left(\Omega\right)$ & $\ell^2$ (nodal) \\
+            \hline
+            $P_h$ & $1.33\pm0.12$ & $0.87\pm0.24$ \\
+            $s_h$ & $1.46\pm0.29$ & $1.10\pm0.10$ \\
+        \end{tabular}
+    \end{table}
+    \begin{itemize}
+        \item Convergence rates are smaller than 2 (linear theory)
+        \item Attributed to nonlinearities in the problem
+    \end{itemize}
 \end{frame}
 
-\begin{frame}{Visualization: Mesh}
-    \includegraphics[width=0.7\textwidth]{mesh}
+\begin{frame}{Global mass balance error}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \begin{itemize}
+                \item Take numerical solution, integrate over $\Omega$,
+                apply Divergence theorem, and use boundary conditions
+                to obtain mass balance error
+                \item Divide by flow of phase in to obtain normalized error
+                \item $\mathcal{E}_g$ is for gas, $\mathcal{E}_l$ is for liquid
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \includegraphics[width=\textwidth]{mberrs-reg}
+        \end{column}
+    \end{columns}
 \end{frame}
 
-\begin{frame}{Visualization: Gas Pressure}
-    \includegraphics[width=0.7\textwidth]{gas-pressure}
-\end{frame}
-
-\begin{frame}{Visualization: Saturation}
-    \includegraphics[width=0.7\textwidth]{saturation}
-\end{frame}
-
-\begin{frame}{Convergence rates: $k=1$, $\mathsf{P_{g,in}} = 0.34$}
-    \begin{center}
-        \includegraphics[width=0.6\textwidth]{fem-convergence}
-    \end{center}
-    Discrete $L^2\left(\Omega\right)$ 
-    or $L^2\left(\Omega\right)^2$ norm of error 
-    as a function of square side length.
-\end{frame}
-
-\begin{frame}{Convergence rates: $k=1$, $\mathsf{P_{g,in}} = 0.34$}
-    \begin{center}
-        \includegraphics[width=0.6\textwidth]{fem-convergence-nodal}
-    \end{center}
-    Infinity norm of vector of errors on shared nodal values.
-\end{frame}
-
-\begin{frame}{Global Conservation of Mass}
-    Taking strong form of equations, integrate over $\Omega$,
-    applying Divergence theorem, and using boundary conditions,
-    \begin{subequations}
-        \begin{align}
-            E_g \coloneqq&
-            \int_{\Gamma_\text{t}}\vect{U}_\text{g}\left(P_h, s_h\right)\cdot \vect{n}_\text{y}
-            - \int_{\mathcal{A}}\left(
-                \frac{P_h}{P_h - P_\text{g}^\text{w}} - P_h
-            \right), \\
-            E_l \coloneqq& 
-            \int_{\Gamma_\text{t}}\vect{U}_\text{l}\left(P_h, s\right)\cdot \vect{n}_\text{y}
-            - \int_{\Gamma_\text{b}}\vect{U}_\text{l}\left(P_h, s\right)\cdot \vect{n}_\text{y}\nonumber\\
-            &+ \int_{\mathcal{A}}\left(
-                \frac{P_\text{g}^\text{w}}{P_h - P_\text{g}^\text{w}} - P_\text{g}^\text{w}
-            \right),
-        \end{align}
-    \end{subequations}
-    where $\vect{U}_\text{g} \coloneqq -\lambda_\text{g}\left(s_h\right)P_h\mat{K}_\text{g}\nabla P_h,$
-    \[
-        \vect{U}_\text{l} \coloneqq -\mat{K}_\text{l}\left(
-            \overline{\lambda}_\text{l}\left(s_h\right)\nabla P_h
-            + \overline{D}\left(s_h\right)\nabla s_h
-        \right).
-    \]
-\end{frame}
-
-\begin{frame}{Global Conservation of Mass}
-    Normalize gas error by flux in, liquid error by water flow in.
-    \begin{subequations}
-        \begin{align}
-            \mathcal{E}_g \coloneqq& \frac{E_g}{
-                \int_{\mathcal{A}}
-                P_h\left(1/(P_h - P_\text{g}^\text{w}) - 1\right)
-                }, \\
-            \mathcal{E}_l \coloneqq& \frac{E_l}{\int_{\Gamma_\text{t}}\vect{U}_\text{l}\cdot \vect{n}_\text{y}}, 
-        \end{align}
-    \end{subequations}
-\end{frame}
-
-\begin{frame}{Global Conservation of Mass $k=1$, $\mathsf{P_{g,in}} = 0.34$}
-    \begin{center}
-        \includegraphics[width=0.7\textwidth]{mberrs-reg}
-    \end{center}
-\end{frame}
-
-\begin{frame}{Minimal improvment with $k=2$}
-    \begin{center}
-        \includegraphics[width=0.6\textwidth]{fem-convergence2}
-    \end{center}
-\end{frame}
-
-\begin{frame}{Minimal improvment with $k=2$}
-    \begin{center}
-        \includegraphics[width=0.6\textwidth]{mberrs-reg2}
-    \end{center}
+\begin{frame}{Post-processing of local flow-rates}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \begin{itemize}
+                \item Project into lowest-order Raviart{--}Thomas function space
+                \item Not described due to lack of time
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \includegraphics[width=\textwidth]{mberrs-mixed}
+        \end{column}
+    \end{columns}
 \end{frame}
 
 
-\begin{frame}{Improving accuracy of velocity}
+\begin{frame}{Improving accuracy of flow rates}
     Having obtained 
     \[
         f_\alpha = \begin{cases}
@@ -974,123 +970,117 @@
 \end{frame}
 
 
-\begin{frame}{Visualization of Velocity}
+\begin{frame}{Visualization of Gas Velocity}
     \begin{center}
-        \includegraphics[width=0.9\textwidth]{Ugx}
+        \includegraphics[width=0.9\textwidth]{Ug-glyph}
     \end{center}
-    Gas-phase velocity, x-direction.
 \end{frame}
 
 
-\begin{frame}{Visualization of Velocity}
+\begin{frame}{Visualization of Liquid Velocity}
     \begin{center}
-        \includegraphics[width=0.9\textwidth]{Ugy}
+        \includegraphics[width=0.9\textwidth]{Ul-glyph}
     \end{center}
-    Gas-phase velocity, y-direction.
 \end{frame}
 
 
-\begin{frame}{Visualization of Velocity}
-    \begin{center}
-        \includegraphics[width=0.9\textwidth]{Ulx}
-    \end{center}
-    Liquid-phase velocity, x-direction.
-\end{frame}
-
-
-\begin{frame}{Visualization of Velocity}
-    \begin{center}
-        \includegraphics[width=0.9\textwidth]{Uly}
-    \end{center}
-    Liquid-phase velocity, y-direction.
-\end{frame}
-
-
-
+\subsection{Parameter Identification}
 \begin{frame}{Comparing to Experiment}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \begin{center}
+                \includegraphics[width=0.8\textwidth]{flow-cell-sketch}
+            \end{center}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \begin{itemize}
+                \item Vary water pressure $\mathsf{P_{w}}^{(i)}$
+                \item Measure gas flow rate exiting by upside-down
+                graduated cylinder
+                \item Measure water flow with bucket and stopwatch
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+
+\begin{frame}{Parameter Identification}
+    Given a measurement, choose $\mat{K}=\beta\mat{I}$ and $\pi$ such that
+    \[
+    \begin{aligned}
+    \min_{\beta,\pi}  \quad 
+    \sum_{i=1}^3&\left\{
+    \frac{1}{\hat{Q}_\text{g,y}^{i}}\left\lvert a\pi \int_{\Gamma_\text{t}}\vect{Q}_\text{g}\left(\mathsf{P_w}^i\right)\cdot\vect{n}_\text{y}  - \hat{Q}_\text{g,y}^{i}\right\rvert \right.\\
+     &\left.+ \frac{1}{\hat{Q}_\text{l,y}^{i}}\left\lvert a\pi \int_{\Gamma_\text{t}}\vect{Q}_\text{l}\left(\mathsf{P_w}^i\right)\cdot\vect{n}_\text{y}  - \hat{Q}_\text{l,y}^{i}\right\rvert \right\}
+    \end{aligned}
+    \]
+    where $a$ is known constant, 
+    $\hat{Q}_{\alpha,\text{y}}^{i}$ is the outlet flow-rate measured for phase $\alpha$
+    during experiment with $\mathsf{P_w}=\mathsf{P_w}^i$.
     \begin{itemize}
-        \item Varied $\mathsf{P_{g,in}}$, measured outlet flows of liquid and gas
-        \item Quantities of interest are
-        \[
-            \begin{aligned}
-                Q_\text{g} =& p_\text{f}\ell_x \pi \int_{\Gamma_\text{t}}\mat{L}^{-1} \vect{U}_\text{g}\cdot \vect{n}_\text{y}, \\
-                Q_\text{l} =& p_\text{f}\ell_x \pi \int_{\Gamma_\text{t}}\mat{L}^{-1}\vect{U}_\text{l}\cdot \vect{n}_\text{y},
-            \end{aligned}
-        \]
-        where $p_\text{f}$, $\ell_x$, and $\pi$ are constants
-        and $\mat{L}$ is a known constant matrix
+        \item Goal is to minimize deviations in flow-rate of each phase
+        \item Solve optimization problem with Nelder-Mead
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Results}
+    \begin{center}
+        \includegraphics[width=0.6\textwidth]{two-phase-fit-results}
+    \end{center}
+    \begin{itemize}
+        \item $\pi = 96$~GPU, $k_{yy} = 0.82\times10^{-10}$~m$^2$
     \end{itemize}
 \end{frame}
 
 
-\begin{frame}{Comparing to Experiment}
-    \begin{center}
-        % \includegraphics[width=0.7\textwidth]{fc-results}
-    \end{center}
+\section{Open Questions and Summary}
+\begin{frame}
+    \begin{block}{Summary}
+    \begin{itemize}
+        \item Accurate numerical method for nonlinear PDEs
+        \item Conventional FEM does not conserve mass, mitigate with RT space
+        \item Fit two parameters in PDEs to 6 experimental data points, get great agreement with two-phase flow measurements
+        \item Due to challenges with sealing flow cell experiment and time constraints,
+        but also due to underlying error in model,
+        it is likely that parameters are only accurate to within 10 to 20\%
+        \item While we should develop an improved flow cell
+        that is easier to seal and perform experiments,
+        to obtain very accurate parameters we would also need
+        to figure out how to perform all the measurements at 50 deg C
+    \end{itemize}
+    \end{block}
 \end{frame}
 
-
-\begin{frame}{Visualization}
-    \begin{center}
-        % \includegraphics[width=0.8\textwidth]{s-out}
-    \end{center}
-    Saturation exiting, $\int_{\Gamma_\text{t}}s$,
-    as a function of water pressure, $\mathsf{P_{g,in}}$.
+\begin{frame}{Open Questions: Permeance}
+    \begin{table}
+        \caption{Permeance of N$_2$ through the membrane}
+        \begin{tabular}{l|cc}
+            Method & Date & Value (GPU) \\
+            \hline
+            Gas in cell (*) & Sept, 24 & 131  \\
+            Two-phase flow in cell (*) & Sept, 24 & 96 \\
+            Disk & April, 25 & 205 \\
+        \end{tabular}
+    \end{table}
 \end{frame}
 
-
-\begin{frame}{Visualization}
-    \begin{columns}
-        \begin{column}{0.5\textwidth}
-            \begin{center}
-                % \includegraphics[width=\textwidth]{s}
-            \end{center}
-            Saturation $s$
-        \end{column}
-        \begin{column}{0.5\textwidth}
-            \begin{center}
-                % \includegraphics[width=\textwidth]{Pg}
-            \end{center}
-            Gas pressure $P_\text{g}$
-        \end{column}
-    \end{columns}
+\begin{frame}{Open Questions: $k_{yy}$}
+    \begin{table}
+        \caption{$k_{yy}$ linear or nonlinear (*) regression }
+        \begin{tabular}{c|ccc}
+            Feed press. (psig) & Phase & Date & Value (m$^2$) \\
+            \hline
+            80 & Liquid & Jun, 24 & $0.86\times10^{-10}$ \\
+            86 & Liquid & Aug, 24 & $1.35\times10^{-10}$ \\
+            144 & Liquid & Aug, 24 & $1.05\times10^{-10}$ \\
+            150 & Gas (*) & Sept, 24 & $[0.86,9.5]\times10^{-10}$ \\
+            147 & Both (*) & Sept, 24 & $0.82\times10^{-10}$ \\
+            \hline
+            146 & Liquid ($k_{xx}$) & Dec, 24 & $1.75\times10^{-10}$ \\
+        \end{tabular}
+    \end{table}
 \end{frame}
 
-
-\begin{frame}{Visualization}
-    \begin{columns}
-        \begin{column}{0.5\textwidth}
-            \begin{center}
-                % \includegraphics[width=\textwidth]{Ugx}
-            \end{center}
-            Gas velocity in x direction $\vect{U}_\text{g}\cdot\vect{n}_\text{x}$
-        \end{column}
-        \begin{column}{0.5\textwidth}
-            \begin{center}
-                % \includegraphics[width=\textwidth]{Ugy}
-            \end{center}
-            Gas velocity in y direction $\vect{U}_\text{g}\cdot\vect{n}_\text{y}$
-        \end{column}
-    \end{columns}
-\end{frame}
-
-
-\begin{frame}{Visualization}
-    \begin{columns}
-        \begin{column}{0.5\textwidth}
-            \begin{center}
-                % \includegraphics[width=\textwidth]{Ulx}
-            \end{center}
-            Liquid velocity in x direction $\vect{U}_\text{l}\cdot\vect{n}_\text{x}$
-        \end{column}
-        \begin{column}{0.5\textwidth}
-            \begin{center}
-                % \includegraphics[width=\textwidth]{Uly}
-            \end{center}
-            Liquid velocity in y direction $\vect{U}_\text{l}\cdot\vect{n}_\text{y}$
-        \end{column}
-    \end{columns}
-\end{frame}
 
 % ***************
 % ***** END *****

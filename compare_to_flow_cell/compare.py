@@ -30,8 +30,8 @@ if __name__ == '__main__':
                label='Simulation', mfc='None')
     ax[0].grid()
     ax[1].grid()
-    ax[0].set_ylim([0.0, 0.015])
-    ax[1].set_ylim([0.0, 0.1])
+    # ax[0].set_ylim([0.0, 0.015])
+    ax[0].set_ylim([0.006, 0.01])
     ax[0].set_xlim([10., 70.])
 
     ax[0].legend(facecolor='None')

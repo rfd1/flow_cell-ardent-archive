@@ -54,7 +54,7 @@ def main(file, num_points=10):
     df = pd.read_csv(file)
     Pfin = df['Pfin (psig)'][0]  # Assume all feed pressure same
     Pws = df['Pw (psig)'].to_numpy()
-    # Pws = np.linspace(Pws.min(), Pws.max(), num_points).tolist() + list(set(Pws))
+    Pws = np.linspace(Pws.min(), Pws.max(), num_points).tolist() + list(set(Pws))
     Pws = np.array(sorted(Pws))[::-1]
 
     print(Pws)
@@ -72,14 +72,14 @@ def main(file, num_points=10):
     for i in range(len(Pws)):
         print("Pw = ", Pws[i])
         params = Parameters(p_f__psig=Pfin, p_w__psig=Pws[i])
-        params.pi = 0.7432387*params.pi
-        params.k_l = 0.7850858*params.k_l
-        params.k_g = 0.7850858*params.k_l
+        params.pi = 0.7295*params.pi
+        params.k_l = 0.78625*params.k_l
+        params.k_g = 0.78625*params.k_l
         params.scale()
         # params.K_g = params.K_l*0.65854599
         # params.K_l = params.K_l*0.65854599
         kwargs = dict(k=1, varphi=1./10., **params.make_kwargs())
-        kls = FlowCell(N=4, num_refinements=0, structured=False, **kwargs)
+        kls = FlowCell(N=4, num_refinements=2, structured=False, **kwargs)
         kls.assemble()
 
         try:

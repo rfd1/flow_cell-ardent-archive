@@ -45,7 +45,7 @@ def objective(x):
         params.k_g = kappa*params.k_l
         params.scale()
         kwargs = dict(k=1, varphi=1./10., **params.make_kwargs())
-        kls = FlowCell(N=4, num_refinements=0, structured=False, **kwargs)
+        kls = FlowCell(N=4, num_refinements=2, structured=False, **kwargs)
         kls.assemble()
 
         s, Pg = kls.solve_iteratively()
@@ -63,7 +63,7 @@ def objective(x):
 
 
 from scipy.optimize import minimize
-res = minimize(objective, np.array([0.65, 0.732]),
+res = minimize(objective, np.array([0.7850858, 0.7432387]),
                bounds=((0.1, 10), (0.5, 3.)),
                method='Nelder-Mead')
 

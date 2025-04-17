@@ -10,7 +10,7 @@ PROJECT_ROOT = os.path.dirname(BASE_DIR)
 
 
 def get_anni_string(var: str, slope, slope_error):
-    str = "$%s %3.2f\\pm" % (var, slope)
+    str = "$%s: %3.2f\\pm" % (var, slope)
     if np.isinf(slope_error) or np.isnan(slope_error):
         return str + "$"
     else:
@@ -43,7 +43,7 @@ def main(file: str):
     fig.savefig(file[:-4] + ".png", transparent=True)
 
     fig, axs = plt.subplots(nrows=2, ncols=1,
-                            figsize=(5.0, 5.0), sharex=True)
+                            figsize=(3.5, 4.5), sharex=True)
     axs[0].plot(np.sqrt(df['Nv']), df['Eg'], 'o-', label="$E_g$")
     axs[1].plot(np.sqrt(df['Nv']), df['El'], 'x-', label="$E_l$")
     axs[1].grid()
@@ -51,7 +51,7 @@ def main(file: str):
     axs[0].set_ylabel("$\\mathcal{E}_g$", rotation=0.)
     axs[1].set_ylabel("$\\mathcal{E}_l$", rotation=0.)
     axs[1].set_xlabel("$N_v$")
-    fig.subplots_adjust(left=0.18, bottom=0.18, top=0.98)
+    fig.subplots_adjust(left=0.28, bottom=0.1, top=0.98, right=0.98)
     fig.savefig(
         os.path.join(PROJECT_ROOT, "latex", "mberrs-reg.png"),
         transparent=True)
@@ -93,23 +93,25 @@ def main_velocities(file: str):
         np.sqrt(df['Nv']), df['divUl'], ax=axs[1, 1], legend=False)
     axs[1, 1].annotate(get_anni_string("\\nabla \\cdot \\boldsymbol{U}_\\mathrm{l}", slp, err),
                        xy=(0.02, 0.8), xycoords='axes fraction')
-    # axs[0, 0].set_xlim([0.004, 0.08])
-    fig.subplots_adjust(wspace=0.5, right=0.98, top=0.97, left=0.18)
+    axs[0, 0].set_xlim([10., 200.])
+    axs[1, 0].set_xlabel("$\\sqrt{N_v}$")
+    axs[1, 1].set_xlabel("$\\sqrt{N_v}$")
+    fig.subplots_adjust(wspace=0.3, right=0.98, top=0.97, left=0.18)
     fig.savefig(os.path.join(BASE_DIR, "velocities.png"), transparent=True)
 
     fig, axs = plt.subplots(nrows=2, ncols=1,
-                            figsize=(5.0, 5.0), sharex=True)
+                            figsize=(3.5, 4.5), sharex=True)
     axs[0].plot(np.sqrt(df['Nv']), df['Egmixed'], 'o-', label="$E_g$ (RT0)")
-    axs[0].plot(np.sqrt(df['Nv']), df['Egmixed-bot'], '--', label="$E_g$ (RT0)")
-    axs[0].annotate("$\\frac{\\int_{\\Gamma_\\mathrm{b}}\\boldsymbol{U}_\\mathrm{g}\\cdot\\boldsymbol{n}_\\mathrm{y}}{\\int_\\mathcal{A}P_h\\left(1/(P_h - P_g^w) - 1\\right)}$", color='C1',
-                    xy=(0.05, 0.15), xycoords='axes fraction', size=20)
+    # axs[0].plot(np.sqrt(df['Nv']), df['Egmixed-bot'], '--', label="$E_g$ (RT0)")
+    # axs[0].annotate("$\\frac{\\int_{\\Gamma_\\mathrm{b}}\\boldsymbol{U}_\\mathrm{g}\\cdot\\boldsymbol{n}_\\mathrm{y}}{\\int_\\mathcal{A}P_h\\left(1/(P_h - P_g^w) - 1\\right)}$", color='C1',
+    #                 xy=(0.05, 0.15), xycoords='axes fraction', size=20)
     axs[1].plot(np.sqrt(df['Nv']), df['Elmixed'], 'x-', label="$E_l$ (RT0)" )
     axs[1].grid()
     axs[0].grid()
     axs[0].set_ylabel("$\\mathcal{E}_g$", rotation=0.)
     axs[1].set_ylabel("$\\mathcal{E}_l$", rotation=0.)
     axs[1].set_xlabel("$N_v$")
-    fig.subplots_adjust(left=0.18, bottom=0.18, top=0.98)
+    fig.subplots_adjust(left=0.28, bottom=0.1, top=0.98, right=0.98)
     fig.savefig(
         os.path.join(PROJECT_ROOT, "latex", "mberrs-mixed.png"),
         transparent=True)

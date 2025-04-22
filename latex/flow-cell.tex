@@ -48,12 +48,12 @@
                 \left(1 - c_\text{g}^\text{w}\right)d_\text{g}h\vect{u}_\text{g}
             \right)
             =& \mathbf{1}_\mathsf{a}\pi\left(p_\text{f} - \left(1 - c_\text{g}^\text{w}\right)p_\text{g}\right), \\
-            \vect{u}_\text{g}\left(s, p_\text{g}\right) =& - \frac{\lambda_\text{g}\left(s\right)}{\mu_\text{g}}\mat{k}_\text{g}\widetilde{\nabla}p_\text{g},
+            \vect{u}_\text{g}\left(s, p_\text{g}\right) =& - \frac{\lambda_\text{g}\left(s\right)}{\mu_\text{g}}\mat{k}\widetilde{\nabla}p_\text{g},
         \end{align}
     \end{subequations}
     where
     \[
-        c_\text{g}^\text{w} = c_\text{g}^\text{w}\left(P_\text{g}\right) = \frac{p_\text{g}^\text{w}}{p_\text{g}}
+        c_\text{g}^\text{w} = c_\text{g}^\text{w}\left(p_\text{g}\right) = \frac{p_\text{g}^\text{w}}{p_\text{g}}
     \]
     is the composition of water in the gas phase
     ($p_\text{g}^\text{w}$ being the saturation pressure of water, a constant),
@@ -61,24 +61,24 @@
         d_\text{g} = \frac{p_\text{g}}{\mathcal{R}T}
     \]
     is the density of the gas ($\mathcal{R}$ being the gas
-    constant and $T$ being the room temperature),
-    $h$ is the height of the spacer-filled channel,
+    constant and $T$ being room temperature),
+    $h$ is the height of the spacer-filled channel (assumed constant),
     $\pi$ is the permeance of the gas,
-    $\mathbf{1}_\mathsf{a}$ is the characteristic function
-    for the set 
+    $\mathbf{1}_\mathsf{a}$ is defined as
     \[
-        \mathsf{a}\coloneqq \left\{
-            \left(x, y\right)\in \widetilde{\Omega}:
-            y \le \varphi \ell_y
-        \right\},
+        \mathbf{1}_\mathsf{a}\left(x, y\right) =
+        \begin{cases}
+            1 & \text{if } \left(x, y\right) \in \mathsf{a}, \\
+            0 & \text{otherwise},
+        \end{cases}
     \]
-    $\varphi$ is a rational number strictly more than zero
-    and less than or equal to one,
+    $\mathsf{a}=[0,\ell_x]\times[0,\varphi\ell_y]$
+    is the area through which gas permeates,
     and $p_\text{f}$ is a constant representing the feed pressure.
     The quantity $\lambda_\text{g}$ is a known
     function of $s$ representing the relative mobility
     of the gas, $\mu_\text{g}$ is the viscosity (constant),
-    and $\vect{k}_\text{g}$ is the constant permeability matrix.
+    and $\vect{k}$ is the constant permeability matrix.
 
     The boundary conditions on the unknown $p_\text{g}$ are
     \[
@@ -91,21 +91,24 @@
     \[
         \widetilde{\nabla}p_\text{g}\cdot\vect{n} = 0, \text{ on } \widetilde{\Gamma}_\text{l}\cup \widetilde{\Gamma}_\text{r},
     \]
-    where $\widetilde{\Gamma}_\text{b}, \widetilde{\Gamma}_\text{t}, \widetilde{\Gamma}_\text{l},$
-    and $\widetilde{\Gamma}_\text{r}$
+    where $\widetilde{\Gamma}_\text{b}=[0,\ell_x]\times\{0\}$,
+    $\widetilde{\Gamma}_\text{t}=[0,\ell_x]\times\{\ell_y\}$,
+    $\widetilde{\Gamma}_\text{l}=\{0\}\times(0,\ell_y)$,
+    and $\widetilde{\Gamma}_\text{r}=\{\ell_x\}\times(0,\ell_y)$
     are lines denoting the bottom, top, left, and right boundaries of $\widetilde{\Omega}$, respectively.
 
-    The flow of water is expressed as
+    The flow of water in the liquid and gas is expressed as
     \begin{subequations}
         \label{eqs:2}
         \begin{align}
              \widetilde{\nabla}\cdot\left(c_\text{g}^\text{w} d_\text{g}h\vect{u}_\text{g} + h d_\text{l}\vect{u}_\text{l}\right)=& 0, \\
-            \vect{u}_\text{l} =& - \frac{\lambda_\text{l}}{\mu_\text{l}}\vect{k}_\text{l}\widetilde{\nabla} p_\text{l}\left(s, p_\text{g}\right),
+            \vect{u}_\text{l} =& - \frac{\lambda_\text{l}}{\mu_\text{l}}\mat{k}\widetilde{\nabla} p_\text{l}\left(s, p_\text{g}\right),
         \end{align}
     \end{subequations}
-    $\lambda_\text{l}$, $\mu_\text{l}$, and $\mat{k}_\text{l}$ being analogous quantities for l instead of g.
-    The liquid pressure $p_\text{l}$ is viewed as a function of $s$ and $p_\text{g}$ via the capillary pressure function
-    $p_\text{c}\left(s\right)$ via
+    $\lambda_\text{l}$ being a known function of $s$ representing the relative mobility
+    of the liquid and $\mu_\text{l}$ being the viscosity of the liquid (constant).
+    In~\eqref{eqs:2}, liquid pressure $p_\text{l}$ is viewed as a function of $s$ and $p_\text{g}$ via the capillary pressure function
+    $p_\text{c}\left(s\right)$,
     \[
         p_\text{c}\left(s\right) = p_\text{g} - p_\text{l}.
     \]
@@ -116,16 +119,9 @@
             \nabla s\cdot\vect{n} =& 0, &\text{on }&\widetilde{\Gamma}_\text{t}\cup\widetilde{\Gamma}_\text{l}\cup\widetilde{\Gamma}_\text{r}.
         \end{align}
     \end{subequations}
-    To compare to experiment, we are interested in
-    \[
-        V_\text{g}\coloneqq \int_{\widetilde{\Gamma}_\text{t}} h \vect{u}_\text{g}\cdot\vect{n},
-        \qquad
-        V_\text{l}\coloneqq \int_{\widetilde{\Gamma}_\text{t}}h\vect{u}_\text{l}\cdot \vect{n},
-    \]
-    the volumetric flow-rate of gas and liquid exiting the cell.
 
     In this work, we express $\lambda_\text{g}$, $\lambda_\text{l}$, and $p_\text{c}$
-    via the van Genuchten{--}Maulem model:
+    via the van Genuchten{--}Maulem model~\cite{vanGenuchten1980,Maulem1976}:
     \begin{equation}
     \begin{aligned}
         \lambda_\text{l}\left(s\right) =& \sqrt{s}\left[
@@ -135,9 +131,27 @@
         p_\text{c}\left(s\right) =& r\left(s^{-1/m} - 1\right)^{1-m},
     \end{aligned}
     \end{equation}
-    where $r>0$ and $0<m<1$ are constants.
-    Using parameters from~\cite{Gostick2006b},
-    we obtain $m=0.59$ and $r=0.099$~bar.
+    where $r>0$ is a constant parameter related to the air entry pressure
+    and $1/2 < m < 1$ is a constant parameter related to the pore-size distribution.
+    We use parameters $m=0.59$ and $r=0.099$~bar
+    determined by Gostick et al.~\cite{Gostick2006b}
+    for an E-TEK Cloth `A' material (E-TEK Inc., Somerset, NJ).
+    This material is similar to that employed in this work.
+
+    The experimental quantities that can be measured
+    are the outlet flow-rates of gas and liquid.
+    Using the mathematical model above,
+    these quantities can be expressed as
+    \[
+        \mathcal{V}_\text{g} = \int_{\widetilde{\Gamma}_\text{t}} h d_\text{g}\vect{u}_\text{g}\cdot\vect{n}_\text{y},
+    \]
+    and
+    \[
+        \mathcal{V}_\text{l} = \int_{\widetilde{\Gamma}_\text{t}} h d_\text{l}\vect{u}_\text{l}\cdot\vect{n}_\text{y},
+    \]
+    respectively,
+    where $\vect{n}_\text{y}$ is the unit normal vector
+    pointing in the positive $y$-direction.
 
     % DIMENSIONLESS MODEL
     \section{Dimensionless Model}
@@ -145,14 +159,6 @@
     \[
         \begin{bmatrix}
             X \\ Y
-        \end{bmatrix}
-        \coloneqq \mat{L}
-        \begin{bmatrix}
-            x \\ y
-        \end{bmatrix},
-        \qquad
-        \mat{L} \coloneqq
-        \begin{bmatrix}
             1/\ell_x & 0 \\
             0 & 1/\ell_y
         \end{bmatrix}.

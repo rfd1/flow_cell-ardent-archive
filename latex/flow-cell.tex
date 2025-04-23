@@ -78,19 +78,21 @@
     The quantity $\lambda_\text{g}$ is a known
     function of $s$ representing the relative mobility
     of the gas, $\mu_\text{g}$ is the viscosity (constant),
-    and $\vect{k}$ is the constant permeability matrix.
+    and $\vect{k}$ is the permeability matrix (constant and diagonal).
 
     The boundary conditions on the unknown $p_\text{g}$ are
-    \[
+    \begin{equation}
+        \label{eq:bc1}
         p_\text{g} = \begin{cases}
             \mathsf{p_w} & \text{on }\widetilde{\Gamma}_\text{b}, \\
             \mathsf{p_{out}}<\mathsf{p_w} & \text{on }\widetilde{\Gamma}_\text{t},
         \end{cases}
-    \]
+    \end{equation}
     and
-    \[
+    \begin{equation}
+        \label{eq:bc2}
         \widetilde{\nabla}p_\text{g}\cdot\vect{n} = 0, \text{ on } \widetilde{\Gamma}_\text{l}\cup \widetilde{\Gamma}_\text{r},
-    \]
+    \end{equation}
     where $\widetilde{\Gamma}_\text{b}=[0,\ell_x]\times\{0\}$,
     $\widetilde{\Gamma}_\text{t}=[0,\ell_x]\times\{\ell_y\}$,
     $\widetilde{\Gamma}_\text{l}=\{0\}\times(0,\ell_y)$,
@@ -114,6 +116,7 @@
     \]
     The boundary conditions on the unknown $s$ are
     \begin{subequations}
+        \label{eqs:s-bc}
         \begin{align}
             s =& 1, &\text{on }&\widetilde{\Gamma}_\text{b}, \\
             \nabla s\cdot\vect{n} =& 0, &\text{on }&\widetilde{\Gamma}_\text{t}\cup\widetilde{\Gamma}_\text{l}\cup\widetilde{\Gamma}_\text{r}.
@@ -154,15 +157,25 @@
     pointing in the positive $y$-direction.
 
     % DIMENSIONLESS MODEL
-    \section{Dimensionless Model}
-    To scale the problem, we consider the domain $\Omega = \left(0, 1\right)^2$ with coordinates
+    \section{Scaling and Simplification}
+    We stretch the dimensional domain $\widetilde{\Omega}$ 
+    to the unit square $\Omega = \left(0, 1\right)^2$
+    by the mapping
     \[
         \begin{bmatrix}
             X \\ Y
-            1/\ell_x & 0 \\
-            0 & 1/\ell_y
-        \end{bmatrix}.
+        \end{bmatrix}
+        = 
+        \mat{L}^{-1} 
+        \begin{bmatrix}
+            x \\ y
+        \end{bmatrix},
+        \qquad
+        \mat{L} = \begin{bmatrix}
+            \ell_x & 0 \\ 0 & \ell_y
+        \end{bmatrix},
     \]
+    for each $\left(x, y\right) \in \widetilde{\Omega}$.
     We define the dimensionless gradient operator as
     \[
         \nabla v = \begin{bmatrix}
@@ -181,8 +194,8 @@
     for any $u_1, u_2 : \Omega \to \mathbb{R}$.
     These definitions imply that
     \[
-        \widetilde{\nabla}v = \mat{L}\nabla v,
-        \qquad \widetilde{\nabla}\cdot \vect{u} = \nabla \cdot\left(\mat{L}\vect{u}\right),
+        \widetilde{\nabla}v = \mat{L}^{-1}\nabla v,
+        \qquad \widetilde{\nabla}\cdot \vect{u} = \nabla \cdot\left(\mat{L}^{-1}\vect{u}\right),
         \qquad
         \vect{u}\coloneqq\begin{bmatrix}
             u_1 \\ u_2
@@ -192,69 +205,27 @@
     \[
         P_\text{g}\left(X, Y\right) = \frac{p_\text{g}}{p_\text{f}},
     \]
-    viewing $s=s\left(X, Y\right)$,
-    as well as the dimensionless parameters
-    \[
-        P_\text{g}^\text{w} = \frac{p_\text{g}^\text{w}}{p_\text{f}},
-        \quad
-        d_\text{f} = \frac{p_\text{f}}{\mathcal{R}T},
-        \quad
-        \mat{K}_\text{g} = \frac{d_\text{f}h\mat{L}\mat{k}_\text{g}\mat{L}}{\mu_\text{g}\pi},
-        \quad
-        \mat{K}_\text{l} = \frac{d_\text{l}h\mat{L}\mat{k}_\text{l}\mat{L}}{\mu_\text{l}\pi},
-    \]
-    and the dimensionless capillary pressure function
-    \[
-        P_\text{c} = \frac{p_\text{c}}{p_\text{f}} = R\left(\frac{1 - s^{1/m}}{s^{1/m}}\right)^{1-m},
-        \qquad R \coloneqq \frac{r}{p_\text{f}},
-    \]
-    equations~\eqref{eqs:1} and~\eqref{eqs:2} can be expressed as
+    viewing $s=s\left(x\left(X\right), y\left(Y\right)\right)$ for each $\left(X, Y\right) \in \Omega$,
+    Equations~\eqref{eqs:1} and~\eqref{eqs:2} with~\eqref{eq:bc1},~\eqref{eq:bc2}, and~\eqref{eqs:s-bc}
+    can be expressed as
     \begin{subequations}
+        \label{eqs:7}
         \begin{align}
             - \nabla \cdot \left[
-                \left(1 - c_\text{g}^\text{w}\right)P_\text{g}\lambda_\text{g}\mat{K}_\text{g}\nabla P_\text{g}
+                \left(1 - c_\text{g}^\text{w}\right)P_\text{g}\lambda_\text{g}\mat{K}\nabla P_\text{g}
             \right]
             =& \mathbf{1}_\mathcal{A}\left(1 - \left(1 - c_\text{g}^\text{w}\right)P_\text{g}\right), \\
             - \nabla \cdot \left[
-                c_\text{g}^\text{w}P_\text{g}\lambda_\text{g}\mat{K}_\text{g}\nabla P_\text{g}
-                + \mat{K}_\text{l}\left(\lambda_\text{l}\nabla P_\text{g}  + D\nabla s\right)
+                c_\text{g}^\text{w}P_\text{g}\lambda_\text{g}\mat{K}\nabla P_\text{g}
+                + \nu\mat{K}\left(\lambda_\text{l}\nabla P_\text{g}  + D\nabla s\right)
             \right]
             =& 0,
         \end{align}
     \end{subequations}
-    for all $\left(X, Y\right) \in \Omega$,
-    where $\mathbf{1}_{\mathcal{A}}$ is 
-    the characteristic function for the set 
-    $\mathcal{A} \coloneqq \left\{
-        \left(X, Y\right): Y \le \varphi
-    \right\}$ and $D$ is defined as
-    \[
-        D\left(s\right)
-        = - \lambda_\text{l} P_\text{c}^\prime.
-    \]
-
-    Since
-    \[
-        \nabla c_\text{g}^\text{w}
-        = \nabla \left(\frac{P_\text{g}^\text{w}}{P_\text{g}}\right)
-        = - c_\text{g} ^\text{w}\nabla \ln{P_\text{g}},
-    \]
-    is small, we assume that $\nabla c_\text{g}^\text{w}\approx 0$.
-    In this case, (4) can be rearranged to
-    \begin{subequations}
-        \begin{align}
-            - \nabla \cdot \left(
-                P_\text{g}\lambda_\text{g}\mat{K}_\text{g}\nabla P_\text{g}
-            \right)
-            =& \mathbf{1}_\mathcal{A}\left(\frac{P_\text{g}}{P_\text{g} - P_\text{g}^\text{w}} - P_\text{g}\right), \label{eq:1a}\\
-            - \nabla \cdot \left[
-                \lambda_\text{l}\mat{K}_\text{l}\left(\nabla P_\text{g} - P_\text{c}^\prime\nabla s\right)
-            \right]
-            =& -\mathbf{1}_\mathcal{A}\left(\frac{P_\text{g}^\text{w}}{P_\text{g} - P_\text{g}^\text{w}} - P_\text{g}^\text{w}\right),
-        \end{align}
-    \end{subequations}
-    The boundary conditions are
+    for all $\left(X, Y\right) \in \Omega$
+    with
     \begin{equation}
+        \label{eq:8}
         P_\text{g}
         = \begin{cases}
             \mathsf{P_w}, & \text{on }\Gamma_\text{b}, \\
@@ -264,25 +235,186 @@
     \begin{equation}
         \nabla P_\text{g}\cdot\vect{n} = 0, \qquad\text{on }\Gamma_\text{l}\cup\Gamma_\text{r},
     \end{equation}
-    where $\mathsf{P_w}\coloneqq \mathsf{p_w}/p_\text{f}$,
-    $\mathsf{P_{out}}\coloneqq \mathsf{p_{out}}/p_\text{f}$, and
+    and
     \begin{subequations}
         \begin{align}
             s &= 1, &\mbox{ on }&\Gamma_\text{b}, \\
         \nabla s\cdot \vect{n} &= 0, &\mbox{ on }&\Gamma_\text{l}\cup\Gamma_\text{r}\cup\Gamma_\text{t}.
         \end{align}
     \end{subequations}
-    The boundaries are defined as
+    In~\eqref{eqs:7}, $\mat{K}$ represents the dimensionless permeability,
+    defined as
+    \[
+        \mat{K} = \frac{h\mat{L}^{-1}\mat{k}\mat{L}^{-1}}{\pi\mu_\text{g}/d_\text{f}},
+    \]
+    and $\nu$ represents the ratio of the kinematic viscosity of gas and liquid, defines as
+    \[
+        \nu = \frac{\mu_\text{g}/d_\text{f}}{\mu_\text{l}/d_\text{l}}.
+    \]
+    The portion of the domain where gas permeates through the membrane
+    is denoted as $\mathcal{A} = [0, 1]\times [0, \varphi]$.
+    The dimensionless capillary pressure function is defined as
+    \[
+        P_\text{c} = \frac{p_\text{c}}{p_\text{f}} = R\left(\frac{1 - s^{1/m}}{s^{1/m}}\right)^{1-m},
+        \qquad R \coloneqq \frac{r}{p_\text{f}},
+    \]
+    and the `water--spacer diffusivity' $D$ is defined as
+    \[
+        D\left(s\right)
+        = - \lambda_\text{l} P_\text{c}^\prime.
+    \]
+    In~\eqref{eq:8}, the dimensionless liquid water pressure
+    and outlet gas pressure are defined as
+    $\mathsf{P_w} = \mathsf{p_w}/p_\text{f}$ 
+    and $\mathsf{P_{out}} = \mathsf{p_{out}}/p_\text{f}$,
+    respectively.
+    The bottom and top boundaries are defined as
+    $\Gamma_\text{b} = [0, 1]\times\{0\}$
+    and $\Gamma_\text{t} = [0, 1]\times\{1\}$,
+    respectively,
+    while the left and right boundaries are defined as
+    $\Gamma_\text{l} = \{0\}\times(0, 1)$
+    and $\Gamma_\text{r} = \{1\}\times(0, 1)$,
+    respectively.
+    
+    Below, we simplify the problem in three different ways.
+    First, we realize the the solution of the problem is independent
+    of $X$.
+    To see this, we first realize that transforming the $X$-coordinate
+    to $\widehat{X}$, defined as
+    \[
+        \widehat{X} = 1 - X
+        \Rightarrow
+        \widehat{X} - \frac{1}{2} = \frac{1}{2} - X
+    \]
+    yields a problem identical to the original problem.
+    It follows that for each $Y\in[0, 1]$,
+    \[
+        s\left(\frac{1}{2} - \varepsilon, Y\right)
+        = s\left(\frac{1}{2} + \varepsilon, Y\right),
+        \qquad
+        P_\text{g}\left(\frac{1}{2} - \varepsilon, Y\right)
+        = P_\text{g}\left(\frac{1}{2} + \varepsilon, Y\right)
+    \]
+    for each $\varepsilon\in[-1/2, 1/2]$,
+    and subsequently that
+    \begin{equation}
+        \frac{\partial s}{\partial X}\left(\frac{1}{2}, Y\right)
+        = \frac{\partial P_\text{g}}{\partial X}\left(\frac{1}{2}, Y\right)=0.
+    \end{equation}
+    Due to the symmetry of the problem, we can
+    instead investigate~\eqref{eqs:7} in $\left[0, \frac{1}{2}\right]\times [0, 1]$
+    with the boundary conditions~\eqref{eq:8}
+    \begin{equation}
+        \label{eq:pg1}
+        P_\text{g}\left(X, 0\right) = \mathsf{P_w},
+        \quad
+        P_\text{g}\left(X, 1\right) = \mathsf{P_{out}},
+        \quad
+        s\left(X, 0\right) = 1,
+        \quad
+        \frac{\partial s}{\partial Y}\left(X, 1\right) = 0,
+    \end{equation}
+    on $[0, \frac{1}{2}]$ with
+    \begin{equation}
+        \label{eq:pg2}
+        \frac{\partial P_\text{g}}{\partial X}\left(0, Y\right) = 
+        \frac{\partial P_\text{g}}{\partial X}\left(\frac{1}{2}, Y\right) = 
+        \frac{\partial s}{\partial X}\left(0, Y\right) = 
+        \frac{\partial s}{\partial X}\left(\frac{1}{2}, Y\right) = 0
+    \end{equation}
+    on $[0, 1]$.
+    From the solution of this problem, we can obtain
+    the solution in $\left[\frac{1}{2}, 1\right]\times [0, 1]$ from the symmetry condition.
+
+    Now, if we transform this latter problem to the $\widehat{X}, Y$ coordinate system,
+    where $\widehat{X}$ is defined as
+    \[
+        \widehat{X} = \frac{1}{2} - X,
+        \Rightarrow \widehat{X} - \frac{1}{4} = -\left(X - \frac{1}{4}\right)
+    \]
+    we obtain the same problem as above: Equations~\eqref{eqs:7} with~\eqref{eq:pg1} and~\eqref{eq:pg2}
+    on $\left[0, \frac{1}{2}\right]\times [0, 1]$.
+    Similarly this implies that
+    \[
+        \frac{\partial s}{\partial X}\left(\frac{1}{4}, Y\right)
+        = \frac{\partial P_\text{g}}{\partial X}\left(\frac{1}{4}, Y\right)=0
+    \]
+    and we can again investigate~\eqref{eqs:7} with~\eqref{eq:pg1} and~\eqref{eq:pg2}
+    in~$\left[0, \frac{1}{4}\right]\times [0, 1]$ (obtaining the remaining
+    portion of the solution by symmetry).
+
+    Continuing this argument $n-1$ more times, we can reduce the problem
+    to finding the solution of~\eqref{eqs:7} with~\eqref{eq:pg1} and~\eqref{eq:pg2}
+    in $\left[0, \Delta X\right]\times [0, 1]$, where $\Delta X$ is defined as $\Delta X = 1/2^n$.
+    By symmetry, we know that the problem in this domain is the same
+    as the problem in $\left[i\Delta X, \left(i + 1\right)\Delta X\right]\times [0, 1]$
+    for any $i\in\{0, \ldots, 2^n-1\}$.
+    Integrating~\eqref{eqs:7} with respect to $X$ from $X=X^\star \coloneqq i \Delta X$ to 
+    $X=X^\star + \Delta X$, one obtains
     \[
     \left\{
         \begin{aligned}
-            \Gamma_\text{b} =& \{\left(X, 0\right): \; 0\le X \le 1\}, \\
-            \Gamma_\text{l} =& \{\left(0, Y\right): \; 0< Y < 1\}, \\
-            \Gamma_\text{r} =& \{\left(1, Y\right): \; 0< Y < 1\}, \\
-            \Gamma_\text{t} =& \{\left(X, 1\right): \; 0\le X \le 1\}. 
+            - \int_{X^\star}^{X^\star + \Delta X}\frac{\partial}{\partial Y}\left[
+                \left(1 - c_\text{g}^\text{w}\right)P_\text{g}\lambda_\text{g}K_{yy}\frac{\partial  P_\text{g}}{\partial Y}
+            \right]\, dX
+            =& \int_{X^\star}^{X^\star + \Delta X}\mathbf{1}_\mathcal{A}\left(1 - \left(1 - c_\text{g}^\text{w}\right)P_\text{g}\right)\, dX, \\
+            - \int_{X^\star}^{X^\star + \Delta X}\frac{\partial}{\partial Y}\left[
+                c_\text{g}^\text{w}P_\text{g}\lambda_\text{g}K_{yy}\frac{\partial  P_\text{g}}{\partial Y}
+                + \nu K_{yy}\left(\lambda_\text{l}\frac{\partial P_\text{g}}{\partial Y}  + D\frac{\partial s}{\partial Y}\right)
+            \right]\, dX
+            =& 0,
         \end{aligned}
     \right.
     \]
+    where $K_{yy}$ is the $yy$-component of the permeability matrix $\mat{K}$.
+    After taking the limit as $\Delta X \to 0$, the problem becomes
+    \begin{subequations}
+        \label{eqs:14}
+        \begin{align}
+            - \frac{d}{d Y}\left[
+                \left(1 - c_\text{g}^\text{w}\right)P_\text{g}\lambda_\text{g}K_{yy}\frac{d P_\text{g}}{d Y}
+            \right]
+            =& \mathbf{1}_\mathcal{A}\left(1 - \left(1 - c_\text{g}^\text{w}\right)P_\text{g}\right)\, dX, \\
+            - \frac{d}{d Y}\left[
+                c_\text{g}^\text{w}P_\text{g}\lambda_\text{g}K_{yy}\frac{d P_\text{g}}{d Y}
+                + \nu K_{yy}\left(\lambda_\text{l}\frac{d P_\text{g}}{d Y}  + D\frac{d s}{d Y}\right)
+            \right]
+            =& 0,
+        \end{align}
+    \end{subequations}
+    in $(0, 1)$ with
+    \begin{equation}
+        \label{eq:pgf}
+        P_\text{g}\left(0\right) = \mathsf{P_w},
+        \quad
+        P_\text{g}\left(1\right) = \mathsf{P_{out}},
+        \quad
+        s\left(0\right) = 1,
+        \quad
+        \frac{\partial s}{\partial Y}\left(1\right) = 0.
+    \end{equation}
+
+    The second two simplifications are approximations.
+    The first approximation results from the physical
+    consideration that if the liquid and vapor are in local
+    equilibrium, it is a contradictory to have the water
+    composition in the gas phase changing with position.
+    Indeed,
+    \[
+        \frac{\partial }{\partial Y}\left(c_\text{g}^\text{w}\right)
+        = \frac{\partial }{\partial Y}\left(\frac{P_\text{g}^\text{w}}{P_\text{g}}\right)
+        = - c_\text{g}^\text{w}\frac{\partial \ln{P_\text{g}}}{\partial Y}
+    \]
+    is small, and we assume that 
+    \begin{equation}
+        \label{eq:approx1}
+        \frac{\partial c_\text{g}^\text{w}}{\partial Y} \approx 0.
+    \end{equation}
+
+    The second approximation is 
+
+    \clearpage
 
     It is important to investigate the quantities
     \[

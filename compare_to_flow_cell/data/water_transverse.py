@@ -41,7 +41,24 @@ def get_dec_19_lowPfin():
     )
 
 
-if __name__ == '__main__':
+def get_may_8_2025_highPfin():
+    return Data(
+        indices=np.array(list(range(1, 8)), dtype=int),
+        Pwins=np.array([
+            29.8, 26.8, 22.4, 18.8, 14.4, 11.4, 8.3]),
+        ts=np.array([
+           28.98, 30.90, 37.98, 42.32, 47.13, 60.48, 80.80 
+        ]),
+        mtots=np.array([
+            60.4, 57.1, 60.3, 55.5,
+            48.3, 48.3, 44.1
+      ]),
+        Pfins=np.array([153.]*7),
+        m_vial=0.,
+    )
+
+
+def plot_december():
     fig, ax = plt.subplots(figsize=(5., 5.), dpi=300)
 
     data = get_dec_19_medPfin()
@@ -59,3 +76,25 @@ if __name__ == '__main__':
     ax.legend(ncol=2)
     ax.grid()
     fig.savefig("water-transverse.png")
+
+
+def plot_aging_assessment():
+    fig, ax = plt.subplots(figsize=(5., 5.), dpi=300)
+
+    data = get_dec_19_highPfin()
+    data.calculate()
+    data.plot(ax, label="Pf=146psig, Dec '24", color='C0', symbol='o')
+
+    data = get_may_8_2025_highPfin()
+    data.calculate()
+    data.plot(ax, label="Pf=153psig, May '25", color='C1', symbol='x')
+
+    ax.legend(ncol=2)
+    ax.grid()
+    fig.savefig("water-transverse-aging.png")
+
+
+
+if __name__ == '__main__':
+    plot_december()
+    plot_aging_assessment()

@@ -26,7 +26,8 @@
 \newtheorem{lemma}{Lemma}
 \newtheorem{theorem}{Theorem}
 
-\title{Model and Simulation in Flow-Cell Measurements}
+\title{Modeling and Simulation of Two-Phase Flow
+    through Porous Media Arising in Gas Separation Membranes}
 \author{Rob}
 
 \begin{document}
@@ -35,93 +36,83 @@
     \tableofcontents
     \clearpage
 
-    \section{Dimensional Model}
-    In dimensionless units, the unknowns are $s=s\left(x, y\right)$,
-    the effective saturation of the liquid phase,
-    and $p_\text{g} = p_\text{g}\left(x, y\right)$,
-    the gas pressure, for each $\left(x, y\right) \in \widetilde{\Omega} = \left(0, \ell_x\right)\times\left(0, \ell_y\right)$.
-    The flow of nitrogen is governed by
-    \begin{subequations}
-        \label{eqs:1}
-        \begin{align}
-            \widetilde{\nabla}\cdot\left(
-                \left(1 - c_\text{g}^\text{w}\right)d_\text{g}h\vect{u}_\text{g}
-            \right)
-            =& \mathbf{1}_\mathsf{a}\pi\left(p_\text{f} - \left(1 - c_\text{g}^\text{w}\right)p_\text{g}\right), \\
-            \vect{u}_\text{g}\left(s, p_\text{g}\right) =& - \frac{\lambda_\text{g}\left(s\right)}{\mu_\text{g}}\mat{k}\widetilde{\nabla}p_\text{g},
-        \end{align}
-    \end{subequations}
-    where
-    \[
-        c_\text{g}^\text{w} = c_\text{g}^\text{w}\left(p_\text{g}\right) = \frac{p_\text{g}^\text{w}}{p_\text{g}}
-    \]
-    is the composition of water in the gas phase
-    ($p_\text{g}^\text{w}$ being the saturation pressure of water, a constant),
-    \[
-        d_\text{g} = \frac{p_\text{g}}{\mathcal{R}T}
-    \]
-    is the density of the gas ($\mathcal{R}$ being the gas
-    constant and $T$ being room temperature),
-    $h$ is the height of the spacer-filled channel (assumed constant),
-    $\pi$ is the permeance of the gas,
-    $\mathbf{1}_\mathsf{a}$ is defined as
-    \[
-        \mathbf{1}_\mathsf{a}\left(x, y\right) =
-        \begin{cases}
-            1 & \text{if } \left(x, y\right) \in \mathsf{a}, \\
-            0 & \text{otherwise},
-        \end{cases}
-    \]
-    $\mathsf{a}=[0,\ell_x]\times[0,\varphi\ell_y]$
-    is the area through which gas permeates,
-    and $p_\text{f}$ is a constant representing the feed pressure.
-    The quantity $\lambda_\text{g}$ is a known
-    function of $s$ representing the relative mobility
-    of the gas, $\mu_\text{g}$ is the viscosity (constant),
-    and $\vect{k}$ is the permeability matrix (constant and diagonal).
+    \section{Mathematical Model}
 
-    The boundary conditions on the unknown $p_\text{g}$ are
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{flow-cell-sketch.png}
+        \label{fig:flow-cell}
+    \end{figure}
+    To develop a quantitative understanding of two-phase flow
+    through a spacer-filled permeation channel
+    in a gas-separation membrane,
+    we designed and manufactured the apparatus depicted
+    in Figure~\ref{fig:flow-cell}.
+    The cell includes a bottom and top plate,
+    both made of aluminum.
+    The bottom plate has a central groove designed
+    to be commensurate with the thickness of the spacer,
+    and possesses ports allowing for inlet of water,
+    exit of water, and a pressure gauge.
+    The spacer is cut to fit inside the grooves,
+    and the membrane (commensurate with the
+    total size of the aluminum plates) is placed on top of the spacer.
+    The membrane sheet is obtained from a rool of PVDF,
+    and a ?? solution of CMS3 is subsequently coated on top.
+    To make a portion of the membrane iompermeable,
+    we either coat this Home Depot sealant on top
+    or stick tape on top.
+    The top plate is also made of aluminum.
+    It contains a groove for placement of an O-ring,
+    ports for pressure measurement and introduction
+    of nitrogen gas, and holes on its bottom
+    through which gas flows.
+    After placing the top portion of the cell on the spacer/membrane
+    composite, 8 bolts are teightened to ensure
+    a seal of each compartment.
+
+    To model this measurement, we consider flow of gas
+    and liquid through the porous spacer.
+    We assume the gas phase above the membrane
+    is well mixed (note that all gas fed into the membrane
+    diffuses through the membrane; there is no concentration
+    gradient along the feed side of the membrane).
+
+    The velocity of the gas and liquid
+    are expressed in terms of the gas pressure
+    $p_\text{g} = p_\text{g}\left(x, y\right)$,
+    and the volume fraction of liquid or saturation,
+    $s = s\left(x, y\right)$, as
     \begin{equation}
-        \label{eq:bc1}
-        p_\text{g} = \begin{cases}
-            \mathsf{p_w} & \text{on }\widetilde{\Gamma}_\text{b}, \\
-            \mathsf{p_{out}}<\mathsf{p_w} & \text{on }\widetilde{\Gamma}_\text{t},
-        \end{cases}
+        \label{eq:1}
+        \vect{u}_\text{g} = - \frac{\lambda_\text{g}\left(s\right)}{\mu_\text{g}}\mat{k}\widetilde{\nabla} p_\text{g},
     \end{equation}
     and
     \begin{equation}
-        \label{eq:bc2}
-        \widetilde{\nabla}p_\text{g}\cdot\vect{n} = 0, \text{ on } \widetilde{\Gamma}_\text{l}\cup \widetilde{\Gamma}_\text{r},
+        \label{eq:2}
+        \vect{u}_\text{l} = - \frac{\lambda_\text{l}\left(s\right)}{\mu_\text{l}}\mat{k}\widetilde{\nabla} p_\text{l}\left(p_\text{g}, s\right),
     \end{equation}
-    where $\widetilde{\Gamma}_\text{b}=[0,\ell_x]\times\{0\}$,
-    $\widetilde{\Gamma}_\text{t}=[0,\ell_x]\times\{\ell_y\}$,
-    $\widetilde{\Gamma}_\text{l}=\{0\}\times(0,\ell_y)$,
-    and $\widetilde{\Gamma}_\text{r}=\{\ell_x\}\times(0,\ell_y)$
-    are lines denoting the bottom, top, left, and right boundaries of $\widetilde{\Omega}$, respectively.
-
-    The flow of water in the liquid and gas is expressed as
-    \begin{subequations}
-        \label{eqs:2}
-        \begin{align}
-             \widetilde{\nabla}\cdot\left(c_\text{g}^\text{w} d_\text{g}h\vect{u}_\text{g} + h d_\text{l}\vect{u}_\text{l}\right)=& 0, \\
-            \vect{u}_\text{l} =& - \frac{\lambda_\text{l}}{\mu_\text{l}}\mat{k}\widetilde{\nabla} p_\text{l}\left(s, p_\text{g}\right),
-        \end{align}
-    \end{subequations}
-    $\lambda_\text{l}$ being a known function of $s$ representing the relative mobility
-    of the liquid and $\mu_\text{l}$ being the viscosity of the liquid (constant).
-    In~\eqref{eqs:2}, liquid pressure $p_\text{l}$ is viewed as a function of $s$ and $p_\text{g}$ via the capillary pressure function
-    $p_\text{c}\left(s\right)$,
-    \[
+    respectively.
+    In~\eqref{eq:1} and~\eqref{eq:2}, $\lambda_\text{g}$ and $\lambda_\text{l}$
+    are known functions taking $s$ as input and providing the relative mobility
+    of the gas and liquid, respectively.
+    The permeability of the fluid through the spacer
+    is expressed as $\mat{k}$, a constant
+    diagonal matrix.
+    The viscosity of the gas and liquid are denoted
+    by $\mu_\text{g}$ and $\mu_\text{l}$, respectively.
+    In~\eqref{eq:2}, the liquid pressure $p_\text{l}$ is viewed as a function of $p_\text{g}$ and $s$
+    through the capillary pressure function
+    \begin{equation}
+        \label{eq:3}
         p_\text{c}\left(s\right) = p_\text{g} - p_\text{l}.
-    \]
-    The boundary conditions on the unknown $s$ are
-    \begin{subequations}
-        \label{eqs:s-bc}
-        \begin{align}
-            s =& 1, &\text{on }&\widetilde{\Gamma}_\text{b}, \\
-            \nabla s\cdot\vect{n} =& 0, &\text{on }&\widetilde{\Gamma}_\text{t}\cup\widetilde{\Gamma}_\text{l}\cup\widetilde{\Gamma}_\text{r}.
-        \end{align}
-    \end{subequations}
+    \end{equation}
+    As a result,~\eqref{eq:2} can be expressed as
+    \begin{equation}
+        \label{eq:4}
+        \vect{u}_\text{l} = - \frac{\lambda_\text{l}\left(s\right)}{\mu_\text{l}}\mat{k}\widetilde{\nabla} p_\text{g} + \frac{\lambda_\text{l}\left(s\right)}{\mu_\text{l}}\mat{k}
+        \left[\widetilde{\nabla} p_\text{g} - p_\text{c}^\prime\left(s\right)\widetilde{\nabla}s \right].
+    \end{equation}
 
     In this work, we express $\lambda_\text{g}$, $\lambda_\text{l}$, and $p_\text{c}$
     via the van Genuchten{--}Maulem model~\cite{vanGenuchten1980,Maulem1976}:
@@ -140,6 +131,97 @@
     determined by Gostick et al.~\cite{Gostick2006b}
     for an E-TEK Cloth `A' material (E-TEK Inc., Somerset, NJ).
     This material is similar to that employed in this work.
+
+    The density of the gas $d_\text{g}$ is taken from the ideal gas law,
+    \[
+        d_\text{g} = d_\text{g}\left(p_\text{g}\right) = \frac{p_\text{g}}{\mathcal{R}T},
+    \]
+    where $\mathcal{R}$ is the gas constant and $T$ is the temperature,
+    while the composition of water (mole fraction) in the gas phase
+    $c_\text{g}^\text{w}=c_\text{g}^\text{w}\left(p_\text{g}\right)$
+    is taken from assuming local equilibrium between the gas and liquid phases,
+    or
+    \[
+        c_\text{g}^\text{w} = \frac{p_\text{g}^\text{w}}{p_\text{g}},
+    \]
+    where $p_\text{g}^\text{w}$ is the saturation pressure of water.
+    Assuming that the concentration of nitrogen in the
+    polymeric membrane is small and the concentration of nitrogen
+    in liquid water is negligible, the mass balance of nitrogen
+    dictates that
+    \begin{equation}
+        \label{eq:5}
+        \widetilde{\nabla}\cdot\left(
+            \left(1 - c_\text{g}^\text{w}\right)d_\text{g}h\vect{u}_\text{g}
+        \right)
+        = \begin{cases}
+            \pi\left(p_\text{f} - \left(1 - c_\text{g}^\text{w}\right)p_\text{g}\right), & \text{if } \left(x, y\right) \in \mathsf{a}, \\
+            0, & \text{otherwise},  
+        \end{cases}
+    \end{equation}
+    for each $\left(x, y\right) \in \widetilde{\Omega}$,
+    where $h$ is the height of the spacer-filled channel (assumed constant),
+    $\pi$ is the permeance of nitrogen through the membrane,
+    $p_\text{f}$ is the pressure of the feed gas (kept constant),
+    and $\mathsf{a}\coloneqq [0,\ell_x]\times[0,\varphi\ell_y]$
+    ($0 < \varphi < 1$) is the area through which gas permeates.
+    Similarly, the flow of water in the liquid
+    and the gas is expressed as
+    \begin{equation}
+        \label{eq:6}
+        \widetilde{\nabla}\cdot\left(
+            c_\text{g}^\text{w}d_\text{g}h\vect{u}_\text{g} + h d_\text{l}\vect{u}_\text{l}
+            \right) = 0,
+    \end{equation}
+    for all $\left(x, y\right) \in \widetilde{\Omega}$,
+    where $d_\text{l}$ is a constant
+    representing the density of the liquid.
+
+    Since the flow in the porous channel occurs in a well-defined groove,
+    the left and right boundaries, defined as
+    $\widetilde{\Gamma}_\text{l}=\{0\}\times(0,\ell_y)$
+    and $\widetilde{\Gamma}_\text{r}=\{\ell_x\}\times(0,\ell_y)$,
+    respectively, consist of aluminum walls.
+    It is therefore reasonable to state that
+    \begin{equation}
+        \label{eq:7}
+        \vect{u}_\text{g}\cdot\vect{n} = \vect{u}_\text{l}\cdot \vect{n} = 0,
+        \text{ on } \widetilde{\Gamma}_\text{l}\cup \widetilde{\Gamma}_\text{r},
+    \end{equation}
+    where $\vect{n} = \vect{n}\left(x, y\right)$ is the outward-pointing unit normal vector.
+
+    At the inlet to the cell, or the bottom $\widetilde{\Gamma}_\text{b}=[0,\ell_x]\times\{0\}$,
+    the fluid is liquid water and the liquid pressure is $\mathsf{p_w}$, so
+    \begin{subequations}
+        \label{eqs:8}
+        \begin{align}
+            s=& 1, &\text{ on }& \widetilde{\Gamma}_\text{b}, \label{eq:8a} \\
+            p_\text{l}\left(p_\text{g}, s\right) =& \mathsf{p_w}, &\text{ on }& \widetilde{\Gamma}_\text{b}. \label{eq:8b}\\
+        \end{align}
+    \end{subequations}
+    Using~\eqref{eq:3} and~\eqref{eq:8a},
+    and the fact that $p_\text{c}\left(1\right) = 0$,
+    we can express the boundary condition~\eqref{eq:8b} as
+    \begin{equation}
+        \label{eq:9}
+        p_\text{g} = \mathsf{p_w}, \text{ on } \widetilde{\Gamma}_\text{b}.
+    \end{equation}
+    At the exit of the cell, or the top $\widetilde{\Gamma}_\text{t}=[0,\ell_x]\times\{\ell_y\}$,
+    the pressure of the gas is held at atmospheric pressure, or $\mathsf{p_{atm}}$, so that
+    \begin{equation}
+        p_\text{g} = \mathsf{p_{atm}} < \mathsf{p_w}, \text{ on } \widetilde{\Gamma}_\text{t}.
+    \end{equation}
+    Finally, we assume that the impermeable region of the cell is long enough
+    such that the gradient of the saturation is zero at the top, or
+    \begin{equation}
+        \label{eq:10}
+        \widetilde{\nabla} s \cdot\vect{n} = 0, \text{ on } \widetilde{\Gamma}_\text{t}.
+    \end{equation}
+
+    In summary, the mathematical model utilized in this work
+    consists of equations~\eqref{eq:5} and~\eqref{eq:6}
+    with the boundary conditions~\eqref{eq:7},~\eqref{eq:8a},~\eqref{eq:9},~\eqref{eq:10},
+    and~\eqref{eq:11}.
 
     The experimental quantities that can be measured
     are the outlet flow-rates of gas and liquid.

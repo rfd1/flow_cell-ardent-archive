@@ -287,6 +287,12 @@ class Parameters:
 
         self.is_scaled = False
 
+    def estimate__grad_cgw(self):
+        """Estimate the gradient of the water concentration in the gas phase"""
+        return self.p_gw/self.p_out*(
+            np.log(self.p_w) - np.log(self.p_out)
+        )/self.l_y
+
     def scale(self):
         self.d_f = self.p_f/(R_SI_UNITS*self.T)
         self.L = np.array([

@@ -110,8 +110,8 @@
     As a result,~\eqref{eq:2} can be expressed as
     \begin{equation}
         \label{eq:4}
-        \vect{u}_\text{l} = - \frac{\lambda_\text{l}\left(s\right)}{\mu_\text{l}}\mat{k}\widetilde{\nabla} p_\text{g} + \frac{\lambda_\text{l}\left(s\right)}{\mu_\text{l}}\mat{k}
-        \left[\widetilde{\nabla} p_\text{g} - p_\text{c}^\prime\left(s\right)\widetilde{\nabla}s \right].
+        \vect{u}_\text{l} = - \frac{\lambda_\text{l}\left(s\right)}{\mu_\text{l}}\mat{k}\left[
+            \widetilde{\nabla} p_\text{g} - p_\text{c}^\prime\left(s\right)\widetilde{\nabla}s \right].
     \end{equation}
 
     In this work, we express $\lambda_\text{g}$, $\lambda_\text{l}$, and $p_\text{c}$
@@ -183,12 +183,19 @@
     and $\widetilde{\Gamma}_\text{r}=\{\ell_x\}\times(0,\ell_y)$,
     respectively, consist of aluminum walls.
     It is therefore reasonable to state that
-    \begin{equation}
-        \label{eq:7}
+    \[
         \vect{u}_\text{g}\cdot\vect{n} = \vect{u}_\text{l}\cdot \vect{n} = 0,
         \text{ on } \widetilde{\Gamma}_\text{l}\cup \widetilde{\Gamma}_\text{r},
-    \end{equation}
+    \]
     where $\vect{n} = \vect{n}\left(x, y\right)$ is the outward-pointing unit normal vector.
+    It is also resonable to assume that $0 < s < 1$ on $\widetilde{\Gamma}_\text{l}\cup \widetilde{\Gamma}_\text{r}$,
+    in which case the expression can be simplified to
+    \begin{equation}
+        \label{eq:7}
+        \widetilde{\nabla}p_\text{g}\cdot\vect{n} 
+        = \widetilde{\nabla}s\cdot\vect{n} = 0,
+        \text{ on } \widetilde{\Gamma}_\text{l}\cup \widetilde{\Gamma}_\text{r}.
+    \end{equation}
 
     At the inlet to the cell, or the bottom $\widetilde{\Gamma}_\text{b}=[0,\ell_x]\times\{0\}$,
     the fluid is liquid water and the liquid pressure is $\mathsf{p_w}$, so
@@ -196,7 +203,7 @@
         \label{eqs:8}
         \begin{align}
             s=& 1, &\text{ on }& \widetilde{\Gamma}_\text{b}, \label{eq:8a} \\
-            p_\text{l}\left(p_\text{g}, s\right) =& \mathsf{p_w}, &\text{ on }& \widetilde{\Gamma}_\text{b}. \label{eq:8b}\\
+            p_\text{l}\left(p_\text{g}, s\right) =& \mathsf{p_w}, &\text{ on }& \widetilde{\Gamma}_\text{b}. \label{eq:8b}
         \end{align}
     \end{subequations}
     Using~\eqref{eq:3} and~\eqref{eq:8a},
@@ -209,12 +216,13 @@
     At the exit of the cell, or the top $\widetilde{\Gamma}_\text{t}=[0,\ell_x]\times\{\ell_y\}$,
     the pressure of the gas is held at atmospheric pressure, or $\mathsf{p_{atm}}$, so that
     \begin{equation}
+        \label{eq:10}
         p_\text{g} = \mathsf{p_{atm}} < \mathsf{p_w}, \text{ on } \widetilde{\Gamma}_\text{t}.
     \end{equation}
     Finally, we assume that the impermeable region of the cell is long enough
     such that the gradient of the saturation is zero at the top, or
     \begin{equation}
-        \label{eq:10}
+        \label{eq:11}
         \widetilde{\nabla} s \cdot\vect{n} = 0, \text{ on } \widetilde{\Gamma}_\text{t}.
     \end{equation}
 
@@ -240,125 +248,83 @@
 
     % DIMENSIONLESS MODEL
     \section{Scaling and Simplification}
-    We stretch the dimensional domain $\widetilde{\Omega}$ 
-    to the unit square $\Omega = \left(0, 1\right)^2$
-    by the mapping
+    In this section, we scale the mathematical model,
+    present a useful analytical simplification
+    of the problem, and present an approximation
+    that facilitates numerical simulation.
+
+    We define the dimensionlesss domain $\Omega = \left(0, L\right)\times \left(0, 1\right)$
+    via the coordinates
     \[
-        \begin{bmatrix}
-            X \\ Y
-        \end{bmatrix}
-        = 
-        \mat{L}^{-1} 
-        \begin{bmatrix}
-            x \\ y
-        \end{bmatrix},
+        X = \frac{x}{\ell_y},
         \qquad
-        \mat{L} = \begin{bmatrix}
-            \ell_x & 0 \\ 0 & \ell_y
-        \end{bmatrix},
-    \]
-    for each $\left(x, y\right) \in \widetilde{\Omega}$.
-    We define the dimensionless gradient operator as
-    \[
-        \nabla v = \begin{bmatrix}
-            \dfrac{\partial v}{\partial X} \\
-            \dfrac{\partial v}{\partial Y}
-        \end{bmatrix},
-    \]
-    for any $v:\Omega \to \mathbb{R}$ and the dimensionless
-    divergence operator
-    \[
-        \nabla \cdot\begin{bmatrix}
-            u_1 \\ u_2
-        \end{bmatrix}
-         = \frac{\partial u_1}{\partial X} + \frac{\partial u_2}{\partial Y},
-    \]
-    for any $u_1, u_2 : \Omega \to \mathbb{R}$.
-    These definitions imply that
-    \[
-        \widetilde{\nabla}v = \mat{L}^{-1}\nabla v,
-        \qquad \widetilde{\nabla}\cdot \vect{u} = \nabla \cdot\left(\mat{L}^{-1}\vect{u}\right),
+        Y = \frac{y}{\ell_y},
         \qquad
-        \vect{u}\coloneqq\begin{bmatrix}
-            u_1 \\ u_2
-        \end{bmatrix}.
+        L = \frac{\ell_x}{\ell_y}.
     \]
-    After defining the dimensionless pressure
+    We define the dimensionless gas pressure and saturation,
     \[
-        P_\text{g}\left(X, Y\right) = \frac{p_\text{g}}{p_\text{f}},
+        P_\text{g}\left(X, Y\right) = \frac{p_\text{g}\left(x\left(X\right), y\left(Y\right)\right)}{p_\text{f}},
+        \qquad
+        S\left(X, Y\right) = s\left(x\left(X\right), y\left(Y\right)\right)
     \]
-    viewing $s=s\left(x\left(X\right), y\left(Y\right)\right)$ for each $\left(X, Y\right) \in \Omega$,
-    Equations~\eqref{eqs:1} and~\eqref{eqs:2} with~\eqref{eq:bc1},~\eqref{eq:bc2}, and~\eqref{eqs:s-bc}
-    can be expressed as
-    \begin{subequations}
-        \label{eqs:7}
-        \begin{align}
-            - \nabla \cdot \left[
-                \left(1 - c_\text{g}^\text{w}\right)P_\text{g}\lambda_\text{g}\mat{K}\nabla P_\text{g}
-            \right]
-            =& \mathbf{1}_\mathcal{A}\left(1 - \left(1 - c_\text{g}^\text{w}\right)P_\text{g}\right), \\
-            - \nabla \cdot \left[
-                c_\text{g}^\text{w}P_\text{g}\lambda_\text{g}\mat{K}\nabla P_\text{g}
-                + \nu\mat{K}\left(\lambda_\text{l}\nabla P_\text{g}  + D\nabla s\right)
-            \right]
-            =& 0,
-        \end{align}
-    \end{subequations}
-    for all $\left(X, Y\right) \in \Omega$
-    with
+    for each $\left(X, Y\right) \in \Omega$.
+
+    Upon defining
+    \[
+        P^\text{w} = \frac{p_\text{g}^\text{w}}{p_\text{f}},
+        \qquad
+        \mat{K} = \left(\frac{p_\text{f}}{\mathcal{R}T\mu_\text{g}}\right)\frac{h}{L^2 \pi},
+    \]
+    Equation~\eqref{eq:5} becomes
     \begin{equation}
-        \label{eq:8}
-        P_\text{g}
+        - \nabla \cdot \left[
+            \left(P - P^\text{w}\right)\lambda_\text{g}\left(S\right)\mat{K}\nabla P
+        \right]
         = \begin{cases}
-            \mathsf{P_w}, & \text{on }\Gamma_\text{b}, \\
-            \mathsf{P_{out}}, & \text{on }\Gamma_\text{t},
+            1 + P^\text{w} - P, & \text{if } \left(x, y\right) \in \mathcal{A}, \\
+            0, & \text{otherwise},
         \end{cases}
     \end{equation}
+    for each $\left(X, Y\right) \in \Omega$,
+    where $\mathcal{A} = [0, L]\times [0, \varphi]$.
+    Upon defining
+    \[
+        \nu = \frac{\mu_\text{g}/\left(p_\text{f}/\left(\mathcal{R}T\right)\right)}{\mu_\text{l}/d_\text{l}},
+    \]
+    the ratio of kinematic viscosity of gas and liquid, and 
+    \[
+        D\left(S\right) = - \lambda_\text{l}\left(S\right) \frac{p_\text{c}^\prime\left(S\right)}{p_\text{f}},
+    \]
+    the `water--spacer diffusivity',
+    the sum of Equation~\eqref{eq:5} with~\eqref{eq:6} becomes
     \begin{equation}
-        \nabla P_\text{g}\cdot\vect{n} = 0, \qquad\text{on }\Gamma_\text{l}\cup\Gamma_\text{r},
+        - \nabla \cdot \left[
+            \left(P \lambda_\text{g} + \nu \lambda_\text{l}\right)\mat{K}\nabla P
+            + \nu D \mat{K}\nabla S
+        \right]
+        = \begin{cases}
+            1 + P^\text{w} - P, & \text{if } \left(x, y\right) \in \mathcal{A}, \\
+            0, & \text{otherwise},
+        \end{cases}
+    \end{equation}
+    for each $\left(X, Y\right) \in \Omega$.
+    The boundary conditions~\eqref{eq:7},~\eqref{eq:8a},~\eqref{eq:9},~\eqref{eq:10},
+    and~\eqref{eq:11} become
+    \begin{equation}
+        \nabla P\cdot\vect{n} =
+        \nabla S \cdot \vect{n} = 0,
+    \end{equation}
+    on $\Gamma_\text{l} = \{0\}\times(0, 1)$ and $\Gamma_\text{r} = \{L\}\times(0, 1)$,
+    \begin{equation}
+        S = 1, \qquad P = \mathsf{P_w}, \qquad \text{on } \Gamma_\text{b} = [0, L]\times\{0\},
     \end{equation}
     and
-    \begin{subequations}
-        \begin{align}
-            s &= 1, &\mbox{ on }&\Gamma_\text{b}, \\
-        \nabla s\cdot \vect{n} &= 0, &\mbox{ on }&\Gamma_\text{l}\cup\Gamma_\text{r}\cup\Gamma_\text{t}.
-        \end{align}
-    \end{subequations}
-    In~\eqref{eqs:7}, $\mat{K}$ represents the dimensionless permeability,
-    defined as
-    \[
-        \mat{K} = \frac{h\mat{L}^{-1}\mat{k}\mat{L}^{-1}}{\pi\mu_\text{g}/d_\text{f}},
-    \]
-    and $\nu$ represents the ratio of the kinematic viscosity of gas and liquid, defines as
-    \[
-        \nu = \frac{\mu_\text{g}/d_\text{f}}{\mu_\text{l}/d_\text{l}}.
-    \]
-    The portion of the domain where gas permeates through the membrane
-    is denoted as $\mathcal{A} = [0, 1]\times [0, \varphi]$.
-    The dimensionless capillary pressure function is defined as
-    \[
-        P_\text{c} = \frac{p_\text{c}}{p_\text{f}} = R\left(\frac{1 - s^{1/m}}{s^{1/m}}\right)^{1-m},
-        \qquad R \coloneqq \frac{r}{p_\text{f}},
-    \]
-    and the `water--spacer diffusivity' $D$ is defined as
-    \[
-        D\left(s\right)
-        = - \lambda_\text{l} P_\text{c}^\prime.
-    \]
-    In~\eqref{eq:8}, the dimensionless liquid water pressure
-    and outlet gas pressure are defined as
-    $\mathsf{P_w} = \mathsf{p_w}/p_\text{f}$ 
-    and $\mathsf{P_{out}} = \mathsf{p_{out}}/p_\text{f}$,
-    respectively.
-    The bottom and top boundaries are defined as
-    $\Gamma_\text{b} = [0, 1]\times\{0\}$
-    and $\Gamma_\text{t} = [0, 1]\times\{1\}$,
-    respectively,
-    while the left and right boundaries are defined as
-    $\Gamma_\text{l} = \{0\}\times(0, 1)$
-    and $\Gamma_\text{r} = \{1\}\times(0, 1)$,
-    respectively.
-    
+    \begin{equation}
+        P = \mathsf{P_{atm}}, \qquad \nabla S \cdot\vect{n}_\text{y} = 0, \qquad \text{on } \Gamma_\text{t} = [0, L]\times\{1\},
+    \end{equation}
+    where $\mathsf{P_w} = \mathsf{p_w}/p_\text{f}$, $\mathsf{P_{atm}} = \mathsf{p_{atm}}/p_\text{f}$.
+
     Below, we simplify the problem in three different ways.
     First, we realize the the solution of the problem is independent
     of $X$.

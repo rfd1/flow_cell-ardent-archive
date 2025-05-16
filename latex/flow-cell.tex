@@ -36,6 +36,42 @@
     \tableofcontents
     \clearpage
 
+    \section{Abstract}
+    While introducing a liquid sweep into the permeate side of a polymeric membrane
+    (the lower pressure side to which gas permeates) can improve
+    the ability of a membrane to separate a gas mixture,
+    the underlying flow is challenging to understand quantitatively.
+    It involves two-phases through a porous medium,
+    and the phase ratio decrease from pure liquid at the
+    inlet boundary as gas permeates through the membrane.
+    To obtain a quantitative description of the underlying flow,
+    we manufacture a flat test cell and perform experiments investigating the outlet
+    flows in response to different pressure drops.
+    We develop a mathematical model of the measurement
+    and (assuming a sufficiently smooth solution exists)
+    the solution of the two-dimensional problem is identical
+    to that of a one-dimensional problem when one of
+    the dimensions is held at a fixed value.
+    Using the analytical simplification, we develop
+    numerical methods for the one-dimensional problem.
+    While numerical simulations are challenging due to the
+    nonlienarities present in the problem and the degeneracy
+    associated with the inlet boundary of pure liquid,
+    we overcome this challenge by separating the calculations
+    into two parts. To address the nonlinearities and degeneracy,
+    we first discretize the variational formulation of the problem
+    with piecewise linear functions on an unstructured mesh
+    of line segments and solve the equations using
+    Newton's method with a line search.
+    To obtain a solution that conserves mass,
+    we post-process the local flow-rates into the lowest-order
+    Raviart-Thomas finite element space.
+    A mesh refinement analysis indicates reasonable convergence
+    rates compared to analytical rates for linear problems.
+    We conclude with using the numerical simulations
+    to identify the permeability of the porous medium
+    by comparing to experiments.
+
     \section{Mathematical Model}
 
     \begin{figure}[h]
@@ -57,29 +93,31 @@
     The spacer is cut to fit inside the grooves,
     and the membrane (commensurate with the
     total size of the aluminum plates) is placed on top of the spacer.
-    The membrane sheet is obtained from a rool of PVDF,
-    and a ?? solution of CMS3 is subsequently coated on top.
+    The membrane consists of a coating
+    of Teflon AF 1600 (The Chemours Company FC, LLC)
+    on top of polyvinylidene fluoride (PVDF).
     To make a portion of the membrane iompermeable,
-    we either coat this Home Depot sealant on top
-    or stick tape on top.
+    we either paint polyurethane on top
+    or use packing tape.
     The top plate is also made of aluminum.
     It contains a groove for placement of an O-ring,
     ports for pressure measurement and introduction
     of nitrogen gas, and holes on its bottom
     through which gas flows.
-    After placing the top portion of the cell on the spacer/membrane
-    composite, 8 bolts are teightened to ensure
-    a seal of each compartment.
+    After placing the top portion of the cell on the 
+    membrane layer, 8 bolts are tightened to ensure
+    a seal of each compartment on top and bottom of the membrane.
 
     To model this measurement, we consider flow of gas
-    and liquid through the porous spacer.
-    We assume the gas phase above the membrane
-    is well mixed (note that all gas fed into the membrane
-    diffuses through the membrane; there is no concentration
-    gradient along the feed side of the membrane).
+    and liquid through the porous spacer
+    for each $\left(x, y\right)$ in the domain
+    $\widetilde{\Omega} = \left[0, \ell_x\right]\times \left[0, \ell_y\right]$.
+    Since the gas fed to the cell permeates through the membrane,
+    it is reasonable to assume that the gas phase above
+    the membrane is well-mixed.
 
     The velocity of the gas and liquid
-    are expressed in terms of the gas pressure
+    are expressed in terms of the gas pressure,
     $p_\text{g} = p_\text{g}\left(x, y\right)$,
     and the volume fraction of liquid or saturation,
     $s = s\left(x, y\right)$, as
@@ -94,7 +132,8 @@
     \end{equation}
     respectively.
     In~\eqref{eq:1} and~\eqref{eq:2}, $\lambda_\text{g}$ and $\lambda_\text{l}$
-    are known functions taking $s$ as input and providing the relative mobility
+    are known functions (see~\eqref{eqs:5} below)
+    taking $s$ as input and providing the relative mobility
     of the gas and liquid, respectively.
     The permeability of the fluid through the spacer
     is expressed as $\mat{k}$, a constant
@@ -105,9 +144,10 @@
     through the capillary pressure function
     \begin{equation}
         \label{eq:3}
-        p_\text{c}\left(s\right) = p_\text{g} - p_\text{l}.
+        p_\text{c}\left(s\right) = p_\text{g} - p_\text{l},
     \end{equation}
-    As a result,~\eqref{eq:2} can be expressed as
+    a known function of $s$ (see~\eqref{eqs:5} below).
+    Using~\eqref{eq:3},~\eqref{eq:2} can be expressed as
     \begin{equation}
         \label{eq:4}
         \vect{u}_\text{l} = - \frac{\lambda_\text{l}\left(s\right)}{\mu_\text{l}}\mat{k}\left[
@@ -117,6 +157,7 @@
     In this work, we express $\lambda_\text{g}$, $\lambda_\text{l}$, and $p_\text{c}$
     via the van Genuchten{--}Maulem model~\cite{vanGenuchten1980,Maulem1976}:
     \begin{equation}
+        \label{eqs:5}
     \begin{aligned}
         \lambda_\text{l}\left(s\right) =& \sqrt{s}\left[
             1 - \left(1 - s^{1/m}\right)^m
@@ -136,7 +177,7 @@
     \[
         d_\text{g} = d_\text{g}\left(p_\text{g}\right) = \frac{p_\text{g}}{\mathcal{R}T},
     \]
-    where $\mathcal{R}$ is the gas constant and $T$ is the temperature,
+    where $\mathcal{R}$ is the gas constant and $T$ is the room temperature,
     while the composition of water (mole fraction) in the gas phase
     $c_\text{g}^\text{w}=c_\text{g}^\text{w}\left(p_\text{g}\right)$
     is taken from assuming local equilibrium between the gas and liquid phases,
@@ -147,7 +188,7 @@
     where $p_\text{g}^\text{w}$ is the saturation pressure of water.
     Assuming that the concentration of nitrogen in the
     polymeric membrane is small and the concentration of nitrogen
-    in liquid water is negligible, the mass balance of nitrogen
+    in liquid water is zero, the mass balance of nitrogen
     dictates that
     \begin{equation}
         \label{eq:6}
@@ -164,8 +205,8 @@
     $\pi$ is the permeance of nitrogen through the membrane,
     $p_\text{f}$ is the pressure of the feed gas (kept constant),
     and $\mathsf{a}\coloneqq [0,\ell_x]\times[0,\varphi\ell_y]$
-    ($0 < \varphi < 1$) is the area through which gas permeates.
-    Similarly, the flow of water in the liquid
+    ($0 < \varphi < 1$) is the subset of $\widetilde{\Omega}$
+    through which gas permeates. Similarly, the flow of water in the liquid
     and the gas is expressed as
     \begin{equation}
         \label{eq:7}
@@ -189,7 +230,7 @@
     \]
     where $\vect{n} = \vect{n}\left(x, y\right)$ is the outward-pointing unit normal vector.
     It is also resonable to assume that $0 < s < 1$ on $\widetilde{\Gamma}_\text{l}\cup \widetilde{\Gamma}_\text{r}$,
-    in which case the expression can be simplified to
+    in which case the former expression can be simplified to
     \begin{equation}
         \label{eq:8}
         \widetilde{\nabla}p_\text{g}\cdot\vect{n} 
@@ -211,19 +252,19 @@
     we can express the boundary condition~\eqref{eq:9b} as
     \begin{equation}
         \label{eq:10}
-        p_\text{g} = \mathsf{p_w}, \text{ on } \widetilde{\Gamma}_\text{b}.
+        p_\text{g} = \mathsf{p_w}, \qquad \text{ on } \widetilde{\Gamma}_\text{b}.
     \end{equation}
     At the exit of the cell, or the top $\widetilde{\Gamma}_\text{t}=[0,\ell_x]\times\{\ell_y\}$,
     the pressure of the gas is held at atmospheric pressure, or $\mathsf{p_{atm}}$, so that
     \begin{equation}
         \label{eq:11}
-        p_\text{g} = \mathsf{p_{atm}} < \mathsf{p_w}, \text{ on } \widetilde{\Gamma}_\text{t}.
+        p_\text{g} = \mathsf{p_{atm}} < \mathsf{p_w}, \qquad \text{ on } \widetilde{\Gamma}_\text{t}.
     \end{equation}
     Finally, we assume that the impermeable region of the cell is long enough
     such that the gradient of the saturation is zero at the top, or
     \begin{equation}
         \label{eq:12}
-        \widetilde{\nabla} s \cdot\vect{n} = 0, \text{ on } \widetilde{\Gamma}_\text{t}.
+        \widetilde{\nabla} s \cdot\vect{n} = 0, \qquad \text{ on } \widetilde{\Gamma}_\text{t}.
     \end{equation}
 
     In summary, the mathematical model utilized in this work
@@ -237,16 +278,33 @@
     these quantities can be expressed as
     \begin{equation}
         \label{eq:13}
-        \mathcal{V}_\text{g} = \int_{\widetilde{\Gamma}_\text{t}} h d_\text{g}\vect{u}_\text{g}\cdot\vect{n}_\text{y},
+        \mathcal{V}_\text{g} = 
+        h\int_{\widetilde{\Gamma}_\text{t}} d_\text{g}\vect{u}_\text{g}\cdot\vect{n}_\text{y}\, dx
+        =- \frac{h}{\mathcal{R}T\mu_\text{g}}
+        \int_{0}^{\ell_x} p_\text{g}\left(x, \ell_\text{y}\right)\lambda_\text{g}\left(s\left(x, \ell_\text{y}\right)\right)
+        \mat{k}\widetilde{\nabla}p_\text{g}\left(x, \ell_\text{y}\right)\cdot\vect{n}_\text{y} \, dx,
     \end{equation}
     and
-    \begin{equation}
-        \label{eq:14}
-        \mathcal{V}_\text{l} = \int_{\widetilde{\Gamma}_\text{t}} h d_\text{l}\vect{u}_\text{l}\cdot\vect{n}_\text{y},
-    \end{equation}
+    \[
+        \mathcal{V}_\text{l} = h d_\text{l}\int_{\widetilde{\Gamma}_\text{t}} \vect{u}_\text{l}\cdot\vect{n}_\text{y}\, dx
+        = - \frac{h d_\text{l}}{\mu_\text{l}}\int_{0}^{\ell_x} 
+            \lambda_\text{l}\left(s\left(x, \ell_y\right)\right)\mat{k}\left[\widetilde{\nabla}p_\text{g}\left(x, \ell_y\right)
+            -p_\text{c}^\prime\left(s\left(x, \ell_y\right)\right)\widetilde{\nabla}s\left(x, \ell_y\right)
+            \right]\cdot\vect{n}_\text{y} \, dx,
+    \]
     respectively,
     where $\vect{n}_\text{y}$ is the unit normal vector
     pointing in the positive $y$-direction.
+    Since $p_\text{c}^\prime\left(s\right) < 0$, it follows from~\eqref{eq:12}
+    that the latter expression can be simplified to
+    \begin{equation}
+        \label{eq:14}
+        \mathcal{V}_\text{l} 
+        = - \frac{h d_\text{l}}{\mu_\text{l}}\int_{0}^{\ell_x} 
+            \lambda_\text{l}\left(s\left(x, \ell_y\right)\right)\mat{k}\widetilde{\nabla}p_\text{g}\left(x, \ell_y\right)
+            \cdot\vect{n}_\text{y} \, dx.
+    \end{equation}
+
 
     % DIMENSIONLESS MODEL
     \section{Scaling and Simplification}
@@ -255,16 +313,15 @@
     of the problem, and present an approximation
     that facilitates numerical simulation.
 
-    We define the dimensionlesss domain $\Omega = \left(0, L\right)\times \left(0, 1\right)$
+    We define the dimensionless domain $\Omega = \left(0, \beta\right)\times \left(0, 1\right)$,
+    where $\beta = \ell_x/\ell_y$ is the aspect ratio,
     via the coordinates
     \[
         X = \frac{x}{\ell_y},
         \qquad
         Y = \frac{y}{\ell_y},
-        \qquad
-        L = \frac{\ell_x}{\ell_y}.
     \]
-    We define the dimensionless gas pressure and saturation,
+    as well as the dimensionless gas pressure and saturation,
     \[
         P_\text{g}\left(X, Y\right) = \frac{p_\text{g}\left(x\left(X\right), y\left(Y\right)\right)}{p_\text{f}},
         \qquad
@@ -289,16 +346,17 @@
         \end{cases}
     \end{equation}
     for each $\left(X, Y\right) \in \Omega$,
-    where $\mathcal{A} = [0, L]\times [0, \varphi]$.
-    Upon defining
+    where $\mathcal{A} = [0, L]\times [0, \varphi]$
+    represents the subset of $\Omega$ through which gas permeates.
+    If we let the ratio of kinematic viscosity of gas and liquid
+    be defined as
     \[
         \nu = \frac{\mu_\text{g}/\left(p_\text{f}/\left(\mathcal{R}T\right)\right)}{\mu_\text{l}/d_\text{l}},
     \]
-    the ratio of kinematic viscosity of gas and liquid, and 
+    and the `water--spacer diffusivity' be defined as
     \[
         D\left(S\right) = - \lambda_\text{l}\left(S\right) \frac{p_\text{c}^\prime\left(S\right)}{p_\text{f}},
     \]
-    the `water--spacer diffusivity',
     the sum of Equation~\eqref{eq:6} with~\eqref{eq:7} becomes
     \begin{equation}
         - \nabla \cdot \left[
@@ -314,34 +372,42 @@
     The boundary conditions~\eqref{eq:8},~\eqref{eq:9a},~\eqref{eq:10},~\eqref{eq:11},
     and~\eqref{eq:12} become
     \begin{equation}
-        \nabla P\cdot\vect{n} =
-        \nabla S \cdot \vect{n} = 0,
+        \begin{aligned}
+        \frac{\partial P\left(0, Y\right)}{\partial X} =
+        \frac{\partial S\left(0, Y\right)}{\partial X} =& 0, \\
+        \frac{\partial P\left(\beta, Y\right)}{\partial X} =
+        \frac{\partial S\left(\beta, Y\right)}{\partial X} =& 0, 
+        \end{aligned}
     \end{equation}
-    on $\Gamma_\text{l} = \{0\}\times(0, 1)$ and $\Gamma_\text{r} = \{L\}\times(0, 1)$,
-    \begin{equation}
-        S = 1, \qquad P = \mathsf{P_w}, \qquad \text{on } \Gamma_\text{b} = [0, L]\times\{0\},
-    \end{equation}
-    and
-    \begin{equation}
-        P = \mathsf{P_{atm}}, \qquad \nabla S \cdot\vect{n}_\text{y} = 0, \qquad \text{on } \Gamma_\text{t} = [0, L]\times\{1\},
-    \end{equation}
+    for $0 < Y < 1$ and
+    \begin{subequations}
+        \begin{align}
+            S\left(X, 0\right) =& 1, & P\left(X, 0\right) =& P^\text{w}, \\
+            P\left(X, 1\right) =& P_\text{atm}, & \frac{\partial S\left(X, 1\right)}{\partial Y} =& 0,
+        \end{align}
+    \end{subequations}
+    for $0 \le X \le \beta$,
     where $\mathsf{P_w} = \mathsf{p_w}/p_\text{f}$, $\mathsf{P_{atm}} = \mathsf{p_{atm}}/p_\text{f}$.
 
     The outlet flow-rates of gas and liquid, Equations~\eqref{eq:13} and~\eqref{eq:14},
     become
     \begin{equation}
         \label{eq:20}
-        \mathcal{V}_\text{g} = -p_\text{f}\ell_\text{y}^2\pi\Gamma_\text{t}\int_{\Gamma_\text{t}} 
-        P \lambda_\text{g}\mat{K}\nabla P\cdot\vect{n}_\text{y},
+        \mathcal{V}_\text{g} = -p_\text{f}\ell_\text{y}^2\pi
+        K_{yy}\int_{0}^\beta 
+        P\left(X, 1\right) \lambda_\text{g}\left(S\left(X, 1\right)\right)
+        \frac{\partial P}{\partial Y}\left(X, 1\right)\, dX,
     \end{equation}
     and
     \begin{equation}
         \label{eq:21}
-        \mathcal{V}_\text{l} = -p_\text{f}\ell_\text{y}^2\pi\nu \Gamma_\text{t}\int_{\Gamma_\text{t}} 
-        \mat{K}\left(\lambda_\text{l} \nabla P
-        + D \nabla S\right)\cdot\vect{n}_\text{y},
+        \mathcal{V}_\text{l} = -p_\text{f}\ell_\text{y}^2\pi\nu 
+        K_{yy}\int_{0}^\beta
+        \lambda_\text{l}\left(S\left(X, 1\right)\right)
+        \frac{\partial P}{\partial Y}\left(X, 1\right)\, dX,
     \end{equation}
-    respectively.
+    respectively,
+    where $K_{yy}$ is the $yy$-component of the permeability matrix $\mat{K}$.
 
     \clearpage
     Below, we simplify the problem in three different ways.

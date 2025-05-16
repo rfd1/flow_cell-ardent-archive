@@ -150,7 +150,7 @@
     in liquid water is negligible, the mass balance of nitrogen
     dictates that
     \begin{equation}
-        \label{eq:5}
+        \label{eq:6}
         \widetilde{\nabla}\cdot\left(
             \left(1 - c_\text{g}^\text{w}\right)d_\text{g}h\vect{u}_\text{g}
         \right)
@@ -168,7 +168,7 @@
     Similarly, the flow of water in the liquid
     and the gas is expressed as
     \begin{equation}
-        \label{eq:6}
+        \label{eq:7}
         \widetilde{\nabla}\cdot\left(
             c_\text{g}^\text{w}d_\text{g}h\vect{u}_\text{g} + h d_\text{l}\vect{u}_\text{l}
             \right) = 0,
@@ -191,7 +191,7 @@
     It is also resonable to assume that $0 < s < 1$ on $\widetilde{\Gamma}_\text{l}\cup \widetilde{\Gamma}_\text{r}$,
     in which case the expression can be simplified to
     \begin{equation}
-        \label{eq:7}
+        \label{eq:8}
         \widetilde{\nabla}p_\text{g}\cdot\vect{n} 
         = \widetilde{\nabla}s\cdot\vect{n} = 0,
         \text{ on } \widetilde{\Gamma}_\text{l}\cup \widetilde{\Gamma}_\text{r}.
@@ -200,48 +200,50 @@
     At the inlet to the cell, or the bottom $\widetilde{\Gamma}_\text{b}=[0,\ell_x]\times\{0\}$,
     the fluid is liquid water and the liquid pressure is $\mathsf{p_w}$, so
     \begin{subequations}
-        \label{eqs:8}
+        \label{eqs:9}
         \begin{align}
-            s=& 1, &\text{ on }& \widetilde{\Gamma}_\text{b}, \label{eq:8a} \\
-            p_\text{l}\left(p_\text{g}, s\right) =& \mathsf{p_w}, &\text{ on }& \widetilde{\Gamma}_\text{b}. \label{eq:8b}
+            s=& 1, &\text{ on }& \widetilde{\Gamma}_\text{b}, \label{eq:9a} \\
+            p_\text{l}\left(p_\text{g}, s\right) =& \mathsf{p_w}, &\text{ on }& \widetilde{\Gamma}_\text{b}. \label{eq:9b}
         \end{align}
     \end{subequations}
-    Using~\eqref{eq:3} and~\eqref{eq:8a},
+    Using~\eqref{eq:3} and~\eqref{eq:9a},
     and the fact that $p_\text{c}\left(1\right) = 0$,
-    we can express the boundary condition~\eqref{eq:8b} as
+    we can express the boundary condition~\eqref{eq:9b} as
     \begin{equation}
-        \label{eq:9}
+        \label{eq:10}
         p_\text{g} = \mathsf{p_w}, \text{ on } \widetilde{\Gamma}_\text{b}.
     \end{equation}
     At the exit of the cell, or the top $\widetilde{\Gamma}_\text{t}=[0,\ell_x]\times\{\ell_y\}$,
     the pressure of the gas is held at atmospheric pressure, or $\mathsf{p_{atm}}$, so that
     \begin{equation}
-        \label{eq:10}
+        \label{eq:11}
         p_\text{g} = \mathsf{p_{atm}} < \mathsf{p_w}, \text{ on } \widetilde{\Gamma}_\text{t}.
     \end{equation}
     Finally, we assume that the impermeable region of the cell is long enough
     such that the gradient of the saturation is zero at the top, or
     \begin{equation}
-        \label{eq:11}
+        \label{eq:12}
         \widetilde{\nabla} s \cdot\vect{n} = 0, \text{ on } \widetilde{\Gamma}_\text{t}.
     \end{equation}
 
     In summary, the mathematical model utilized in this work
-    consists of equations~\eqref{eq:5} and~\eqref{eq:6}
-    with the boundary conditions~\eqref{eq:7},~\eqref{eq:8a},~\eqref{eq:9},~\eqref{eq:10},
-    and~\eqref{eq:11}.
+    consists of equations~\eqref{eq:6} and~\eqref{eq:7}
+    with the boundary conditions~\eqref{eq:8},~\eqref{eq:9a},~\eqref{eq:10},~\eqref{eq:11},
+    and~\eqref{eq:12}.
 
     The experimental quantities that can be measured
     are the outlet flow-rates of gas and liquid.
     Using the mathematical model above,
     these quantities can be expressed as
-    \[
+    \begin{equation}
+        \label{eq:13}
         \mathcal{V}_\text{g} = \int_{\widetilde{\Gamma}_\text{t}} h d_\text{g}\vect{u}_\text{g}\cdot\vect{n}_\text{y},
-    \]
+    \end{equation}
     and
-    \[
+    \begin{equation}
+        \label{eq:14}
         \mathcal{V}_\text{l} = \int_{\widetilde{\Gamma}_\text{t}} h d_\text{l}\vect{u}_\text{l}\cdot\vect{n}_\text{y},
-    \]
+    \end{equation}
     respectively,
     where $\vect{n}_\text{y}$ is the unit normal vector
     pointing in the positive $y$-direction.
@@ -274,9 +276,9 @@
     \[
         P^\text{w} = \frac{p_\text{g}^\text{w}}{p_\text{f}},
         \qquad
-        \mat{K} = \left(\frac{p_\text{f}}{\mathcal{R}T\mu_\text{g}}\right)\frac{h}{L^2 \pi},
+        \mat{K} = \left(\frac{p_\text{f}}{\mathcal{R}T\mu_\text{g}}\right)\frac{h}{\ell_\text{y}^2 \pi}\mat{k},
     \]
-    Equation~\eqref{eq:5} becomes
+    Equation~\eqref{eq:6} becomes
     \begin{equation}
         - \nabla \cdot \left[
             \left(P - P^\text{w}\right)\lambda_\text{g}\left(S\right)\mat{K}\nabla P
@@ -297,7 +299,7 @@
         D\left(S\right) = - \lambda_\text{l}\left(S\right) \frac{p_\text{c}^\prime\left(S\right)}{p_\text{f}},
     \]
     the `water--spacer diffusivity',
-    the sum of Equation~\eqref{eq:5} with~\eqref{eq:6} becomes
+    the sum of Equation~\eqref{eq:6} with~\eqref{eq:7} becomes
     \begin{equation}
         - \nabla \cdot \left[
             \left(P \lambda_\text{g} + \nu \lambda_\text{l}\right)\mat{K}\nabla P
@@ -309,8 +311,8 @@
         \end{cases}
     \end{equation}
     for each $\left(X, Y\right) \in \Omega$.
-    The boundary conditions~\eqref{eq:7},~\eqref{eq:8a},~\eqref{eq:9},~\eqref{eq:10},
-    and~\eqref{eq:11} become
+    The boundary conditions~\eqref{eq:8},~\eqref{eq:9a},~\eqref{eq:10},~\eqref{eq:11},
+    and~\eqref{eq:12} become
     \begin{equation}
         \nabla P\cdot\vect{n} =
         \nabla S \cdot \vect{n} = 0,
@@ -325,6 +327,23 @@
     \end{equation}
     where $\mathsf{P_w} = \mathsf{p_w}/p_\text{f}$, $\mathsf{P_{atm}} = \mathsf{p_{atm}}/p_\text{f}$.
 
+    The outlet flow-rates of gas and liquid, Equations~\eqref{eq:13} and~\eqref{eq:14},
+    become
+    \begin{equation}
+        \label{eq:20}
+        \mathcal{V}_\text{g} = -p_\text{f}\ell_\text{y}^2\pi\Gamma_\text{t}\int_{\Gamma_\text{t}} 
+        P \lambda_\text{g}\mat{K}\nabla P\cdot\vect{n}_\text{y},
+    \end{equation}
+    and
+    \begin{equation}
+        \label{eq:21}
+        \mathcal{V}_\text{l} = -p_\text{f}\ell_\text{y}^2\pi\nu \Gamma_\text{t}\int_{\Gamma_\text{t}} 
+        \mat{K}\left(\lambda_\text{l} \nabla P
+        + D \nabla S\right)\cdot\vect{n}_\text{y},
+    \end{equation}
+    respectively.
+
+    \clearpage
     Below, we simplify the problem in three different ways.
     First, we realize the the solution of the problem is independent
     of $X$.
@@ -351,7 +370,7 @@
         = \frac{\partial P_\text{g}}{\partial X}\left(\frac{1}{2}, Y\right)=0.
     \end{equation}
     Due to the symmetry of the problem, we can
-    instead investigate~\eqref{eqs:7} in $\left[0, \frac{1}{2}\right]\times [0, 1]$
+    instead investigate~(??) in $\left[0, \frac{1}{2}\right]\times [0, 1]$
     with the boundary conditions~\eqref{eq:8}
     \begin{equation}
         \label{eq:pg1}
@@ -381,24 +400,24 @@
         \widehat{X} = \frac{1}{2} - X,
         \Rightarrow \widehat{X} - \frac{1}{4} = -\left(X - \frac{1}{4}\right)
     \]
-    we obtain the same problem as above: Equations~\eqref{eqs:7} with~\eqref{eq:pg1} and~\eqref{eq:pg2}
+    we obtain the same problem as above: Equations~(??) with~\eqref{eq:pg1} and~\eqref{eq:pg2}
     on $\left[0, \frac{1}{2}\right]\times [0, 1]$.
     Similarly this implies that
     \[
         \frac{\partial s}{\partial X}\left(\frac{1}{4}, Y\right)
         = \frac{\partial P_\text{g}}{\partial X}\left(\frac{1}{4}, Y\right)=0
     \]
-    and we can again investigate~\eqref{eqs:7} with~\eqref{eq:pg1} and~\eqref{eq:pg2}
+    and we can again investigate~(??) with~\eqref{eq:pg1} and~\eqref{eq:pg2}
     in~$\left[0, \frac{1}{4}\right]\times [0, 1]$ (obtaining the remaining
     portion of the solution by symmetry).
 
     Continuing this argument $n-1$ more times, we can reduce the problem
-    to finding the solution of~\eqref{eqs:7} with~\eqref{eq:pg1} and~\eqref{eq:pg2}
+    to finding the solution of~(??) with~\eqref{eq:pg1} and~\eqref{eq:pg2}
     in $\left[0, \Delta X\right]\times [0, 1]$, where $\Delta X$ is defined as $\Delta X = 1/2^n$.
     By symmetry, we know that the problem in this domain is the same
     as the problem in $\left[i\Delta X, \left(i + 1\right)\Delta X\right]\times [0, 1]$
     for any $i\in\{0, \ldots, 2^n-1\}$.
-    Integrating~\eqref{eqs:7} with respect to $X$ from $X=X^\star \coloneqq i \Delta X$ to 
+    Integrating~(??) with respect to $X$ from $X=X^\star \coloneqq i \Delta X$ to 
     $X=X^\star + \Delta X$, one obtains
     \[
     \left\{
@@ -666,7 +685,7 @@
     \]
     Equations~\eqref{eqs:12} can be written as: find $\vect{Q}\in H\left(\dvg; \Omega\right)$ such that
     \begin{equation}
-        \label{eq:13}
+        % \label{eq:13}
         a\left(\vect{Q}, \vect{\tau}\right) = \ell\left(\vect{\tau}\right),
         \qquad \forall \vect{\tau} \in H\left(\dvg; \Omega\right).
     \end{equation}
@@ -679,10 +698,11 @@
         M = \max{\left\{\|f\|_{L^2\left(\Omega\right)},\|g\|_{\left[L^2\left(\Omega\right)\right]^2}\right\}},
     \]
     if follows from the Lax-Milgram Lemma that there exists
-    a unique solution to~\eqref{eq:13} and that
+    a unique solution to~(??) and that
     \[
         \|Q\|_{H\left(\dvg; \Omega\right)} \le \|\ell\| = M.
     \]
+
 
     \bibliographystyle{unsrt}
     \bibliography{references}

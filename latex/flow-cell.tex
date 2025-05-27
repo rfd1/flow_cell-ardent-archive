@@ -277,7 +277,7 @@
     Using the mathematical model above,
     these quantities can be expressed as
     \begin{equation}
-        \label{eq:13}
+        \label{eq:30}
         \mathcal{V}_\text{g} = 
         h\int_{\widetilde{\Gamma}_\text{t}} d_\text{g}\vect{u}_\text{g}\cdot\vect{n}_\text{y}\, dx
         =- \frac{h}{\mathcal{R}T\mu_\text{g}}
@@ -337,6 +337,7 @@
     \]
     Equation~\eqref{eq:6} becomes
     \begin{equation}
+        \label{eq:15}
         - \nabla \cdot \left[
             \left(P - P^\text{w}\right)\lambda_\text{g}\left(S\right)\mat{K}\nabla P
         \right]
@@ -359,6 +360,7 @@
     \]
     the sum of Equation~\eqref{eq:6} with~\eqref{eq:7} becomes
     \begin{equation}
+        \label{eq:16}
         - \nabla \cdot \left[
             \left(P \lambda_\text{g} + \nu \lambda_\text{l}\right)\mat{K}\nabla P
             + \nu D \mat{K}\nabla S
@@ -372,6 +374,7 @@
     The boundary conditions~\eqref{eq:8},~\eqref{eq:9a},~\eqref{eq:10},~\eqref{eq:11},
     and~\eqref{eq:12} become
     \begin{equation}
+        \label{eq:17}
         \begin{aligned}
         \frac{\partial P\left(0, Y\right)}{\partial X} =
         \frac{\partial S\left(0, Y\right)}{\partial X} =& 0, \\
@@ -381,6 +384,7 @@
     \end{equation}
     for $0 < Y < 1$ and
     \begin{subequations}
+        \label{eq:18}
         \begin{align}
             S\left(X, 0\right) =& 1, & P\left(X, 0\right) =& P^\text{w}, \\
             P\left(X, 1\right) =& P_\text{atm}, & \frac{\partial S\left(X, 1\right)}{\partial Y} =& 0,
@@ -389,10 +393,10 @@
     for $0 \le X \le \beta$,
     where $\mathsf{P_w} = \mathsf{p_w}/p_\text{f}$, $\mathsf{P_{atm}} = \mathsf{p_{atm}}/p_\text{f}$.
 
-    The outlet flow-rates of gas and liquid, Equations~\eqref{eq:13} and~\eqref{eq:14},
+    The outlet flow-rates of gas and liquid, Equations~\eqref{eq:30} and~\eqref{eq:14},
     become
     \begin{equation}
-        \label{eq:20}
+        \label{eq:19}
         \mathcal{V}_\text{g} = -p_\text{f}\ell_\text{y}^2\pi
         K_{yy}\int_{0}^\beta 
         P\left(X, 1\right) \lambda_\text{g}\left(S\left(X, 1\right)\right)
@@ -400,7 +404,7 @@
     \end{equation}
     and
     \begin{equation}
-        \label{eq:21}
+        \label{eq:20}
         \mathcal{V}_\text{l} = -p_\text{f}\ell_\text{y}^2\pi\nu 
         K_{yy}\int_{0}^\beta
         \lambda_\text{l}\left(S\left(X, 1\right)\right)
@@ -409,365 +413,419 @@
     respectively,
     where $K_{yy}$ is the $yy$-component of the permeability matrix $\mat{K}$.
 
-    \clearpage
-    Below, we simplify the problem in three different ways.
-    First, we realize the the solution of the problem is independent
-    of $X$.
-    To see this, we first realize that transforming the $X$-coordinate
-    to $\widehat{X}$, defined as
-    \[
-        \widehat{X} = 1 - X
-        \Rightarrow
-        \widehat{X} - \frac{1}{2} = \frac{1}{2} - X
-    \]
-    yields a problem identical to the original problem.
-    It follows that for each $Y\in[0, 1]$,
-    \[
-        s\left(\frac{1}{2} - \varepsilon, Y\right)
-        = s\left(\frac{1}{2} + \varepsilon, Y\right),
-        \qquad
-        P_\text{g}\left(\frac{1}{2} - \varepsilon, Y\right)
-        = P_\text{g}\left(\frac{1}{2} + \varepsilon, Y\right)
-    \]
-    for each $\varepsilon\in[-1/2, 1/2]$,
-    and subsequently that
-    \begin{equation}
-        \frac{\partial s}{\partial X}\left(\frac{1}{2}, Y\right)
-        = \frac{\partial P_\text{g}}{\partial X}\left(\frac{1}{2}, Y\right)=0.
-    \end{equation}
-    Due to the symmetry of the problem, we can
-    instead investigate~(??) in $\left[0, \frac{1}{2}\right]\times [0, 1]$
-    with the boundary conditions~\eqref{eq:8}
-    \begin{equation}
-        \label{eq:pg1}
-        P_\text{g}\left(X, 0\right) = \mathsf{P_w},
-        \quad
-        P_\text{g}\left(X, 1\right) = \mathsf{P_{out}},
-        \quad
-        s\left(X, 0\right) = 1,
-        \quad
-        \frac{\partial s}{\partial Y}\left(X, 1\right) = 0,
-    \end{equation}
-    on $[0, \frac{1}{2}]$ with
-    \begin{equation}
-        \label{eq:pg2}
-        \frac{\partial P_\text{g}}{\partial X}\left(0, Y\right) = 
-        \frac{\partial P_\text{g}}{\partial X}\left(\frac{1}{2}, Y\right) = 
-        \frac{\partial s}{\partial X}\left(0, Y\right) = 
-        \frac{\partial s}{\partial X}\left(\frac{1}{2}, Y\right) = 0
-    \end{equation}
-    on $[0, 1]$.
-    From the solution of this problem, we can obtain
-    the solution in $\left[\frac{1}{2}, 1\right]\times [0, 1]$ from the symmetry condition.
+    The mathematical problem, Equations~\eqref{eq:15},~\eqref{eq:16},~\eqref{eq:17}, and~\eqref{eq:18},
+    has underlying symmetry in the $X$-direction that can be exploited.
+    This originatex in part from~\eqref{eq:17}, which in turn results
+    from the assumption that neither phase can flow through the walls
+    above the groove in the bottom sheet of aluminum.
 
-    Now, if we transform this latter problem to the $\widehat{X}, Y$ coordinate system,
-    where $\widehat{X}$ is defined as
+    To understand the symmetry, make the transformation
     \[
-        \widehat{X} = \frac{1}{2} - X,
-        \Rightarrow \widehat{X} - \frac{1}{4} = -\left(X - \frac{1}{4}\right)
-    \]
-    we obtain the same problem as above: Equations~(??) with~\eqref{eq:pg1} and~\eqref{eq:pg2}
-    on $\left[0, \frac{1}{2}\right]\times [0, 1]$.
-    Similarly this implies that
-    \[
-        \frac{\partial s}{\partial X}\left(\frac{1}{4}, Y\right)
-        = \frac{\partial P_\text{g}}{\partial X}\left(\frac{1}{4}, Y\right)=0
-    \]
-    and we can again investigate~(??) with~\eqref{eq:pg1} and~\eqref{eq:pg2}
-    in~$\left[0, \frac{1}{4}\right]\times [0, 1]$ (obtaining the remaining
-    portion of the solution by symmetry).
-
-    Continuing this argument $n-1$ more times, we can reduce the problem
-    to finding the solution of~(??) with~\eqref{eq:pg1} and~\eqref{eq:pg2}
-    in $\left[0, \Delta X\right]\times [0, 1]$, where $\Delta X$ is defined as $\Delta X = 1/2^n$.
-    By symmetry, we know that the problem in this domain is the same
-    as the problem in $\left[i\Delta X, \left(i + 1\right)\Delta X\right]\times [0, 1]$
-    for any $i\in\{0, \ldots, 2^n-1\}$.
-    Integrating~(??) with respect to $X$ from $X=X^\star \coloneqq i \Delta X$ to 
-    $X=X^\star + \Delta X$, one obtains
-    \[
-    \left\{
-        \begin{aligned}
-            - \int_{X^\star}^{X^\star + \Delta X}\frac{\partial}{\partial Y}\left[
-                \left(1 - c_\text{g}^\text{w}\right)P_\text{g}\lambda_\text{g}K_{yy}\frac{\partial  P_\text{g}}{\partial Y}
-            \right]\, dX
-            =& \int_{X^\star}^{X^\star + \Delta X}\mathbf{1}_\mathcal{A}\left(1 - \left(1 - c_\text{g}^\text{w}\right)P_\text{g}\right)\, dX, \\
-            - \int_{X^\star}^{X^\star + \Delta X}\frac{\partial}{\partial Y}\left[
-                c_\text{g}^\text{w}P_\text{g}\lambda_\text{g}K_{yy}\frac{\partial  P_\text{g}}{\partial Y}
-                + \nu K_{yy}\left(\lambda_\text{l}\frac{\partial P_\text{g}}{\partial Y}  + D\frac{\partial s}{\partial Y}\right)
-            \right]\, dX
-            =& 0,
-        \end{aligned}
-    \right.
-    \]
-    where $K_{yy}$ is the $yy$-component of the permeability matrix $\mat{K}$.
-    After taking the limit as $\Delta X \to 0$, the problem becomes
-    \begin{subequations}
-        \label{eqs:14}
-        \begin{align}
-            - \frac{d}{d Y}\left[
-                \left(1 - c_\text{g}^\text{w}\right)P_\text{g}\lambda_\text{g}K_{yy}\frac{d P_\text{g}}{d Y}
-            \right]
-            =& \mathbf{1}_\mathcal{A}\left(1 - \left(1 - c_\text{g}^\text{w}\right)P_\text{g}\right)\, dX, \\
-            - \frac{d}{d Y}\left[
-                c_\text{g}^\text{w}P_\text{g}\lambda_\text{g}K_{yy}\frac{d P_\text{g}}{d Y}
-                + \nu K_{yy}\left(\lambda_\text{l}\frac{d P_\text{g}}{d Y}  + D\frac{d s}{d Y}\right)
-            \right]
-            =& 0,
-        \end{align}
-    \end{subequations}
-    in $(0, 1)$ with
-    \begin{equation}
-        \label{eq:pgf}
-        P_\text{g}\left(0\right) = \mathsf{P_w},
-        \quad
-        P_\text{g}\left(1\right) = \mathsf{P_{out}},
-        \quad
-        s\left(0\right) = 1,
-        \quad
-        \frac{\partial s}{\partial Y}\left(1\right) = 0.
-    \end{equation}
-
-    The second two simplifications are approximations.
-    The first approximation results from the physical
-    consideration that if the liquid and vapor are in local
-    equilibrium, it is a contradictory to have the water
-    composition in the gas phase changing with position.
-    Indeed,
-    \[
-        \frac{\partial }{\partial Y}\left(c_\text{g}^\text{w}\right)
-        = \frac{\partial }{\partial Y}\left(\frac{P_\text{g}^\text{w}}{P_\text{g}}\right)
-        = - c_\text{g}^\text{w}\frac{\partial \ln{P_\text{g}}}{\partial Y}
-    \]
-    is small, and we assume that 
-    \begin{equation}
-        \label{eq:approx1}
-        \frac{\partial c_\text{g}^\text{w}}{\partial Y} \approx 0.
-    \end{equation}
-
-    The second approximation is 
-
-    \clearpage
-
-    It is important to investigate the quantities
-    \[
-    \left\{
-        \begin{aligned}
-            \lambda_\text{g}^\prime\left(s\right) =& 
-            - \frac{\left(1 - s^{1/m}\right)^{2m}}{2\sqrt{1 - s}}
-            - 2s^{1/m-1}\sqrt{1-s}\left(1 - s^{1/m}\right)^{2m-1}, \\
-            \lambda_\text{l}^\prime\left(s\right) =&
-            \frac{\left[1 - \left(1 - s^{1/m}\right)^m\right]^2}{2\sqrt{s}}
-            + 2s^{1/m-1/2}\left[
-                1 - \left(1 - s^{1/m}\right)^m
-            \right]\left(1 - s^{1/m}\right)^{m-1}, \\
-            P_\text{c}^\prime\left(s\right) =&
-            - \frac{R\left(1/m - 1\right)}{s^{1/m}\left(1 - s^{1/m}\right)^m}, \\
-            P_\text{c}^{\prime\prime}\left(s\right)
-            =&  -\frac{R\left(1 - m\right)\left(s^{1/m}\left(m + 1\right) - 1\right)}{m^2s^{1/m+1}\left(1 - s^{1/m}\right)^{m+1}}
-        \end{aligned}
-    \right.
-    \]
-    If $1/2<m<1$, it can be verified that
-    \[
-    \begin{aligned}
-        \lim_{s\to 0^+}\lambda_\text{g}\left(s\right) =& 1,
-        &\lim_{s\to 1^-}\lambda_\text{g}\left(s\right) =& 0, \\
-        \lim_{s\to 0^+}\lambda_\text{g}^\prime\left(s\right) =& -\frac{1}{2},
-        &\lim_{s\to 1^-}\lambda_\text{g}^\prime\left(s\right) =& 0, \\
-        \lim_{s\to 0^+}\lambda_\text{l}\left(s\right) =& 0,
-        &\lim_{s\to 1^-}\lambda_\text{l}\left(s\right) =& 1, \\
-        \lim_{s\to 0^+}\lambda_\text{l}^\prime\left(s\right) \to& \infty
-        &\lim_{s\to 1^-}\lambda_\text{l}^\prime\left(s\right) \to& \infty, \\
-        \lim_{s\to 0^+}-P_\text{c}^\prime\left(s\right) \to& \infty,
-        &\lim_{s\to 1^-}-P_\text{c}^\prime\left(s\right) \to& \infty, \\
-        \lim_{s\to 0^+}-P_\text{c}^{\prime\prime}\left(s\right) \to& \infty,
-        &\lim_{s\to 1^-}-P_\text{c}^{\prime\prime}\left(s\right) \to& \infty. \\
-    \end{aligned}
-    \]
-    From this it is also immediately apparent that
-    \[
-        \lim_{s\to 1^{-}} -\left(\lambda_\text{l}P_\text{c}^\prime\right)^\prime\left(s\right)
-        \to \infty.
-    \]
-
-    To address the large values in values and derivatives of $\lambda_\text{l}$
-    and $-\lambda_\text{l}P_\text{c}^\prime$, we define
-    \[
-        \begin{aligned}
-            \overline{\lambda}_\text{l}\left(s\right) =&
-            \begin{cases}
-                \lambda_\text{l}\left(s\right), & s < s_\star, \\
-                \sum_{i=0}^4 p_i s^i, & s \ge s_\star,
-            \end{cases} \\
-            \overline{D}\left(s\right) =&
-            \begin{cases}
-                D\left(s\right), & s < s_\star, \\
-                \sum_{i=0}^3 q_i s^i, & s \ge s_\star.
-            \end{cases}
-        \end{aligned}
-    \]
-    The values of the coefficients $\left\{p_i\right\}_{i=0}^4$ and $\left\{q_i\right\}_{i=0}^3$
-    are chosen so that $\overline{\lambda}_\text{l}$ and $\overline{D}$ are twice
-    continuously differentiable at $s_\star$ and 
-    \[
-        \overline{\lambda}_\text{l}^\prime\left(1\right)
-        = M_1,
-        \qquad
-        \overline{\lambda}_\text{l}\left(1\right) = 1,
-        \qquad
-        D^\prime\left(1\right) = M_2,
-    \]
-    where $M_1$ and $M_2$ are constants usually chosen to be 50
-    and 100, respectively.
-
-    \section{Variational Form}
-    We let $\left(\cdot, \cdot\right)_S$
-    denote the $L^2\left(S\right)$
-    or $\left[L^2\left(S\right)\right]^2$
-    inner product
-    (omitting $S$ if $S=\Omega$).
-    To define a finite-element method,
-    we consider a mesh $\mathcal{R}_h$ of $N\times N$
-    rectangles in $\Omega$, and define
-        \[
-            \begin{aligned}
-                V_{k}^{a}
-                =& \left\{
-                    v\in H^1\left(\Omega\right):
-                    \; v|_R \in \mathbb{P}_k, \;\forall R \in \mathcal{R}_h,
-                    \; v = a \text{ on }\Gamma_\text{b}
-                \right\}, \\
-                V_{k}^{a,b}
-                =& \left\{
-                    v\in H^1\left(\Omega\right):
-                    \; v|_R \in \mathbb{P}_k, \;\forall R \in \mathcal{R}_h,
-                    \; v = a \text{ on }\Gamma_\text{b}\right. \\
-                    & \left.
-                    \;v = b \text{ on }\Gamma_\text{t}
-                \right\}, \\
-            \end{aligned}
-        \]
-    for some $k\ge 1$.
-    The finite element method is: find $\left(s, P_\text{g}\right) \in \mathcal{V}_k^1 \times \mathcal{V}_k^{\mathsf{P_w}, \mathsf{P_{out}}}$
-    such that
-    \begin{subequations}
-        \begin{align}
-            \left(
-                P_\text{g}\lambda_\text{g}\mat{K}_\text{g}\nabla P_\text{g},
-                \nabla v_\text{g}
-            \right)
-            - \left(
-                \frac{P_\text{g}}{P_\text{g} - P_\text{g}^\text{w}} - P_\text{g},
-                v_\text{g}
-            \right)_\mathcal{A} =& 0, \\
-        \left(
-            \mat{K}_\text{l}\left(
-                \overline{\lambda}_\text{l}\nabla P_\text{g}
-            + D\nabla s\right),
-            \nabla v_s
-        \right)
-        - \int_{\Gamma_t} \overline{\lambda}_\text{l}\mat{K}_\text{l}\nabla P_\text{g}\cdot \vect{n}_\text{y}v_s
-        + \left(
-            \frac{P_\text{g}^\text{w}}{P_\text{g} - P_\text{g}^\text{w}},
-            v_s
-        \right)_\mathcal{A}
-        =& \left(P_\text{g}^\text{w}, v_s\right)_\mathcal{A},
-        \end{align}
-    \end{subequations}
-    for all $\left(v_s, v_g\right) \in \mathcal{V}_k^0 \times \mathcal{V}_k^{0,0}$.
-    The left-hand-side is a nonlinear variational form,
-    while the right-hand-side is a linear variational form.
-    We solve the equations using Newton's method.
-
-    After solving for $\left(s, P_\text{g}\right)$, we 
-    wish to compute improved approximations of the flow
-    of gas and liquid. 
-    That is, since we have obtained
-    \[
-        f_\alpha = \begin{cases}
-            \mathbf{1}_\mathcal{A}\left(
-                \dfrac{P_h}{P_h - P_\text{g}^\text{w}}
-                - P_h
-            \right)
-            & \text{if }\alpha=\text{g},\\
-            -\mathbf{1}_\mathcal{A}\left(
-                \dfrac{P_\text{g}^\text{w}}{P_h - P_\text{g}^\text{w}}
-                - P_\text{g}^\text{w}
-            \right)  & \text{if }\alpha=\text{l},
-        \end{cases},
-    \]
-    \[
-        \vect{g}_\alpha = \begin{cases}
-            - P_h\lambda_\text{g}\mat{K}_\text{g}\nabla P_h
-            & \text{if }\alpha=\text{g},\\
-            -\mat{K}_\text{l}\left(
-                \overline{\lambda}_\text{l}\nabla P_\text{g} + 
-                \overline{D}\nabla s
-            \right) & \text{if }\alpha=\text{l},
-        \end{cases},
-    \]
-    numerically, we 
-    can calculate a `flux' $\vect{Q}_\alpha$ 
-    such that
-    \begin{subequations}
-        \begin{align}
-            \nabla \cdot \vect{Q}_\alpha =& f_\alpha, \\
-            \vect{Q}_\alpha =& \vect{g}_\alpha,
-        \end{align}
-    \end{subequations}
-    in $\Omega$ for each $\alpha$.
-    We want the flux to conserve mass 
-    and potentially be more accurate.
-
-    The variational form of this problem is to find $\vect{Q}_\alpha \in H\left(\dvg; \Omega\right)$,
-    where
-    \[
-        H\left(\dvg;\Omega\right) \coloneqq
         \left\{
-            \vect{v} \in \left[L^2\left(\Omega\right)\right]^2:
-            \nabla \cdot \vect{v} \in L^2\left(\Omega\right)
-        \right\},
+            \begin{aligned}
+                \widehat{X}^{(0)} =& \beta - X, \\
+                \widehat{Y}^{(0)} =& Y,
+            \end{aligned}
+        \right.
     \]
-    such that 
-    \begin{subequations}
-        \label{eqs:12}
-        \begin{align}
-            \left(\nabla \cdot \vect{Q}, \nabla \cdot \vect{\tau}\right) 
-            =& \left(f, \nabla \cdot\vect{\tau}\right),\\
-            \left(\vect{Q}, \vect{\tau}\right) =& \left(\vect{g}, \vect{\tau}\right),
-        \end{align}
-    \end{subequations}
-    for all $\vect{\tau} \in H\left(\dvg; \Omega\right)$.
-    Upon defining \[
-        \begin{aligned}
-            a\left(\vect{Q}, \vect{\tau}\right)
-            =&
-            \left(\nabla \cdot \vect{Q}, \nabla \cdot \vect{\tau}\right) 
-            +\left(\vect{Q}, \vect{\tau}\right), \\
-            \ell\left(\vect{\tau}\right)
-            =& \left(f, \nabla \cdot\vect{\tau}\right) + \left(\vect{g}, \vect{\tau}\right),
-        \end{aligned}
+    and rewrite the problem in terms of
+    \[
+        \widehat{P}\left(\widehat{X}^{(0)}, \widehat{Y}^{(0)}\right) \coloneqq P\left(X, Y\right),
+        \qquad
+        \widehat{S}\left(\widehat{X}^{(0)}, \widehat{Y}^{(0)}\right) \coloneqq S\left(X, Y\right).
     \]
-    Equations~\eqref{eqs:12} can be written as: find $\vect{Q}\in H\left(\dvg; \Omega\right)$ such that
+    This transformation yields the same mathematical problem as~\eqref{eq:15},~\eqref{eq:16},~\eqref{eq:17}, and~\eqref{eq:18}.
+    The set $\mathcal{A}$ is unchanged by the transformation,
+    and the negative sign in the definition of $\widehat{X}^{(0)}$ does
+    not change the problem because only second derivatives with respect to $X$
+    appear in~\eqref{eq:15} and~\eqref{eq:16} while the first derivative in~\eqref{eq:17} is zero
+    and therefore independent of sign.
+
+    Assuming a solution exists, the solution in each coordinate
+    system must be the same, so
     \begin{equation}
-        % \label{eq:13}
-        a\left(\vect{Q}, \vect{\tau}\right) = \ell\left(\vect{\tau}\right),
-        \qquad \forall \vect{\tau} \in H\left(\dvg; \Omega\right).
+        \label{eq:21}
+        P\left(X, Y\right) = 
+        = P\left(\beta -  X, Y\right),
+        \qquad
+        S\left(X, Y\right) = 
+        S\left(\beta - X, Y\right),
     \end{equation}
-    It is relatively straightforward to show that $H\left(\dvg; \Omega\right)$
-    equipped with the inner product $a\left(\cdot, \cdot\right)$
-    is a real Hilbert space, and that $a\left(\cdot, \cdot\right)$
-    is a bilinear form that is bounded and strongly coercive.
-    Assuming there exists a 
+    for $0\le X \le \beta$. This also implies that for some $h>0$, 
     \[
-        M = \max{\left\{\|f\|_{L^2\left(\Omega\right)},\|g\|_{\left[L^2\left(\Omega\right)\right]^2}\right\}},
+        P\left(X + h, Y\right) = P\left(\beta - (X + h), Y\right),\quad
+        S\left(X + h, Y\right) = S\left(\beta - (X + h), Y\right),
     \]
-    if follows from the Lax-Milgram Lemma that there exists
-    a unique solution to~(??) and that
+    for $0 \le X \le \beta - h$. Subtracting~\eqref{eq:21} from the latter,
+    dividing by $h$, and taking the limit as $h\to 0$ illustrates that
+    \begin{equation}
+        \label{eq:21-prime}
+        \frac{\partial P}{\partial X}\left(X, Y\right) = 
+        -\frac{\partial P}{\partial X}\left(\beta - X, Y\right),
+        \qquad
+        \frac{\partial S}{\partial X}\left(X, Y\right) = 
+        -\frac{\partial S}{\partial X}\left(\beta - X, Y\right),
+    \end{equation}
+    and, consequently,
+    \begin{equation}
+        \label{eq:22}
+        \frac{\partial P}{\partial X}\left(\frac{\beta}{2}, Y\right) = 0,
+        \qquad
+        \frac{\partial S}{\partial X}\left(\frac{\beta}{2}, Y\right) = 0.
+    \end{equation}
+
+    We can use the result of this approach,~\eqref{eq:21} and~\eqref{eq:22},
+    and repeat a similar process $n$ times. In particular,
+    we make the transformation
+    \begin{equation}
+        \label{eq:T}
+        \widehat{X}^{(i)} = 
+            \begin{cases}
+                \frac{\beta}{2^i} - X, & 0 \le X \le \frac{1}{2^i}, \\
+                X, & \text{otherwise},
+            \end{cases}
+        \qquad
+        \widehat{Y}^{(i)} = Y,
+    \end{equation}
+    and rewrite the problem in terms of
     \[
-        \|Q\|_{H\left(\dvg; \Omega\right)} \le \|\ell\| = M.
+        \widehat{P}\left(\widehat{X}^{(i)}, \widehat{Y}^{(i)}\right) \coloneqq P\left(X, Y\right),
+        \qquad
+        \widehat{S}\left(\widehat{X}^{(i)}, \widehat{Y}^{(i)}\right) \coloneqq S\left(X, Y\right),
     \]
+    for $i=1$.
+    In this case, the first of~\eqref{eq:17} becomes~\eqref{eq:22} and~\eqref{eq:22}
+    becomes the first of~\eqref{eq:17}. The result
+    is a mathematical problem that is also the same as~\eqref{eq:15},~\eqref{eq:16},~\eqref{eq:17}, and~\eqref{eq:18}.
+    Since the solution in each coordinate system must be the same, it follows that
+    \begin{equation}
+        \label{eq:23}
+        P\left(X, Y\right) = 
+        P\left(\frac{\beta}{2^i} - X, Y\right),
+        \qquad
+        S\left(X, Y\right) = 
+        S\left(\frac{\beta}{2^i} - X, Y\right),
+    \end{equation}
+    for any $Y\in \left(0, 1\right)$ and $0\le X \le \frac{\beta}{2^i}$, where $i=1$.
+    As before, appling~\eqref{eq:23} for some $x=x^\prime + h$,
+    subtracting~\eqref{eq:23}, dividing by $h$, and taking the limit as $h\to 0$
+    demonstrates that
+    \begin{equation}
+        \label{eq:24}
+        \frac{\partial P}{\partial X}\left(X, Y\right) = 
+        -\frac{\partial P}{\partial X}\left(\frac{\beta}{2^i} - X, Y\right),
+        \qquad
+        \frac{\partial S}{\partial X}\left(X, Y\right) = 
+        -\frac{\partial S}{\partial X}\left(\frac{\beta}{2^i} - X, Y\right),
+    \end{equation}
+    for any $Y\in \left(0, 1\right)$ and $0\le X \le \frac{\beta}{2^i}$, where $i=1$.
+    From~\eqref{eq:24}, it follows that
+    \begin{equation}
+        \label{eq:25}
+        \frac{\partial P}{\partial X}\left(\frac{\beta}{2^{i+1}}, Y\right)
+        =\frac{\partial S}{\partial X}\left(\frac{\beta}{2^{i+1}}, Y\right)  = 0.
+    \end{equation}
+    Applying~\eqref{eq:25} to~\eqref{eq:21-prime}, and collecting~\eqref{eq:17}
+    with~\eqref{eq:22}, it follows that
+    \begin{equation}
+        \label{eq:26}
+        \frac{\partial P}{\partial X}\left(\frac{\beta j}{2^{i+1}}, Y\right)
+        =\frac{\partial S}{\partial X}\left(\frac{\beta j}{2^{i+1}}, Y\right)  = 0,
+    \end{equation}
+    for $i=1$ and $j=0, 1, \ldots, 2^{i+1}$.
+
+    Now suppose~\eqref{eq:26} holds for some $i = n$,
+    where $n \in \mathbb{N}$.
+    We then make the transformation~\eqref{eq:T} for $i=n + 1$.
+    Using~\eqref{eq:26} for $j=1$, $i=n$, it follows that
+    we get the same mathematical problem as before and similarly
+    we get~\eqref{eq:25} for $i=n+1$. Using~\eqref{eq:24} for
+    $i=0,1,\ldots,n$, as well as~\eqref{eq:26} for $i=n$,
+    Eq.~\eqref{eq:26} for $i=n+1$ follows.
+    We therefore have
+    \begin{equation}
+        \label{eq:27}
+        \frac{\partial P}{\partial X}\left(X, Y\right)
+        =\frac{\partial S}{\partial X}\left(X, Y\right)  = 0,
+        \quad \text{ for all }X \in \mathcal{Q},
+    \end{equation}
+    where $\mathcal{Q}$ is defined as
+    \[
+        \mathcal{Q} = \left\{
+            \frac{\beta j}{2^{i+1}} \mid i \in \mathbb{N}_0, \; j = 0, 1, \ldots, 2^{i+1}.
+        \right\}
+    \]
+    As shown in the Appendix, $\mathcal{Q}$ is a dense subset of $\left[0, \beta\right]$.
+    Since $\frac{\partial P}{\partial X}\left(X, Y\right)$ and $\frac{\partial S}{\partial X}\left(X, Y\right)$
+    are continuous functions, it follows that~\eqref{eq:27} holds for all $X\in[0, \beta]$.
+
+    % \clearpage
+    % \begin{subequations}
+    %     \label{eqs:24}
+    %     \begin{align}
+    %         - \frac{d}{d Y}\left[
+    %             \left(1 - c_\text{g}^\text{w}\right)P_\text{g}\lambda_\text{g}K_{yy}\frac{d P_\text{g}}{d Y}
+    %         \right]
+    %         =& \mathbf{1}_\mathcal{A}\left(1 - \left(1 - c_\text{g}^\text{w}\right)P_\text{g}\right)\, dX, \\
+    %         - \frac{d}{d Y}\left[
+    %             c_\text{g}^\text{w}P_\text{g}\lambda_\text{g}K_{yy}\frac{d P_\text{g}}{d Y}
+    %             + \nu K_{yy}\left(\lambda_\text{l}\frac{d P_\text{g}}{d Y}  + D\frac{d s}{d Y}\right)
+    %         \right]
+    %         =& 0,
+    %     \end{align}
+    % \end{subequations}
+    % in $(0, 1)$ with
+    % \begin{equation}
+    %     \label{eq:25}
+    %     P_\text{g}\left(0\right) = \mathsf{P_w},
+    %     \quad
+    %     P_\text{g}\left(1\right) = \mathsf{P_{out}},
+    %     \quad
+    %     s\left(0\right) = 1,
+    %     \quad
+    %     \frac{\partial s}{\partial Y}\left(1\right) = 0.
+    % \end{equation}
+
+    % The second two simplifications are approximations.
+    % The first approximation results from the physical
+    % consideration that if the liquid and vapor are in local
+    % equilibrium, it is a contradictory to have the water
+    % composition in the gas phase changing with position.
+    % Indeed,
+    % \[
+    %     \frac{\partial }{\partial Y}\left(c_\text{g}^\text{w}\right)
+    %     = \frac{\partial }{\partial Y}\left(\frac{P_\text{g}^\text{w}}{P_\text{g}}\right)
+    %     = - c_\text{g}^\text{w}\frac{\partial \ln{P_\text{g}}}{\partial Y}
+    % \]
+    % is small, and we assume that 
+    % \begin{equation}
+    %     \label{eq:26}
+    %     \frac{\partial c_\text{g}^\text{w}}{\partial Y} \approx 0.
+    % \end{equation}
+
+    % The second approximation is 
+
+    % \clearpage
+
+    % It is important to investigate the quantities
+    % \[
+    % \left\{
+    %     \begin{aligned}
+    %         \lambda_\text{g}^\prime\left(s\right) =& 
+    %         - \frac{\left(1 - s^{1/m}\right)^{2m}}{2\sqrt{1 - s}}
+    %         - 2s^{1/m-1}\sqrt{1-s}\left(1 - s^{1/m}\right)^{2m-1}, \\
+    %         \lambda_\text{l}^\prime\left(s\right) =&
+    %         \frac{\left[1 - \left(1 - s^{1/m}\right)^m\right]^2}{2\sqrt{s}}
+    %         + 2s^{1/m-1/2}\left[
+    %             1 - \left(1 - s^{1/m}\right)^m
+    %         \right]\left(1 - s^{1/m}\right)^{m-1}, \\
+    %         P_\text{c}^\prime\left(s\right) =&
+    %         - \frac{R\left(1/m - 1\right)}{s^{1/m}\left(1 - s^{1/m}\right)^m}, \\
+    %         P_\text{c}^{\prime\prime}\left(s\right)
+    %         =&  -\frac{R\left(1 - m\right)\left(s^{1/m}\left(m + 1\right) - 1\right)}{m^2s^{1/m+1}\left(1 - s^{1/m}\right)^{m+1}}
+    %     \end{aligned}
+    % \right.
+    % \]
+    % If $1/2<m<1$, it can be verified that
+    % \[
+    % \begin{aligned}
+    %     \lim_{s\to 0^+}\lambda_\text{g}\left(s\right) =& 1,
+    %     &\lim_{s\to 1^-}\lambda_\text{g}\left(s\right) =& 0, \\
+    %     \lim_{s\to 0^+}\lambda_\text{g}^\prime\left(s\right) =& -\frac{1}{2},
+    %     &\lim_{s\to 1^-}\lambda_\text{g}^\prime\left(s\right) =& 0, \\
+    %     \lim_{s\to 0^+}\lambda_\text{l}\left(s\right) =& 0,
+    %     &\lim_{s\to 1^-}\lambda_\text{l}\left(s\right) =& 1, \\
+    %     \lim_{s\to 0^+}\lambda_\text{l}^\prime\left(s\right) \to& \infty
+    %     &\lim_{s\to 1^-}\lambda_\text{l}^\prime\left(s\right) \to& \infty, \\
+    %     \lim_{s\to 0^+}-P_\text{c}^\prime\left(s\right) \to& \infty,
+    %     &\lim_{s\to 1^-}-P_\text{c}^\prime\left(s\right) \to& \infty, \\
+    %     \lim_{s\to 0^+}-P_\text{c}^{\prime\prime}\left(s\right) \to& \infty,
+    %     &\lim_{s\to 1^-}-P_\text{c}^{\prime\prime}\left(s\right) \to& \infty. \\
+    % \end{aligned}
+    % \]
+    % From this it is also immediately apparent that
+    % \[
+    %     \lim_{s\to 1^{-}} -\left(\lambda_\text{l}P_\text{c}^\prime\right)^\prime\left(s\right)
+    %     \to \infty.
+    % \]
+
+    % To address the large values in values and derivatives of $\lambda_\text{l}$
+    % and $-\lambda_\text{l}P_\text{c}^\prime$, we define
+    % \[
+    %     \begin{aligned}
+    %         \overline{\lambda}_\text{l}\left(s\right) =&
+    %         \begin{cases}
+    %             \lambda_\text{l}\left(s\right), & s < s_\star, \\
+    %             \sum_{i=0}^4 p_i s^i, & s \ge s_\star,
+    %         \end{cases} \\
+    %         \overline{D}\left(s\right) =&
+    %         \begin{cases}
+    %             D\left(s\right), & s < s_\star, \\
+    %             \sum_{i=0}^3 q_i s^i, & s \ge s_\star.
+    %         \end{cases}
+    %     \end{aligned}
+    % \]
+    % The values of the coefficients $\left\{p_i\right\}_{i=0}^4$ and $\left\{q_i\right\}_{i=0}^3$
+    % are chosen so that $\overline{\lambda}_\text{l}$ and $\overline{D}$ are twice
+    % continuously differentiable at $s_\star$ and 
+    % \[
+    %     \overline{\lambda}_\text{l}^\prime\left(1\right)
+    %     = M_1,
+    %     \qquad
+    %     \overline{\lambda}_\text{l}\left(1\right) = 1,
+    %     \qquad
+    %     D^\prime\left(1\right) = M_2,
+    % \]
+    % where $M_1$ and $M_2$ are constants usually chosen to be 50
+    % and 100, respectively.
+
+    % \section{Variational Form}
+    % We let $\left(\cdot, \cdot\right)_S$
+    % denote the $L^2\left(S\right)$
+    % or $\left[L^2\left(S\right)\right]^2$
+    % inner product
+    % (omitting $S$ if $S=\Omega$).
+    % To define a finite-element method,
+    % we consider a mesh $\mathcal{R}_h$ of $N\times N$
+    % rectangles in $\Omega$, and define
+    %     \[
+    %         \begin{aligned}
+    %             V_{k}^{a}
+    %             =& \left\{
+    %                 v\in H^1\left(\Omega\right):
+    %                 \; v|_R \in \mathbb{P}_k, \;\forall R \in \mathcal{R}_h,
+    %                 \; v = a \text{ on }\Gamma_\text{b}
+    %             \right\}, \\
+    %             V_{k}^{a,b}
+    %             =& \left\{
+    %                 v\in H^1\left(\Omega\right):
+    %                 \; v|_R \in \mathbb{P}_k, \;\forall R \in \mathcal{R}_h,
+    %                 \; v = a \text{ on }\Gamma_\text{b}\right. \\
+    %                 & \left.
+    %                 \;v = b \text{ on }\Gamma_\text{t}
+    %             \right\}, \\
+    %         \end{aligned}
+    %     \]
+    % for some $k\ge 1$.
+    % The finite element method is: find $\left(s, P_\text{g}\right) \in \mathcal{V}_k^1 \times \mathcal{V}_k^{\mathsf{P_w}, \mathsf{P_{out}}}$
+    % such that
+    % \begin{subequations}
+    %     \begin{align}
+    %         \left(
+    %             P_\text{g}\lambda_\text{g}\mat{K}_\text{g}\nabla P_\text{g},
+    %             \nabla v_\text{g}
+    %         \right)
+    %         - \left(
+    %             \frac{P_\text{g}}{P_\text{g} - P_\text{g}^\text{w}} - P_\text{g},
+    %             v_\text{g}
+    %         \right)_\mathcal{A} =& 0, \\
+    %     \left(
+    %         \mat{K}_\text{l}\left(
+    %             \overline{\lambda}_\text{l}\nabla P_\text{g}
+    %         + D\nabla s\right),
+    %         \nabla v_s
+    %     \right)
+    %     - \int_{\Gamma_t} \overline{\lambda}_\text{l}\mat{K}_\text{l}\nabla P_\text{g}\cdot \vect{n}_\text{y}v_s
+    %     + \left(
+    %         \frac{P_\text{g}^\text{w}}{P_\text{g} - P_\text{g}^\text{w}},
+    %         v_s
+    %     \right)_\mathcal{A}
+    %     =& \left(P_\text{g}^\text{w}, v_s\right)_\mathcal{A},
+    %     \end{align}
+    % \end{subequations}
+    % for all $\left(v_s, v_g\right) \in \mathcal{V}_k^0 \times \mathcal{V}_k^{0,0}$.
+    % The left-hand-side is a nonlinear variational form,
+    % while the right-hand-side is a linear variational form.
+    % We solve the equations using Newton's method.
+
+    % After solving for $\left(s, P_\text{g}\right)$, we 
+    % wish to compute improved approximations of the flow
+    % of gas and liquid. 
+    % That is, since we have obtained
+    % \[
+    %     f_\alpha = \begin{cases}
+    %         \mathbf{1}_\mathcal{A}\left(
+    %             \dfrac{P_h}{P_h - P_\text{g}^\text{w}}
+    %             - P_h
+    %         \right)
+    %         & \text{if }\alpha=\text{g},\\
+    %         -\mathbf{1}_\mathcal{A}\left(
+    %             \dfrac{P_\text{g}^\text{w}}{P_h - P_\text{g}^\text{w}}
+    %             - P_\text{g}^\text{w}
+    %         \right)  & \text{if }\alpha=\text{l},
+    %     \end{cases},
+    % \]
+    % \[
+    %     \vect{g}_\alpha = \begin{cases}
+    %         - P_h\lambda_\text{g}\mat{K}_\text{g}\nabla P_h
+    %         & \text{if }\alpha=\text{g},\\
+    %         -\mat{K}_\text{l}\left(
+    %             \overline{\lambda}_\text{l}\nabla P_\text{g} + 
+    %             \overline{D}\nabla s
+    %         \right) & \text{if }\alpha=\text{l},
+    %     \end{cases},
+    % \]
+    % numerically, we 
+    % can calculate a `flux' $\vect{Q}_\alpha$ 
+    % such that
+    % \begin{subequations}
+    %     \begin{align}
+    %         \nabla \cdot \vect{Q}_\alpha =& f_\alpha, \\
+    %         \vect{Q}_\alpha =& \vect{g}_\alpha,
+    %     \end{align}
+    % \end{subequations}
+    % in $\Omega$ for each $\alpha$.
+    % We want the flux to conserve mass 
+    % and potentially be more accurate.
+
+    % The variational form of this problem is to find $\vect{Q}_\alpha \in H\left(\dvg; \Omega\right)$,
+    % where
+    % \[
+    %     H\left(\dvg;\Omega\right) \coloneqq
+    %     \left\{
+    %         \vect{v} \in \left[L^2\left(\Omega\right)\right]^2:
+    %         \nabla \cdot \vect{v} \in L^2\left(\Omega\right)
+    %     \right\},
+    % \]
+    % such that 
+    % \begin{subequations}
+    %     \label{eqs:29}
+    %     \begin{align}
+    %         \left(\nabla \cdot \vect{Q}, \nabla \cdot \vect{\tau}\right) 
+    %         =& \left(f, \nabla \cdot\vect{\tau}\right),\\
+    %         \left(\vect{Q}, \vect{\tau}\right) =& \left(\vect{g}, \vect{\tau}\right),
+    %     \end{align}
+    % \end{subequations}
+    % for all $\vect{\tau} \in H\left(\dvg; \Omega\right)$.
+    % Upon defining \[
+    %     \begin{aligned}
+    %         a\left(\vect{Q}, \vect{\tau}\right)
+    %         =&
+    %         \left(\nabla \cdot \vect{Q}, \nabla \cdot \vect{\tau}\right) 
+    %         +\left(\vect{Q}, \vect{\tau}\right), \\
+    %         \ell\left(\vect{\tau}\right)
+    %         =& \left(f, \nabla \cdot\vect{\tau}\right) + \left(\vect{g}, \vect{\tau}\right),
+    %     \end{aligned}
+    % \]
+    % Equations~\eqref{eqs:29} can be written as: find $\vect{Q}\in H\left(\dvg; \Omega\right)$ such that
+    % \begin{equation}
+    %     % \label{eq:30}
+    %     a\left(\vect{Q}, \vect{\tau}\right) = \ell\left(\vect{\tau}\right),
+    %     \qquad \forall \vect{\tau} \in H\left(\dvg; \Omega\right).
+    % \end{equation}
+    % It is relatively straightforward to show that $H\left(\dvg; \Omega\right)$
+    % equipped with the inner product $a\left(\cdot, \cdot\right)$
+    % is a real Hilbert space, and that $a\left(\cdot, \cdot\right)$
+    % is a bilinear form that is bounded and strongly coercive.
+    % Assuming there exists a 
+    % \[
+    %     M = \max{\left\{\|f\|_{L^2\left(\Omega\right)},\|g\|_{\left[L^2\left(\Omega\right)\right]^2}\right\}},
+    % \]
+    % if follows from the Lax-Milgram Lemma that there exists
+    % a unique solution to~(??) and that
+    % \[
+    %     \|Q\|_{H\left(\dvg; \Omega\right)} \le \|\ell\| = M.
+    % \]
 
 
     \bibliographystyle{unsrt}

@@ -827,6 +827,38 @@
     %     \|Q\|_{H\left(\dvg; \Omega\right)} \le \|\ell\| = M.
     % \]
 
+    \section{Proof}
+    \begin{lemma}
+        $\mathcal{Q}$ is a dense subset of $\left[0, \beta\right]$.
+    \end{lemma}
+    Pick any $X_0 \in \left[0, \beta\right]$.
+    For any $\epsilon > 0$, we can find $i \in \mathbb{N}_0$ such that
+    \[
+        \frac{\beta}{2^{i+1}} < \epsilon.
+    \]
+    If we pick
+    \[
+        j = \left\lfloor \frac{2^{i+1}X_0}{\beta} \right\rfloor,
+    \]
+    where $\lfloor \cdot \rfloor$ is the floor function,
+    it follows that
+    \[
+        j \le \frac{2^{i+1}X_0}{\beta} \le j + 1.
+    \]
+    Multiplying the left, middle, and right sides by $\frac{\beta}{2^{i+1}}$ gives
+    \[
+        \frac{\beta j}{2^{i+1}} \le X_0 \le \frac{\beta\left(j + 1\right)}{2^{i+1}},
+    \]
+    and therefore
+    \[
+        0 \le X_0 - \frac{\beta j}{2^{i+1}} \le \frac{\beta}{2^{i+1}} < \epsilon.
+    \]
+    We have thus found one point, $\beta j/2^{i+1}$, in $\mathcal{Q}$ that is 
+    within an arbitrary neighborhood of $X_0$.
+    Since $X_0$ was an arbitrary point in $[0, \beta]$, it follows
+    that we can find a point in $\mathcal{Q}$ that is arbitrarily close to any point in $[0, \beta]$,
+    and therefore $\mathcal{Q}$ is dense in $[0, \beta]$.
+    
 
     \bibliographystyle{unsrt}
     \bibliography{references}

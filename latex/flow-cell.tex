@@ -277,7 +277,7 @@
     Using the mathematical model above,
     these quantities can be expressed as
     \begin{equation}
-        \label{eq:30}
+        \label{eq:36}
         \mathcal{V}_\text{g} = 
         h\int_{\widetilde{\Gamma}_\text{t}} d_\text{g}\vect{u}_\text{g}\cdot\vect{n}_\text{y}\, dx
         =- \frac{h}{\mathcal{R}T\mu_\text{g}}
@@ -384,7 +384,7 @@
     \end{equation}
     for $0 < Y < 1$ and
     \begin{subequations}
-        \label{eq:18}
+        \label{eq:18a}
         \begin{align}
             S\left(X, 0\right) =& 1, & P\left(X, 0\right) =& P^\text{w}, \\
             P\left(X, 1\right) =& P_\text{atm}, & \frac{\partial S\left(X, 1\right)}{\partial Y} =& 0,
@@ -393,7 +393,7 @@
     for $0 \le X \le \beta$,
     where $\mathsf{P_w} = \mathsf{p_w}/p_\text{f}$, $\mathsf{P_{atm}} = \mathsf{p_{atm}}/p_\text{f}$.
 
-    The outlet flow-rates of gas and liquid, Equations~\eqref{eq:30} and~\eqref{eq:14},
+    The outlet flow-rates of gas and liquid, Equations~\eqref{eq:36} and~\eqref{eq:14},
     become
     \begin{equation}
         \label{eq:19}
@@ -413,7 +413,7 @@
     respectively,
     where $K_{yy}$ is the $yy$-component of the permeability matrix $\mat{K}$.
 
-    The mathematical problem, Equations~\eqref{eq:15},~\eqref{eq:16},~\eqref{eq:17}, and~\eqref{eq:18},
+    The mathematical problem, Equations~\eqref{eq:15},~\eqref{eq:16},~\eqref{eq:17}, and~\eqref{eq:18a},
     has underlying symmetry in the $X$-direction that can be exploited.
     This originatex in part from~\eqref{eq:17}, which in turn results
     from the assumption that neither phase can flow through the walls
@@ -434,7 +434,7 @@
         \qquad
         \widehat{S}\left(\widehat{X}^{(0)}, \widehat{Y}^{(0)}\right) \coloneqq S\left(X, Y\right).
     \]
-    This transformation yields the same mathematical problem as~\eqref{eq:15},~\eqref{eq:16},~\eqref{eq:17}, and~\eqref{eq:18}.
+    This transformation yields the same mathematical problem as~\eqref{eq:15},~\eqref{eq:16},~\eqref{eq:17}, and~\eqref{eq:18a}.
     The set $\mathcal{A}$ is unchanged by the transformation,
     and the negative sign in the definition of $\widehat{X}^{(0)}$ does
     not change the problem because only second derivatives with respect to $X$
@@ -459,7 +459,7 @@
     for $0 \le X \le \beta - h$. Subtracting~\eqref{eq:21} from the latter,
     dividing by $h$, and taking the limit as $h\to 0$ illustrates that
     \begin{equation}
-        \label{eq:21-prime}
+        \label{eq:22}
         \frac{\partial P}{\partial X}\left(X, Y\right) = 
         -\frac{\partial P}{\partial X}\left(\beta - X, Y\right),
         \qquad
@@ -468,17 +468,17 @@
     \end{equation}
     and, consequently,
     \begin{equation}
-        \label{eq:22}
+        \label{eq:23}
         \frac{\partial P}{\partial X}\left(\frac{\beta}{2}, Y\right) = 0,
         \qquad
         \frac{\partial S}{\partial X}\left(\frac{\beta}{2}, Y\right) = 0.
     \end{equation}
 
-    We can use the result of this approach,~\eqref{eq:21} and~\eqref{eq:22},
+    We can use the result of this approach,~\eqref{eq:21} and~\eqref{eq:23},
     and repeat a similar process $n$ times. In particular,
     we make the transformation
     \begin{equation}
-        \label{eq:T}
+        \label{eq:24}
         \widehat{X}^{(i)} = 
             \begin{cases}
                 \frac{\beta}{2^i} - X, & 0 \le X \le \frac{1}{2^i}, \\
@@ -494,12 +494,12 @@
         \widehat{S}\left(\widehat{X}^{(i)}, \widehat{Y}^{(i)}\right) \coloneqq S\left(X, Y\right),
     \]
     for $i=1$.
-    In this case, the first of~\eqref{eq:17} becomes~\eqref{eq:22} and~\eqref{eq:22}
+    In this case, the first of~\eqref{eq:17} becomes~\eqref{eq:23} and~\eqref{eq:23}
     becomes the first of~\eqref{eq:17}. The result
-    is a mathematical problem that is also the same as~\eqref{eq:15},~\eqref{eq:16},~\eqref{eq:17}, and~\eqref{eq:18}.
+    is a mathematical problem that is also the same as~\eqref{eq:15},~\eqref{eq:16},~\eqref{eq:17}, and~\eqref{eq:18a}.
     Since the solution in each coordinate system must be the same, it follows that
     \begin{equation}
-        \label{eq:23}
+        \label{eq:25}
         P\left(X, Y\right) = 
         P\left(\frac{\beta}{2^i} - X, Y\right),
         \qquad
@@ -507,11 +507,11 @@
         S\left(\frac{\beta}{2^i} - X, Y\right),
     \end{equation}
     for any $Y\in \left(0, 1\right)$ and $0\le X \le \frac{\beta}{2^i}$, where $i=1$.
-    As before, appling~\eqref{eq:23} for some $x=x^\prime + h$,
-    subtracting~\eqref{eq:23}, dividing by $h$, and taking the limit as $h\to 0$
+    As before, appling~\eqref{eq:25} for some $x=x^\prime + h$,
+    subtracting~\eqref{eq:25}, dividing by $h$, and taking the limit as $h\to 0$
     demonstrates that
     \begin{equation}
-        \label{eq:24}
+        \label{eq:26}
         \frac{\partial P}{\partial X}\left(X, Y\right) = 
         -\frac{\partial P}{\partial X}\left(\frac{\beta}{2^i} - X, Y\right),
         \qquad
@@ -519,32 +519,32 @@
         -\frac{\partial S}{\partial X}\left(\frac{\beta}{2^i} - X, Y\right),
     \end{equation}
     for any $Y\in \left(0, 1\right)$ and $0\le X \le \frac{\beta}{2^i}$, where $i=1$.
-    From~\eqref{eq:24}, it follows that
+    From~\eqref{eq:26}, it follows that
     \begin{equation}
-        \label{eq:25}
+        \label{eq:31}
         \frac{\partial P}{\partial X}\left(\frac{\beta}{2^{i+1}}, Y\right)
         =\frac{\partial S}{\partial X}\left(\frac{\beta}{2^{i+1}}, Y\right)  = 0.
     \end{equation}
-    Applying~\eqref{eq:25} to~\eqref{eq:21-prime}, and collecting~\eqref{eq:17}
-    with~\eqref{eq:22}, it follows that
+    Applying~\eqref{eq:31} to~\eqref{eq:22}, and collecting~\eqref{eq:17}
+    with~\eqref{eq:23}, it follows that
     \begin{equation}
-        \label{eq:26}
+        \label{eq:32}
         \frac{\partial P}{\partial X}\left(\frac{\beta j}{2^{i+1}}, Y\right)
         =\frac{\partial S}{\partial X}\left(\frac{\beta j}{2^{i+1}}, Y\right)  = 0,
     \end{equation}
     for $i=1$ and $j=0, 1, \ldots, 2^{i+1}$.
 
-    Now suppose~\eqref{eq:26} holds for some $i = n$,
+    Now suppose~\eqref{eq:32} holds for some $i = n$,
     where $n \in \mathbb{N}$.
-    We then make the transformation~\eqref{eq:T} for $i=n + 1$.
-    Using~\eqref{eq:26} for $j=1$, $i=n$, it follows that
+    We then make the transformation~\eqref{eq:24} for $i=n + 1$.
+    Using~\eqref{eq:32} for $j=1$, $i=n$, it follows that
     we get the same mathematical problem as before and similarly
-    we get~\eqref{eq:25} for $i=n+1$. Using~\eqref{eq:24} for
-    $i=0,1,\ldots,n$, as well as~\eqref{eq:26} for $i=n$,
-    Eq.~\eqref{eq:26} for $i=n+1$ follows.
+    we get~\eqref{eq:31} for $i=n+1$. Using~\eqref{eq:26} for
+    $i=0,1,\ldots,n$, as well as~\eqref{eq:32} for $i=n$,
+    Eq.~\eqref{eq:32} for $i=n+1$ follows.
     We therefore have
     \begin{equation}
-        \label{eq:27}
+        \label{eq:29}
         \frac{\partial P}{\partial X}\left(X, Y\right)
         =\frac{\partial S}{\partial X}\left(X, Y\right)  = 0,
         \quad \text{ for all }X \in \mathcal{Q},
@@ -557,11 +557,11 @@
     \]
     As shown in the Appendix, $\mathcal{Q}$ is a dense subset of $\left[0, \beta\right]$.
     Since $\frac{\partial P}{\partial X}\left(X, Y\right)$ and $\frac{\partial S}{\partial X}\left(X, Y\right)$
-    are continuous functions, it follows that~\eqref{eq:27} holds for all $X\in[0, \beta]$.
+    are continuous functions, it follows that~\eqref{eq:29} holds for all $X\in[0, \beta]$.
 
     % \clearpage
     % \begin{subequations}
-    %     \label{eqs:24}
+    %     \label{eqs:30}
     %     \begin{align}
     %         - \frac{d}{d Y}\left[
     %             \left(1 - c_\text{g}^\text{w}\right)P_\text{g}\lambda_\text{g}K_{yy}\frac{d P_\text{g}}{d Y}
@@ -576,7 +576,7 @@
     % \end{subequations}
     % in $(0, 1)$ with
     % \begin{equation}
-    %     \label{eq:25}
+    %     \label{eq:31}
     %     P_\text{g}\left(0\right) = \mathsf{P_w},
     %     \quad
     %     P_\text{g}\left(1\right) = \mathsf{P_{out}},
@@ -599,7 +599,7 @@
     % \]
     % is small, and we assume that 
     % \begin{equation}
-    %     \label{eq:26}
+    %     \label{eq:32}
     %     \frac{\partial c_\text{g}^\text{w}}{\partial Y} \approx 0.
     % \end{equation}
 
@@ -789,7 +789,7 @@
     % \]
     % such that 
     % \begin{subequations}
-    %     \label{eqs:29}
+    %     \label{eqs:35}
     %     \begin{align}
     %         \left(\nabla \cdot \vect{Q}, \nabla \cdot \vect{\tau}\right) 
     %         =& \left(f, \nabla \cdot\vect{\tau}\right),\\
@@ -807,9 +807,9 @@
     %         =& \left(f, \nabla \cdot\vect{\tau}\right) + \left(\vect{g}, \vect{\tau}\right),
     %     \end{aligned}
     % \]
-    % Equations~\eqref{eqs:29} can be written as: find $\vect{Q}\in H\left(\dvg; \Omega\right)$ such that
+    % Equations~\eqref{eqs:35} can be written as: find $\vect{Q}\in H\left(\dvg; \Omega\right)$ such that
     % \begin{equation}
-    %     % \label{eq:30}
+    %     % \label{eq:36}
     %     a\left(\vect{Q}, \vect{\tau}\right) = \ell\left(\vect{\tau}\right),
     %     \qquad \forall \vect{\tau} \in H\left(\dvg; \Omega\right).
     % \end{equation}

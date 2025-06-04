@@ -462,7 +462,7 @@
         \qquad
         \widehat{S}^{(i)}\left(\widehat{X}^{(i)}, \widehat{Y}^{(i)}\right) \coloneqq S\left(X, Y\right),
     \end{equation}
-    for $i=0$. The matimatical problem in terms of $\widehat{P}^{(0)}$ and $\widehat{S}^{(0)}$
+    for $i=0$. The mathematical problem in terms of $\widehat{P}^{(0)}$ and $\widehat{S}^{(0)}$
     is the same as the original problem.
     Note that the set $\mathcal{A}$ is unchanged by the transformation,
     and the negative sign in the definition of $\widehat{X}^{(0)}$ does
@@ -535,39 +535,101 @@
     are continuous functions, it follows that~\eqref{eq:21} holds for all $X\in[0, \beta]$.
     As a result, we can simplify the mathematical problem
     by just picking a single $X\in [0, \beta]$,
-    and solving the problem for all $Y\in(0, 1)$.
-    We therefore seek instead to find $P\left(Y\right)$ and $S\left(Y\right)$
+    and solving a one-dimensional problem for all $Y\in(0, 1)$.
+
+    Upon defining the local flow-rates of nitrogen gas, water vapor, and liquid water as
+    \[
+        U_\text{g}^\text{N}\left(P, S\right) = - \left(P - P^\text{w}\right)\lambda_\text{g}\left(S\right)K_{yy}\frac{d P}{d Y},
+    \]
+    \[
+        U_\text{g}^\text{W}\left(P, S\right) = - P^\text{w}\lambda_\text{g}\left(S\right)K_{yy}\frac{d P}{d Y},
+    \]
+    and
+    \[
+        U_\text{l}\left(P, S\right) = - \nu \left[\lambda_\text{l}\left(S\right)K_{yy}\frac{d P}{d Y} + D\left(S\right)K_{yy}\frac{d S}{d Y}\right],
+    \]
+    respectively,
+    and the flux of nitrogen gas through the membrane as
+    \[
+        F\left(P\right) = 
+        \begin{cases}
+            1 + P^\text{w} - P, & \text{if } Y\in(0, \varphi), \\
+            0, & \text{otherwise},
+        \end{cases}
+    \]
+    seek instead to find $P\left(Y\right)$ and $S\left(Y\right)$
     such that
     \begin{subequations}
         \label{eqs:29}
         \begin{align}
-            - \frac{d}{d Y}\left[
-                \left(P - P^\text{w}\right)\lambda_\text{g}K_{yy}\frac{d P}{d Y}
+            \frac{d }{d Y}
+            \left[U_\text{g}^\text{N}\left(P, S\right)\right]
+            =& F\left(P\right), \label{eq:29a}\\
+            \frac{d }{d Y}
+            \left[
+                U_\text{g}^\text{N}\left(P, S\right) + 
+                U_\text{g}^\text{W}\left(P, S\right) + U_\text{l}\left(P, S\right)
             \right]
-            =& \mathbf{1}_\mathcal{A}\left(1 + P^\text{w} - P\right), \\
-            - \frac{d}{d Y}\left[
-                \left(P\lambda_\text{g} + \nu \lambda_l\right)K_{yy}\frac{d P}{d Y}
-                + \nu D K_{yy}\frac{d S}{d Y}
-            \right]
-            =& \mathbf{1}_\mathcal{A}\left(1 + P^\text{w} - P\right), 
+            =& F\left(P\right),\label{eq:29b}
         \end{align}
     \end{subequations}
     for each $Y\in(0, 1)$,
-    where $\mathbf{1}_\mathcal{A}$ is the indicator function of the set $\mathcal{A}$.
-    The boundary conditions are
-    \begin{equation}
-        \label{eq:30}
-        P\left(0\right) = \mathsf{P_w},
-        \quad
-        P\left(1\right) = \mathsf{P_{atm}},
-        \quad
-        S\left(0\right) = 1,
-        \quad
-        \frac{\partial S}{\partial Y}\left(1\right) = 0.
-    \end{equation}
+    subject to the boundary conditions
+    \begin{subequations}
+        \label{eqs:30}
+        \begin{align}
+            P\left(0\right) =& \mathsf{P_w}, \\
+            P\left(1\right) =& \mathsf{P_{atm}}, \\
+            S\left(0\right) =& 1, \label{eq:30c}\\
+            \frac{d S}{d Y}\left(1\right) =& 0,
+        \end{align}
+    \end{subequations}
 
-    \textbf{How do the velocities of each phase change as a function of $Y$?.
-    Rewrite equations above in terms of velocities too.}
+    Several aspects of the mathematical model are worth investigating
+    for their physical significance.
+    Since gas physically goes through the membrane in the permeable region,
+    a physically appropriate assumption is that
+    \begin{equation}
+        \label{eq:31}
+        F\left(P\left(Y\right)\right) > 0, \qquad \text{for all } Y\in(0, \varphi).
+    \end{equation}
+    Therefore, $U_\text{g}^\text{N}\left(P, S\right)$ strictly increases with $Y$
+    from $Y=0$ to $Y=\varphi$, and is constant from $Y=\varphi$ to $Y=1$.
+    Furthermore, since~\eqref{eq:30c} with the second of~\eqref{eqs:5}
+    implies that $U_\text{g}^\text{N}\left(P, S\right) = 0$,
+    $U_\text{g}^\text{N}\left(P, S\right)$ is positive for all $Y$.
+    Integrating~\eqref{eq:29a} gives
+    \begin{equation}
+        \label{eq:32}
+        U_\text{g}^\text{N}\left(P\left(Y\right), S\left(Y\right)\right)
+        = \int_{0}^{Y} F\left(P\left(Y\right)\right)\, dY.
+    \end{equation}
+    As expected, the local flow-rate of nitrogen gas
+    is equal to the total amount of nitrogen gas that has permeated
+    the membrane up to the point $Y$.
+    Upon realizing that
+    \[
+        U_\text{g}^\text{W}\left(P, S\right) = \left(\frac{P^\text{w}}{P - P^\text{w}}\right)U_\text{g}^\text{N},
+    \]
+    integrating~\eqref{eq:29b} and substitution of~\eqref{eq:32} gives
+    \begin{equation}
+        \label{eq:33}
+        U_\text{l}
+        = U_\text{l}\left(P\left(0\right), S\left(0\right)\right) 
+        - \left(\frac{P^\text{w}}{P - P^\text{w}}\right)\int_{0}^{Y} F\left(P\left(Y\right)\right)\, dY.
+    \end{equation}
+    From the assumption~\eqref{eq:31}, it follows that, unlike $U_\text{g}^\text{N}$ and $U_\text{g}^\text{W}$,
+    $U_\text{l}$ decreases with $Y$.
+    Furthermore, in order for liquid water to exit the cell
+    (which is desired in industrial applications),
+    or $U_\text{l}\left(P\left(1\right), S\left(1\right)\right) > 0$,
+    it follows that 
+    \begin{equation}
+        \label{eq:34}
+        U_\text{l}\left(P\left(0\right), S\left(0\right)\right) 
+        > \left(\frac{P^\text{w}}{\mathsf{P_{atm}} - P^\text{w}}\right)\int_{0}^{\varphi} F\left(P\left(Y\right)\right)\, dY.
+    \end{equation}
+    That is, the inlet flow rate of liquid water must be sufficiently large.
 
     % The second two simplifications are approximations.
     % The first approximation results from the physical

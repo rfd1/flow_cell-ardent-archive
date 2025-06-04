@@ -13,8 +13,8 @@
 \fancyhf{} % clear existing header/footer entries
 % Place Page X of Y on the right-hand
 % side of the footer
-\fancyhead[L]{Ardent Confidential RCA-24-010}
-\fancyfoot[C]{Ardent Confidential RCA-24-010, Page \thepage \hspace{1pt} of \pageref{LastPage}}
+\fancyhead[L]{Ardent Confidential RCA-24-010 AMD1}
+\fancyfoot[C]{Ardent Confidential RCA-24-010 AMD1, Page \thepage \hspace{1pt} of \pageref{LastPage}}
 % \doublespacing
 
 \DeclareMathOperator*{\argmin}{arg\,min}
@@ -48,10 +48,9 @@
     we manufacture a flat test cell and perform experiments investigating the outlet
     flows in response to different pressure drops.
     We develop a mathematical model of the measurement
-    and (assuming a sufficiently smooth solution exists)
+    and (assuming a sufficiently smooth solution exists) find that
     the solution of the two-dimensional problem is identical
-    to that of a one-dimensional problem when one of
-    the dimensions is held at a fixed value.
+    to a continuum of one-dimensional problems.
     Using the analytical simplification, we develop
     numerical methods for the one-dimensional problem.
     While numerical simulations are challenging due to the
@@ -78,6 +77,7 @@
         \centering
         \includegraphics[width=0.5\textwidth]{flow-cell-sketch.png}
         \label{fig:flow-cell}
+        \caption{Sketch of the flow cell used in the experiments.}
     \end{figure}
     To develop a quantitative understanding of two-phase flow
     through a spacer-filled permeation channel
@@ -93,10 +93,10 @@
     The spacer is cut to fit inside the grooves,
     and the membrane (commensurate with the
     total size of the aluminum plates) is placed on top of the spacer.
-    The membrane consists of a coating
-    of Teflon AF 1600 (The Chemours Company FC, LLC)
+    The polymeric membrane is obtained by coating
+    Teflon AF 1600 (The Chemours Company FC, LLC)
     on top of polyvinylidene fluoride (PVDF).
-    To make a portion of the membrane iompermeable,
+    To make a portion of the membrane impermeable,
     we either paint polyurethane on top
     or use packing tape.
     The top plate is also made of aluminum.
@@ -133,11 +133,11 @@
     respectively.
     In~\eqref{eq:1} and~\eqref{eq:2}, $\lambda_\text{g}$ and $\lambda_\text{l}$
     are known functions (see~\eqref{eqs:5} below)
-    taking $s$ as input and providing the relative mobility
+    taking $s$ as input and providing the \textit{relative mobility}
     of the gas and liquid, respectively.
     The permeability of the fluid through the spacer
     is expressed as $\mat{k}$, a constant
-    diagonal matrix.
+    diagonal matrix with unknown entries.
     The viscosity of the gas and liquid are denoted
     by $\mu_\text{g}$ and $\mu_\text{l}$, respectively.
     In~\eqref{eq:2}, the liquid pressure $p_\text{l}$ is viewed as a function of $p_\text{g}$ and $s$
@@ -171,7 +171,7 @@
     We use parameters $m=0.59$ and $r=0.099$~bar
     determined by Gostick et al.~\cite{Gostick2006b}
     for an E-TEK Cloth `A' material (E-TEK Inc., Somerset, NJ).
-    This material is similar to that employed in this work.
+    This material is similar to the porous spacer employed in this work.
 
     The density of the gas $d_\text{g}$ is taken from the ideal gas law,
     \[
@@ -201,12 +201,15 @@
         \end{cases}
     \end{equation}
     for each $\left(x, y\right) \in \widetilde{\Omega}$,
-    where $h$ is the height of the spacer-filled channel (assumed constant),
-    $\pi$ is the permeance of nitrogen through the membrane,
-    $p_\text{f}$ is the pressure of the feed gas (kept constant),
-    and $\mathsf{a}\coloneqq [0,\ell_x]\times[0,\varphi\ell_y]$
+    where 
+    $p_\text{f}$ is the pressure of the feed gas (kept constant)
+    and $\mathsf{a}\coloneqq (0,\ell_x)\times(0,\varphi\ell_y)$
     ($0 < \varphi < 1$) is the subset of $\widetilde{\Omega}$
-    through which gas permeates. Similarly, the flow of water in the liquid
+    through which gas permeates.
+    In~\eqref{eq:6}, there are two unknown constants including
+    $h$, the height of the spacer-filled channel, and $\pi$,
+    the performance of nitrogen through the membrane.
+    Similarly, the flow of water in the liquid
     and the gas is expressed as
     \begin{equation}
         \label{eq:7}
@@ -229,7 +232,7 @@
         \text{ on } \widetilde{\Gamma}_\text{l}\cup \widetilde{\Gamma}_\text{r},
     \]
     where $\vect{n} = \vect{n}\left(x, y\right)$ is the outward-pointing unit normal vector.
-    It is also resonable to assume that $0 < s < 1$ on $\widetilde{\Gamma}_\text{l}\cup \widetilde{\Gamma}_\text{r}$,
+    It is also reasonable to assume that $0 < s < 1$ on $\widetilde{\Gamma}_\text{l}\cup \widetilde{\Gamma}_\text{r}$,
     in which case the former expression can be simplified to
     \begin{equation}
         \label{eq:8}
@@ -247,8 +250,8 @@
             p_\text{l}\left(p_\text{g}, s\right) =& \mathsf{p_w}, &\text{ on }& \widetilde{\Gamma}_\text{b}. \label{eq:9b}
         \end{align}
     \end{subequations}
-    Using~\eqref{eq:3} and~\eqref{eq:9a},
-    and the fact that $p_\text{c}\left(1\right) = 0$,
+    Using~\eqref{eq:3},~\eqref{eq:9a},
+    and the fact that $p_\text{c}\left(1\right) = 0$ by~\eqref{eqs:5},
     we can express the boundary condition~\eqref{eq:9b} as
     \begin{equation}
         \label{eq:10}
@@ -347,7 +350,7 @@
         \end{cases}
     \end{equation}
     for each $\left(X, Y\right) \in \Omega$,
-    where $\mathcal{A} = [0, L]\times [0, \varphi]$
+    where $\mathcal{A} = (0, 1)\times (0, \varphi)$
     represents the subset of $\Omega$ through which gas permeates.
     If we let the ratio of kinematic viscosity of gas and liquid
     be defined as
@@ -391,7 +394,10 @@
         \end{align}
     \end{subequations}
     for $0 \le X \le \beta$,
-    where $\mathsf{P_w} = \mathsf{p_w}/p_\text{f}$, $\mathsf{P_{atm}} = \mathsf{p_{atm}}/p_\text{f}$.
+    where $\mathsf{P_w}$ and $\mathsf{P_{atm}}$ are defined as
+    \[
+    \mathsf{P_w} = \frac{\mathsf{p_w}}{p_\text{f}}, \quad \mathsf{P_{atm}} = \frac{\mathsf{p_{atm}}}{p_\text{f}}.
+    \]
 
     The outlet flow-rates of gas and liquid, Equations~\eqref{eq:36} and~\eqref{eq:14},
     become
@@ -415,70 +421,32 @@
 
     The mathematical problem, Equations~\eqref{eq:15},~\eqref{eq:16},~\eqref{eq:17}, and~\eqref{eq:18a},
     has underlying symmetry in the $X$-direction that can be exploited.
-    This originatex in part from~\eqref{eq:17}, which in turn results
+    This originates in part from~\eqref{eq:17}, which in turn results
     from the assumption that neither phase can flow through the walls
     above the groove in the bottom sheet of aluminum.
+    The significance of this symmetry is captured in the following lemma.
 
-    To understand the symmetry, make the transformation
-    \[
-        \left\{
-            \begin{aligned}
-                \widehat{X}^{(0)} =& \beta - X, \\
-                \widehat{Y}^{(0)} =& Y,
-            \end{aligned}
-        \right.
-    \]
-    and rewrite the problem in terms of
-    \[
-        \widehat{P}\left(\widehat{X}^{(0)}, \widehat{Y}^{(0)}\right) \coloneqq P\left(X, Y\right),
-        \qquad
-        \widehat{S}\left(\widehat{X}^{(0)}, \widehat{Y}^{(0)}\right) \coloneqq S\left(X, Y\right).
-    \]
-    This transformation yields the same mathematical problem as~\eqref{eq:15},~\eqref{eq:16},~\eqref{eq:17}, and~\eqref{eq:18a}.
-    The set $\mathcal{A}$ is unchanged by the transformation,
-    and the negative sign in the definition of $\widehat{X}^{(0)}$ does
-    not change the problem because only second derivatives with respect to $X$
-    appear in~\eqref{eq:15} and~\eqref{eq:16} while the first derivative in~\eqref{eq:17} is zero
-    and therefore independent of sign.
+    \begin{lemma}
+        \label{lem:symmetry}
+        Assume a solution exists to the mathematical problem defined by Equations~\eqref{eq:15},~\eqref{eq:16},~\eqref{eq:17}, and~\eqref{eq:18a},
+        and define
+        \[
+            \mathcal{Q}_k
+            = \bigcup_{i=0}^{k} \left\{\frac{\beta j}{2^{i+1}}\; :\; j = 0, 1, \ldots, 2^{i+1}\right\}.
+        \]
+        Then,
+        \begin{equation}
+            \label{eq:21}
+            \frac{\partial P}{\partial X}\left(X, Y\right) = \frac{\partial S}{\partial X}\left(X, Y\right) = 0
+        \end{equation}
+        for all $\left(X, Y\right) \in \mathcal{Q}_k\times(0, 1)$.
+    \end{lemma}
 
-    Assuming a solution exists, the solution in each coordinate
-    system must be the same, so
-    \begin{equation}
-        \label{eq:21}
-        P\left(X, Y\right) = 
-        = P\left(\beta -  X, Y\right),
-        \qquad
-        S\left(X, Y\right) = 
-        S\left(\beta - X, Y\right),
-    \end{equation}
-    for $0\le X \le \beta$. This also implies that for some $h>0$, 
-    \[
-        P\left(X + h, Y\right) = P\left(\beta - (X + h), Y\right),\quad
-        S\left(X + h, Y\right) = S\left(\beta - (X + h), Y\right),
-    \]
-    for $0 \le X \le \beta - h$. Subtracting~\eqref{eq:21} from the latter,
-    dividing by $h$, and taking the limit as $h\to 0$ illustrates that
+    To prove this result, we perform a series of transformations
+    and use induction.
+    We introduce the coordinate system
     \begin{equation}
         \label{eq:22}
-        \frac{\partial P}{\partial X}\left(X, Y\right) = 
-        -\frac{\partial P}{\partial X}\left(\beta - X, Y\right),
-        \qquad
-        \frac{\partial S}{\partial X}\left(X, Y\right) = 
-        -\frac{\partial S}{\partial X}\left(\beta - X, Y\right),
-    \end{equation}
-    and, consequently,
-    \begin{equation}
-        \label{eq:23}
-        \frac{\partial P}{\partial X}\left(\frac{\beta}{2}, Y\right) = 0,
-        \qquad
-        \frac{\partial S}{\partial X}\left(\frac{\beta}{2}, Y\right) = 0.
-    \end{equation}
-
-    We can use the result of this approach,~\eqref{eq:21} and~\eqref{eq:23},
-    and repeat a similar process $n$ times. In particular,
-    we make the transformation
-    \begin{equation}
-        \label{eq:24}
         \widehat{X}^{(i)} = 
             \begin{cases}
                 \frac{\beta}{2^i} - X, & 0 \le X \le \frac{1}{2^i}, \\
@@ -488,103 +456,118 @@
         \widehat{Y}^{(i)} = Y,
     \end{equation}
     and rewrite the problem in terms of
-    \[
-        \widehat{P}\left(\widehat{X}^{(i)}, \widehat{Y}^{(i)}\right) \coloneqq P\left(X, Y\right),
-        \qquad
-        \widehat{S}\left(\widehat{X}^{(i)}, \widehat{Y}^{(i)}\right) \coloneqq S\left(X, Y\right),
-    \]
-    for $i=1$.
-    In this case, the first of~\eqref{eq:17} becomes~\eqref{eq:23} and~\eqref{eq:23}
-    becomes the first of~\eqref{eq:17}. The result
-    is a mathematical problem that is also the same as~\eqref{eq:15},~\eqref{eq:16},~\eqref{eq:17}, and~\eqref{eq:18a}.
-    Since the solution in each coordinate system must be the same, it follows that
     \begin{equation}
-        \label{eq:25}
+        \label{eq:23}
+        \widehat{P}^{(i)}\left(\widehat{X}^{(i)}, \widehat{Y}^{(i)}\right) \coloneqq P\left(X, Y\right),
+        \qquad
+        \widehat{S}^{(i)}\left(\widehat{X}^{(i)}, \widehat{Y}^{(i)}\right) \coloneqq S\left(X, Y\right),
+    \end{equation}
+    for $i=0$. The matimatical problem in terms of $\widehat{P}^{(0)}$ and $\widehat{S}^{(0)}$
+    is the same as the original problem.
+    Note that the set $\mathcal{A}$ is unchanged by the transformation,
+    and the negative sign in the definition of $\widehat{X}^{(0)}$ does
+    not change the problem because only second derivatives with respect to $X$
+    appear in~\eqref{eq:15} and~\eqref{eq:16} while the first derivative in~\eqref{eq:17} is zero
+    and therefore independent of sign.
+
+    Since the mathematical problem is the same in the two coordinate systems,
+    it follows that
+    \begin{equation}
+        \label{eq:24}
         P\left(X, Y\right) = 
         P\left(\frac{\beta}{2^i} - X, Y\right),
-        \qquad
+        \quad
         S\left(X, Y\right) = 
         S\left(\frac{\beta}{2^i} - X, Y\right),
+        \quad 0 \le X \le \frac{\beta}{2^i},\quad 0 < Y < 1,
     \end{equation}
-    for any $Y\in \left(0, 1\right)$ and $0\le X \le \frac{\beta}{2^i}$, where $i=1$.
-    As before, appling~\eqref{eq:25} for some $x=x^\prime + h$,
-    subtracting~\eqref{eq:25}, dividing by $h$, and taking the limit as $h\to 0$
-    demonstrates that
+    for $i=0$. Applying the chain rule,~\eqref{eq:24} implies that
     \begin{equation}
-        \label{eq:26}
+        \label{eq:25}
         \frac{\partial P}{\partial X}\left(X, Y\right) = 
         -\frac{\partial P}{\partial X}\left(\frac{\beta}{2^i} - X, Y\right),
-        \qquad
+        \quad
         \frac{\partial S}{\partial X}\left(X, Y\right) = 
         -\frac{\partial S}{\partial X}\left(\frac{\beta}{2^i} - X, Y\right),
+        \quad 0 \le X \le \frac{\beta}{2^i},\quad 0 < Y < 1,
     \end{equation}
-    for any $Y\in \left(0, 1\right)$ and $0\le X \le \frac{\beta}{2^i}$, where $i=1$.
-    From~\eqref{eq:26}, it follows that
+    for $i=0$. At the point where $X=\frac{\beta}{2^i} - X$, 
+    the derivative must be zero, so
     \begin{equation}
-        \label{eq:31}
-        \frac{\partial P}{\partial X}\left(\frac{\beta}{2^{i+1}}, Y\right)
-        =\frac{\partial S}{\partial X}\left(\frac{\beta}{2^{i+1}}, Y\right)  = 0.
+        \label{eq:26}
+        \frac{\partial P}{\partial X}\left(\frac{\beta}{2^{i+1}}, Y\right) = 
+        \frac{\partial S}{\partial X}\left(\frac{\beta}{2^{i+1}}, Y\right) = 0,
+        \quad 0 < Y < 1,
     \end{equation}
-    Applying~\eqref{eq:31} to~\eqref{eq:22}, and collecting~\eqref{eq:17}
-    with~\eqref{eq:23}, it follows that
-    \begin{equation}
-        \label{eq:32}
-        \frac{\partial P}{\partial X}\left(\frac{\beta j}{2^{i+1}}, Y\right)
-        =\frac{\partial S}{\partial X}\left(\frac{\beta j}{2^{i+1}}, Y\right)  = 0,
-    \end{equation}
-    for $i=1$ and $j=0, 1, \ldots, 2^{i+1}$.
+    for $i=0$.
+    Combining~\eqref{eq:26} for $i=0$ with~\eqref{eq:17},
+    it follows that~\eqref{eq:21} holds when $k=0$.
 
-    Now suppose~\eqref{eq:32} holds for some $i = n$,
-    where $n \in \mathbb{N}$.
-    We then make the transformation~\eqref{eq:24} for $i=n + 1$.
-    Using~\eqref{eq:32} for $j=1$, $i=n$, it follows that
-    we get the same mathematical problem as before and similarly
-    we get~\eqref{eq:31} for $i=n+1$. Using~\eqref{eq:26} for
-    $i=0,1,\ldots,n$, as well as~\eqref{eq:32} for $i=n$,
-    Eq.~\eqref{eq:32} for $i=n+1$ follows.
-    We therefore have
+    The fact that~\eqref{eq:21} holds for any non-negative integer $k$
+    follows from induction.
+    Assume that~\eqref{eq:21} holds for some $k-1$ and that~\eqref{eq:24} and~\eqref{eq:25}
+    hold for each $i=0$ to $k-1$.
+    This means in particular that
     \begin{equation}
-        \label{eq:29}
-        \frac{\partial P}{\partial X}\left(X, Y\right)
-        =\frac{\partial S}{\partial X}\left(X, Y\right)  = 0,
-        \quad \text{ for all }X \in \mathcal{Q},
+        \label{eq:27}
+        \frac{\partial P}{\partial X}\left(\frac{\beta}{2^{k}}, Y\right) =
+        \frac{\partial S}{\partial X}\left(\frac{\beta}{2^{k}}, Y\right) =  0.
     \end{equation}
-    where $\mathcal{Q}$ is defined as
-    \[
-        \mathcal{Q} = \left\{
-            \frac{\beta j}{2^{i+1}} \mid i \in \mathbb{N}_0, \; j = 0, 1, \ldots, 2^{i+1}.
-        \right\}
-    \]
-    As shown in the Appendix, $\mathcal{Q}$ is a dense subset of $\left[0, \beta\right]$.
+    After applying the transformation~\eqref{eq:22} with~\eqref{eq:23}
+    for $i=k$ to~\eqref{eq:15},~\eqref{eq:16},~\eqref{eq:17}, and~\eqref{eq:18a} with~\eqref{eq:27},
+    we see that we obtain the same mathematical problem as before
+    because~\eqref{eq:27} becomes the first of~\eqref{eq:17} (and vice versa).
+    We therefore have~\eqref{eq:24},~\eqref{eq:25}, and~\eqref{eq:26}
+    by the same arguments as before for $i=k$. From~\eqref{eq:24} and~\eqref{eq:25}
+    for $i=0$ to $i=k$, it follows that~\eqref{eq:26} for $i=k$ implies that
+    \begin{equation}
+        \label{eq:28}
+        \frac{\partial P}{\partial X}\left(\frac{\beta j}{2^{i+1}}, Y\right) =
+        \frac{\partial S}{\partial X}\left(\frac{\beta j}{2^{i+1}}, Y\right) = 0,
+        \quad 0 < Y < 1, 
+    \end{equation}
+    for $i=k$ and $j = 0, 1, \ldots, 2^{k+1}$.
+    From~\eqref{eq:28} and~\eqref{eq:21} for $k-1$, it follows that~\eqref{eq:21} holds for $k$.
+    This completes the proof of Lemma~\ref{lem:symmetry}.
+
+    As shown in the Appendix, $\mathcal{Q}_\infty = \cup_{i=0}^\infty \mathcal{Q}_i$ is a dense subset of $\left[0, \beta\right]$.
     Since $\frac{\partial P}{\partial X}\left(X, Y\right)$ and $\frac{\partial S}{\partial X}\left(X, Y\right)$
-    are continuous functions, it follows that~\eqref{eq:29} holds for all $X\in[0, \beta]$.
+    are continuous functions, it follows that~\eqref{eq:21} holds for all $X\in[0, \beta]$.
+    As a result, we can simplify the mathematical problem
+    by just picking a single $X\in [0, \beta]$,
+    and solving the problem for all $Y\in(0, 1)$.
+    We therefore seek instead to find $P\left(Y\right)$ and $S\left(Y\right)$
+    such that
+    \begin{subequations}
+        \label{eqs:29}
+        \begin{align}
+            - \frac{d}{d Y}\left[
+                \left(P - P^\text{w}\right)\lambda_\text{g}K_{yy}\frac{d P}{d Y}
+            \right]
+            =& \mathbf{1}_\mathcal{A}\left(1 + P^\text{w} - P\right), \\
+            - \frac{d}{d Y}\left[
+                \left(P\lambda_\text{g} + \nu \lambda_l\right)K_{yy}\frac{d P}{d Y}
+                + \nu D K_{yy}\frac{d S}{d Y}
+            \right]
+            =& \mathbf{1}_\mathcal{A}\left(1 + P^\text{w} - P\right), 
+        \end{align}
+    \end{subequations}
+    for each $Y\in(0, 1)$,
+    where $\mathbf{1}_\mathcal{A}$ is the indicator function of the set $\mathcal{A}$.
+    The boundary conditions are
+    \begin{equation}
+        \label{eq:30}
+        P\left(0\right) = \mathsf{P_w},
+        \quad
+        P\left(1\right) = \mathsf{P_{atm}},
+        \quad
+        S\left(0\right) = 1,
+        \quad
+        \frac{\partial S}{\partial Y}\left(1\right) = 0.
+    \end{equation}
 
-    % \clearpage
-    % \begin{subequations}
-    %     \label{eqs:30}
-    %     \begin{align}
-    %         - \frac{d}{d Y}\left[
-    %             \left(1 - c_\text{g}^\text{w}\right)P_\text{g}\lambda_\text{g}K_{yy}\frac{d P_\text{g}}{d Y}
-    %         \right]
-    %         =& \mathbf{1}_\mathcal{A}\left(1 - \left(1 - c_\text{g}^\text{w}\right)P_\text{g}\right)\, dX, \\
-    %         - \frac{d}{d Y}\left[
-    %             c_\text{g}^\text{w}P_\text{g}\lambda_\text{g}K_{yy}\frac{d P_\text{g}}{d Y}
-    %             + \nu K_{yy}\left(\lambda_\text{l}\frac{d P_\text{g}}{d Y}  + D\frac{d s}{d Y}\right)
-    %         \right]
-    %         =& 0,
-    %     \end{align}
-    % \end{subequations}
-    % in $(0, 1)$ with
-    % \begin{equation}
-    %     \label{eq:31}
-    %     P_\text{g}\left(0\right) = \mathsf{P_w},
-    %     \quad
-    %     P_\text{g}\left(1\right) = \mathsf{P_{out}},
-    %     \quad
-    %     s\left(0\right) = 1,
-    %     \quad
-    %     \frac{\partial s}{\partial Y}\left(1\right) = 0.
-    % \end{equation}
+    \textbf{How do the velocities of each phase change as a function of $Y$?.
+    Rewrite equations above in terms of velocities too.}
 
     % The second two simplifications are approximations.
     % The first approximation results from the physical

@@ -584,6 +584,14 @@
             \frac{d S}{d Y}\left(1\right) =& 0,
         \end{align}
     \end{subequations}
+    By rearrangement, Eq.~\eqref{eq:29b} can be expressed as
+    \begin{equation}
+        \label{eq:star}
+        \frac{d U_\text{l}}{d Y} =
+        - \left(\frac{P^\text{w}}{P - P^\text{w}}\right)\left[
+            F\left(P\right) - U_\text{g}^\text{N}\frac{d \ln{\left(P - P^\text{w}\right)} }{d Y}
+        \right].
+    \end{equation}
 
     Several aspects of the mathematical model are worth investigating
     for their physical significance.
@@ -631,127 +639,104 @@
     \end{equation}
     That is, the inlet flow rate of liquid water must be sufficiently large.
 
-    % The second two simplifications are approximations.
-    % The first approximation results from the physical
-    % consideration that if the liquid and vapor are in local
-    % equilibrium, it is a contradictory to have the water
-    % composition in the gas phase changing with position.
-    % Indeed,
-    % \[
-    %     \frac{\partial }{\partial Y}\left(c_\text{g}^\text{w}\right)
-    %     = \frac{\partial }{\partial Y}\left(\frac{P_\text{g}^\text{w}}{P_\text{g}}\right)
-    %     = - c_\text{g}^\text{w}\frac{\partial \ln{P_\text{g}}}{\partial Y}
-    % \]
-    % is small, and we assume that 
-    % \begin{equation}
-    %     \label{eq:32}
-    %     \frac{\partial c_\text{g}^\text{w}}{\partial Y} \approx 0.
-    % \end{equation}
+    \section{Numerical Method}
+    The boundary condition~\eqref{eq:30c} presents several
+    additional challenges for numerical simulation.
+    If $1/2<m<1$, it can be verified that
+    \[
+        \lim_{s\to 1^{-}}
+        \lambda_\text{l}^\prime\left(s\right) 
+        = \lim_{s\to 1^{-}}
+        D\left(s\right)
+        = \lim_{s\to 1^{-}}
+        D^{\prime}\left(s\right)
+        = \infty.
+    \]
+    (While similar behavior occurs as $s\to 0^+$, we are not
+    interested in solutions exhibiting this behavior.)
+    This leads to challenges in accurate solution
+    of linear systems arising from discretization
+    in the process of solving the equations iteratively.
+    To address the large values in $\lambda_\text{l}^\prime$,
+    $D$, and $D^\prime$ that arise at $Y$ close to 0,
+    we replace $\lambda_\text{l}$ and $D$ with approximations
+    $\overline{\lambda}_\text{l}$ and $\overline{D}$, respectively,
+    defined as
+    \[
+        \begin{aligned}
+            \overline{\lambda}_\text{l}\left(s\right) =&
+            \begin{cases}
+                \lambda_\text{l}\left(s\right), & s < s_\star, \\
+                \sum_{i=0}^4 p_i s^i, & s \ge s_\star,
+            \end{cases} \\
+            \overline{D}\left(s\right) =&
+            \begin{cases}
+                D\left(s\right), & s < s_\star, \\
+                \sum_{i=0}^3 q_i s^i, & s \ge s_\star,
+            \end{cases}
+        \end{aligned}
+    \]
+    where $s_\star$ is a constant chosen typically to be 0.995.
+    The values of the coefficients $\left\{p_i\right\}_{i=0}^4$ and $\left\{q_i\right\}_{i=0}^3$
+    are chosen so that $\overline{\lambda}_\text{l}$ and $\overline{D}$ are twice
+    continuously differentiable at $s_\star$ and 
+    \[
+        \overline{\lambda}_\text{l}^\prime\left(1\right)
+        = M_1,
+        \qquad
+        \overline{\lambda}_\text{l}\left(1\right) = 1,
+        \qquad
+        D^\prime\left(1\right) = M_2,
+    \]
+    where $M_1$ and $M_2$ are constants usually chosen to be 50
+    and 100, respectively.
 
-    % The second approximation is 
+    \subsection{Variational Formulation}
+    We solve the equations numerically using a finite-element method
+    in a two-step process.
+    Since the equations are highly coupled and nonlinear,
+    we first solve for the saturation $s$ and the gas pressure $P$
+    using the standard Galerkin finite-element method
+    with piecewise linear and continuous basis functions.
+    We then use the computed values of $s$ and $P$
+    to compute the improved approximations of the flow
+    of gas and liquid; namely, we post-process
+    the computed values of $s$ and $P$ to obtain
+    local flow-rates of gas and liquid
+    that conserve mass locally using
+    Raviart--Thomas finite elements.
+    Waiting to the post-processing step
+    until after the solution of the nonlinear equations
+    allows for a smaller linear system to be solved
+    at each interation of the Newton method,
+    while still allowing for accurate
+    computation of the flow-rates.
 
-    % \clearpage
-
-    % It is important to investigate the quantities
-    % \[
-    % \left\{
-    %     \begin{aligned}
-    %         \lambda_\text{g}^\prime\left(s\right) =& 
-    %         - \frac{\left(1 - s^{1/m}\right)^{2m}}{2\sqrt{1 - s}}
-    %         - 2s^{1/m-1}\sqrt{1-s}\left(1 - s^{1/m}\right)^{2m-1}, \\
-    %         \lambda_\text{l}^\prime\left(s\right) =&
-    %         \frac{\left[1 - \left(1 - s^{1/m}\right)^m\right]^2}{2\sqrt{s}}
-    %         + 2s^{1/m-1/2}\left[
-    %             1 - \left(1 - s^{1/m}\right)^m
-    %         \right]\left(1 - s^{1/m}\right)^{m-1}, \\
-    %         P_\text{c}^\prime\left(s\right) =&
-    %         - \frac{R\left(1/m - 1\right)}{s^{1/m}\left(1 - s^{1/m}\right)^m}, \\
-    %         P_\text{c}^{\prime\prime}\left(s\right)
-    %         =&  -\frac{R\left(1 - m\right)\left(s^{1/m}\left(m + 1\right) - 1\right)}{m^2s^{1/m+1}\left(1 - s^{1/m}\right)^{m+1}}
-    %     \end{aligned}
-    % \right.
-    % \]
-    % If $1/2<m<1$, it can be verified that
-    % \[
-    % \begin{aligned}
-    %     \lim_{s\to 0^+}\lambda_\text{g}\left(s\right) =& 1,
-    %     &\lim_{s\to 1^-}\lambda_\text{g}\left(s\right) =& 0, \\
-    %     \lim_{s\to 0^+}\lambda_\text{g}^\prime\left(s\right) =& -\frac{1}{2},
-    %     &\lim_{s\to 1^-}\lambda_\text{g}^\prime\left(s\right) =& 0, \\
-    %     \lim_{s\to 0^+}\lambda_\text{l}\left(s\right) =& 0,
-    %     &\lim_{s\to 1^-}\lambda_\text{l}\left(s\right) =& 1, \\
-    %     \lim_{s\to 0^+}\lambda_\text{l}^\prime\left(s\right) \to& \infty
-    %     &\lim_{s\to 1^-}\lambda_\text{l}^\prime\left(s\right) \to& \infty, \\
-    %     \lim_{s\to 0^+}-P_\text{c}^\prime\left(s\right) \to& \infty,
-    %     &\lim_{s\to 1^-}-P_\text{c}^\prime\left(s\right) \to& \infty, \\
-    %     \lim_{s\to 0^+}-P_\text{c}^{\prime\prime}\left(s\right) \to& \infty,
-    %     &\lim_{s\to 1^-}-P_\text{c}^{\prime\prime}\left(s\right) \to& \infty. \\
-    % \end{aligned}
-    % \]
-    % From this it is also immediately apparent that
-    % \[
-    %     \lim_{s\to 1^{-}} -\left(\lambda_\text{l}P_\text{c}^\prime\right)^\prime\left(s\right)
-    %     \to \infty.
-    % \]
-
-    % To address the large values in values and derivatives of $\lambda_\text{l}$
-    % and $-\lambda_\text{l}P_\text{c}^\prime$, we define
-    % \[
-    %     \begin{aligned}
-    %         \overline{\lambda}_\text{l}\left(s\right) =&
-    %         \begin{cases}
-    %             \lambda_\text{l}\left(s\right), & s < s_\star, \\
-    %             \sum_{i=0}^4 p_i s^i, & s \ge s_\star,
-    %         \end{cases} \\
-    %         \overline{D}\left(s\right) =&
-    %         \begin{cases}
-    %             D\left(s\right), & s < s_\star, \\
-    %             \sum_{i=0}^3 q_i s^i, & s \ge s_\star.
-    %         \end{cases}
-    %     \end{aligned}
-    % \]
-    % The values of the coefficients $\left\{p_i\right\}_{i=0}^4$ and $\left\{q_i\right\}_{i=0}^3$
-    % are chosen so that $\overline{\lambda}_\text{l}$ and $\overline{D}$ are twice
-    % continuously differentiable at $s_\star$ and 
-    % \[
-    %     \overline{\lambda}_\text{l}^\prime\left(1\right)
-    %     = M_1,
-    %     \qquad
-    %     \overline{\lambda}_\text{l}\left(1\right) = 1,
-    %     \qquad
-    %     D^\prime\left(1\right) = M_2,
-    % \]
-    % where $M_1$ and $M_2$ are constants usually chosen to be 50
-    % and 100, respectively.
-
-    % \section{Variational Form}
-    % We let $\left(\cdot, \cdot\right)_S$
-    % denote the $L^2\left(S\right)$
-    % or $\left[L^2\left(S\right)\right]^2$
-    % inner product
-    % (omitting $S$ if $S=\Omega$).
-    % To define a finite-element method,
-    % we consider a mesh $\mathcal{R}_h$ of $N\times N$
-    % rectangles in $\Omega$, and define
-    %     \[
-    %         \begin{aligned}
-    %             V_{k}^{a}
-    %             =& \left\{
-    %                 v\in H^1\left(\Omega\right):
-    %                 \; v|_R \in \mathbb{P}_k, \;\forall R \in \mathcal{R}_h,
-    %                 \; v = a \text{ on }\Gamma_\text{b}
-    %             \right\}, \\
-    %             V_{k}^{a,b}
-    %             =& \left\{
-    %                 v\in H^1\left(\Omega\right):
-    %                 \; v|_R \in \mathbb{P}_k, \;\forall R \in \mathcal{R}_h,
-    %                 \; v = a \text{ on }\Gamma_\text{b}\right. \\
-    %                 & \left.
-    %                 \;v = b \text{ on }\Gamma_\text{t}
-    %             \right\}, \\
-    %         \end{aligned}
-    %     \]
-    % for some $k\ge 1$.
+    To define a finite-element method,
+    we consider a mesh $\mathcal{L}_h$ of $N$ line segments in $\left[0, 1\right]$,
+    and define
+    \[
+        \begin{aligned}
+            V_k =& \left\{
+                v\in H^1\left(\Omega\right):
+                \; v|_L \in \mathbb{P}_k, \;\forall L \in \mathcal{L}_h
+            \right\}, \\
+            V_{k}^{a}
+            =& \left\{
+                v\in V_k: \;
+                v\left(0\right) = a
+            \right\}, \\
+            V_{k}^{a,b}
+            =& \left\{
+                v\in V_{k}: 
+                \; v\left(0\right) = a,
+                \; v\left(1\right) = b
+                \right\},
+        \end{aligned}
+    \]
+    for some $k\ge 1$,
+    where $\mathbb{P}_k$ is the space of polynomials
+    of degree at most $k$.
     % The finite element method is: find $\left(s, P_\text{g}\right) \in \mathcal{V}_k^1 \times \mathcal{V}_k^{\mathsf{P_w}, \mathsf{P_{out}}}$
     % such that
     % \begin{subequations}
@@ -782,6 +767,16 @@
     % The left-hand-side is a nonlinear variational form,
     % while the right-hand-side is a linear variational form.
     % We solve the equations using Newton's method.
+
+    % \section{Variational Form}
+    % We let $\left(\cdot, \cdot\right)_S$
+    % denote the $L^2\left(S\right)$
+    % or $\left[L^2\left(S\right)\right]^2$
+    % inner product
+    % (omitting $S$ if $S=\Omega$).
+    % To define a finite-element method,
+    % we consider a mesh $\mathcal{R}_h$ of $N\times N$
+    % rectangles in $\Omega$, and define
 
     % After solving for $\left(s, P_\text{g}\right)$, we 
     % wish to compute improved approximations of the flow
@@ -872,7 +867,7 @@
     %     \|Q\|_{H\left(\dvg; \Omega\right)} \le \|\ell\| = M.
     % \]
 
-    \section{Proof}
+    \section{Appendix}
     \begin{lemma}
         $\mathcal{Q}$ is a dense subset of $\left[0, \beta\right]$.
     \end{lemma}

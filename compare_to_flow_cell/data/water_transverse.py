@@ -58,6 +58,26 @@ def get_may_8_2025_highPfin():
     )
 
 
+def get_June_5_2025_highPfin():
+    return Data(
+        indices=np.array(list(range(1, 9)), dtype=int),
+        Pwins=np.array([
+            14.4-5.6, 19.7-5.6, 25.5-5.6, 28.9-5.6,
+            24.8-5.6, 22.3-5.6, 18.2-5.6, 12.0-5.6
+        ]),
+        ts=np.array([
+            59.97, 77.88, 49.41, 86.07, 66.85, 86.47, 72.43, 122.56
+        ]),
+        mtots=np.array([
+            34.7, 64.8, 54.9, 107.9, 72.8, 82.0, 54.1, 55.2
+      ]),
+        Pfins=np.array([
+            158., 158., 158., 158., 158., 158., 160., 160.
+        ]),
+        m_vial=0.,
+    )
+
+
 def plot_december():
     fig, ax = plt.subplots(figsize=(5., 5.), dpi=300)
 
@@ -83,16 +103,19 @@ def plot_aging_assessment():
 
     data = get_dec_19_highPfin()
     data.calculate()
-    data.plot(ax, label="Pf=146psig, Dec '24", color='C0', symbol='o')
+    data.plot(ax, label="Pf=146psig, Dec '24,\npaint sealant", color='C0', symbol='o')
 
     data = get_may_8_2025_highPfin()
     data.calculate()
-    data.plot(ax, label="Pf=153psig, May '25", color='C1', symbol='x')
+    data.plot(ax, label="Pf=153psig, May '25,\npaint sealant", color='C1', symbol='x')
+
+    data = get_June_5_2025_highPfin()
+    data.calculate()
+    data.plot(ax, label="Pf=158psig, June '25,\ntape sealant", color='C2', symbol='*')
 
     ax.legend(ncol=2)
     ax.grid()
     fig.savefig("water-transverse-aging.png")
-
 
 
 if __name__ == '__main__':

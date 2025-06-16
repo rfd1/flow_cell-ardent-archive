@@ -280,7 +280,7 @@
     Using the mathematical model above,
     these quantities can be expressed as
     \begin{equation}
-        \label{eq:36}
+        \label{eq:39}
         \mathcal{V}_\text{g} = 
         h\int_{\widetilde{\Gamma}_\text{t}} d_\text{g}\vect{u}_\text{g}\cdot\vect{n}_\text{y}\, dx
         =- \frac{h}{\mathcal{R}T\mu_\text{g}}
@@ -399,7 +399,7 @@
     \mathsf{P_w} = \frac{\mathsf{p_w}}{p_\text{f}}, \quad \mathsf{P_{atm}} = \frac{\mathsf{p_{atm}}}{p_\text{f}}.
     \]
 
-    The outlet flow-rates of gas and liquid, Equations~\eqref{eq:36} and~\eqref{eq:14},
+    The outlet flow-rates of gas and liquid, Equations~\eqref{eq:39} and~\eqref{eq:14},
     become
     \begin{equation}
         \label{eq:19}
@@ -580,13 +580,13 @@
         \begin{align}
             P\left(0\right) =& \mathsf{P_w}, \\
             P\left(1\right) =& \mathsf{P_{atm}}, \\
-            S\left(0\right) =& 1, \label{eq:30c}\\
+            S\left(0\right) =& 1, \label{eq:30a}\\
             \frac{d S}{d Y}\left(1\right) =& 0,
         \end{align}
     \end{subequations}
     By rearrangement, Eq.~\eqref{eq:29b} can be expressed as
     \begin{equation}
-        \label{eq:star}
+        \label{eq:31}
         \frac{d U_\text{l}\left(P, S\right)}{d Y} =
         - \frac{d}{d Y}\left[
             \left( \frac{P^\text{w}}{P - P^\text{w}}\right)U_\text{g}^\text{N}\left(P, S\right)
@@ -598,17 +598,17 @@
     Since gas physically goes through the membrane in the permeable region,
     a physically appropriate assumption is that
     \begin{equation}
-        \label{eq:31}
+        \label{eq:32}
         F\left(P\left(Y\right)\right) > 0, \qquad \text{for all } Y\in(0, \varphi).
     \end{equation}
     Therefore, $U_\text{g}^\text{N}\left(P, S\right)$ strictly increases with $Y$
     from $Y=0$ to $Y=\varphi$, and is constant from $Y=\varphi$ to $Y=1$.
-    Furthermore, since~\eqref{eq:30c} with the second of~\eqref{eqs:5}
+    Furthermore, since~\eqref{eq:30a} with the second of~\eqref{eqs:5}
     implies that $U_\text{g}^\text{N}\left(P, S\right) = 0$,
     $U_\text{g}^\text{N}\left(P, S\right)$ is positive for all $Y$.
     Integrating~\eqref{eq:29a} gives
     \begin{equation}
-        \label{eq:32}
+        \label{eq:33}
         U_\text{g}^\text{N}\left(P\left(Y\right), S\left(Y\right)\right)
         = \int_{0}^{Y} F\left(P\left(Y\right)\right)\, dY.
     \end{equation}
@@ -619,28 +619,28 @@
     \[
         U_\text{g}^\text{W}\left(P, S\right) = \left(\frac{P^\text{w}}{P - P^\text{w}}\right)U_\text{g}^\text{N},
     \]
-    integrating~\eqref{eq:29b} and substitution of~\eqref{eq:32} gives
+    integrating~\eqref{eq:29b} and substitution of~\eqref{eq:33} gives
     \begin{equation}
-        \label{eq:33}
+        \label{eq:34}
         U_\text{l}
         = U_\text{l}\left(P\left(0\right), S\left(0\right)\right) 
         - \left(\frac{P^\text{w}}{P - P^\text{w}}\right)\int_{0}^{Y} F\left(P\left(Y\right)\right)\, dY.
     \end{equation}
-    From the assumption~\eqref{eq:31}, it follows that, unlike $U_\text{g}^\text{N}$ and $U_\text{g}^\text{W}$,
+    From the assumption~\eqref{eq:32}, it follows that, unlike $U_\text{g}^\text{N}$ and $U_\text{g}^\text{W}$,
     $U_\text{l}$ decreases with $Y$.
     Furthermore, in order for liquid water to exit the cell
     (which is desired in industrial applications),
     or $U_\text{l}\left(P\left(1\right), S\left(1\right)\right) > 0$,
     it follows that 
     \begin{equation}
-        \label{eq:34}
+        \label{eq:35}
         U_\text{l}\left(P\left(0\right), S\left(0\right)\right) 
         > \left(\frac{P^\text{w}}{\mathsf{P_{atm}} - P^\text{w}}\right)\int_{0}^{\varphi} F\left(P\left(Y\right)\right)\, dY.
     \end{equation}
     That is, the inlet flow rate of liquid water must be sufficiently large.
 
     \section{Numerical Method}
-    The boundary condition~\eqref{eq:30c} presents several
+    The boundary condition~\eqref{eq:30a} presents several
     additional challenges for numerical simulation.
     If $1/2<m<1$, it can be verified that
     \[
@@ -739,7 +739,7 @@
     of degree at most $k$.
 
     The discrete variational formulation of
-    Equations~\eqref{eq:29a} and~\eqref{eq:star} with~\eqref{eqs:30} is:
+    Equations~\eqref{eq:29a} and~\eqref{eq:31} with~\eqref{eqs:30} is:
     find $\left(P, S\right) \in  \mathcal{V}_k^{\mathsf{P_w}, \mathsf{P_{out}}} \times \mathcal{V}_k^1 $
     such that
     \begin{subequations}
@@ -834,7 +834,7 @@
     % \]
     % such that 
     % \begin{subequations}
-    %     \label{eqs:35}
+    %     \label{eqs:38}
     %     \begin{align}
     %         \left(\nabla \cdot \vect{Q}, \nabla \cdot \vect{\tau}\right) 
     %         =& \left(f, \nabla \cdot\vect{\tau}\right),\\
@@ -852,9 +852,9 @@
     %         =& \left(f, \nabla \cdot\vect{\tau}\right) + \left(\vect{g}, \vect{\tau}\right),
     %     \end{aligned}
     % \]
-    % Equations~\eqref{eqs:35} can be written as: find $\vect{Q}\in H\left(\dvg; \Omega\right)$ such that
+    % Equations~\eqref{eqs:38} can be written as: find $\vect{Q}\in H\left(\dvg; \Omega\right)$ such that
     % \begin{equation}
-    %     % \label{eq:36}
+    %     % \label{eq:39}
     %     a\left(\vect{Q}, \vect{\tau}\right) = \ell\left(\vect{\tau}\right),
     %     \qquad \forall \vect{\tau} \in H\left(\dvg; \Omega\right).
     % \end{equation}

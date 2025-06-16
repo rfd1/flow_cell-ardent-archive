@@ -587,9 +587,9 @@
     By rearrangement, Eq.~\eqref{eq:29b} can be expressed as
     \begin{equation}
         \label{eq:star}
-        \frac{d U_\text{l}}{d Y} =
-        - \left(\frac{P^\text{w}}{P - P^\text{w}}\right)\left[
-            F\left(P\right) - U_\text{g}^\text{N}\frac{d \ln{\left(P - P^\text{w}\right)} }{d Y}
+        \frac{d U_\text{l}\left(P, S\right)}{d Y} =
+        - \frac{d}{d Y}\left[
+            \left( \frac{P^\text{w}}{P - P^\text{w}}\right)U_\text{g}^\text{N}\left(P, S\right)
         \right].
     \end{equation}
 
@@ -737,36 +737,41 @@
     for some $k\ge 1$,
     where $\mathbb{P}_k$ is the space of polynomials
     of degree at most $k$.
-    % The finite element method is: find $\left(s, P_\text{g}\right) \in \mathcal{V}_k^1 \times \mathcal{V}_k^{\mathsf{P_w}, \mathsf{P_{out}}}$
-    % such that
-    % \begin{subequations}
-    %     \begin{align}
-    %         \left(
-    %             P_\text{g}\lambda_\text{g}\mat{K}_\text{g}\nabla P_\text{g},
-    %             \nabla v_\text{g}
-    %         \right)
-    %         - \left(
-    %             \frac{P_\text{g}}{P_\text{g} - P_\text{g}^\text{w}} - P_\text{g},
-    %             v_\text{g}
-    %         \right)_\mathcal{A} =& 0, \\
-    %     \left(
-    %         \mat{K}_\text{l}\left(
-    %             \overline{\lambda}_\text{l}\nabla P_\text{g}
-    %         + D\nabla s\right),
-    %         \nabla v_s
-    %     \right)
-    %     - \int_{\Gamma_t} \overline{\lambda}_\text{l}\mat{K}_\text{l}\nabla P_\text{g}\cdot \vect{n}_\text{y}v_s
-    %     + \left(
-    %         \frac{P_\text{g}^\text{w}}{P_\text{g} - P_\text{g}^\text{w}},
-    %         v_s
-    %     \right)_\mathcal{A}
-    %     =& \left(P_\text{g}^\text{w}, v_s\right)_\mathcal{A},
-    %     \end{align}
-    % \end{subequations}
-    % for all $\left(v_s, v_g\right) \in \mathcal{V}_k^0 \times \mathcal{V}_k^{0,0}$.
-    % The left-hand-side is a nonlinear variational form,
-    % while the right-hand-side is a linear variational form.
-    % We solve the equations using Newton's method.
+
+    The discrete variational formulation of
+    Equations~\eqref{eq:29a} and~\eqref{eq:star} with~\eqref{eqs:30} is:
+    find $\left(P, S\right) \in  \mathcal{V}_k^{\mathsf{P_w}, \mathsf{P_{out}}} \times \mathcal{V}_k^1 $
+    such that
+    \begin{subequations}
+        \begin{align}
+            \int_{0}^{1}
+                \overline{U}_\text{g}^\text{N}\left(S, P\right)\frac{d v_\text{g}}{d Y}
+                \, dY
+            + \int_{0}^{\varphi}
+            F\left(P\right)v_\text{g}\, dY
+            =& 0, \\
+        \int_{0}^{1}
+            \left[
+                \overline{U}_\text{l}\left(S, P\right) + 
+                \left(\frac{P^\text{w}}{P - P^\text{w}}\right)\overline{U}_\text{g}^\text{W}\left(S, P\right)
+            \right]
+            \frac{d v_\text{s}}{d Y}
+            \, dY
+            + \left[
+                \nu \overline{\lambda}_\text{l}\left(S\left(1\right)\right)
+                + P^\text{w}\lambda_\text{g}\left(S\left(1\right)\right)
+            \right]
+            v_\text{s}\left(1\right)K_{yy}\frac{d P}{d Y}\left(1\right)
+            =& 0,
+        \end{align}
+    \end{subequations}
+    for all $\left(v_\text{g}, v_\text{s}\right) \in \mathcal{V}_k^{0,0} \times \mathcal{V}_k^{0}$.
+    The left-hand-side is a nonlinear variational form,
+    and we solve the equations using Newton's method.
+    Here, the overlines are used to remind the reader that
+    $\lambda_\text{l}$ and $D$ are replaced with
+    $\overline{\lambda}_\text{l}$ and $\overline{D}$, respectively,
+    as described above.
 
     % \section{Variational Form}
     % We let $\left(\cdot, \cdot\right)_S$
@@ -867,6 +872,7 @@
     %     \|Q\|_{H\left(\dvg; \Omega\right)} \le \|\ell\| = M.
     % \]
 
+    \clearpage
     \section{Appendix}
     \begin{lemma}
         $\mathcal{Q}$ is a dense subset of $\left[0, \beta\right]$.

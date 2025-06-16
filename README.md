@@ -4,6 +4,17 @@ Flow Cell
 TODO
 ====
 
-o [x] Look at how the velocities of each phase change with position. Can we prove anything?
+Paper
+-----
 
 o [ ] Continue as before with finishing writing up of paper. No need to go over previous part now.
+
+    - [ ] Write down Gateaux derivative and compare hard-coded form to ufl.derivative
+
+    - [ ] Write down outlet flows in dimensionless form with relation to variational form
+
+    - [ ] Code up 1D as before
+
+Experiments
+-----------
+o [ ] See reMarkable notebook. Leak or change in spacer properties?

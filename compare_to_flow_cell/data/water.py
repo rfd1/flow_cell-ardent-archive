@@ -160,9 +160,13 @@ class Data:
         ax.plot(self.dPs, self.Vs, symbol,
                 label=label, mfc='None', color=color)
         dPs = np.linspace(0., self.dPs.max())
-        ax.plot(dPs, dPs*self.slope, ls, color=color,
-                # label="slp=$%3.2f$" % self.slope
-                )
+        try:
+            ax.plot(dPs, dPs*self.slope, ls, color=color,
+                    # label="slp=$%3.2f$" % self.slope
+                    )
+        except AttributeError as e:
+            print("Error in plotting slope: ", e)
+            
         if label_axis:
             ax.set_xlabel("Pressure drop (Pa)")
             ax.set_ylabel("Flow rate (mol/s)")

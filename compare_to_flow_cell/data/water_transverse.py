@@ -62,8 +62,8 @@ def get_June_5_2025_highPfin():
     return Data(
         indices=np.array(list(range(1, 9)), dtype=int),
         Pwins=np.array([
-            14.4-5.6, 19.7-5.6, 25.5-5.6, 28.9-5.6,
-            24.8-5.6, 22.3-5.6, 18.2-5.6, 12.0-5.6
+            14.4, 19.7, 25.5, 28.9,
+            24.8, 22.3, 18.2, 12.0
         ]),
         ts=np.array([
             59.97, 77.88, 49.41, 86.07, 66.85, 86.47, 72.43, 122.56
@@ -74,6 +74,20 @@ def get_June_5_2025_highPfin():
         Pfins=np.array([
             158., 158., 158., 158., 158., 158., 160., 160.
         ]),
+        m_vial=0.,
+    )
+
+
+def get_June_18_2025_highPfin():
+    import pandas as pd
+    df = pd.read_csv("june18-water-only.csv")
+    
+    return Data(
+        indices=df["indices"].values.astype(int),
+        Pwins=df['Pwins'].values,
+        ts=df['ts'].values,
+        mtots=df['mtots'].values,
+        Pfins=df['Pfins'].values,
         m_vial=0.,
     )
 
@@ -113,11 +127,15 @@ def plot_aging_assessment():
     data.calculate()
     data.plot(ax, label="Pf=158psig, June '25,\ntape sealant", color='C2', symbol='*')
 
+    data = get_June_18_2025_highPfin()
+    data.calculate()
+    data.plot(ax, label="Pf=158 psig, June18", color='C2', symbol='s')
+
     ax.legend(ncol=2)
     ax.grid()
     fig.savefig("water-transverse-aging.png")
 
 
 if __name__ == '__main__':
-    plot_december()
+    # plot_december()
     plot_aging_assessment()

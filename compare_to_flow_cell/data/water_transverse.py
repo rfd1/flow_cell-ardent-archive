@@ -117,6 +117,19 @@ def get_June_19_2025_highPfin2():
         m_vial=0.,
     )
 
+def get_June_19_2025_oldseal():
+    import pandas as pd
+    df = pd.read_csv("june19d-water-only.csv")
+    
+    return Data(
+        indices=df["indices"].values.astype(int),
+        Pwins=df['Pwins'].values,
+        ts=df['ts'].values,
+        mtots=df['mtots'].values,
+        Pfins=df['Pfins'].values,
+        m_vial=0.,
+    )
+
 def get_June_19_2025_lowPfin():
     import pandas as pd
     df = pd.read_csv("june19c-water-only.csv")
@@ -181,6 +194,10 @@ def plot_aging_assessment():
     data = get_June_19_2025_lowPfin()
     data.calculate()
     data.plot(ax, label="Pf=139 psig, June19", color='C4', symbol='^')
+
+    data = get_June_19_2025_oldseal()
+    data.calculate()
+    data.plot(ax, label="Pf=141, oldseal", color='cyan', symbol='v')
 
     ax.legend(ncol=2)
     ax.grid()

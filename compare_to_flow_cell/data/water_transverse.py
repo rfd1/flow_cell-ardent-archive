@@ -91,6 +91,45 @@ def get_June_18_2025_highPfin():
         m_vial=0.,
     )
 
+def get_June_19_2025_highPfin():
+    import pandas as pd
+    df = pd.read_csv("june19-water-only.csv")
+    
+    return Data(
+        indices=df["indices"].values.astype(int),
+        Pwins=df['Pwins'].values,
+        ts=df['ts'].values,
+        mtots=df['mtots'].values,
+        Pfins=df['Pfins'].values,
+        m_vial=0.,
+    )
+
+def get_June_19_2025_highPfin2():
+    import pandas as pd
+    df = pd.read_csv("june19b-water-only.csv")
+    
+    return Data(
+        indices=df["indices"].values.astype(int),
+        Pwins=df['Pwins'].values,
+        ts=df['ts'].values,
+        mtots=df['mtots'].values,
+        Pfins=df['Pfins'].values,
+        m_vial=0.,
+    )
+
+def get_June_19_2025_lowPfin():
+    import pandas as pd
+    df = pd.read_csv("june19c-water-only.csv")
+    
+    return Data(
+        indices=df["indices"].values.astype(int),
+        Pwins=df['Pwins'].values,
+        ts=df['ts'].values,
+        mtots=df['mtots'].values,
+        Pfins=df['Pfins'].values,
+        m_vial=0.,
+    )
+
 
 def plot_december():
     fig, ax = plt.subplots(figsize=(5., 5.), dpi=300)
@@ -130,6 +169,18 @@ def plot_aging_assessment():
     data = get_June_18_2025_highPfin()
     data.calculate()
     data.plot(ax, label="Pf=158 psig, June18", color='C2', symbol='s')
+
+    data = get_June_19_2025_highPfin()
+    data.calculate()
+    data.plot(ax, label="Pf=152 psig, June19", color='C1', symbol='s')
+
+    data = get_June_19_2025_highPfin2()
+    data.calculate()
+    data.plot(ax, label="Pf=177 psig, June19", color='C3', symbol='s')
+
+    data = get_June_19_2025_lowPfin()
+    data.calculate()
+    data.plot(ax, label="Pf=139 psig, June19", color='C4', symbol='^')
 
     ax.legend(ncol=2)
     ax.grid()

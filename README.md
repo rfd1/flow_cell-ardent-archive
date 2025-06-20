@@ -9,9 +9,9 @@ Paper
 
 o [ ] Continue as before with finishing writing up of paper. No need to go over previous part now.
 
-    - [ ] Write down Gateaux derivative and compare hard-coded form to ufl.derivative
+    - [x] Write down Gateaux derivative and compare hard-coded form to ufl.derivative
 
-    - [ ] Write down outlet flows in dimensionless form with relation to variational form
+    - [x] Write down outlet flows in dimensionless form with relation to variational form
 
     - [ ] Code up 1D as before
 

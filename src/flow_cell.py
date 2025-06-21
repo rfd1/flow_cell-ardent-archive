@@ -8,7 +8,8 @@ from dolfinx.la import create_petsc_vector
 from src.NonlinearProblems import NonlinearPDE_SNESProblem
 from dolfinx.mesh import (locate_entities,
                           create_unit_square,
-                          meshtags, CellType)
+                          meshtags, CellType, create_cell_partitioner,
+                          GhostMode)
 from dolfinx import default_scalar_type
 from mpi4py import MPI
 from petsc4py import PETSc
@@ -55,78 +56,6 @@ def get_p_wg(T):
     return a1 + a2*T + a3*T*T
 
 
-def make_gmsh_structured(N):
-    # assert that N is divisible by 2
-    import gmsh
-    from dolfinx.io import gmshio
-    gmsh.initialize()
-    gdim = 2
-    mesh_comm = MPI.COMM_WORLD
-    model_rank = 0
-
-    # gmsh.option.setNumber("General.Terminal", 0)  # to disable meshing info
-    gmsh.model.add("Model")
-
-    markers = {}
-
-    z = 0
-
-    # We start by defining some points and some lines.
-    # To make the code shorter we
-    # can redefine a namespace:
-    factory = gmsh.model.occ
-    factory.addPoint(0., 1., z, tag=1)
-    factory.addPoint(1., 1., z, tag=2)
-    top = factory.addLine(1, 2)
-    factory.addPoint(1., 0., z, tag=3)
-    right = factory.addLine(2, 3)
-    factory.addPoint(0., 0., z, tag=4)
-    bottom = factory.addLine(3, 4)
-    left = factory.addLine(4, 1)
-
-    markers['top'] = top
-    markers['right'] = right
-    markers['bottom'] = bottom
-    markers['left'] = left
-
-    loop_fluid = factory.addCurveLoop([top, right, bottom, left])
-    markers['fluid'] = factory.addPlaneSurface([loop_fluid])
-
-    factory.synchronize()
-
-    key = 'fluid'
-    gmsh.model.addPhysicalGroup(2, [markers[key]], markers[key])
-    gmsh.model.setPhysicalName(2, markers[key], key)
-
-    # for key in ('permeate_inflow', 'permeate_outflow', 'feed_outflow', 'left'):
-    for key in ('left', 'right', 'bottom', 'top'):  # cant use perm out because same as left
-        gmsh.model.addPhysicalGroup(1, [markers[key]], markers[key])
-        gmsh.model.setPhysicalName(1, markers[key], key)
-
-    gmsh.model.mesh.setTransfiniteCurve(top, N + 1)
-    gmsh.model.mesh.setTransfiniteCurve(right, N + 1)
-    gmsh.model.mesh.setTransfiniteCurve(bottom, N + 1)
-    gmsh.model.mesh.setTransfiniteCurve(left, N + 1)
-    gmsh.model.mesh.setTransfiniteSurface(markers['fluid'], "Left", [1, 2, 3, 4])
-
-    gmsh.model.mesh.setRecombine(2, markers['fluid'])
-    gmsh.model.mesh.generate(gdim)
-    types, tags, _ = gmsh.model.mesh.getElements(dim=2) # 2D elements only
-    h = 100
-    for tag in tags:
-        qual = gmsh.model.mesh.getElementQualities(tag, qualityName="minEdge")
-        smallest_diameter, t = max(zip(qual, tag))
-        if smallest_diameter < h:
-            h = smallest_diameter
-
-    domain, cells, facets = gmshio.model_to_mesh(
-        gmsh.model, mesh_comm, model_rank, gdim=gdim,
-    )
-
-    gmsh.finalize()
-    return (domain, cells, facets, markers, h)
-
-
 def make_gmsh_unstructured(N, phi, r=2., num_refinements=0):
     # N is the number of elements in the active layer along the y-direction
     import gmsh
@@ -141,56 +70,26 @@ def make_gmsh_unstructured(N, phi, r=2., num_refinements=0):
 
     markers = {}
 
-    z = 0
-
+    z = 0.
     # first define top fluid
-    factory = gmsh.model.occ
-    factory.addPoint(0., phi, z, tag=1)
-    factory.addPoint(0., 1., z, tag=2)
-    top_left = factory.addLine(1, 2)
-    factory.addPoint(1., 1., z, tag=3)
-    top_top = factory.addLine(2, 3)
-    factory.addPoint(1., phi, z, tag=4)
-    top_right = factory.addLine(3, 4)
-    top_bottom = factory.addLine(4, 1)
+    factory = gmsh.model.geo
+    bottom_point = factory.addPoint(0., 0., z, tag=1)
+    factory.addPoint(0., phi, z, tag=2)
 
-    loop_top_fluid = factory.addCurveLoop([top_top, top_right, top_bottom, top_left])
-    markers['top_fluid'] = factory.addPlaneSurface([loop_top_fluid])
+    bottom_line = factory.addLine(1, 2)
+    top_point = factory.addPoint(0., 1., z, tag=3)
 
-    markers['top'] = top_top
-
-    # make bottom fluid
-    factory.addPoint(0., 0., z, tag=5)
-    bot_left = factory.addLine(5, 1)
-    factory.addPoint(1., 0., z, tag=6)
-    bot_right = factory.addLine(4, 6)
-    bot_bot = factory.addLine(6, 5)
-
-    loop_bot_fluid = factory.addCurveLoop([top_bottom, bot_right, bot_bot, bot_left])
-    markers['bot_fluid'] = factory.addPlaneSurface([loop_bot_fluid])
-    markers['bottom'] = bot_bot
-
-    factory.synchronize()
-
-    for key in ('top_fluid', 'bot_fluid'):
-        gmsh.model.addPhysicalGroup(2, [markers[key]], markers[key])
-        gmsh.model.setPhysicalName(2, markers[key], key)
-
-    # for key in ('permeate_inflow', 'permeate_outflow', 'feed_outflow', 'left'):
-    markers['left'] = gmsh.model.addPhysicalGroup(1, [top_left, bot_left])
-    gmsh.model.setPhysicalName(1, markers['left'], 'left')
-    markers['right'] = gmsh.model.addPhysicalGroup(1, [top_right, bot_right])
-    gmsh.model.setPhysicalName(1, markers['right'], 'right')
-    for key in ('bottom', 'top'):  # cant use perm out because same as left
-        markers[key] = gmsh.model.addPhysicalGroup(1, [markers[key]], markers[key])
-        gmsh.model.setPhysicalName(1, markers[key], key)
+    top_line = factory.addLine(2, 3)
+    markers['top'] = top_line
+    markers['bottom'] = bottom_line
 
     # length of last element in y-direction
     h_inf = phi*(1. - r)/(1. - r**N)*r**(N-1)
 
-    N2 = 10
+    N2 = N
     def fun(x):
         return (h_inf - (1-phi)*(1. - x)/(1 - x**N2))**2
+
     from scipy.optimize import minimize_scalar
     res = minimize_scalar(fun, bounds=(1., 2.), method='bounded')
     assert res.success, "Unsuccessful minimum"
@@ -199,42 +98,47 @@ def make_gmsh_unstructured(N, phi, r=2., num_refinements=0):
 
     Nx = N + N2
 
-    gmsh.model.mesh.setTransfiniteCurve(top_top, Nx + 1)
-    gmsh.model.mesh.setTransfiniteCurve(top_right, N2 + 1, "Progression", -r2)
-    gmsh.model.mesh.setTransfiniteCurve(top_bottom, Nx + 1)
-    gmsh.model.mesh.setTransfiniteCurve(top_left, N2 + 1, "Progression", r2)
-    gmsh.model.mesh.setTransfiniteSurface(markers['top_fluid'], "Left", [1, 2, 3, 4])
+    curve = factory.addCurveLoop([bottom_line, top_line])
 
-    gmsh.model.mesh.setTransfiniteCurve(bot_left, N + 1, "Progression", r)
-    gmsh.model.mesh.setTransfiniteCurve(bot_right, N + 1, "Progression", -r)
-    gmsh.model.mesh.setTransfiniteCurve(bot_bot, Nx + 1)
-    gmsh.model.mesh.setTransfiniteSurface(markers['bot_fluid'], "Left")
+    factory.synchronize()
 
-    gmsh.model.mesh.setRecombine(2, markers['top_fluid'])
-    gmsh.model.mesh.setRecombine(2, markers['bot_fluid'])
-    gmsh.model.mesh.generate(gdim)
+    for key in ('bottom', 'top'):  # cant use perm out because same as left
+        gmsh.model.addPhysicalGroup(1, [markers[key]], markers[key])
+        gmsh.model.setPhysicalName(1, markers[key], key)
+
+    markers['boundary'] = gmsh.model.addPhysicalGroup(0, [bottom_point, top_point])
+    
+    gmsh.model.mesh.setTransfiniteCurve(top_line, N2 + 1, "Progression", r2)
+
+    gmsh.model.mesh.setTransfiniteCurve(bottom_line, N + 1, "Progression", r)
+
+    # Create a geometry for the discrete curves and surfaces, so that we can remesh
+    # them later on:
+    gmsh.model.mesh.generate(1)
+
     if num_refinements > 0:
         gmsh.option.setNumber("Mesh.SubdivisionAlgorithm", 0)
     for i in range(num_refinements):
-        # each refinement cuts each rectangle into 4 smaller rectangles,
+        # each refinement cuts each line into 2
         # bisecting by the midpoint
         gmsh.model.mesh.refine()
 
-    types, tags, _ = gmsh.model.mesh.getElements(dim=2) # 2D elements only
+    types, tags, _ = gmsh.model.mesh.getElements(dim=1) # 1D elements only
     h = 100
     for tag in tags:
         qual = gmsh.model.mesh.getElementQualities(tag, qualityName="minEdge")
         smallest_diameter, t = min(zip(qual, tag))
         if smallest_diameter < h:
             h = smallest_diameter
-
     print(h, phi*(1. - r)/(1. - r**N)/2**num_refinements)
+
+    partitioner = create_cell_partitioner(GhostMode.shared_facet)
     domain, cells, facets = gmshio.model_to_mesh(
-        gmsh.model, mesh_comm, model_rank, gdim=gdim,
+        gmsh.model, mesh_comm, model_rank, gdim=gdim, partitioner=partitioner
     )
     gmsh.finalize()
 
-    with XDMFFile(domain.comm, 'unstructured-mesh.xdmf', 'w') as file:
+    with XDMFFile(domain.comm, 'unstructured-mesh-%i.xdmf' % num_refinements, 'w') as file:
         # domain.topology.create_connectivity(1, 2)
         file.write_mesh(domain)
         # if cells is not None:

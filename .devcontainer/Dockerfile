@@ -1,4 +1,4 @@
-FROM dolfinx/dolfinx:v0.9.0
+FROM dolfinx/lab:v0.9.0
 
 USER root
 # install stuff for plotting and other

@@ -6,10 +6,10 @@ from dolfinx.fem import (Function, functionspace, Expression,
 from dolfinx.fem.petsc import LinearProblem, create_matrix
 from dolfinx.la import create_petsc_vector
 from src.NonlinearProblems import NonlinearPDE_SNESProblem
+from src.flow_cell_mesh import make_gmsh_unstructured
 from dolfinx.mesh import (locate_entities,
                           create_unit_square,
-                          meshtags, CellType, create_cell_partitioner,
-                          GhostMode)
+                          meshtags, CellType)
 from dolfinx import default_scalar_type
 from mpi4py import MPI
 from petsc4py import PETSc
@@ -56,123 +56,15 @@ def get_p_wg(T):
     return a1 + a2*T + a3*T*T
 
 
-def make_gmsh_unstructured(N, phi, r=2., num_refinements=0):
-    # N is the number of elements in the active layer along the y-direction
-    import gmsh
-    from dolfinx.io import gmshio, XDMFFile
-    gmsh.initialize()
-    gdim = 2
-    mesh_comm = MPI.COMM_WORLD
-    model_rank = 0
-
-    # gmsh.option.setNumber("General.Terminal", 0)  # to disable meshing info
-    gmsh.model.add("Model")
-
-    markers = {}
-
-    z = 0.
-    # first define top fluid
-    factory = gmsh.model.geo
-    bottom_point = factory.addPoint(0., 0., z, tag=1)
-    factory.addPoint(0., phi, z, tag=2)
-
-    bottom_line = factory.addLine(1, 2)
-    top_point = factory.addPoint(0., 1., z, tag=3)
-
-    top_line = factory.addLine(2, 3)
-    markers['top'] = top_line
-    markers['bottom'] = bottom_line
-
-    # length of last element in y-direction
-    h_inf = phi*(1. - r)/(1. - r**N)*r**(N-1)
-
-    N2 = N
-    def fun(x):
-        return (h_inf - (1-phi)*(1. - x)/(1 - x**N2))**2
-
-    from scipy.optimize import minimize_scalar
-    res = minimize_scalar(fun, bounds=(1., 2.), method='bounded')
-    assert res.success, "Unsuccessful minimum"
-
-    r2 = res.x
-
-    Nx = N + N2
-
-    curve = factory.addCurveLoop([bottom_line, top_line])
-
-    factory.synchronize()
-
-    for key in ('bottom', 'top'):  # cant use perm out because same as left
-        gmsh.model.addPhysicalGroup(1, [markers[key]], markers[key])
-        gmsh.model.setPhysicalName(1, markers[key], key)
-
-    markers['boundary'] = gmsh.model.addPhysicalGroup(0, [bottom_point, top_point])
-    
-    gmsh.model.mesh.setTransfiniteCurve(top_line, N2 + 1, "Progression", r2)
-
-    gmsh.model.mesh.setTransfiniteCurve(bottom_line, N + 1, "Progression", r)
-
-    # Create a geometry for the discrete curves and surfaces, so that we can remesh
-    # them later on:
-    gmsh.model.mesh.generate(1)
-
-    if num_refinements > 0:
-        gmsh.option.setNumber("Mesh.SubdivisionAlgorithm", 0)
-    for i in range(num_refinements):
-        # each refinement cuts each line into 2
-        # bisecting by the midpoint
-        gmsh.model.mesh.refine()
-
-    types, tags, _ = gmsh.model.mesh.getElements(dim=1) # 1D elements only
-    h = 100
-    for tag in tags:
-        qual = gmsh.model.mesh.getElementQualities(tag, qualityName="minEdge")
-        smallest_diameter, t = min(zip(qual, tag))
-        if smallest_diameter < h:
-            h = smallest_diameter
-    print(h, phi*(1. - r)/(1. - r**N)/2**num_refinements)
-
-    partitioner = create_cell_partitioner(GhostMode.shared_facet)
-    domain, cells, facets = gmshio.model_to_mesh(
-        gmsh.model, mesh_comm, model_rank, gdim=gdim, partitioner=partitioner
-    )
-    gmsh.finalize()
-
-    with XDMFFile(domain.comm, 'unstructured-mesh-%i.xdmf' % num_refinements, 'w') as file:
-        # domain.topology.create_connectivity(1, 2)
-        file.write_mesh(domain)
-        # if cells is not None:
-        #     file.write_meshtags(
-        #         cells,
-        #         domain.geometry,
-        #         geometry_xpath=f"/Xdmf/Domain/Grid[@Name='{name}']/Geometry",
-        #     )
-        # if facets is not None:
-        #     file.write_meshtags(
-        #         facets,
-        #         domain.geometry,
-        #         geometry_xpath=f"/Xdmf/Domain/Grid[@Name='{name}']/Geometry",
-        #     
-
-    return (domain, cells, facets, markers, h)
-
-
 class Parameters:
     def __init__(self, p_f__psig=140., p_w__psig=38.,
-                 p_out__psig=0., r_bar=0.0990, m=0.59,
+                 p_atm__psig=0., r_bar=0.0990, m=0.59,
                  a=0.5, b=0.5):
         self.l_x = inches_to_meters(3.)
         self.l_y = inches_to_meters(30.)
         self.h = 2.*mil_to_meters(12.)  # NOTE: really decreases with inc. p_f
-        self.k_l = np.array([
-            [1.75e-10, 0.],
-            [0., 1.04e-10]
-        ])
-        beta = self.k_l[0, 0]/self.k_l[1, 1]
-        self.k_g = np.zeros((2, 2))
-        # self.k_g[1, 1] = 9.028e-11
-        # self.k_g[0, 0] = beta*self.k_g[1, 1]
-        self.k_g[:, :] = self.k_l[:, :]
+        self.k_yy = 1.04e-10  # m2
+        self.beta = self.l_x / self.l_y  # aspect ratio
         self.mu_l = 1e-3  # Pa * s
         self.mu_g = 1.81e-5  # Pa * s
         self.d_l = 55300.  # mol/m3 (corresponds to 997 kg/m3)
@@ -186,32 +78,28 @@ class Parameters:
 
         self.p_f = psig_to_Pa(p_f__psig)
         self.p_w = psig_to_Pa(p_w__psig)
-        self.p_out = psig_to_Pa(p_out__psig)
+        self.p_atm = psig_to_Pa(p_atm__psig)
         self.p_gw = get_p_wg(self.T)
 
         self.is_scaled = False
 
     def estimate__grad_cgw(self):
         """Estimate the gradient of the water concentration in the gas phase"""
-        return self.p_gw/self.p_out*(
-            np.log(self.p_w) - np.log(self.p_out)
+        return self.p_gw/self.p_atm*(
+            np.log(self.p_w) - np.log(self.p_atm)
         )/self.l_y
 
     def scale(self):
         self.d_f = self.p_f/(R_SI_UNITS*self.T)
-        self.L = np.array([
-            [1./self.l_x, 0.],
-            [0., 1./self.l_y]
-        ])
-        self.K_g = self.d_f*self.h*self.L*self.k_g*self.L/(
-            self.mu_g*self.pi)
-        self.K_l = self.d_l*self.h*self.L*self.k_l*self.L/(
-            self.mu_l*self.pi)
+        self.K_yy = self.p_f*self.h*self.k_y/(
+            R_SI_UNITS*self.T*self.mu_g*self.l_y*self.l_y*self.pi
+        )
 
         self.R = self.r/self.p_f
         self.P_w = self.p_w/self.p_f
         self.P_gw = self.p_gw/self.p_f
-        self.P_out = self.p_out/self.p_f
+        self.P_atm = self.p_atm/self.p_f
+        self.v = self.u_g/self.d_f/(self.u_l/self.d_l)
         self.is_scaled = True
 
     def make_kwargs(self) -> dict:
@@ -219,47 +107,52 @@ class Parameters:
             self.scale()
         return {key: getattr(self, key)
                 for key in ['P_gw', 'P_w',
-                            'P_out', 'K_l', 'K_g', 'R', 'm',
-                            'a', 'b']}
+                            'P_atm', 'K_yy', 'R', 'm',
+                            'a', 'b', 'v']}
 
 
 class FlowCell:
-    def __init__(self, N: int = 10, k: int = 1, K_l=None,
-                 K_g=None, P_w=0.28, P_out=0.1, P_gw=0.01,
+    def __init__(self, N: int = 10, k: int = 1, v=None,
+                 K=None, P_w=0.28, P_atm=0.1, P_gw=0.01,
                  R=0.0089, petsc_options=None, varphi=1./10.,
-                 structured=True, num_refinements=0, m=0.59,
+                 structured=False, num_refinements=0, m=0.59, beta=None,
                  a=0.5, b=0.5):
 
         # assert that varphi is consistent with N
         self.k = k
 
-        self.K_g = get_default_matrix(K_g)
-        self.K_l = get_default_matrix(K_l)
+        self.K = get_default_matrix(K)
 
         # mesh
         self.varphi = varphi
         if structured:
-            int1 = int(N*varphi)
-            assert abs(int1 - N*varphi) < np.finfo(float).eps, "phi/N inconsistent"
-            (self.mesh, self.ct,
-             self.ft, self.markers, self.h) = make_gmsh_structured(N)
+            raise NotImplementedError(
+                "Structured meshes not implemented yet, use unstructured"
+            )
+
+            # int1 = int(N*varphi)
+            # assert abs(int1 - N*varphi) < np.finfo(float).eps, "phi/N inconsistent"
+            # (self.mesh, self.ct,
+            #  self.ft, self.markers, self.h) = make_gmsh_structured(N)
         else:
             (self.mesh, self.ct,
              self.ft, self.markers, self.h) = make_gmsh_unstructured(
                  N, varphi, r=1.3, num_refinements=num_refinements)
         self.dx = Measure("dx", domain=self.mesh, subdomain_data=self.ct)
+        self.dx_active = self.dx(self.markers['active'])
         ds = Measure("ds", domain=self.mesh, subdomain_data=self.ft)
         self.dGt = ds(self.markers['top'])
-        self.dGr = ds(self.markers['right'])
         self.dGb = ds(self.markers['bottom'])
-        self.dGl = ds(self.markers['left'])
 
         # define constants
+        self.one = Constant(self.mesh, default_scalar_type(1.))
         self.P_gin = Constant(self.mesh, default_scalar_type(P_w))
         self.P_w = Constant(self.mesh, default_scalar_type(P_w))
-        self.P_out = Constant(self.mesh, default_scalar_type(P_out))
+        self.P_atm = Constant(self.mesh, default_scalar_type(P_atm))
         self.P_gw = Constant(self.mesh, default_scalar_type(P_gw))
         self.R = Constant(self.mesh, default_scalar_type(R))
+        self.v = Constant(self.mesh, default_scalar_type(v))
+        self.beta = Constant(self.mesh, default_scalar_type(beta))
         self.vgm = VGM_Expressions(R=R, m=m, a=a, b=b)
         self.m = Constant(self.mesh, default_scalar_type(self.vgm.m))
         self.n = 1./(1. - self.m)
@@ -277,41 +170,6 @@ class FlowCell:
 
         # function spaces
         self.V = functionspace(self.mesh, ("CG", self.k, (2,)))
-
-        self.n_y = unit_vector(1, 2)
-
-        # discontinuous flux
-        def in_active_region(x):
-            return x[1] <= self.varphi
-
-        def in_impermeable_region(x):
-            return x[1] >= self.varphi
-
-        self.indicator = Function(functionspace(self.mesh, ("DG", 0)))
-        cells_active = locate_entities(self.mesh, self.mesh.topology.dim,
-                                       in_active_region)
-        cells_inactive = locate_entities(self.mesh, self.mesh.topology.dim,
-                                         in_impermeable_region)
-
-        self.indicator.x.array[cells_active] = np.full_like(
-            cells_active, 1.0, dtype=default_scalar_type
-            )
-        self.indicator.x.array[cells_inactive] = np.full_like(
-            cells_inactive, 0.0, dtype=default_scalar_type
-            )
-
-    def on_left_or_right(self, x):
-        return np.logical_or(self.on_left(x), self.on_right(x))
-
-    def on_left_or_right_or_top(self, x):
-        return np.logical_or(self.on_top(x), self.on_left_or_right(x))
-
-    def on_left_or_right_or_bottom(self, x):
-        return np.logical_or(self.on_bottom(x), self.on_left_or_right(x))
-
-    def zero_flux(self, x):
-        """The liquid velocity on the left and right is zero"""
-        return np.zeros((2, x.shape[1]))
 
     def _init_mixed(self):
         # function spaces
@@ -355,7 +213,7 @@ class FlowCell:
         V0 = self.V.sub(0)
         V_s, _ = V0.collapse()
         s_bc = Function(V_s)
-        s_bc.interpolate(lambda x: 1. + x[1])
+        s_bc.x.array[:] = 1.0
         dofs_D = locate_dofs_topological(
             (V0,  V_s), self.mesh.topology.dim - 1,
             self.ft.find(self.markers['bottom']))
@@ -371,23 +229,29 @@ class FlowCell:
         bc_g = dirichletbc(P_bc2, dofs_2, V1)
 
         P_bc3 = Function(V_g)
-        P_bc3.x.array[:] = self.P_out.value
+        P_bc3.x.array[:] = self.P_atm.value
         dofs_3 = locate_dofs_topological(
             (V1,  V_g), self.mesh.topology.dim - 1,
             self.ft.find(self.markers['top']))
         bc_g2 = dirichletbc(P_bc3, dofs_3, V1)
 
         # VGM model, cut
-        lm_l__bar, D = self.get_lmlbar_and_D(s)
-        Pg_x_lmg = Pg*lm_g(s, self.b, self.m)
+        lm_l__bar, Dbar = self.get_lmlbar_and_D(s)
 
-        a_g = ufl.dot(Pg_x_lmg*self.K_g*ufl.grad(Pg), ufl.grad(v_g))*self.dx
-        a_g -= self.indicator*(Pg/(Pg - self.P_gw) - Pg)*v_g*self.dx
+        U_gN = - (Pg - self.P_gw)*lm_g(s, self.b, self.m)*self.K_yy*ufl.grad(Pg)
+        U_gW = - self.P_gw*lm_g(s, self.b, self.m)*self.K_yy*ufl.grad(Pg)
+        U_l = -self.v*self.K_yy*(
+            lm_l__bar*ufl.grad(Pg) + Dbar*ufl.grad(s)
+        )
+        F_active = self.one + self.P_gw - Pg
 
-        a_s = ufl.dot(self.K_l*(lm_l__bar*ufl.grad(Pg) + D*ufl.grad(s)), ufl.grad(v_s)) * self.dx
-        a_s -= v_s*lm_l__bar*dot(self.K_l*ufl.grad(Pg), self.n_y)*self.dGt
-        a_s += self.P_gw*v_s*self.indicator/(Pg - self.P_gw)*self.dx
-        l_s = self.indicator*self.P_gw*v_s*self.dx
+        a_g = ufl.dot(U_gN, ufl.grad(v_g))*self.dx
+        a_g += F_active*v_g*self.dx_active
+
+        a_s = ufl.dot(U_l + U_gw, ufl.grad(v_s)) * self.dx
+        a_s += (
+            self.v*lm_l_bar + self.P_gw*lm_g(s, self.b, self.m)
+        )*self.K_yy*ufl.grad(Pg)*v_s*self.dGt
 
         snes_problem = NonlinearPDE_SNESProblem(a_g + a_s - l_s,
                                                 u,
@@ -439,46 +303,39 @@ class FlowCell:
         self.snes_solver.setConvergenceHistory()
 
     def get_mass_balance_error(self, s, Pg):
-        lm_l__bar, D = self.get_lmlbar_and_D(s)
-        Pg_x_lmg = Pg*lm_g(s, self.b, self.m)
-        Ug = -Pg_x_lmg*self.K_g*ufl.grad(Pg)
-        Ul = -self.K_l*(lm_l__bar*ufl.grad(Pg) + D*ufl.grad(s))
-        self.Eg = assemble_scalar(form(ufl.dot(Ug, self.n_y)*self.dGt))
-        gas_going_in = assemble_scalar(form(
-            self.indicator*(Pg/(Pg - self.P_gw) - Pg)*self.dx
-        ))
-        self.Eg -= gas_going_in
-        self.Eg /= gas_going_in
-        Ulin = assemble_scalar(form(ufl.dot(Ul, self.n_y)*self.dGt))
-        self.El = Ulin
-        self.El -= assemble_scalar(form(ufl.dot(Ul, self.n_y)*self.dGb))
-        self.El += assemble_scalar(form(
-            self.indicator*(self.P_gw/(Pg - self.P_gw) - self.P_gw)*self.dx
-        ))
-        self.El /= Ulin
+        lm_l__bar, D_bar = self.get_lmlbar_and_D(s)
 
-    def compute_stream_info(self, s, Pg, k_l,
-                            k_g, L, h, p_f, l_x,
-                            mu_g, mu_l):
-        lm_l__bar, D = self.get_lmlbar_and_D(s)
-
-        k_g = as_matrix(k_g)
-        L = as_matrix(L)
-        k_l = as_matrix(k_l)
-
-        Vg = ufl.dot(
-            lm_g(s, self.b, self.m)*k_g*L*ufl.grad(Pg), self.n_y
+        U_gN = - (Pg - self.P_gw)*lm_g(s, self.b, self.m)*self.K_yy*ufl.grad(Pg)
+        U_gW = - self.P_gw*lm_g(s, self.b, self.m)*self.K_yy*ufl.grad(Pg)
+        U_l = -self.v*self.K_yy*(
+            lm_l__bar*ufl.grad(Pg) + Dbar*ufl.grad(s)
         )
-        Vl = ufl.dot(
-            k_l*L*(lm_l__bar*ufl.grad(Pg) + D*ufl.grad(s)),
-            self.n_y
-        )
+        F_active = self.one + self.P_gw - Pg
 
-        self.Vg_out = -h*p_f*l_x/mu_g*assemble_scalar(form(Vg*self.dGt))
-        self.Vl_out = -h*p_f*l_x/mu_l*assemble_scalar(form(Vl*self.dGt))
+        nitrogen_exiting = assemble_scalar(form(U_gN*self.dGt))
+        nitrogen_entering = assemble_scalar(form(
+            F_active*self.dx_active
+        ))
+        self.E_N = (nitrogen_exiting - nitrogen_entering) / nitrogen_entering
+
+        water_exiting = assemble_scalar(form((U_l + U_gW)*self.dGt))
+        water_entering = assemble_scalar(form(U_l*self.dGb))
+        self.E_W = (water_exiting - water_entering) / water_entering
+
+    def compute_stream_info(self, s, Pg, k_yy,
+                            h, p_f, d_f, mu_g):
+        lm_l__bar, Dbar = self.get_lmlbar_and_D(s)
+
+        kappa = p_f*d_f*k_yy*self.beta*h/mu_g
+
+        self.Vg = -assemble_scalar(form(
+            kappa*Pg*lm_g(s, self.b, self.m)*ufl.grad(Pg)*self.dGt
+        ))
+        self.Vl = -assemble_scalar(form(
+            kappa*self.nu*lm_l__bar*ufl.grad(Pg)*self.dGt
+        ))
+
         self.s_out = assemble_scalar(form(s*self.dGt))
-        self.Vg_bot = -h*p_f*l_x/mu_g*assemble_scalar(form(Vg*self.dGb))
-        self.Vl_bot = -h*p_f*l_x/mu_l*assemble_scalar(form(Vl*self.dGb))
 
     def solve_iteratively(self):
         """Solve equations iteratively
@@ -499,7 +356,7 @@ class FlowCell:
 
         s, Pg = u.split()
         s.interpolate(lambda x: 0.99 - x[1]*0.3)
-        Pg.interpolate(lambda x: self.P_gin - x[1]*(self.P_gin - self.P_out))
+        Pg.interpolate(lambda x: self.P_gin - x[1]*(self.P_gin - self.P_atm))
 
         print(f"START: skp1(max) = {np.max(u.x.array[subset_s])}", end=", ")
         print(f"skp1(min) = {np.min(u.x.array[subset_s])}", end=", ")

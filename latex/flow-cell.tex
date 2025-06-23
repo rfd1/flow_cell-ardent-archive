@@ -724,7 +724,7 @@
     where $r_1$ is a constant chosen so that $r_1 > 1$
     (the length of the line segments increase by a multiplicative factor of $r_1$ with $i$) and 
     \begin{equation}
-        \label{eq:star}
+        \label{eq:36}
         \frac{1 - \varphi}{N}\ge \varphi \left(\frac{1 - r_1}{1 - r_1^N}\right)r_1^{N-1}.
     \end{equation}
     For $\varphi < Y \le 1$, a total of $N + 1$ vertexes are used,
@@ -749,7 +749,7 @@
         \qquad
         \lim_{x\to\infty} \frac{1 - x}{1 - x^N} = 0,
     \]
-    it follows that a unique $r_2$ exists if~\eqref{eq:star} is satisfied and
+    it follows that a unique $r_2$ exists if~\eqref{eq:36} is satisfied and
     \[
         \frac{d }{d x} \left(\frac{1 - x}{1 - x^N}\right)
         = - \frac{g\left(x\right)}{\left(1 - x^N\right)^2} < 0 \text{ for } x > 1,
@@ -758,7 +758,7 @@
     \[
         g\left(x\right) = \left(N - 1\right)x^N - Nx^{N-1} + 1.
     \]
-    Since $r_1$ was chosen for~\eqref{eq:star} to hold,
+    Since $r_1$ was chosen for~\eqref{eq:36} to hold,
     it follows that $r_2$ is uniquely determined if $g\left(x\right) \ge 0$ for $x > 1$
     This follows from the fact that $g\left(1\right) = 0$
     and $g^\prime\left(x\right) =  N\left(N-1\right)\left(x^{N-1} - x^{N-2}\right) > 0$ for $x > 1$. 
@@ -827,7 +827,7 @@
     the outlet flow-rates of gas and liquid
     can be computed as
     \begin{equation}
-        \label{eq:36}
+        \label{eq:38}
         \mathcal{V}_\text{g} = -p_\text{f}\ell_\text{y}^2\pi\beta
         K_{yy} 
         P\left(1\right) \lambda_\text{g}\left(S\left(1\right)\right)
@@ -835,7 +835,7 @@
     \end{equation}
     and
     \begin{equation}
-        \label{eq:37}
+        \label{eq:39}
         \mathcal{V}_\text{l} = -p_\text{f}\ell_\text{y}^2\pi\beta\nu 
         K_{yy}
         \overline{\lambda}_\text{l}\left(S\left(1\right)\right)
@@ -843,14 +843,14 @@
     \end{equation}
     respectively, or
     \begin{equation}
-        \label{eq:38}
+        \label{eq:40}
         \mathcal{V}_\text{g} = -\kappa
         P\left(1\right) \lambda_\text{g}\left(S\left(1\right)\right)
         \frac{d P}{d Y}\left(1\right),
     \end{equation}
     and
     \begin{equation}
-        \label{eq:39}
+        \label{eq:44}
         \mathcal{V}_\text{l} = -\kappa\nu 
         \overline{\lambda}_\text{l}\left(S\left(1\right)\right)
         \frac{d P}{d Y}\left(1\right),
@@ -921,7 +921,7 @@
     % \]
     % such that 
     % \begin{subequations}
-    %     \label{eqs:38}
+    %     \label{eqs:43}
     %     \begin{align}
     %         \left(\nabla \cdot \vect{Q}, \nabla \cdot \vect{\tau}\right) 
     %         =& \left(f, \nabla \cdot\vect{\tau}\right),\\
@@ -939,9 +939,9 @@
     %         =& \left(f, \nabla \cdot\vect{\tau}\right) + \left(\vect{g}, \vect{\tau}\right),
     %     \end{aligned}
     % \]
-    % Equations~\eqref{eqs:38} can be written as: find $\vect{Q}\in H\left(\dvg; \Omega\right)$ such that
+    % Equations~\eqref{eqs:43} can be written as: find $\vect{Q}\in H\left(\dvg; \Omega\right)$ such that
     % \begin{equation}
-    %     % \label{eq:39}
+    %     % \label{eq:44}
     %     a\left(\vect{Q}, \vect{\tau}\right) = \ell\left(\vect{\tau}\right),
     %     \qquad \forall \vect{\tau} \in H\left(\dvg; \Omega\right).
     % \end{equation}

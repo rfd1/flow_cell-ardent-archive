@@ -280,7 +280,7 @@
     Using the mathematical model above,
     these quantities can be expressed as
     \begin{equation}
-        \label{eq:39}
+        \label{eq:13}
         \mathcal{V}_\text{g} = 
         h\int_{\widetilde{\Gamma}_\text{t}} d_\text{g}\vect{u}_\text{g}\cdot\vect{n}_\text{y}\, dx
         =- \frac{h}{\mathcal{R}T\mu_\text{g}}
@@ -399,7 +399,7 @@
     \mathsf{P_w} = \frac{\mathsf{p_w}}{p_\text{f}}, \quad \mathsf{P_{atm}} = \frac{\mathsf{p_{atm}}}{p_\text{f}}.
     \]
 
-    The outlet flow-rates of gas and liquid, Equations~\eqref{eq:39} and~\eqref{eq:14},
+    The outlet flow-rates of gas and liquid, Equations~\eqref{eq:13} and~\eqref{eq:14},
     become
     \begin{equation}
         \label{eq:19}
@@ -712,9 +712,59 @@
     while still allowing for accurate
     computation of the flow-rates.
 
+    We consider an unstructured mesh $\mathcal{L}_h$ of $2N$ line segments in $\left[0, 1\right]$,
+    where $N$ is an integer greater than 1.
+    For $0 \le Y \le \varphi$, a total of $N+1$ vertexes are used,
+    and the segments connecting the vertexes are numbered 
+    with increasing $Y$-coordinate from $1$ to $N$.
+    The length of each segment $i=1$ to $N$ is
+    \[
+        \varphi \left(\frac{1 - r_1}{1 - r_1^N}\right)r_1^{i-1},
+    \]
+    where $r_1$ is a constant chosen so that $r_1 > 1$
+    (the length of the line segments increase by a multiplicative factor of $r_1$ with $i$) and 
+    \begin{equation}
+        \label{eq:star}
+        \frac{1 - \varphi}{N}\ge \varphi \left(\frac{1 - r_1}{1 - r_1^N}\right)r_1^{N-1}.
+    \end{equation}
+    For $\varphi < Y \le 1$, a total of $N + 1$ vertexes are used,
+    and the lengths of each segment $i=N+1$ to $2N$ are
+    \[
+        \left(1 - \varphi\right) \left(\frac{1 - r_2}{1 - r_2^N}\right)r_2^{i-N-1},
+    \]
+    where $r_2 \ge 1$ is chosen so that the length of segment
+    $N$ is equal to the length of segment $N+1$.
+    Numerically, $r_2$ is determined by the argument of
+    \[
+        \min_{x \ge 1 + \varepsilon}
+        \left[
+            \left(1 - \varphi\right) \left(\frac{1 - x}{1 - x^N}\right)
+            - \varphi \left(\frac{1 - r_1}{1 - r_1^N}\right)r_1^{N-1}
+        \right]^2,
+    \]
+    where $\varepsilon$ is a small positive number, typically $10^{-6}$.
+    Since
+    \[
+        \lim_{x\to 1^+} \frac{1 - x}{1 - x^N} = \frac{1}{N},
+        \qquad
+        \lim_{x\to\infty} \frac{1 - x}{1 - x^N} = 0,
+    \]
+    it follows that a unique $r_2$ exists if~\eqref{eq:star} is satisfied and
+    \[
+        \frac{d }{d x} \left(\frac{1 - x}{1 - x^N}\right)
+        = - \frac{g\left(x\right)}{\left(1 - x^N\right)^2} < 0 \text{ for } x > 1,
+    \]
+    where $g\left(x\right)$ is defined as
+    \[
+        g\left(x\right) = \left(N - 1\right)x^N - Nx^{N-1} + 1.
+    \]
+    Since $r_1$ was chosen for~\eqref{eq:star} to hold,
+    it follows that $r_2$ is uniquely determined if $g\left(x\right) \ge 0$ for $x > 1$
+    This follows from the fact that $g\left(1\right) = 0$
+    and $g^\prime\left(x\right) =  N\left(N-1\right)\left(x^{N-1} - x^{N-2}\right) > 0$ for $x > 1$. 
+
     To define a finite-element method,
-    we consider a mesh $\mathcal{L}_h$ of $N$ line segments in $\left[0, 1\right]$,
-    and define
+    we consider the finite-dimensional function spaces, defined as
     \[
         \begin{aligned}
             V_k =& \left\{

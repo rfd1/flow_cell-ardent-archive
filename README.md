@@ -15,7 +15,7 @@ o [ ] Continue as before with finishing writing up of paper. No need to go over 
 
     - [x] Code up 1D as before
 
-    - [ ] Write down mesh results in more detail
+    - [x] Write down mesh results in more detail
 
     - [ ] Write down results from calculation and convergence analysis, mass balance
 

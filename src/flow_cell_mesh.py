@@ -39,7 +39,8 @@ def make_gmsh_unstructured(N, phi, r=1.3, num_refinements=0, N2=None):
         return (h_inf - (1-phi)*(1. - x)/(1 - x**N2))**2
 
     from scipy.optimize import minimize_scalar
-    res = minimize_scalar(fun, bounds=(1., 2.), method='bounded')
+    import numpy as np
+    res = minimize_scalar(fun, bounds=(1.+1e-6, np.inf), method='bounded')
     assert res.success, "Unsuccessful minimum"
 
     r2 = res.x

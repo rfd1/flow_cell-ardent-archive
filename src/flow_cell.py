@@ -23,15 +23,6 @@ from src.units import (inches_to_meters, celcius_to_kelvin,
 from src.van_genuchten_m import VGM_Expressions, lm_l_below_cut, lm_g, p_c_prime_below_cut
 
 
-def get_default_matrix(K):
-    if K is None:
-        return ufl.Identity(2)
-    elif isinstance(K, np.ndarray):
-        return ufl.as_matrix(K)
-    else:
-        raise Exception("Type {} not accounted for in K".format(type(K)))
-
-
 def get_p_wg(T):
     """Get saturation pressure of water
 
@@ -91,7 +82,7 @@ class Parameters:
 
     def scale(self):
         self.d_f = self.p_f/(R_SI_UNITS*self.T)
-        self.K_yy = self.p_f*self.h*self.k_y/(
+        self.K_yy = self.p_f*self.h*self.k_yy/(
             R_SI_UNITS*self.T*self.mu_g*self.l_y*self.l_y*self.pi
         )
 
@@ -99,7 +90,7 @@ class Parameters:
         self.P_w = self.p_w/self.p_f
         self.P_gw = self.p_gw/self.p_f
         self.P_atm = self.p_atm/self.p_f
-        self.v = self.u_g/self.d_f/(self.u_l/self.d_l)
+        self.v = (self.mu_g/self.d_f)/(self.mu_l/self.d_l)
         self.is_scaled = True
 
     def make_kwargs(self) -> dict:
@@ -113,17 +104,16 @@ class Parameters:
 
 class FlowCell:
     def __init__(self, N: int = 10, k: int = 1, v=None,
-                 K=None, P_w=0.28, P_atm=0.1, P_gw=0.01,
+                 K_yy=None, P_w=0.28, P_atm=0.1, P_gw=0.01,
                  R=0.0089, petsc_options=None, varphi=1./10.,
                  structured=False, num_refinements=0, m=0.59, beta=None,
                  a=0.5, b=0.5):
 
         # assert that varphi is consistent with N
         self.k = k
+        if K_yy is None:
+            K_yy = 1.0
 
-        self.K = get_default_matrix(K)
-
-        # mesh
         self.varphi = varphi
         if structured:
             raise NotImplementedError(
@@ -147,6 +137,7 @@ class FlowCell:
         # define constants
         self.one = Constant(self.mesh, default_scalar_type(1.))
         self.P_gin = Constant(self.mesh, default_scalar_type(P_w))
+        self.K_yy = Constant(self.mesh, default_scalar_type(K_yy))
         self.P_w = Constant(self.mesh, default_scalar_type(P_w))
         self.P_atm = Constant(self.mesh, default_scalar_type(P_atm))
         self.P_gw = Constant(self.mesh, default_scalar_type(P_gw))
@@ -170,6 +161,7 @@ class FlowCell:
 
         # function spaces
         self.V = functionspace(self.mesh, ("CG", self.k, (2,)))
+        self.n_y = ufl.unit_vector(1, 2)
 
     def _init_mixed(self):
         # function spaces
@@ -182,7 +174,7 @@ class FlowCell:
             # "pc_type": "qr",
             # "pc_factor_mat_solver_type": "mumps",
         }
-        self.H = functionspace(self.mesh, ("Raviart-Thomas", self.k))
+        self.H = functionspace(self.mesh, ("CG", self.k))
 
     def get_lmlbar_and_D(self, s, below_cut=False):
         one = Constant(self.mesh, default_scalar_type(1.))
@@ -248,12 +240,12 @@ class FlowCell:
         a_g = ufl.dot(U_gN, ufl.grad(v_g))*self.dx
         a_g += F_active*v_g*self.dx_active
 
-        a_s = ufl.dot(U_l + U_gw, ufl.grad(v_s)) * self.dx
+        a_s = ufl.dot(U_l + U_gW, ufl.grad(v_s)) * self.dx
         a_s += (
-            self.v*lm_l_bar + self.P_gw*lm_g(s, self.b, self.m)
-        )*self.K_yy*ufl.grad(Pg)*v_s*self.dGt
+            self.v*lm_l__bar + self.P_gw*lm_g(s, self.b, self.m)
+        )*self.K_yy*ufl.dot(ufl.grad(Pg), self.n_y)*v_s*self.dGt
 
-        snes_problem = NonlinearPDE_SNESProblem(a_g + a_s - l_s,
+        snes_problem = NonlinearPDE_SNESProblem(a_g + a_s,
                                                 u,
                                                 bcs=[bc_s, bc_g, bc_g2])
 
@@ -308,18 +300,18 @@ class FlowCell:
         U_gN = - (Pg - self.P_gw)*lm_g(s, self.b, self.m)*self.K_yy*ufl.grad(Pg)
         U_gW = - self.P_gw*lm_g(s, self.b, self.m)*self.K_yy*ufl.grad(Pg)
         U_l = -self.v*self.K_yy*(
-            lm_l__bar*ufl.grad(Pg) + Dbar*ufl.grad(s)
+            lm_l__bar*ufl.grad(Pg) + D_bar*ufl.grad(s)
         )
         F_active = self.one + self.P_gw - Pg
 
-        nitrogen_exiting = assemble_scalar(form(U_gN*self.dGt))
+        nitrogen_exiting = assemble_scalar(form(ufl.dot(U_gN, self.n_y)*self.dGt))
         nitrogen_entering = assemble_scalar(form(
             F_active*self.dx_active
         ))
         self.E_N = (nitrogen_exiting - nitrogen_entering) / nitrogen_entering
 
-        water_exiting = assemble_scalar(form((U_l + U_gW)*self.dGt))
-        water_entering = assemble_scalar(form(U_l*self.dGb))
+        water_exiting = assemble_scalar(form(ufl.dot((U_l + U_gW),self.n_y)*self.dGt))
+        water_entering = assemble_scalar(form(ufl.dot(U_l, self.n_y)*self.dGb))
         self.E_W = (water_exiting - water_entering) / water_entering
 
     def compute_stream_info(self, s, Pg, k_yy,

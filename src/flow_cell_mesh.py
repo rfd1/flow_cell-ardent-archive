@@ -4,7 +4,7 @@ from dolfinx.io import gmshio, XDMFFile
 import gmsh
 
 
-def make_gmsh_unstructured(N, phi, r=2., num_refinements=0, N2=None):
+def make_gmsh_unstructured(N, phi, r=1.3, num_refinements=0, N2=None):
     # N is the number of elements in the active layer along the y-direction
     # N2 is the number of elements in the inactive layer along the y-direction
     if N2 is None:

@@ -23,19 +23,19 @@ def main(file: str):
                             figsize=(5.0, 5.0), sharex=True)
 
     slp, err = compute_rate_and_plot(
-        np.sqrt(df['Nv']), df['Pg'], ax=axs[0, 0], legend=False)
+        df['Nv'], df['Pg'], ax=axs[0, 0], legend=False)
     axs[0, 0].annotate(get_anni_string("P_\\mathrm{g}", slp, err),
                        xy=(0.02, 0.8), xycoords='axes fraction')
     slp, err = compute_rate_and_plot(
-        np.sqrt(df['Nv']), df['s'], ax=axs[0, 1], legend=False)
+        df['Nv'], df['s'], ax=axs[0, 1], legend=False)
     axs[0, 1].annotate(get_anni_string("s", slp, err),
                        xy=(0.02, 0.8), xycoords='axes fraction')
     slp, err = compute_rate_and_plot(
-        np.sqrt(df['Nv']), df['dPg'], ax=axs[1, 0], legend=False)
+        df['Nv'], df['dPg'], ax=axs[1, 0], legend=False)
     axs[1, 0].annotate(get_anni_string("\\nabla P_\\mathrm{g}", slp, err),
                        xy=(0.02, 0.8), xycoords='axes fraction')
     slp, err = compute_rate_and_plot(
-        np.sqrt(df['Nv']), df['ds'], ax=axs[1, 1], legend=False)
+        df['Nv'], df['ds'], ax=axs[1, 1], legend=False)
     axs[1, 1].annotate(get_anni_string("\\nabla s", slp, err),
                        xy=(0.02, 0.8), xycoords='axes fraction')
     # axs[0, 0].set_xlim([0.004, 0.08])
@@ -44,12 +44,12 @@ def main(file: str):
 
     fig, axs = plt.subplots(nrows=2, ncols=1,
                             figsize=(3.5, 4.5), sharex=True)
-    axs[0].plot(np.sqrt(df['Nv']), df['Eg'], 'o-', label="$E_g$")
-    axs[1].plot(np.sqrt(df['Nv']), df['El'], 'x-', label="$E_l$")
+    axs[0].plot(df['Nv'], df['EN'], 'o-', label="$E_\\mathrm{N}$")
+    axs[1].plot(df['Nv'], df['EW'], 'x-', label="$E_\\mathrm{W}$")
     axs[1].grid()
     axs[0].grid()
-    axs[0].set_ylabel("$\\mathcal{E}_g$", rotation=0.)
-    axs[1].set_ylabel("$\\mathcal{E}_l$", rotation=0.)
+    axs[0].set_ylabel("$\\mathcal{E}_\\mathrm{N}$", rotation=0.)
+    axs[1].set_ylabel("$\\mathcal{E}_\\mathrm{W}$", rotation=0.)
     axs[1].set_xlabel("$N_v$")
     fig.subplots_adjust(left=0.28, bottom=0.1, top=0.98, right=0.98)
     fig.savefig(
@@ -60,11 +60,11 @@ def main(file: str):
                             figsize=(5.0, 5.0), sharex=True)
 
     slp, err = compute_rate_and_plot(
-        np.sqrt(df['Nv']), df['Pgnodal'], ax=axs[0], legend=False)
+        df['Nv'], df['Pgnodal'], ax=axs[0], legend=False)
     axs[0].annotate(get_anni_string("P_\\mathrm{g} \\mathrm{ nodal }", slp, err),
                        xy=(0.02, 0.8), xycoords='axes fraction')
     slp, err = compute_rate_and_plot(
-        np.sqrt(df['Nv']), df['snodal'], ax=axs[1], legend=False)
+        df['Nv'], df['snodal'], ax=axs[1], legend=False)
     axs[1].annotate(get_anni_string("s \\mathrm{ nodal }", slp, err),
                     xy=(0.02, 0.8), xycoords='axes fraction')
     # axs[0].set_xlim([0.004, 0.08])
@@ -78,34 +78,34 @@ def main_velocities(file: str):
                             figsize=(5.0, 5.0), sharex=True)
 
     slp, err = compute_rate_and_plot(
-        np.sqrt(df['Nv']), df['Ug'], ax=axs[0, 0], legend=False)
+        df['Nv'], df['Ug'], ax=axs[0, 0], legend=False)
     axs[0, 0].annotate(get_anni_string("\\boldsymbol{U}_\\mathrm{g}", slp, err),
                        xy=(0.02, 0.8), xycoords='axes fraction')
     slp, err = compute_rate_and_plot(
-        np.sqrt(df['Nv']), df['Ul'], ax=axs[0, 1], legend=False)
+        df['Nv'], df['Ul'], ax=axs[0, 1], legend=False)
     axs[0, 1].annotate(get_anni_string("\\boldsymbol{U}_\\mathrm{l}", slp, err),
                        xy=(0.02, 0.8), xycoords='axes fraction')
     slp, err = compute_rate_and_plot(
-        np.sqrt(df['Nv']), df['divUg'], ax=axs[1, 0], legend=False)
+        df['Nv'], df['divUg'], ax=axs[1, 0], legend=False)
     axs[1, 0].annotate(get_anni_string("\\nabla \\cdot \\boldsymbol{U}_\\mathrm{g}", slp, err),
                        xy=(0.02, 0.8), xycoords='axes fraction')
     slp, err = compute_rate_and_plot(
-        np.sqrt(df['Nv']), df['divUl'], ax=axs[1, 1], legend=False)
+        df['Nv'], df['divUl'], ax=axs[1, 1], legend=False)
     axs[1, 1].annotate(get_anni_string("\\nabla \\cdot \\boldsymbol{U}_\\mathrm{l}", slp, err),
                        xy=(0.02, 0.8), xycoords='axes fraction')
     axs[0, 0].set_xlim([10., 200.])
-    axs[1, 0].set_xlabel("$\\sqrt{N_v}$")
-    axs[1, 1].set_xlabel("$\\sqrt{N_v}$")
+    axs[1, 0].set_xlabel("$N_v$")
+    axs[1, 1].set_xlabel("$N_v$")
     fig.subplots_adjust(wspace=0.3, right=0.98, top=0.97, left=0.18)
     fig.savefig(os.path.join(BASE_DIR, "velocities.png"), transparent=True)
 
     fig, axs = plt.subplots(nrows=2, ncols=1,
                             figsize=(3.5, 4.5), sharex=True)
-    axs[0].plot(np.sqrt(df['Nv']), df['Egmixed'], 'o-', label="$E_g$ (RT0)")
+    axs[0].plot(df['Nv'], df['Egmixed'], 'o-', label="$E_g$ (RT0)")
     # axs[0].plot(np.sqrt(df['Nv']), df['Egmixed-bot'], '--', label="$E_g$ (RT0)")
     # axs[0].annotate("$\\frac{\\int_{\\Gamma_\\mathrm{b}}\\boldsymbol{U}_\\mathrm{g}\\cdot\\boldsymbol{n}_\\mathrm{y}}{\\int_\\mathcal{A}P_h\\left(1/(P_h - P_g^w) - 1\\right)}$", color='C1',
     #                 xy=(0.05, 0.15), xycoords='axes fraction', size=20)
-    axs[1].plot(np.sqrt(df['Nv']), df['Elmixed'], 'x-', label="$E_l$ (RT0)" )
+    axs[1].plot(df['Nv'], df['Elmixed'], 'x-', label="$E_l$ (RT0)" )
     axs[1].grid()
     axs[0].grid()
     axs[0].set_ylabel("$\\mathcal{E}_g$", rotation=0.)

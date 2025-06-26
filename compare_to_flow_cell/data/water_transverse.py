@@ -144,6 +144,22 @@ def get_June_19_2025_lowPfin():
     )
 
 
+def get_June_26_2025_correct_direction_perpendicular_mandrel():
+    Pw = np.array([44., 32.5, 24., 15.])
+    Pf = np.array([143., 143., 143., 143.])
+    t = np.array([60.56, 65.66, 71.43, 74.34])
+    m = np.array([190.2, 84.6, 67.4, 41.0])
+    
+    return Data(
+        indices=np.array(list(range(1, 5)), dtype=int),
+        Pwins=Pw,
+        ts=t,
+        mtots=m,
+        Pfins=Pf,
+        m_vial=0.,
+    )
+
+
 def plot_december():
     fig, ax = plt.subplots(figsize=(5., 5.), dpi=300)
 
@@ -177,31 +193,35 @@ def plot_aging_assessment():
 
     data = get_June_5_2025_highPfin()
     data.calculate()
-    data.plot(ax, label="Pf=158psig, June '25,\ntape sealant", color='C2', symbol='*')
+    data.plot(ax, label="158psig, tape", color='C2', symbol='*')
 
     data = get_June_18_2025_highPfin()
     data.calculate()
-    data.plot(ax, label="Pf=158 psig, June18", color='C2', symbol='s')
+    data.plot(ax, label="158 psig, tape", color='C2', symbol='s')
 
     data = get_June_19_2025_highPfin()
     data.calculate()
-    data.plot(ax, label="Pf=152 psig, June19", color='C1', symbol='s')
+    data.plot(ax, label="152 psig, tape", color='C1', symbol='s')
 
     data = get_June_19_2025_highPfin2()
     data.calculate()
-    data.plot(ax, label="Pf=177 psig, June19", color='C3', symbol='s')
+    data.plot(ax, label="177 psig, tape", color='C3', symbol='s')
 
     data = get_June_19_2025_lowPfin()
     data.calculate()
-    data.plot(ax, label="Pf=139 psig, June19", color='C4', symbol='^')
+    data.plot(ax, label="139 psig, tape", color='C4', symbol='^')
 
     data = get_June_19_2025_oldseal()
     data.calculate()
-    data.plot(ax, label="Pf=141, oldseal", color='cyan', symbol='v')
+    data.plot(ax, label="141 psig, paint", color='cyan', symbol='v')
 
-    ax.legend(ncol=2)
+    data = get_June_26_2025_correct_direction_perpendicular_mandrel()
+    data.calculate()
+    data.plot(ax, label="143 psig, channels", color='pink', symbol='x')
+
+    ax.legend(ncol=1)
     ax.grid()
-    fig.savefig("water-transverse-aging.png")
+    fig.savefig("water-transverse-aging.png", dpi=600)
 
 
 if __name__ == '__main__':

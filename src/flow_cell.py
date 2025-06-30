@@ -99,7 +99,7 @@ class Parameters:
         return {key: getattr(self, key)
                 for key in ['P_gw', 'P_w',
                             'P_atm', 'K_yy', 'R', 'm',
-                            'a', 'b', 'v']}
+                            'a', 'b', 'v', 'beta']}
 
 
 class FlowCell:
@@ -136,9 +136,11 @@ class FlowCell:
 
         # define constants
         self.one = Constant(self.mesh, default_scalar_type(1.))
-        self.P_gin = Constant(self.mesh, default_scalar_type(P_w))
         self.K_yy = Constant(self.mesh, default_scalar_type(K_yy))
         self.P_w = Constant(self.mesh, default_scalar_type(P_w))
+        self.P_gin = Constant(self.mesh, default_scalar_type(P_w))
+        # NOTE: by default P_gin=P_w (Pc(0)=0), 
+        #       but with other models it may not
         self.P_atm = Constant(self.mesh, default_scalar_type(P_atm))
         self.P_gw = Constant(self.mesh, default_scalar_type(P_gw))
         self.R = Constant(self.mesh, default_scalar_type(R))
@@ -156,12 +158,24 @@ class FlowCell:
             for q_ in self.vgm.get_coeffs_negativelmlpcp()
         ]
         self.sc = Constant(self.mesh, default_scalar_type(self.vgm.sc))
+        assert np.isclose(self.vgm.a, 0.5) and np.isclose(self.vgm.b, 0.5), \
+            "a and b should be 0.5 for the VGM model, got a = {}, b = {}".format(
+                self.vgm.a, self.vgm.b
+            )
         self.a = Constant(self.mesh, default_scalar_type(self.vgm.a))
         self.b = Constant(self.mesh, default_scalar_type(self.vgm.b))
 
         # function spaces
         self.V = functionspace(self.mesh, ("CG", self.k, (2,)))
         self.n_y = ufl.unit_vector(1, 2)
+
+    def print_dimensionless_parameters(self):
+        """Print dimensionless parameters for the flow cell"""
+        print(f"K_yy = {self.K_yy.value}, beta = {self.beta.value}, v = {self.v.value}")
+        print(f"P_w = {self.P_w.value}, P_atm = {self.P_atm.value}, P_gw = {self.P_gw.value}")
+        print(f"R = {self.R.value}, m = {self.m.value}")
+        print(f"sc = {self.sc.value}")
+        print(f"varphi = {self.varphi}")
 
     def _init_mixed(self):
         # function spaces

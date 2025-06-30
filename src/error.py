@@ -9,7 +9,6 @@ from basix.ufl import element, mixed_element
 
 def error_L2nodal_refined(u1, u2, ord=None):
     """Ord=None means 2-norm for vectors, Ord=`np.inf` means max(abs(x))"""
-    # Create higher order function space
     V1 = u1.function_space
     V2 = u2.function_space
     indices1 = np.arange(V1.dofmap.index_map.size_global, dtype=np.int32)
@@ -20,6 +19,34 @@ def error_L2nodal_refined(u1, u2, ord=None):
     for i, val in enumerate(indices1):
         indices2[i] = np.argmin(np.linalg.norm(coords1[i] - coords2, axis=1))
         erri = coords1[i] - coords2[indices2[i]]
+        assert np.linalg.norm(erri) < np.sqrt(np.finfo(np.float64).eps), "Error too large"
+    err = u1.x.array[indices1] - u2.x.array[indices2]
+    return np.linalg.norm(err, ord=ord)
+
+
+def error_L2nodal_refined_coarse(ucoarse, u1, u2, ord=None):
+    """
+    Here we only look at the errors with respect to the coordinates of
+    the most coarse mesh.
+    
+    Ord=None means 2-norm for vectors, Ord=`np.inf` means max(abs(x))"""
+    Vcoarse = ucoarse.function_space
+    V1 = u1.function_space
+    V2 = u2.function_space
+    indices_coarse = np.arange(Vcoarse.dofmap.index_map.size_global, dtype=np.int32)
+    indices1 = np.zeros_like(indices_coarse, dtype=np.int32)
+    indices2 = np.zeros_like(indices_coarse, dtype=np.int32)
+    coords_coarse = Vcoarse.tabulate_dof_coordinates()
+    coords1 = V1.tabulate_dof_coordinates()
+    coords2 = V2.tabulate_dof_coordinates()
+    assert len(coords1) >= len(coords_coarse), "Too few coordinates in coarse"
+    assert len(coords1) <= len(coords2), "Too few coordinates in V2"
+    for i, val in enumerate(coords_coarse):
+        indices1[i] = np.argmin(np.linalg.norm(coords_coarse[i] - coords1, axis=1))
+        indices2[i] = np.argmin(np.linalg.norm(coords_coarse[i] - coords2, axis=1))
+        erri = coords1[indices1[i]] - coords2[indices2[i]]
+        assert np.linalg.norm(erri) < np.sqrt(np.finfo(np.float64).eps), "Error too large"
+        erri = coords_coarse[i] - coords2[indices2[i]]
         assert np.linalg.norm(erri) < np.sqrt(np.finfo(np.float64).eps), "Error too large"
     err = u1.x.array[indices1] - u2.x.array[indices2]
     return np.linalg.norm(err, ord=ord)

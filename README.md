@@ -18,6 +18,10 @@ o [ ] Continue as before with finishing writing up of paper. No need to go over 
     - [x] Write down mesh results in more detail
 
     - [ ] Write down results from calculation and convergence analysis, mass balance
+        
+            - [ ] Look at convergence of velocity instead of energy norm
+            - [ ] Compare to nodal points, note looking at coordinates of coarsest mesh only
+            - [ ] Compare to higher order
 
     - [ ] Write up post-processing part
 

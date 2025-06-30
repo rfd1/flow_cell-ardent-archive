@@ -6,7 +6,7 @@ from src.save_to_paraview import save_mixed_expanded
 from dolfinx import default_scalar_type
 from src.error import (error_L2_refined, error_H1_refined,
                        E_HQQ2_refined, E_flux_refined,
-                       E_fluxonly,
+                       E_fluxonly, error_L2nodal_refined_coarse,
                        E_fluxonly_not_mixed_space,
                        error_L2nodal_refined)
 from src.plot_convergence import compute_rate_and_plot
@@ -24,11 +24,16 @@ def make_errors_unstructured(**kwargs):
     num_refinements_max = 8
     kls_refined = FlowCell(
         N=N_0, num_refinements=num_refinements_max, **kwargs)
+    kls_refined.print_dimensionless_parameters()
     kls_refined.assemble()
     s_refined, Pg_refined = kls_refined.solve_iteratively()
     # Ug_refined, Ul_refined = kls_refined.solve_mixed_iteratively(
     #     s_refined, Pg_refined)
     del kls_refined
+
+    kls = FlowCell(N=N_0, num_refinements=0, **kwargs)
+    kls.assemble()
+    s_coarse, Pg_coarse = kls.solve_iteratively()
 
     E_Pg = np.zeros(num_refinements_max, dtype=default_scalar_type)
     E_Pg_nodal = E_Pg.copy()
@@ -67,8 +72,9 @@ def make_errors_unstructured(**kwargs):
         # E_Ul[i] = E_fluxonly_not_mixed_space(Ul, Ul_refined, L2=True)
         # E_divUg[i] = E_fluxonly_not_mixed_space(Ug, Ug_refined, L2=False)
         # E_divUl[i] = E_fluxonly_not_mixed_space(Ul, Ul_refined, L2=False)
-        E_Pg_nodal[i] = error_L2nodal_refined(Pg, Pg_refined, ord=np.inf)
-        E_s_nodal[i] = error_L2nodal_refined(s, s_refined, ord=np.inf)
+        if 'k' not in kwargs.keys() or kwargs['k'] == 1:
+            E_Pg_nodal[i] = error_L2nodal_refined_coarse(Pg_coarse, Pg, Pg_refined, ord=None)
+            E_s_nodal[i] = error_L2nodal_refined_coarse(s_coarse, s, s_refined, ord=None)
         hs[i] = kls.h
         imap = Pg.function_space.dofmap.index_map  # Index map
         num_nodes[i] = imap.size_global  # Number of global nodes

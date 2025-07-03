@@ -17,31 +17,35 @@ def get_anni_string(var: str, slope, slope_error):
         return str + "%3.2f$" % slope_error
 
 
-def main(file: str):
+def main_fig1(file: str, k: int):
     df = pd.read_csv(file)
-    fig, axs = plt.subplots(nrows=2, ncols=2,
-                            figsize=(5.0, 5.0), sharex=True)
-
+    fig, axs = plt.subplots(figsize=(5.0, 5.0))
+    x, Pg, s = df['Nv'], df['Pg'], df['s']
+    x = np.log((x - 1)/8)/np.log(2)
     slp, err = compute_rate_and_plot(
-        df['Nv'], df['Pg'], ax=axs[0, 0], legend=False)
-    axs[0, 0].annotate(get_anni_string("P_\\mathrm{g}", slp, err),
-                       xy=(0.02, 0.8), xycoords='axes fraction')
+        x, Pg, symbol='o', color='C0', label="$P_r$",
+        f_plot=axs.semilogy)
+    axs.annotate("$\\mathrm{slp}\\approx%3.2f\\pm{%3.2f}$" % (slp, err),
+                 xy=(0.32, 0.17), xycoords='axes fraction', rotation=-35,
+                 color='C0')
     slp, err = compute_rate_and_plot(
-        df['Nv'], df['s'], ax=axs[0, 1], legend=False)
-    axs[0, 1].annotate(get_anni_string("s", slp, err),
-                       xy=(0.02, 0.8), xycoords='axes fraction')
-    slp, err = compute_rate_and_plot(
-        df['Nv'], df['dPg'], ax=axs[1, 0], legend=False)
-    axs[1, 0].annotate(get_anni_string("\\nabla P_\\mathrm{g}", slp, err),
-                       xy=(0.02, 0.8), xycoords='axes fraction')
-    slp, err = compute_rate_and_plot(
-        df['Nv'], df['ds'], ax=axs[1, 1], legend=False)
-    axs[1, 1].annotate(get_anni_string("\\nabla s", slp, err),
-                       xy=(0.02, 0.8), xycoords='axes fraction')
-    # axs[0, 0].set_xlim([0.004, 0.08])
-    fig.subplots_adjust(wspace=0.5, right=0.98, top=0.97, left=0.18)
+        x, s, f_plot=axs.semilogy, symbol='x', color='C1', label="$S_r$")
+    axs.annotate("$\\mathrm{slp}\\approx%3.2f\\pm{%3.2f}$" % (slp, err),
+                 xy=(0.55, 0.5), xycoords='axes fraction', rotation=-35,
+                 color='C1')
+    # Add reference lines
+    axs.annotate("$\\left(P_r, S_r\\right)\\in \\mathcal{V}_{%i}^{\\mathsf{P_w,P_{out}}}\\times \\mathcal{V}_{%i}^1$" % (k, k),
+                 xy=(0.4, 0.85), xycoords='axes fraction',
+                 color='black', fontsize=12)
+    axs.legend()
+    axs.set_xlabel("Number of standard refinements, $r$")
+    axs.set_ylabel("$\\left\\| X_r - X_{8}\\right\\|_2$")
+    fig.subplots_adjust(left=0.15, bottom=0.1, top=0.98, right=0.98)
     fig.savefig(file[:-4] + ".png", transparent=True)
 
+
+def main(file: str):
+    df = pd.read_csv(file)
     fig, axs = plt.subplots(nrows=2, ncols=1,
                             figsize=(3.5, 4.5), sharex=True)
     axs[0].plot(df['Nv'], df['EN'], 'o-', label="$E_\\mathrm{N}$")
@@ -122,6 +126,6 @@ if __name__ == "__main__":
     # main(file)
     # main_velocities(file)
 
-    file = os.path.join(BASE_DIR, "output-flowcell-phi=0.10-k=1-unstructured.csv")
-    main(file)
-    main_velocities(file)
+    for k in [1, 2, 3]:
+        file = os.path.join(BASE_DIR, f"output-flowcell-phi=0.10-k={k}-unstructured.csv")
+        main_fig1(file, k)

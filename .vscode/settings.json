@@ -50,4 +50,13 @@
     // Enable parameter hints
     "editor.parameterHints.enabled": true,
     "python.REPL.enableREPLSmartSend": false,
+
+    "search.exclude": {
+        "**/.git": true,
+        "**/compare_to_flow_cell/": true,
+        "**/results/": true,
+        "**/visualization/": true,
+        "**/latex/": true,
+    }
 }
+

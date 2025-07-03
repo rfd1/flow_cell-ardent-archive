@@ -84,7 +84,7 @@ def make_errors_unstructured(**kwargs):
             E_Pg_nodal, E_s_nodal, num_nodes)
 
 
-def test_unstructured(varphi=1./10., k=1):
+def test_unstructured(varphi=1./10., k=3):
     params = Parameters()
     params.scale()
     kwargs = dict(k=k, varphi=varphi, structured=False, **params.make_kwargs())

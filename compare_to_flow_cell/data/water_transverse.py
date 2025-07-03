@@ -148,7 +148,39 @@ def get_June_26_2025_correct_direction_perpendicular_mandrel():
     Pw = np.array([44., 32.5, 24., 15.])
     Pf = np.array([143., 143., 143., 143.])
     t = np.array([60.56, 65.66, 71.43, 74.34])
-    m = np.array([190.2, 84.6, 67.4, 41.0])
+    m = np.array([109.2, 84.6, 67.4, 41.0])
+    
+    return Data(
+        indices=np.array(list(range(1, 5)), dtype=int),
+        Pwins=Pw,
+        ts=t,
+        mtots=m,
+        Pfins=Pf,
+        m_vial=0.,
+    )
+
+
+def get_July1a_2025_correct_direction_perpendicular_mandrel():
+    Pw = np.array([15., 26.25, 36.5, 46.])
+    Pf = np.array([146., 146., 146., 146.])
+    t = np.array([118.78, 72.63, 54.25, 80.34])
+    m = np.array([58.2, 66.3, 70.0, 132.6])
+    
+    return Data(
+        indices=np.array(list(range(1, 5)), dtype=int),
+        Pwins=Pw,
+        ts=t,
+        mtots=m,
+        Pfins=Pf,
+        m_vial=0.,
+    )
+
+
+def get_July1b_2025_correct_direction_perpendicular_mandrel():
+    Pw = np.array([46.25, 35.0, 25.0, 15.0])
+    Pf = np.array([183.5, 183.5, 183.5, 184.])
+    t = np.array([61.47, 86.28, 88.03, 89.19])
+    m = np.array([100.3, 105.0, 77.8, 44.2])
     
     return Data(
         indices=np.array(list(range(1, 5)), dtype=int),
@@ -183,41 +215,49 @@ def plot_december():
 def plot_aging_assessment():
     fig, ax = plt.subplots(figsize=(5., 5.), dpi=300)
 
-    data = get_dec_19_highPfin()
-    data.calculate()
-    data.plot(ax, label="Pf=146psig, Dec '24,\npaint sealant", color='C0', symbol='o')
+    # data = get_dec_19_highPfin()
+    # data.calculate()
+    # data.plot(ax, label="Pf=146psig, Dec '24,\npaint sealant", color='C0', symbol='o')
 
-    data = get_may_8_2025_highPfin()
-    data.calculate()
-    data.plot(ax, label="Pf=153psig, May '25,\npaint sealant", color='C1', symbol='x')
+    # data = get_may_8_2025_highPfin()
+    # data.calculate()
+    # data.plot(ax, label="Pf=153psig, May '25,\npaint sealant", color='C1', symbol='x')
 
     data = get_June_5_2025_highPfin()
     data.calculate()
-    data.plot(ax, label="158psig, tape", color='C2', symbol='*')
+    data.plot(ax, label="158", color='C0', symbol='*')
 
     data = get_June_18_2025_highPfin()
     data.calculate()
-    data.plot(ax, label="158 psig, tape", color='C2', symbol='s')
+    data.plot(ax, label="158", color='C0', symbol='o')
 
     data = get_June_19_2025_highPfin()
     data.calculate()
-    data.plot(ax, label="152 psig, tape", color='C1', symbol='s')
+    data.plot(ax, label="152", color='C0', symbol='s')
 
     data = get_June_19_2025_highPfin2()
     data.calculate()
-    data.plot(ax, label="177 psig, tape", color='C3', symbol='s')
+    data.plot(ax, label="177", color='C0', symbol='d')
 
     data = get_June_19_2025_lowPfin()
     data.calculate()
-    data.plot(ax, label="139 psig, tape", color='C4', symbol='^')
+    data.plot(ax, label="139", color='C0', symbol='^')
 
     data = get_June_19_2025_oldseal()
     data.calculate()
-    data.plot(ax, label="141 psig, paint", color='cyan', symbol='v')
+    data.plot(ax, label="141", color='C0', symbol='v')
 
     data = get_June_26_2025_correct_direction_perpendicular_mandrel()
     data.calculate()
-    data.plot(ax, label="143 psig, channels", color='pink', symbol='x')
+    data.plot(ax, label="143", color='C1', symbol='x')
+
+    data = get_July1a_2025_correct_direction_perpendicular_mandrel()
+    data.calculate()
+    data.plot(ax, label="146", color='C1', symbol='o')
+
+    data = get_July1b_2025_correct_direction_perpendicular_mandrel()
+    data.calculate()
+    data.plot(ax, label="189", color='C1', symbol='*')
 
     ax.legend(ncol=1)
     ax.grid()

@@ -19,8 +19,9 @@ o [ ] Continue as before with finishing writing up of paper. No need to go over 
 
     - [ ] Write down results from calculation and convergence analysis, mass balance
         
+            - [ ] Finish describing standard approach and noting that no improvement with increasing k likely due to lack of regularity.
+            - [ ] Look at nodal norm vs number of refiments--compare to coarsest mesh coords only
             - [ ] Look at convergence of velocity instead of energy norm
-            - [ ] Compare to nodal points, note looking at coordinates of coarsest mesh only
             - [ ] Compare to higher order
 
     - [ ] Write up post-processing part

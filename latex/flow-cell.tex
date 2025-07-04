@@ -860,6 +860,58 @@
         \kappa = \frac{p_\text{f}d_\text{f}\beta h k_{yy}}{\mu_\text{g}}
     \]
 
+    To assess the accuracy of the numerical solution,
+    we performed a mesh refinement analysis
+    and investigated the dependence of a variety of
+    quantities of interest on the amount of mesh refinement.
+    The initial mesh was constructed as above
+    with $N=4$ and was refined a total of 8 times.
+    Each mesh was refined by bisecting each line segment
+    in half. The values of parameters chosen for the
+    mesh refinement analysis are depicted in Table~\ref{tbl:1}.
+
+    \begin{table}
+        \centering
+        \caption{Values of parameters used in the mesh refinement analysis.}
+        \begin{tabular}{c|c}
+            Parameter & Value \\
+            \hline
+            $K_{yy}$ & 60.0175 \\
+            $\mathsf{P_w}$ & 0.3406 \\
+            $\mathsf{P_{atm}}$ & 0.0950 \\
+            $P_\text{g}^\text{w}$ & 0.0033 \\
+            $R$ & 0.0093 \\
+            $m$ & 0.59 \\
+            $\varphi$ & 0.1 \\
+            $s_\star$ & 0.995 \\
+            \hline
+        \end{tabular}
+        \label{tbl:1}
+    \end{table}
+
+    The first quantities we investigated were
+    \[
+        \|S_r - S_8\|_{L^2\left(\Omega\right)},
+        \qquad
+        \|P_r - P_8\|_{L^2\left(\Omega\right)},
+    \]
+    as a function of number of refinements $r=1, 2, \ldots, 8$,
+    where $S_r$ and $P_r$ are the numerical solutions
+    obtained on the mesh refined $r$
+    times, and $S_8$ and $P_8$ are the numerical solutions
+    obtained on the mesh refined 8 times.
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{../out/output-flowcell-phi=0\.10-k=1-unstructured.png}
+        \label{fig:2}
+        \caption{Sketch of the flow cell used in the experiments.}
+    \end{figure}
+    The results from finite element degree $k=1$ are shown in Figure~\ref{fig:2}.
+    The estimated error in the $L^2$ norm
+    decreases by a factor 
+    
+
     % \section{Variational Form}
     % We let $\left(\cdot, \cdot\right)_S$
     % denote the $L^2\left(S\right)$

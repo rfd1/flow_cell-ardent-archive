@@ -24,13 +24,13 @@ def main_fig1(file: str, k: int):
     x = np.log((x - 1)/8)/np.log(2)
     slp, err = compute_rate_and_plot(
         x, Pg, symbol='o', color='C0', label="$P_r$",
-        f_plot=axs.semilogy)
-    axs.annotate("$\\mathrm{slp}\\approx%3.2f\\pm{%3.2f}$" % (slp, err),
+        f_plot=axs.plot)
+    axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
                  xy=(0.32, 0.17), xycoords='axes fraction', rotation=-35,
                  color='C0')
     slp, err = compute_rate_and_plot(
-        x, s, f_plot=axs.semilogy, symbol='x', color='C1', label="$S_r$")
-    axs.annotate("$\\mathrm{slp}\\approx%3.2f\\pm{%3.2f}$" % (slp, err),
+        x, s, f_plot=axs.plot, symbol='x', color='C1', label="$S_r$")
+    axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
                  xy=(0.55, 0.5), xycoords='axes fraction', rotation=-35,
                  color='C1')
     # Add reference lines
@@ -38,10 +38,69 @@ def main_fig1(file: str, k: int):
                  xy=(0.4, 0.85), xycoords='axes fraction',
                  color='black', fontsize=12)
     axs.legend()
+    axs.set_yscale('log', base=2)
     axs.set_xlabel("Number of standard refinements, $r$")
     axs.set_ylabel("$\\left\\| X_r - X_{8}\\right\\|_2$")
     fig.subplots_adjust(left=0.15, bottom=0.1, top=0.98, right=0.98)
-    fig.savefig(file[:-4] + ".png", transparent=True)
+    file_saving = os.path.join(PROJECT_ROOT, "latex", os.path.basename(file)[:-4] + ".png") 
+    fig.savefig(file_saving)
+
+
+def main_fignodal(file: str, k: int):
+    df = pd.read_csv(file)
+    fig, axs = plt.subplots(figsize=(5.0, 5.0))
+    x, Pg, s = df['Nv'], df['Pgnodal'], df['snodal']
+    x = np.log((x - 1)/8)/np.log(2)
+    slp, err = compute_rate_and_plot(
+        x, Pg, symbol='o', color='C0', label="$P_r$",
+        f_plot=axs.plot)
+    axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                 xy=(0.32, 0.17), xycoords='axes fraction', rotation=-35,
+                 color='C0')
+    slp, err = compute_rate_and_plot(
+        x, s, f_plot=axs.plot, symbol='x', color='C1', label="$S_r$")
+    axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                 xy=(0.55, 0.5), xycoords='axes fraction', rotation=-35,
+                 color='C1')
+    # Add reference lines
+    axs.annotate("$\\left(P_r, S_r\\right)\\in \\mathcal{V}_{%i}^{\\mathsf{P_w,P_{out}}}\\times \\mathcal{V}_{%i}^1$" % (k, k),
+                 xy=(0.4, 0.85), xycoords='axes fraction',
+                 color='black', fontsize=12)
+    axs.legend()
+    axs.set_yscale('log', base=2)
+    axs.set_xlabel("Number of standard refinements, $r$")
+    axs.set_ylabel("Nodal error")
+    fig.subplots_adjust(left=0.15, bottom=0.1, top=0.98, right=0.98)
+    file_saving = os.path.join(PROJECT_ROOT, "latex", "nodal-errors-%ik.png" % k)
+    fig.savefig(file_saving)
+
+
+def main_fig2(file: str, k: int):
+    df = pd.read_csv(file)
+    fig, axs = plt.subplots(figsize=(5.0, 5.0))
+    x, EN, EW = df['Nv'], -df['EN'], -df['EW']
+    print(EN)
+    print(EW)
+    x = np.log((x - 1)/8)/np.log(2)
+    slp, err = compute_rate_and_plot(
+        x, EN, symbol='o', color='C0', label="$\\mathcal{E}_\\mathrm{g,r}^\\mathrm{N}$",
+        f_plot=axs.plot)
+    # axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+    #              xy=(0.32, 0.17), xycoords='axes fraction', rotation=-35,
+    #              color='C0')
+    slp, err = compute_rate_and_plot(
+        x, EW, f_plot=axs.plot, symbol='x', color='C1', label="$\\mathcal{E}_\\mathrm{l,r}$")
+    # axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+    #              xy=(0.55, 0.5), xycoords='axes fraction', rotation=-35,
+    #              color='C1')
+    # Add reference lines
+    axs.legend()
+    # axs.set_yscale('log', base=2)
+    axs.set_xlabel("Number of standard refinements, $r$")
+    axs.set_ylabel("Relative mass in minus out")
+    fig.subplots_adjust(left=0.15, bottom=0.1, top=0.98, right=0.98)
+    file_saving = os.path.join(PROJECT_ROOT, "latex", os.path.basename(file)[:-4] + "-MB.png") 
+    fig.savefig(file_saving)
 
 
 def main(file: str):
@@ -129,3 +188,5 @@ if __name__ == "__main__":
     for k in [1, 2, 3]:
         file = os.path.join(BASE_DIR, f"output-flowcell-phi=0.10-k={k}-unstructured.csv")
         main_fig1(file, k)
+        # main_fignodal(file, k)
+        main_fig2(file, k)

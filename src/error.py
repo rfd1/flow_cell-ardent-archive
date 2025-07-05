@@ -49,7 +49,8 @@ def error_L2nodal_refined_coarse(ucoarse, u1, u2, ord=None):
         erri = coords_coarse[i] - coords2[indices2[i]]
         assert np.linalg.norm(erri) < np.sqrt(np.finfo(np.float64).eps), "Error too large"
     err = u1.x.array[indices1] - u2.x.array[indices2]
-    return np.linalg.norm(err, ord=ord)
+    return np.sqrt(np.sum(err*err))/np.sum(np.ones_like(err))
+    # return np.linalg.norm(err, ord=np.inf)
 
 
 def error_L2_refined(uh, uh_refined, degree_raise=3):

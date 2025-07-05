@@ -1,0 +1,1 @@
+docker run  --rm -v %cd%:/doc/ -t -i thomasweise/texlive bibtex out/flow-cell

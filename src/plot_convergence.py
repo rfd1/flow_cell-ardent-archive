@@ -16,18 +16,18 @@ def calculate_slope_error(x, y, slope, intercept, conf=0.95):
 
 def compute_rate_and_plot(hs: np.array, Es: np.array, f_plot=None,
                           symbol='o', n_ignore=0, **kwargs):
-    slope, intercept, *_ = linregress(hs[n_ignore:], np.log(Es[n_ignore:]))
+    slope, intercept, *_ = linregress(hs[n_ignore:], np.log2(Es[n_ignore:]))
     d_line = np.linspace(hs.min(), hs.max())
 
     slope_error = calculate_slope_error(
-        hs, np.log(Es), slope, intercept
+        hs, np.log2(Es), slope, intercept
     )
     if f_plot is not None:
         f_plot(hs, Es, symbol, mfc='None', **kwargs)
         # kwargs['label'] = "$\\mathrm{slp}\\approx%3.2f\\pm{%3.2f}$" % (slope, slope_error)
         if 'label' in kwargs:
             kwargs.pop('label')
-        vals = np.exp(d_line*slope + intercept)
+        vals = 2**(d_line*slope + intercept)
         f_plot(d_line, vals, '-', **kwargs)
 
     return slope, slope_error

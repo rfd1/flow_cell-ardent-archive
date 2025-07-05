@@ -156,16 +156,16 @@
 
     In this work, we express $\lambda_\text{g}$, $\lambda_\text{l}$, and $p_\text{c}$
     via the van Genuchten{--}Maulem model~\cite{vanGenuchten1980,Maulem1976}:
-    \begin{equation}
+    \begin{subequations}
         \label{eqs:5}
-    \begin{aligned}
+    \begin{align}
         \lambda_\text{l}\left(s\right) =& \sqrt{s}\left[
             1 - \left(1 - s^{1/m}\right)^m
         \right]^2, \\
         \lambda_\text{g}\left(s\right) =& \sqrt{1-s}\left(1 - s^{1/m}\right)^{2m}, \\
         p_\text{c}\left(s\right) =& r\left(s^{-1/m} - 1\right)^{1-m},
-    \end{aligned}
-    \end{equation}
+    \end{align}
+    \end{subequations}
     where $r>0$ is a constant parameter related to the air entry pressure
     and $1/2 < m < 1$ is a constant parameter related to the pore-size distribution.
     We use parameters $m=0.59$ and $r=0.099$~bar
@@ -580,7 +580,7 @@
         \begin{align}
             P\left(0\right) =& \mathsf{P_w}, \\
             P\left(1\right) =& \mathsf{P_{atm}}, \\
-            S\left(0\right) =& 1, \label{eq:30a}\\
+            S\left(0\right) =& 1, \label{eq:30c}\\
             \frac{d S}{d Y}\left(1\right) =& 0,
         \end{align}
     \end{subequations}
@@ -603,7 +603,7 @@
     \end{equation}
     Therefore, $U_\text{g}^\text{N}\left(P, S\right)$ strictly increases with $Y$
     from $Y=0$ to $Y=\varphi$, and is constant from $Y=\varphi$ to $Y=1$.
-    Furthermore, since~\eqref{eq:30a} with the second of~\eqref{eqs:5}
+    Furthermore, since~\eqref{eq:30c} with the second of~\eqref{eqs:5}
     implies that $U_\text{g}^\text{N}\left(P, S\right) = 0$,
     $U_\text{g}^\text{N}\left(P, S\right)$ is positive for all $Y$.
     Integrating~\eqref{eq:29a} gives
@@ -640,7 +640,7 @@
     That is, the inlet flow rate of liquid water must be sufficiently large.
 
     \section{Numerical Method}
-    The boundary condition~\eqref{eq:30a} presents several
+    The boundary condition~\eqref{eq:30c} presents several
     additional challenges for numerical simulation.
     If $1/2<m<1$, it can be verified that
     \[
@@ -903,14 +903,120 @@
 
     \begin{figure}[h]
         \centering
-        \includegraphics[width=0.5\textwidth]{../out/output-flowcell-phi=0\.10-k=1-unstructured.png}
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=1-unstructured.png}
         \label{fig:2}
-        \caption{Sketch of the flow cell used in the experiments.}
+        \caption{
+            Estimated $L^2$ error as a function of number of standard refinements.
+            Note that the number of vertexes of line segments doubles
+            each refinement.
+        }
     \end{figure}
     The results from finite element degree $k=1$ are shown in Figure~\ref{fig:2}.
-    The estimated error in the $L^2$ norm
-    decreases by a factor 
-    
+    The figure illustrates that the estimated error in the $L^2$ norm,
+    $E_2$, can be expressed as
+    \[
+        \log_2\left(E_2\right) \approx -sr + b,
+    \]
+    for some slope $-s$ and intercept $b$.
+    Since the number of vertices $N_v = N2^{r+1} + 1$,
+    it follows that
+    \[
+        E_2 \approx \frac{C}{\left(N_v - 1\right)^s} \eqqcolon C h^{-s},
+    \]
+    for some constant $C$ independent of $N_v$.
+    Here $h$ is the length of the line segment that
+    would occur if the nodes were equally spaced.
+
+    \textbf{
+        TODO: look up the interpolation theorem
+        for polynomials. If I just interpolate
+        a function in a certain space with a polynomial
+        what is the estimated convergence rate?
+    }
+    The estimated rate at which the error $E_2$
+    goes to zero, $s$, is slightly less than 2.
+    This is attributed to result from the many
+    nonlinearities present in the problem.
+    In comparison to the finite element space with 
+    polynomials of degree $k=1$,
+    those with degree $k=2$ and 3 do not
+    possess a higher convergence rate $s$.
+    This is attributed to the nonlinearities
+    present in the problem and limitations
+    on the regularity of the solution.
+
+    Another important aspect of membrane separations is conservation of mass.
+    The error in mass conservation is usually used to assess
+    whether experimental measurements are trustworth.
+    The same assessments are important for
+    numberical simulations.
+
+    To estimate the mass balance error,
+    we first derie the input{--}output
+    form of the differential equations by integrating~\eqref{eq:29a}
+    and~\eqref{eq:31} from $Y=0$ to $Y=1$ and apply~\eqref{eq:30c} with the second of~\eqref{eqs:5},
+    yielding
+    \begin{equation}
+        \label{eq:42}
+        U_\text{g}^\text{N}\left(P\left(1\right), S\left(1\right)\right)
+        = \int_{0}^\varphi F\left(P\left(y\right)\right)\, dy
+    \end{equation}
+    and 
+    \begin{equation}
+        U_\text{l}\left(P\left(1\right),S\left(1\right)\right)
+        - U_\text{l}\left(P\left(0\right),S\left(0\right)\right) 
+        = - U_\text{g}^\text{w}\left(P\left(1\right), S\left(1\right)\right),
+    \end{equation}
+    respectively.
+    Using the numerical solution $\left(P_r, S_r\right)$
+    for some number of refinements $r$, the relative
+    mass balance error in gas flow and liquid flow
+    can then be defined as
+    \begin{subequations}
+        \begin{align}
+            \mathcal{E}_{\text{g,}r}^\text{N}
+            = & \frac{
+                \int_{0}^\varphi F\left(P_r\left(y\right)\right)\, dy - U_\text{g}^\text{N}\left(P_r\left(1\right), S_r\left(1\right)\right)
+                }{\int_{0}^\varphi F\left(P_r\left(y\right)\right)\, dy}, \\
+            \mathcal{E}_{\text{l,}r},
+            = & \frac{
+                U_\text{l}\left(P_r\left(0\right),S_r\left(0\right)\right)
+                -U_\text{g}^\text{w}\left(P_r\left(1\right),S_r\left(1\right)\right)
+                -U_\text{l}\left(P_r\left(1\right),S_r\left(1\right)\right)
+            }{U_\text{l}\left(P_r\left(0\right),S_r\left(0\right)\right)}.
+        \end{align}
+    \end{subequations}
+    In physical terms, $\mathcal{E}_{\mathrm{g,}r}^\mathrm{N}$
+    represents the amount of nitrogen gas that enters the membrane minus the
+    amount of gas that exits divided by the amount that enters.
+    Similarly, $\mathcal{E}_{\mathrm{l,}r}$ represents the
+    change in flow of liquid from $Y=0$ to $Y=1$
+    divided by the flow of liquid water at $Y=0$.
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=1-unstructured-MB.png}
+        \label{fig:2}
+        \caption{
+            Numerical relative mass balance error in nitrogen (blue) and water (orange)
+            as a function of number of refinements.
+        }
+    \end{figure}
+    The calculations as a function of number of refinements
+    are depicted in Figure~\ref{fig:2}.
+    An unrefined mesh yields a calculation that
+    implies that the amount of mass exiting is 
+    around 50~\% larger than that of nitrogen entering
+    and that of water exiting is around
+    60~\% larger. As the mesh is refined,
+    the error in water mass balance
+    increases while that of nitrogen
+    decreases at a decreasing rate.
+    Such large mass balance errors would
+    be unacceptable in experimental operation.
+
+    To address this challenge,
+
 
     % \section{Variational Form}
     % We let $\left(\cdot, \cdot\right)_S$
@@ -1044,6 +1150,28 @@
     that we can find a point in $\mathcal{Q}$ that is arbitrarily close to any point in $[0, \beta]$,
     and therefore $\mathcal{Q}$ is dense in $[0, \beta]$.
     
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=2-unstructured.png}
+        \label{fig:S1}
+        \caption{
+            Estimated $L^2$ error as a function of number of standard refinements.
+            Note that the number of vertexes of line segments doubles
+            each refinement.
+        }
+    \end{figure}
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=3-unstructured.png}
+        \label{fig:S2}
+        \caption{
+            Estimated $L^2$ error as a function of number of standard refinements.
+            Note that the number of vertexes of line segments doubles
+            each refinement.
+        }
+    \end{figure}
 
     \bibliographystyle{unsrt}
     \bibliography{references}

@@ -396,70 +396,38 @@ class FlowCell:
         """Solve equations iteratively"""
         self._init_mixed()
 
-        def _assemble_problem(f, g, Q, T, **kwargs):
-            a = ufl.div(Q)*ufl.div(T)*self.dx
-            a += ufl.dot(Q, T)*self.dx
-            L = f*ufl.div(T)*self.dx
-            L += ufl.dot(g, T)*self.dx
-            return LinearProblem(
-                a, L, petsc_options=self.petsc_options,
-                **kwargs)
-
         # Gas problem
-        Q_g = TrialFunction(self.H)
-        tau_g = TestFunction(self.H)
+        UU_gN = TrialFunction(self.H)
+        v = TestFunction(self.H)
+        # lm_l__bar, Dbar = self.get_lmlbar_and_D(s)
 
-        f_g = self.indicator*(Pg/(Pg - self.P_gw) - Pg)
-        Pg_x_lmg = Pg*lm_g(s, self.b, self.m)
-        g_g = - Pg_x_lmg*self.K_g*ufl.grad(Pg)
+        U_gN = - (Pg - self.P_gw)*lm_g(s, self.b, self.m)*self.K_yy*ufl.dot(ufl.grad(Pg), self.n_y)
+        a_gas = ufl.dot(ufl.grad(UU_gN),ufl.grad(v))*self.dx
+        F_active = self.one + self.P_gw - Pg
+        L_gas = F_active*ufl.dot(self.n_y,ufl.grad(v))*self.dx_active
+        a_gas += UU_gN*v*self.dx
+        L_gas += U_gN*v*self.dx
 
         # BC for gas
-        def f1(x):
-            values = np.zeros((2, x.shape[1]))
-            return values
-
-        markers_left_right = self.ft.find(self.markers['left']).tolist()
-        markers_left_right += self.ft.find(self.markers['right']).tolist()
-
-        markers_left_bottom_right = (
-            markers_left_right
-            + self.ft.find(self.markers['bottom']).tolist()
-        )
-        markers_left_bottom_right = np.array(
-            sorted(markers_left_bottom_right), dtype=np.int32
-        )
         Ugbc = Function(self.H)
-        Ugbc.interpolate(f1)
+        Ugbc.x.array[:] = 0.
         dofs_g = locate_dofs_topological(
             self.H, self.mesh.topology.dim - 1,
-            markers_left_bottom_right)
+            self.ft.find(self.markers['bottom']))
         bc_g = dirichletbc(Ugbc, dofs_g)
 
-        Q_g_problem = _assemble_problem(
-            f_g, g_g, Q_g, tau_g, bcs=[bc_g])
+        Q_g_problem = LinearProblem(a_gas, L_gas, bcs=[bc_g])
 
         # Liquid Problem
-        Q_l = TrialFunction(self.H)
-        tau_l = TestFunction(self.H)
+        UU_l = TrialFunction(self.H)
+        v_l = TestFunction(self.H)
 
-        markers_left_right = self.ft.find(self.markers['left']).tolist()
-        markers_left_right += self.ft.find(self.markers['right']).tolist()
-        markers_left_right = np.array(
-            sorted(markers_left_right), dtype=np.int32
-        )
-        Ulbc_1 = Function(self.H)
-        Ulbc_1.interpolate(f1)
-        dofs_l = locate_dofs_topological(
-            self.H, self.mesh.topology.dim - 1,
-            markers_left_right)
-        bc_l1 = dirichletbc(Ulbc_1, dofs_l)
-
-        lm_l__bar, D = self.get_lmlbar_and_D(s)
+        lm_l__bar, Dbar = self.get_lmlbar_and_D(s)
 
         Ulbc_2 = Function(self.H)
         Ulbc_2.interpolate(
             Expression(
-                -self.K_l*lm_l__bar*ufl.grad(Pg),
+                -self.v*self.K_yy*lm_l__bar*ufl.dot(ufl.grad(Pg), self.n_y),
                 self.H.element.interpolation_points()
             ))
         dofs_l2 = locate_dofs_topological(
@@ -467,16 +435,41 @@ class FlowCell:
             self.ft.find(self.markers['top']))
         bc_l2 = dirichletbc(Ulbc_2, dofs_l2)
 
-        f_l = -self.indicator*(self.P_gw/(Pg - self.P_gw) - self.P_gw)
-        g_l = -self.K_l*(lm_l__bar*ufl.grad(Pg) + D*ufl.grad(s))
+        U_gW = - self.P_gw*lm_g(s, self.b, self.m)*self.K_yy*ufl.dot(ufl.grad(Pg), self.n_y)
+        U_l = -self.v*self.K_yy*ufl.dot(
+            lm_l__bar*ufl.grad(Pg) + Dbar*ufl.grad(s), self.n_y
+        )
 
-        Q_l_problem = _assemble_problem(
-            f_l, g_l, Q_l, tau_l, bcs=[bc_l1, bc_l2])
+        a_liq = ufl.dot(ufl.grad(UU_l), ufl.grad(v_l))*self.dx
+        L_liq = -ufl.dot(ufl.grad(U_gW), ufl.grad(v_l))*self.dx
+        a_liq += UU_l*v_l*self.dx
+        L_liq += U_l*v_l*self.dx
+
+        Q_l_problem = LinearProblem(a_liq, L_liq, bcs=[bc_l2])
+
+        # Water in gas problem
+        UU_gW = TrialFunction(self.H)
+        v_gW = TestFunction(self.H)
+
+        UgWbc = Function(self.H)
+        UgWbc.x.array[:] = 0.
+        dofs_gw = locate_dofs_topological(
+            self.H, self.mesh.topology.dim - 1,
+            self.ft.find(self.markers['bottom']))
+        bc_gw = dirichletbc(UgWbc, dofs_gw)
+
+        a_gw = ufl.dot(ufl.grad(UU_gW), ufl.grad(v_gW))*self.dx
+        L_gw = -ufl.dot(ufl.grad(U_l), ufl.grad(v_gW))*self.dx
+        a_gw += UU_gW*v_gW*self.dx
+        L_gw += U_gW*v_gW*self.dx
+
+        Q_gw_problem = LinearProblem(a_gw, L_gw, bcs=[bc_gw])
 
         Qg = Q_g_problem.solve()
         Ql = Q_l_problem.solve()
+        Qgw = Q_gw_problem.solve()
 
-        return Qg, Ql
+        return Qg, Qgw, Ql
 
     def compute_stream_info_mixed(self, Ug, Ul,
                                   L, p_f, l_x, pi):
@@ -488,20 +481,17 @@ class FlowCell:
         self.Vg_out = p_f*l_x*pi*assemble_scalar(form(Vg*self.dGt))
         self.Vl_out = p_f*l_x*pi*assemble_scalar(form(Vl*self.dGt))
 
-    def get_mass_balance_error_mixed(self, Ul, Ug, s, Pg):
-        lm_l__bar, D = self.get_lmlbar_and_D(s)
-        self.Eg_mixed = assemble_scalar(form(ufl.dot(Ug, self.n_y)*self.dGt))
-        gas_going_in = assemble_scalar(form(
-            self.indicator*(Pg/(Pg - self.P_gw) - Pg)*self.dx
+    def get_mass_balance_error_mixed(self, Ul, UgN, UgW, s, Pg):
+        nitrogen_exiting = assemble_scalar(form(UgN*self.dGt))
+        F_active = self.one + self.P_gw - Pg
+        nitrogen_entering = assemble_scalar(form(
+            F_active*self.dx_active
         ))
-        self.Eg_mixed -= gas_going_in
-        self.Eg_mixed /= gas_going_in
-        Ulin = assemble_scalar(form(ufl.dot(Ul, self.n_y)*self.dGt))
-        self.El_mixed = Ulin
-        self.El_mixed -= assemble_scalar(form(ufl.dot(Ul, self.n_y)*self.dGb))
-        self.El_mixed += assemble_scalar(form(
-            self.indicator*(self.P_gw/(Pg - self.P_gw) - self.P_gw)*self.dx
-        ))
-        self.El_mixed /= Ulin
+
+        self.Eg_mixed = (nitrogen_exiting - nitrogen_entering) / nitrogen_entering
+
+        water_exiting = assemble_scalar(form((Ul + UgW)*self.dGt))
+        water_entering = assemble_scalar(form(Ul*self.dGb))
+        self.El_mixed = (water_exiting - water_entering) / water_entering
         self.Eg_mixed_bot = assemble_scalar(form(
-            ufl.dot(Ug, self.n_y)*self.dGb))/gas_going_in
+            UgN*self.dGb))/nitrogen_entering

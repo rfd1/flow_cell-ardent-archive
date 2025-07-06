@@ -9,24 +9,10 @@ Paper
 
 o [ ] Continue as before with finishing writing up of paper. No need to go over previous part now.
 
-    - [x] Write down Gateaux derivative and compare hard-coded form to ufl.derivative
+    - [ ] Why do we not get mass conservation anymore when we include
+            the water velocity?
 
-    - [x] Write down outlet flows in dimensionless form with relation to variational form
-
-    - [x] Code up 1D as before
-
-    - [x] Write down mesh results in more detail
-
-    - [ ] Write down results from calculation and convergence analysis, mass balance
-        
-            - [ ] Finish describing standard approach and noting that no improvement with increasing k likely due to lack of regularity.
-            - [ ] Look at nodal norm vs number of refiments--compare to coarsest mesh coords only
-            - [ ] Look at convergence of velocity instead of energy norm
-            - [ ] Compare to higher order
-
-    - [ ] Write up post-processing part
-
-    - [ ] Repeat above for post-processing methods
+    - [ ] Do we need to assume that the gradient of water composition in the gas is small?
 
 Paper, future
 -------------

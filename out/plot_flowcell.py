@@ -79,8 +79,6 @@ def main_fig2(file: str, k: int):
     df = pd.read_csv(file)
     fig, axs = plt.subplots(figsize=(5.0, 5.0))
     x, EN, EW = df['Nv'], -df['EN'], -df['EW']
-    print(EN)
-    print(EW)
     x = np.log((x - 1)/8)/np.log(2)
     slp, err = compute_rate_and_plot(
         x, EN, symbol='o', color='C0', label="$\\mathcal{E}_\\mathrm{g,r}^\\mathrm{N}$",
@@ -100,6 +98,32 @@ def main_fig2(file: str, k: int):
     axs.set_ylabel("Relative mass in minus out")
     fig.subplots_adjust(left=0.15, bottom=0.1, top=0.98, right=0.98)
     file_saving = os.path.join(PROJECT_ROOT, "latex", os.path.basename(file)[:-4] + "-MB.png") 
+    fig.savefig(file_saving)
+
+
+def main_fig3(file: str, k: int):
+    df = pd.read_csv(file)
+    fig, axs = plt.subplots(figsize=(5.0, 5.0))
+    x, EN, EW = df['Nv'], -df['Egmixed'], -df['Elmixed']
+    x = np.log((x - 1)/8)/np.log(2)
+    slp, err = compute_rate_and_plot(
+        x, EN, symbol='o', color='C0', label="$\\mathcal{E}_\\mathrm{g,r}^\\mathrm{N}$",
+        f_plot=axs.plot)
+    # axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+    #              xy=(0.32, 0.17), xycoords='axes fraction', rotation=-35,
+    #              color='C0')
+    slp, err = compute_rate_and_plot(
+        x, EW, f_plot=axs.plot, symbol='x', color='C1', label="$\\mathcal{E}_\\mathrm{l,r}$")
+    # axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+    #              xy=(0.55, 0.5), xycoords='axes fraction', rotation=-35,
+    #              color='C1')
+    # Add reference lines
+    axs.legend()
+    # axs.set_yscale('log', base=2)
+    axs.set_xlabel("Number of standard refinements, $r$")
+    axs.set_ylabel("Relative mass in minus out")
+    fig.subplots_adjust(left=0.15, bottom=0.1, top=0.98, right=0.98)
+    file_saving = os.path.join(PROJECT_ROOT, "latex", os.path.basename(file)[:-4] + "-MB-post.png") 
     fig.savefig(file_saving)
 
 
@@ -190,3 +214,4 @@ if __name__ == "__main__":
         main_fig1(file, k)
         # main_fignodal(file, k)
         main_fig2(file, k)
+        main_fig3(file, k)

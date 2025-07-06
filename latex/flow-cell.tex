@@ -904,14 +904,14 @@
     \begin{figure}[h]
         \centering
         \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=1-unstructured.png}
-        \label{fig:2}
+        \label{fig:1}
         \caption{
             Estimated $L^2$ error as a function of number of standard refinements.
             Note that the number of vertexes of line segments doubles
             each refinement.
         }
     \end{figure}
-    The results from finite element degree $k=1$ are shown in Figure~\ref{fig:2}.
+    The results from finite element degree $k=1$ are shown in Figure~\ref{fig:1}.
     The figure illustrates that the estimated error in the $L^2$ norm,
     $E_2$, can be expressed as
     \[
@@ -1015,107 +1015,118 @@
     Such large mass balance errors would
     be unacceptable in experimental operation.
 
-    To address this challenge,
+    To obtain a numerical solution with
+    small mass balance errors,
+    we further process the local
+    flow rates of gas and liquid.
 
 
-    % \section{Variational Form}
-    % We let $\left(\cdot, \cdot\right)_S$
-    % denote the $L^2\left(S\right)$
-    % or $\left[L^2\left(S\right)\right]^2$
-    % inner product
-    % (omitting $S$ if $S=\Omega$).
-    % To define a finite-element method,
-    % we consider a mesh $\mathcal{R}_h$ of $N\times N$
-    % rectangles in $\Omega$, and define
+    After obtaining a numerical approximation
+    of the flux through the membrane, $F\left(P\left(Y\right)\right)$,
+    as well as that of the local nitrogen gas flow rate,
+    $U_\text{g}^\text{N}\left(P\left(Y\right), S\left(Y\right)\right)$,
+    for $0 < Y < 1$, we want to obtain a new
+    numerical approximation of the latter quantity,
+    $\mathcal{U}_\text{g}^\text{N}$,
+    that is continuous across each boundary between elements.
+    This will occur if we seek
+    $\mathcal{U}_\text{g}^\text{N}\in H\left(\text{div}; \Omega\right)$
+    for $\Omega \subset \mathbb{R}^d$, $d=2$ or $d=3$.
+    When $\Omega \subset \mathbb{R}$,
+    $H^1\left(\Omega\right) = H\left(\text{div}; \Omega\right)$.
+    Since $s\left(0\right) = 1$ implies that $U_\text{g}^\text{N}\left(P\left(0\right), S\left(0\right)\right)=0$,
+    we therefore search for $\mathcal{U}_\text{g}^\text{N} \in V_k^{0}$
+    such that
+    \begin{subequations}
+        \label{eqs:45}
+        \begin{align}
+            \left(\frac{d \mathcal{U}_\text{g}^\text{N}}{d Y}, \frac{d v}{d Y}\right)
+            =& \left(F\left(P\right), \frac{d v}{d Y}\right), \\
+            \left(\mathcal{U}_\text{g}^\text{N}, v\right) =& \left(U_\text{g}^\text{N}\left(P, S\right), v \right),
+        \end{align}
+    \end{subequations}
+    for all $v \in V_k^{0}$.
+    Upon defining
+    \[
+        a\left(\mathcal{U}_\text{g}^\text{N}, v\right)
+        = \left(\frac{d \mathcal{U}_\text{g}^\text{N}}{d Y}, \frac{d v}{d Y}\right)
+        + \left(\mathcal{U}_\text{g}^\text{N}, v\right),
+    \]
+    and
+    \[
+        \ell\left(v\right)
+        = \left(F\left(P\right), \frac{d v}{d Y}\right)
+        + \left(U_\text{g}^\text{N}\left(P, S\right), v \right),
+    \]
+    Equations~\eqref{eqs:45} can be rewritten as:
+    find $\mathcal{U}_\text{g}^\text{N} \in V_k^0$
+    such that
+    \begin{equation}
+        a\left(\mathcal{U}_\text{g}^\text{N}, v\right)
+        = \ell\left(v\right), \qquad \forall v \in V_k^{0}.
+    \end{equation}
+    It is relatively straightforward to show that $H^1\left(\left[0, 1\right]\right)$
+    equipped with the inner product $a\left(\cdot, \cdot\right)$
+    is a real Hilbert space, and that $a\left(\cdot, \cdot\right)$
+    is a bilinear form that is bounded and strongly coercive.
+    Assuming there exists a 
+    \[
+        M = \max{\left\{\|F\|_{L^2\left(\left[0, 1\right]\right)},\|U_\text{g}^\text{N}\|_{L^2\left(\left[0, 1\right]\right)}\right\}},
+    \]
+    if follows from the Lax-Milgram Lemma that there exists
+    a unique solution to~\eqref{eqs:45} that
+    \[
+        \|\mathcal{U}_\text{g}^\text{N}\|_{H^1\left(\left[0, 1\right]\right)} \le \|\ell\| = M.
+    \]
+    \textbf{TODO: the proofs here are for the infinite dimensional form, 
+    not the finite dimensional form.}
 
-    % After solving for $\left(s, P_\text{g}\right)$, we 
-    % wish to compute improved approximations of the flow
-    % of gas and liquid. 
-    % That is, since we have obtained
-    % \[
-    %     f_\alpha = \begin{cases}
-    %         \mathbf{1}_\mathcal{A}\left(
-    %             \dfrac{P_h}{P_h - P_\text{g}^\text{w}}
-    %             - P_h
-    %         \right)
-    %         & \text{if }\alpha=\text{g},\\
-    %         -\mathbf{1}_\mathcal{A}\left(
-    %             \dfrac{P_\text{g}^\text{w}}{P_h - P_\text{g}^\text{w}}
-    %             - P_\text{g}^\text{w}
-    %         \right)  & \text{if }\alpha=\text{l},
-    %     \end{cases},
-    % \]
-    % \[
-    %     \vect{g}_\alpha = \begin{cases}
-    %         - P_h\lambda_\text{g}\mat{K}_\text{g}\nabla P_h
-    %         & \text{if }\alpha=\text{g},\\
-    %         -\mat{K}_\text{l}\left(
-    %             \overline{\lambda}_\text{l}\nabla P_\text{g} + 
-    %             \overline{D}\nabla s
-    %         \right) & \text{if }\alpha=\text{l},
-    %     \end{cases},
-    % \]
-    % numerically, we 
-    % can calculate a `flux' $\vect{Q}_\alpha$ 
-    % such that
-    % \begin{subequations}
-    %     \begin{align}
-    %         \nabla \cdot \vect{Q}_\alpha =& f_\alpha, \\
-    %         \vect{Q}_\alpha =& \vect{g}_\alpha,
-    %     \end{align}
-    % \end{subequations}
-    % in $\Omega$ for each $\alpha$.
-    % We want the flux to conserve mass 
-    % and potentially be more accurate.
+    A similar approach can be utilized for the local flow-rate
+    of liquid water. The variational problem becomes:
+    find $\mathcal{U}_\text{l}\in W_k$
+    \begin{equation}
+        a\left(\mathcal{U}_\text{l}, v\right)
+        = \ell_\text{l}\left(v\right)
+    \end{equation}
+    for all $v\in \overline{V}_k$, where
+    \[
+        \ell_\text{l}\left(v\right)
+        = - \left(\frac{d U_\text{g}^\text{w}\left(P, S\right)}{d Y}, \frac{ d v}{ d Y}\right)
+        + \left(U_\text{l}\left(P, S\right), v\right),
+    \]
+    \[
+        W_k \coloneqq \left\{
+            w \in V_k: w\left(1\right) = - \nu K_{yy} \overline{\lambda}_\text{l}\frac{d P}{d Y}
+        \right\},
+        \qquad
+        \overline{V}_k \coloneqq \left\{
+            w \in V_k: w\left(1\right) = 0
+        \right\},
+    \]
+    which is a way of incorporating the Neumann condition $d S/dY (1) = 0$
+    into $\mathcal{U}_\text{l}$.
+    For the local flow rate of water in the gas, the variational
+    problem becomes: find $\mathcal{U}_\text{g}^\text{W}\in V_k^0$
+    such that
+    \begin{equation}
+        a\left(\mathcal{U}_\text{g}^\text{w}, v\right)
+        = \ell_\text{g}^\text{W}\left(v\right)
+    \end{equation}
+    for all $v\in \overline{V}_k$, where
+    \[
+        \ell_\text{g}^\text{w}\left(v\right)
+        \coloneqq - \left(\frac{d U_\text{l} \left(P, S\right)}{d Y}, \frac{ d v}{ d Y}\right)
+        + \left(U_\text{g}^\text{W}\left(P, S\right), v\right).
+    \]
 
-    % The variational form of this problem is to find $\vect{Q}_\alpha \in H\left(\dvg; \Omega\right)$,
-    % where
-    % \[
-    %     H\left(\dvg;\Omega\right) \coloneqq
-    %     \left\{
-    %         \vect{v} \in \left[L^2\left(\Omega\right)\right]^2:
-    %         \nabla \cdot \vect{v} \in L^2\left(\Omega\right)
-    %     \right\},
-    % \]
-    % such that 
-    % \begin{subequations}
-    %     \label{eqs:43}
-    %     \begin{align}
-    %         \left(\nabla \cdot \vect{Q}, \nabla \cdot \vect{\tau}\right) 
-    %         =& \left(f, \nabla \cdot\vect{\tau}\right),\\
-    %         \left(\vect{Q}, \vect{\tau}\right) =& \left(\vect{g}, \vect{\tau}\right),
-    %     \end{align}
-    % \end{subequations}
-    % for all $\vect{\tau} \in H\left(\dvg; \Omega\right)$.
-    % Upon defining \[
-    %     \begin{aligned}
-    %         a\left(\vect{Q}, \vect{\tau}\right)
-    %         =&
-    %         \left(\nabla \cdot \vect{Q}, \nabla \cdot \vect{\tau}\right) 
-    %         +\left(\vect{Q}, \vect{\tau}\right), \\
-    %         \ell\left(\vect{\tau}\right)
-    %         =& \left(f, \nabla \cdot\vect{\tau}\right) + \left(\vect{g}, \vect{\tau}\right),
-    %     \end{aligned}
-    % \]
-    % Equations~\eqref{eqs:43} can be written as: find $\vect{Q}\in H\left(\dvg; \Omega\right)$ such that
-    % \begin{equation}
-    %     % \label{eq:44}
-    %     a\left(\vect{Q}, \vect{\tau}\right) = \ell\left(\vect{\tau}\right),
-    %     \qquad \forall \vect{\tau} \in H\left(\dvg; \Omega\right).
-    % \end{equation}
-    % It is relatively straightforward to show that $H\left(\dvg; \Omega\right)$
-    % equipped with the inner product $a\left(\cdot, \cdot\right)$
-    % is a real Hilbert space, and that $a\left(\cdot, \cdot\right)$
-    % is a bilinear form that is bounded and strongly coercive.
-    % Assuming there exists a 
-    % \[
-    %     M = \max{\left\{\|f\|_{L^2\left(\Omega\right)},\|g\|_{\left[L^2\left(\Omega\right)\right]^2}\right\}},
-    % \]
-    % if follows from the Lax-Milgram Lemma that there exists
-    % a unique solution to~(??) and that
-    % \[
-    %     \|Q\|_{H\left(\dvg; \Omega\right)} \le \|\ell\| = M.
-    % \]
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=1-unstructured-MB-post.png}
+        \label{fig:3}
+        \caption{
+            Mass balance error associated with post-processed velocities.
+        }
+    \end{figure}
 
     \clearpage
     \section{Appendix}

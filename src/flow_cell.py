@@ -244,20 +244,20 @@ class FlowCell:
         # VGM model, cut
         lm_l__bar, Dbar = self.get_lmlbar_and_D(s)
 
-        U_gN = - (Pg - self.P_gw)*lm_g(s, self.b, self.m)*self.K_yy*ufl.grad(Pg)
-        U_gW = - self.P_gw*lm_g(s, self.b, self.m)*self.K_yy*ufl.grad(Pg)
+        U_g = - Pg*lm_g(s, self.b, self.m)*self.K_yy*ufl.grad(Pg)
         U_l = -self.v*self.K_yy*(
             lm_l__bar*ufl.grad(Pg) + Dbar*ufl.grad(s)
         )
-        F_active = self.one + self.P_gw - Pg
+        f_active = Pg*(self.one/(Pg - self.P_gw) - self.one)
 
-        a_g = ufl.dot(U_gN, ufl.grad(v_g))*self.dx
-        a_g += F_active*v_g*self.dx_active
+        a_g = ufl.dot(U_g, ufl.grad(v_g))*self.dx
+        a_g += f_active*v_g*self.dx_active
 
-        a_s = ufl.dot(U_l + U_gW, ufl.grad(v_s)) * self.dx
+        a_s = ufl.dot(U_l, ufl.grad(v_s)) * self.dx
         a_s += (
             self.v*lm_l__bar + self.P_gw*lm_g(s, self.b, self.m)
         )*self.K_yy*ufl.dot(ufl.grad(Pg), self.n_y)*v_s*self.dGt
+        a_s += self.P_gw*(self.one/(Pg - self.P_gw) - 1.)*v_s*self.dx_active
 
         snes_problem = NonlinearPDE_SNESProblem(a_g + a_s,
                                                 u,
@@ -311,22 +311,24 @@ class FlowCell:
     def get_mass_balance_error(self, s, Pg):
         lm_l__bar, D_bar = self.get_lmlbar_and_D(s)
 
-        U_gN = - (Pg - self.P_gw)*lm_g(s, self.b, self.m)*self.K_yy*ufl.grad(Pg)
-        U_gW = - self.P_gw*lm_g(s, self.b, self.m)*self.K_yy*ufl.grad(Pg)
+        U_g = - Pg*lm_g(s, self.b, self.m)*self.K_yy*ufl.grad(Pg)
         U_l = -self.v*self.K_yy*(
             lm_l__bar*ufl.grad(Pg) + D_bar*ufl.grad(s)
         )
-        F_active = self.one + self.P_gw - Pg
+        f_active = Pg*(self.one/(Pg - self.P_gw) - self.one)
 
-        nitrogen_exiting = assemble_scalar(form(ufl.dot(U_gN, self.n_y)*self.dGt))
-        nitrogen_entering = assemble_scalar(form(
-            F_active*self.dx_active
+        gas_exiting = assemble_scalar(form(ufl.dot(U_g, self.n_y)*self.dGt))
+        gas_entering = assemble_scalar(form(
+            f_active*self.dx_active
         ))
-        self.E_N = (nitrogen_exiting - nitrogen_entering) / nitrogen_entering
+        self.E_N = (gas_exiting - gas_entering) / gas_entering
 
-        water_exiting = assemble_scalar(form(ufl.dot((U_l + U_gW),self.n_y)*self.dGt))
-        water_entering = assemble_scalar(form(ufl.dot(U_l, self.n_y)*self.dGb))
-        self.E_W = (water_exiting - water_entering) / water_entering
+        liquid_exiting = assemble_scalar(form(ufl.dot(U_l, self.n_y)*self.dGt))
+        liquid_evaporating = assemble_scalar(form(
+            self.P_gw*(self.one/(Pg - self.P_gw) - self.one)*self.dx_active
+        ))
+        liquid_entering = assemble_scalar(form(ufl.dot(U_l, self.n_y)*self.dGb))
+        self.E_W = (liquid_exiting + liquid_evaporating - liquid_entering) / liquid_entering
 
     def compute_stream_info(self, s, Pg, k_yy,
                             h, p_f, d_f, mu_g):
@@ -397,16 +399,17 @@ class FlowCell:
         self._init_mixed()
 
         # Gas problem
-        UU_gN = TrialFunction(self.H)
+        UU_g = TrialFunction(self.H)
         v = TestFunction(self.H)
         # lm_l__bar, Dbar = self.get_lmlbar_and_D(s)
 
-        U_gN = - (Pg - self.P_gw)*lm_g(s, self.b, self.m)*self.K_yy*ufl.dot(ufl.grad(Pg), self.n_y)
-        a_gas = ufl.dot(ufl.grad(UU_gN),ufl.grad(v))*self.dx
-        F_active = self.one + self.P_gw - Pg
-        L_gas = F_active*ufl.dot(self.n_y,ufl.grad(v))*self.dx_active
-        a_gas += UU_gN*v*self.dx
-        L_gas += U_gN*v*self.dx
+        U_g = - Pg*lm_g(s, self.b, self.m)*self.K_yy*ufl.dot(ufl.grad(Pg), self.n_y)
+        a_gas = ufl.dot(ufl.grad(UU_g), ufl.grad(v))*self.dx
+        # F_active = self.one + self.P_gw - Pg
+        f_active = Pg*(self.one/(Pg - self.P_gw) - self.one)
+        L_gas = f_active*ufl.dot(self.n_y, ufl.grad(v))*self.dx_active
+        a_gas += UU_g*v*self.dx
+        L_gas += U_g*v*self.dx
 
         # BC for gas
         Ugbc = Function(self.H)
@@ -435,41 +438,22 @@ class FlowCell:
             self.ft.find(self.markers['top']))
         bc_l2 = dirichletbc(Ulbc_2, dofs_l2)
 
-        U_gW = - self.P_gw*lm_g(s, self.b, self.m)*self.K_yy*ufl.dot(ufl.grad(Pg), self.n_y)
         U_l = -self.v*self.K_yy*ufl.dot(
             lm_l__bar*ufl.grad(Pg) + Dbar*ufl.grad(s), self.n_y
         )
 
+        g_active = self.P_gw*(self.one/(Pg - self.P_gw) - 1.)
         a_liq = ufl.dot(ufl.grad(UU_l), ufl.grad(v_l))*self.dx
-        L_liq = -ufl.dot(ufl.grad(U_gW), ufl.grad(v_l))*self.dx
+        L_liq = g_active*ufl.dot(self.n_y, ufl.grad(v_l))*self.dx_active
         a_liq += UU_l*v_l*self.dx
         L_liq += U_l*v_l*self.dx
 
         Q_l_problem = LinearProblem(a_liq, L_liq, bcs=[bc_l2])
 
-        # Water in gas problem
-        UU_gW = TrialFunction(self.H)
-        v_gW = TestFunction(self.H)
-
-        UgWbc = Function(self.H)
-        UgWbc.x.array[:] = 0.
-        dofs_gw = locate_dofs_topological(
-            self.H, self.mesh.topology.dim - 1,
-            self.ft.find(self.markers['bottom']))
-        bc_gw = dirichletbc(UgWbc, dofs_gw)
-
-        a_gw = ufl.dot(ufl.grad(UU_gW), ufl.grad(v_gW))*self.dx
-        L_gw = -ufl.dot(ufl.grad(U_l), ufl.grad(v_gW))*self.dx
-        a_gw += UU_gW*v_gW*self.dx
-        L_gw += U_gW*v_gW*self.dx
-
-        Q_gw_problem = LinearProblem(a_gw, L_gw, bcs=[bc_gw])
-
         Qg = Q_g_problem.solve()
         Ql = Q_l_problem.solve()
-        Qgw = Q_gw_problem.solve()
 
-        return Qg, Qgw, Ql
+        return Qg, Ql
 
     def compute_stream_info_mixed(self, Ug, Ul,
                                   L, p_f, l_x, pi):
@@ -481,17 +465,21 @@ class FlowCell:
         self.Vg_out = p_f*l_x*pi*assemble_scalar(form(Vg*self.dGt))
         self.Vl_out = p_f*l_x*pi*assemble_scalar(form(Vl*self.dGt))
 
-    def get_mass_balance_error_mixed(self, Ul, UgN, UgW, s, Pg):
-        nitrogen_exiting = assemble_scalar(form(UgN*self.dGt))
-        F_active = self.one + self.P_gw - Pg
-        nitrogen_entering = assemble_scalar(form(
-            F_active*self.dx_active
+    def get_mass_balance_error_mixed(self, Ul, Ug, s, Pg):
+        gas_exiting = assemble_scalar(form(Ug*self.dGt))
+        f_active = Pg*(self.one/(Pg - self.P_gw) - self.one)
+        gas_entering = assemble_scalar(form(
+            f_active*self.dx_active
         ))
 
-        self.Eg_mixed = (nitrogen_exiting - nitrogen_entering) / nitrogen_entering
+        self.Eg_mixed = (gas_exiting - gas_entering) / gas_entering
 
-        water_exiting = assemble_scalar(form((Ul + UgW)*self.dGt))
-        water_entering = assemble_scalar(form(Ul*self.dGb))
-        self.El_mixed = (water_exiting - water_entering) / water_entering
+        liquid_exiting = assemble_scalar(form(Ul*self.dGt))
+        liquid_evaporating = assemble_scalar(form(
+            self.P_gw*(self.one/(Pg - self.P_gw) - self.one)*self.dx_active
+        ))
+        liquid_entering = assemble_scalar(form(Ul*self.dGb))
         self.Eg_mixed_bot = assemble_scalar(form(
-            UgN*self.dGb))/nitrogen_entering
+            Ug*self.dGb))/gas_entering
+        # liquid_exiting = assemble_scalar(form(ufl.dot(U_l, self.n_y)*self.dGt))
+        self.El_mixed = (liquid_exiting + liquid_evaporating - liquid_entering) / liquid_entering

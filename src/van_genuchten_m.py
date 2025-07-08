@@ -93,8 +93,8 @@ class VGM_Expressions:
         self.sc = sc
 
         # estimate M1
-        self.M1 = lm_l_primeprime_below_cut(sc, self.a, self.m)
-        self.M2 = negative_lmlpcp_pp_below_cut(sc, self.a, self.m, self.R)
+        self.M1 = 5000  #lm_l_primeprime_below_cut(sc, self.a, self.m)
+        self.M2 = 10000  #negative_lmlpcp_pp_below_cut(sc, self.a, self.m, self.R)
 
         self.ps = np.poly1d(self.get_coeffs_lml()[::-1])
         self.qs = np.poly1d(self.get_coeffs_negativelmlpcp()[::-1])

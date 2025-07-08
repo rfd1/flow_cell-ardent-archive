@@ -212,6 +212,6 @@ if __name__ == "__main__":
     for k in [1, 2, 3]:
         file = os.path.join(BASE_DIR, f"output-flowcell-phi=0.10-k={k}-unstructured.csv")
         main_fig1(file, k)
-        # main_fignodal(file, k)
+        main_fignodal(file, k)
         main_fig2(file, k)
         main_fig3(file, k)

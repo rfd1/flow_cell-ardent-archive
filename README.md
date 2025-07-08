@@ -9,10 +9,12 @@ Paper
 
 o [ ] Continue as before with finishing writing up of paper. No need to go over previous part now.
 
-    - [ ] Why do we not get mass conservation anymore when we include
-            the water velocity?
 
-    - [ ] Do we need to assume that the gradient of water composition in the gas is small?
+    - [x] Do we need to assume that the gradient of water composition in the gas is small?
+
+    - [ ] Rewrite paper neglecting gradient in water composition
+
+    - [ ] Try new variational formulation with real function space to solve everything at once
 
 Paper, future
 -------------
@@ -22,6 +24,9 @@ Paper, future
 - [ ] Consider modifying this instead of changing lambdal and D
 
 - [ ] Add epsilon times identity to the Gateaux derivative
+
+- [ ] Why do we not get mass conservation anymore when we include
+        the water velocity?
 
 
 Experiments

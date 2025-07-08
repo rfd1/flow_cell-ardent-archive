@@ -192,6 +192,42 @@ def get_July1b_2025_correct_direction_perpendicular_mandrel():
     )
 
 
+def get_July_8_2025():
+    # Correct direction, water channels perpendicular to mandrel
+    # New spacer
+    Pw = np.array([16.5, 25., 34., 46., 30., 14.5])
+    Pf = 157.5*np.ones_like(Pw)
+    t = np.array([49.44, 48.06, 47.84, 31.81, 41.63, 57.57])
+    m = np.array([96.5, 138.2, 186.0, 161.1, 143.8, 98.5])
+    
+    return Data(
+        indices=np.array(list(range(1, 7)), dtype=int),
+        Pwins=Pw,
+        ts=t,
+        mtots=m,
+        Pfins=Pf,
+        m_vial=0.,
+    )
+
+
+def get_July_8b_2025():
+    # Correct direction, water channels perpendicular to mandrel
+    # New spacer
+    Pw = np.array([16.5, 30., 45.5])
+    Pf = 117.*np.ones_like(Pw)
+    t = np.array([66.53, 44.16, 38.09])
+    m = np.array([127.8, 156.7, 195.1])
+    
+    return Data(
+        indices=np.array(list(range(1, 4)), dtype=int),
+        Pwins=Pw,
+        ts=t,
+        mtots=m,
+        Pfins=Pf,
+        m_vial=0.,
+    )
+
+
 def plot_december():
     fig, ax = plt.subplots(figsize=(5., 5.), dpi=300)
 
@@ -223,29 +259,29 @@ def plot_aging_assessment():
     # data.calculate()
     # data.plot(ax, label="Pf=153psig, May '25,\npaint sealant", color='C1', symbol='x')
 
-    data = get_June_5_2025_highPfin()
-    data.calculate()
-    data.plot(ax, label="158", color='C0', symbol='*')
+    # data = get_June_5_2025_highPfin()
+    # data.calculate()
+    # data.plot(ax, label="158", color='C0', symbol='*')
 
-    data = get_June_18_2025_highPfin()
-    data.calculate()
-    data.plot(ax, label="158", color='C0', symbol='o')
+    # data = get_June_18_2025_highPfin()
+    # data.calculate()
+    # data.plot(ax, label="158", color='C0', symbol='o')
 
-    data = get_June_19_2025_highPfin()
-    data.calculate()
-    data.plot(ax, label="152", color='C0', symbol='s')
+    # data = get_June_19_2025_highPfin()
+    # data.calculate()
+    # data.plot(ax, label="152", color='C0', symbol='s')
 
-    data = get_June_19_2025_highPfin2()
-    data.calculate()
-    data.plot(ax, label="177", color='C0', symbol='d')
+    # data = get_June_19_2025_highPfin2()
+    # data.calculate()
+    # data.plot(ax, label="177", color='C0', symbol='d')
 
-    data = get_June_19_2025_lowPfin()
-    data.calculate()
-    data.plot(ax, label="139", color='C0', symbol='^')
+    # data = get_June_19_2025_lowPfin()
+    # data.calculate()
+    # data.plot(ax, label="139", color='C0', symbol='^')
 
-    data = get_June_19_2025_oldseal()
-    data.calculate()
-    data.plot(ax, label="141", color='C0', symbol='v')
+    # data = get_June_19_2025_oldseal()
+    # data.calculate()
+    # data.plot(ax, label="141", color='C0', symbol='v')
 
     data = get_June_26_2025_correct_direction_perpendicular_mandrel()
     data.calculate()
@@ -259,9 +295,17 @@ def plot_aging_assessment():
     data.calculate()
     data.plot(ax, label="189", color='C1', symbol='*')
 
+    data = get_July_8_2025()
+    data.calculate()
+    data.plot(ax, label="158, new", color='C2', symbol='*')
+
+    data = get_July_8b_2025()
+    data.calculate()
+    data.plot(ax, label="117, new", color='C2', symbol='v')
+
     ax.legend(ncol=1)
     ax.grid()
-    fig.savefig("water-transverse-aging.png", dpi=600)
+    fig.savefig("water-aging.png", dpi=600)
 
 
 if __name__ == '__main__':

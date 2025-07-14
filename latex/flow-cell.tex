@@ -42,11 +42,11 @@
     the ability of a membrane to separate a gas mixture,
     the underlying flow is challenging to understand quantitatively.
     It involves two-phases through a porous medium,
-    and the phase ratio decrease from pure liquid at the
+    and the phase ratio decreases from pure liquid at the
     inlet boundary as gas permeates through the membrane.
     To obtain a quantitative description of the underlying flow,
-    we manufacture a flat test cell and perform experiments investigating the outlet
-    flows in response to different pressure drops.
+    we utilize mathematical modeling, numerical simulation,
+    and experiment to study flow through a flat test cell.
     We develop a mathematical model of the measurement
     and (assuming a sufficiently smooth solution exists) find that
     the solution of the two-dimensional problem is identical
@@ -139,14 +139,16 @@
     is expressed as $\mat{k}$, a constant
     diagonal matrix with unknown entries.
     The viscosity of the gas and liquid are denoted
-    by $\mu_\text{g}$ and $\mu_\text{l}$, respectively.
+    by the constants $\mu_\text{g}$ and $\mu_\text{l}$, respectively.
     In~\eqref{eq:2}, the liquid pressure $p_\text{l}$ is viewed as a function of $p_\text{g}$ and $s$
     through the capillary pressure function
     \begin{equation}
         \label{eq:3}
         p_\text{c}\left(s\right) = p_\text{g} - p_\text{l},
     \end{equation}
-    a known function of $s$ (see~\eqref{eqs:5} below).
+    a known function of $s$ 
+    that is strictly decreasing and sufficiently
+    smooth (see~\eqref{eqs:5} below).
     Using~\eqref{eq:3},~\eqref{eq:2} can be expressed as
     \begin{equation}
         \label{eq:4}
@@ -182,10 +184,12 @@
     $c_\text{g}^\text{w}=c_\text{g}^\text{w}\left(p_\text{g}\right)$
     is taken from assuming local equilibrium between the gas and liquid phases,
     or
-    \[
+    \begin{equation}
+        \label{eq:A2}
         c_\text{g}^\text{w} = \frac{p_\text{g}^\text{w}}{p_\text{g}},
-    \]
-    where $p_\text{g}^\text{w}$ is the saturation pressure of water.
+    \end{equation}
+    where $p_\text{g}^\text{w}$ is the saturation pressure of water
+    at the room temperature.
     Assuming that the concentration of nitrogen in the
     polymeric membrane is small and the concentration of nitrogen
     in liquid water is zero, the mass balance of nitrogen
@@ -196,19 +200,19 @@
             \left(1 - c_\text{g}^\text{w}\right)d_\text{g}h\vect{u}_\text{g}
         \right)
         = \begin{cases}
-            \pi\left(p_\text{f} - \left(1 - c_\text{g}^\text{w}\right)p_\text{g}\right), & \text{if } \left(x, y\right) \in \mathsf{a}, \\
+            \pi\left(p_\text{f} - \left(1 - c_\text{g}^\text{w}\right)p_\text{g}\right), & \text{if } y \le \varphi \ell_y, \\
             0, & \text{otherwise},  
         \end{cases}
     \end{equation}
     for each $\left(x, y\right) \in \widetilde{\Omega}$,
     where 
     $p_\text{f}$ is the pressure of the feed gas (kept constant)
-    and $\mathsf{a}\coloneqq (0,\ell_x)\times(0,\varphi\ell_y)$
+    and $(0,\ell_x)\times(0,\varphi\ell_y)$
     ($0 < \varphi < 1$) is the subset of $\widetilde{\Omega}$
     through which gas permeates.
     In~\eqref{eq:6}, there are two unknown constants including
     $h$, the height of the spacer-filled channel, and $\pi$,
-    the performance of nitrogen through the membrane.
+    the permeance of nitrogen through the membrane.
     Similarly, the flow of water in the liquid
     and the gas is expressed as
     \begin{equation}
@@ -220,6 +224,45 @@
     for all $\left(x, y\right) \in \widetilde{\Omega}$,
     where $d_\text{l}$ is a constant
     representing the density of the liquid.
+    In this work, we will assume that
+    \begin{equation}
+        \label{eq:A1}
+        \widetilde{\nabla} c_\text{g}^\text{w}
+        = - c_\text{g}^\text{w}\widetilde{\nabla} \ln{P_\text{g}}
+        \approx 0.
+    \end{equation}
+    This assumption greatly simplifies the mathematical model.
+    It is also a physically appropriate assumption to use in combination
+    with the assumption~\eqref{eq:A2} which states
+    that the liquid and gas are in equilibrium at each point of the open domain.
+    If~\eqref{eq:A1} was not true, it is likely that~\eqref{eq:A2}
+    would also not be true.
+    After using~\eqref{eq:A1}, Equations~\eqref{eq:6}
+    and~\eqref{eq:7} can be written as
+    \begin{equation}
+        \label{eq:star}
+        \widetilde{\nabla} \cdot \left(d_\text{g} h \vect{u}_\text{g}\right)
+        = \begin{cases}
+            \pi\left(p_\text{f}/\left(1 - c_\text{g}^\text{w}\right) - p_\text{g}\right),
+            & \text{if }y\le \varphi \ell_y, \\
+            0 & \text{otherwise},
+        \end{cases}
+    \end{equation}
+    and
+    \begin{equation}
+        \label{eq:triangle}
+        \widetilde{\nabla} \cdot \left(d_\text{l} h \vect{u}_\text{l}\right)
+        = \begin{cases}
+            -c_\text{g}^\text{w}\pi\left(p_\text{f}/\left(1 - c_\text{g}^\text{w}\right) - p_\text{g}\right),
+            & \text{if }y\le \varphi \ell_y, \\
+            0 & \text{otherwise},
+        \end{cases}
+    \end{equation}
+    respectively, where the latter
+    expression results from substitution of the former.
+    The left-hand-side of~\eqref{eq:star} is the divergence
+    of the gas flow-rate, while that of~\eqref{eq:triangle}
+    is the divergence of the liquid flow rate.
 
     Since the flow in the porous channel occurs in a well-defined groove,
     the left and right boundaries, defined as
@@ -271,7 +314,7 @@
     \end{equation}
 
     In summary, the mathematical model utilized in this work
-    consists of equations~\eqref{eq:6} and~\eqref{eq:7}
+    consists of equations~\eqref{eq:star} and~\eqref{eq:triangle}
     with the boundary conditions~\eqref{eq:8},~\eqref{eq:9a},~\eqref{eq:10},~\eqref{eq:11},
     and~\eqref{eq:12}.
 
@@ -326,7 +369,7 @@
     \]
     as well as the dimensionless gas pressure and saturation,
     \[
-        P_\text{g}\left(X, Y\right) = \frac{p_\text{g}\left(x\left(X\right), y\left(Y\right)\right)}{p_\text{f}},
+        P\left(X, Y\right) = \frac{p_\text{g}\left(x\left(X\right), y\left(Y\right)\right)}{p_\text{f}},
         \qquad
         S\left(X, Y\right) = s\left(x\left(X\right), y\left(Y\right)\right)
     \]
@@ -338,20 +381,18 @@
         \qquad
         \mat{K} = \left(\frac{p_\text{f}}{\mathcal{R}T\mu_\text{g}}\right)\frac{h}{\ell_\text{y}^2 \pi}\mat{k},
     \]
-    Equation~\eqref{eq:6} becomes
+    Equation~\eqref{eq:star} becomes
     \begin{equation}
         \label{eq:15}
         - \nabla \cdot \left[
-            \left(P - P^\text{w}\right)\lambda_\text{g}\left(S\right)\mat{K}\nabla P
+            P\lambda_\text{g}\left(S\right)\mat{K}\nabla P
         \right]
         = \begin{cases}
-            1 + P^\text{w} - P, & \text{if } \left(x, y\right) \in \mathcal{A}, \\
+            \dfrac{P}{P - P^\text{w}} - P, & \text{if } Y \le \varphi, \\
             0, & \text{otherwise},
         \end{cases}
     \end{equation}
-    for each $\left(X, Y\right) \in \Omega$,
-    where $\mathcal{A} = (0, 1)\times (0, \varphi)$
-    represents the subset of $\Omega$ through which gas permeates.
+    for each $\left(X, Y\right) \in \Omega$.
     If we let the ratio of kinematic viscosity of gas and liquid
     be defined as
     \[
@@ -361,15 +402,16 @@
     \[
         D\left(S\right) = - \lambda_\text{l}\left(S\right) \frac{p_\text{c}^\prime\left(S\right)}{p_\text{f}},
     \]
-    the sum of Equation~\eqref{eq:6} with~\eqref{eq:7} becomes
+    Equation~\eqref{eq:triangle} becomes
     \begin{equation}
         \label{eq:16}
-        - \nabla \cdot \left[
-            \left(P \lambda_\text{g} + \nu \lambda_\text{l}\right)\mat{K}\nabla P
-            + \nu D \mat{K}\nabla S
+        - \nu \nabla \cdot \left[
+            \mat{K}\left(
+                \lambda_\text{l} \nabla P + D \nabla S
+                \right)
         \right]
         = \begin{cases}
-            1 + P^\text{w} - P, & \text{if } \left(x, y\right) \in \mathcal{A}, \\
+            - P^\text{w}\left(\dfrac{1}{P - P^\text{w}} - 1\right), & \text{if } \left(x, y\right) \in \mathcal{A}, \\
             0, & \text{otherwise},
         \end{cases}
     \end{equation}
@@ -389,15 +431,11 @@
     \begin{subequations}
         \label{eq:18a}
         \begin{align}
-            S\left(X, 0\right) =& 1, & P\left(X, 0\right) =& P^\text{w}, \\
-            P\left(X, 1\right) =& P_\text{atm}, & \frac{\partial S\left(X, 1\right)}{\partial Y} =& 0,
+            S\left(X, 0\right) =& 1, & P\left(X, 0\right) =& P^\text{w}=\dfrac{p_\text{w}}{p_\text{f}}, \\
+            P\left(X, 1\right) =& P_\text{atm} = \dfrac{p_\text{atm}}{p_\text{f}}, & \frac{\partial S\left(X, 1\right)}{\partial Y} =& 0,
         \end{align}
     \end{subequations}
-    for $0 \le X \le \beta$,
-    where $\mathsf{P_w}$ and $\mathsf{P_{atm}}$ are defined as
-    \[
-    \mathsf{P_w} = \frac{\mathsf{p_w}}{p_\text{f}}, \quad \mathsf{P_{atm}} = \frac{\mathsf{p_{atm}}}{p_\text{f}}.
-    \]
+    for $0 \le X \le \beta$.
 
     The outlet flow-rates of gas and liquid, Equations~\eqref{eq:13} and~\eqref{eq:14},
     become
@@ -432,8 +470,9 @@
         and define
         \[
             \mathcal{Q}_k
-            = \bigcup_{i=0}^{k} \left\{\frac{\beta j}{2^{i+1}}\; :\; j = 0, 1, \ldots, 2^{i+1}\right\}.
+            = \bigcup_{i=0}^{k} \left\{\frac{\beta j}{2^{i+1}}\; :\; j = 0, 1, \ldots, 2^{i+1}\right\}
         \]
+        for some non-negative integer $k$.
         Then,
         \begin{equation}
             \label{eq:21}
@@ -444,60 +483,59 @@
 
     To prove this result, we perform a series of transformations
     and use induction.
-    We introduce the coordinate system
+    For $i=0$, we introduce the coordinate system
     \begin{equation}
         \label{eq:22}
         \widehat{X}^{(i)} = 
             \begin{cases}
-                \frac{\beta}{2^i} - X, & 0 \le X \le \frac{1}{2^i}, \\
+                \dfrac{\beta}{2^i} - X, & 0 \le X \le \dfrac{1}{2^i}, \\
                 X, & \text{otherwise},
             \end{cases}
         \qquad
         \widehat{Y}^{(i)} = Y,
     \end{equation}
-    and rewrite the problem in terms of
+    and recast the problem in terms of
     \begin{equation}
         \label{eq:23}
         \widehat{P}^{(i)}\left(\widehat{X}^{(i)}, \widehat{Y}^{(i)}\right) \coloneqq P\left(X, Y\right),
         \qquad
-        \widehat{S}^{(i)}\left(\widehat{X}^{(i)}, \widehat{Y}^{(i)}\right) \coloneqq S\left(X, Y\right),
+        \widehat{S}^{(i)}\left(\widehat{X}^{(i)}, \widehat{Y}^{(i)}\right) \coloneqq S\left(X, Y\right).
     \end{equation}
-    for $i=0$. The mathematical problem in terms of $\widehat{P}^{(0)}$ and $\widehat{S}^{(0)}$
+    Since only second derivatives with respect to $X$
+    appear in~\eqref{eq:15} and~\eqref{eq:16} and the
+    first derivative in~\eqref{eq:17} is zero
+    and independent of sign,
+    the mathematical problem in terms of $\widehat{P}^{(0)}$ and $\widehat{S}^{(0)}$
     is the same as the original problem.
-    Note that the set $\mathcal{A}$ is unchanged by the transformation,
-    and the negative sign in the definition of $\widehat{X}^{(0)}$ does
-    not change the problem because only second derivatives with respect to $X$
-    appear in~\eqref{eq:15} and~\eqref{eq:16} while the first derivative in~\eqref{eq:17} is zero
-    and therefore independent of sign.
 
     Since the mathematical problem is the same in the two coordinate systems,
     it follows that
     \begin{equation}
         \label{eq:24}
-        P\left(X, Y\right) = 
+        \left\{
+            \begin{aligned}
+        P\left(X, Y\right) &= 
         P\left(\frac{\beta}{2^i} - X, Y\right),
-        \quad
-        S\left(X, Y\right) = 
-        S\left(\frac{\beta}{2^i} - X, Y\right),
-        \quad 0 \le X \le \frac{\beta}{2^i},\quad 0 < Y < 1,
-    \end{equation}
-    for $i=0$. Applying the chain rule,~\eqref{eq:24} implies that
-    \begin{equation}
-        \label{eq:25}
-        \frac{\partial P}{\partial X}\left(X, Y\right) = 
+        &
+        S\left(X, Y\right) =&
+        S\left(\frac{\beta}{2^i} - X, Y\right), \\
+        \frac{\partial P}{\partial X}\left(X, Y\right) &= 
         -\frac{\partial P}{\partial X}\left(\frac{\beta}{2^i} - X, Y\right),
-        \quad
-        \frac{\partial S}{\partial X}\left(X, Y\right) = 
+        &\frac{\partial S}{\partial X}\left(X, Y\right) =&
         -\frac{\partial S}{\partial X}\left(\frac{\beta}{2^i} - X, Y\right),
-        \quad 0 \le X \le \frac{\beta}{2^i},\quad 0 < Y < 1,
+            \end{aligned}
+        \right.
+            \quad 0 \le X \le \frac{\beta}{2^i},\quad 0 < Y < 1,
     \end{equation}
-    for $i=0$. At the point where $X=\frac{\beta}{2^i} - X$, 
+    for $i=0$, where the condition on the derivatives
+    follows from the chain rule.
+    At the point where $X=\dfrac{\beta}{2^i} - X$, 
     the derivative must be zero, so
     \begin{equation}
         \label{eq:26}
         \frac{\partial P}{\partial X}\left(\frac{\beta}{2^{i+1}}, Y\right) = 
         \frac{\partial S}{\partial X}\left(\frac{\beta}{2^{i+1}}, Y\right) = 0,
-        \quad 0 < Y < 1,
+        \quad 0 < Y < 1.
     \end{equation}
     for $i=0$.
     Combining~\eqref{eq:26} for $i=0$ with~\eqref{eq:17},
@@ -527,115 +565,81 @@
         \quad 0 < Y < 1, 
     \end{equation}
     for $i=k$ and $j = 0, 1, \ldots, 2^{k+1}$.
+    \textbf{TODO: this can be cleaned up}
     From~\eqref{eq:28} and~\eqref{eq:21} for $k-1$, it follows that~\eqref{eq:21} holds for $k$.
     This completes the proof of Lemma~\ref{lem:symmetry}.
 
     As shown in the Appendix, $\mathcal{Q}_\infty = \cup_{i=0}^\infty \mathcal{Q}_i$ is a dense subset of $\left[0, \beta\right]$.
-    Since $\frac{\partial P}{\partial X}\left(X, Y\right)$ and $\frac{\partial S}{\partial X}\left(X, Y\right)$
-    are continuous functions, it follows that~\eqref{eq:21} holds for all $X\in[0, \beta]$.
-    As a result, we can simplify the mathematical problem
-    by just picking a single $X\in [0, \beta]$,
-    and solving a one-dimensional problem for all $Y\in(0, 1)$.
+    Assuming $\dfrac{\partial P}{\partial X}\left(X, Y\right)$ and $\dfrac{\partial S}{\partial X}\left(X, Y\right)$
+    are continuous functions of $X$, it follows that~\eqref{eq:21} holds for all $X\in[0, \beta]$.
 
-    Upon defining the local flow-rates of nitrogen gas, water vapor, and liquid water as
-    \[
-        U_\text{g}^\text{N}\left(P, S\right) = - \left(P - P^\text{w}\right)\lambda_\text{g}\left(S\right)K_{yy}\frac{d P}{d Y},
-    \]
-    \[
-        U_\text{g}^\text{W}\left(P, S\right) = - P^\text{w}\lambda_\text{g}\left(S\right)K_{yy}\frac{d P}{d Y},
-    \]
+    As a result of~\eqref{eq:21} for all $X\in [0, \beta]$, Equations~\eqref{eq:15}
+    and~\eqref{eq:16} can be expressed as
+    \begin{subequations}
+        \label{eqs:gas}
+        \begin{align}
+            \frac{d U_\text{g}}{d Y} =& \mathbf{1}_{Y\le \varphi}\left(\dfrac{P}{P - P^\text{w}} - P\right), \\
+            U_\text{g} =& - P\lambda_\text{g}\left(S\right)K_{yy}\frac{d P}{d X},
+        \end{align}
+    \end{subequations}
     and
-    \[
-        U_\text{l}\left(P, S\right) = - \nu \left[\lambda_\text{l}\left(S\right)K_{yy}\frac{d P}{d Y} + D\left(S\right)K_{yy}\frac{d S}{d Y}\right],
-    \]
-    respectively,
-    and the flux of nitrogen gas through the membrane as
-    \[
-        F\left(P\right) = 
-        \begin{cases}
-            1 + P^\text{w} - P, & \text{if } Y\in(0, \varphi), \\
-            0, & \text{otherwise},
-        \end{cases}
-    \]
-    seek instead to find $P\left(Y\right)$ and $S\left(Y\right)$
-    such that
     \begin{subequations}
-        \label{eqs:29}
+        \label{eqs:liquid}
         \begin{align}
-            \frac{d }{d Y}
-            \left[U_\text{g}^\text{N}\left(P, S\right)\right]
-            =& F\left(P\right), \label{eq:29a}\\
-            \frac{d }{d Y}
-            \left[
-                U_\text{g}^\text{N}\left(P, S\right) + 
-                U_\text{g}^\text{W}\left(P, S\right) + U_\text{l}\left(P, S\right)
-            \right]
-            =& F\left(P\right),\label{eq:29b}
+            \frac{d U_\text{l}}{d Y} =& -\mathbf{1}_{Y\le \varphi}\left(\dfrac{P^\text{w}}{P - P^\text{w}} - P^\text{w}\right), \\
+            U_\text{l} =& - \nu K_\text{yy}\left(
+                \lambda_\text{l} \dfrac{d P}{d Y} + D \dfrac{d S}{d Y}
+            \right),
         \end{align}
     \end{subequations}
-    for each $Y\in(0, 1)$,
-    subject to the boundary conditions
-    \begin{subequations}
-        \label{eqs:30}
-        \begin{align}
-            P\left(0\right) =& \mathsf{P_w}, \\
-            P\left(1\right) =& \mathsf{P_{atm}}, \\
-            S\left(0\right) =& 1, \label{eq:30c}\\
-            \frac{d S}{d Y}\left(1\right) =& 0,
-        \end{align}
-    \end{subequations}
-    By rearrangement, Eq.~\eqref{eq:29b} can be expressed as
-    \begin{equation}
-        \label{eq:31}
-        \frac{d U_\text{l}\left(P, S\right)}{d Y} =
-        - \frac{d}{d Y}\left[
-            \left( \frac{P^\text{w}}{P - P^\text{w}}\right)U_\text{g}^\text{N}\left(P, S\right)
-        \right].
-    \end{equation}
+    respectively.
+    Here, $U_\text{g}$ represents the flow-rate of gas in the
+    $Y$-direction, $K_{yy}$ is the $yy$-the component of $\mat{K}$,
+    $\mathbf{1}_A$ is a characteristic function
+    for the set $A$, and $U_\text{l}$
+    represents the flow-rate of liquid water in the $Y$-direction.
+    Equations~\eqref{eqs:gas} and~\eqref{eqs:liquid} with~\eqref{eq:18a}
+    are independent of $X$ and thus entail only a one-dimensional problem.
 
-    Several aspects of the mathematical model are worth investigating
-    for their physical significance.
-    Since gas physically goes through the membrane in the permeable region,
-    a physically appropriate assumption is that
-    \begin{equation}
-        \label{eq:32}
-        F\left(P\left(Y\right)\right) > 0, \qquad \text{for all } Y\in(0, \varphi).
-    \end{equation}
-    Therefore, $U_\text{g}^\text{N}\left(P, S\right)$ strictly increases with $Y$
-    from $Y=0$ to $Y=\varphi$, and is constant from $Y=\varphi$ to $Y=1$.
-    Furthermore, since~\eqref{eq:30c} with the second of~\eqref{eqs:5}
-    implies that $U_\text{g}^\text{N}\left(P, S\right) = 0$,
-    $U_\text{g}^\text{N}\left(P, S\right)$ is positive for all $Y$.
-    Integrating~\eqref{eq:29a} gives
+    Since gas flows through the membrane,
+    the mathematical model illustrates that the gas flow-rate
+    increases from 0 at $Y=0$ to a value equal to the total
+    amount of gas that has permeated the membrane at $Y > 0$.
+    Since $S=1$ at $Y=0$, the second of~\eqref{eqs:5}
+    implies that $U_\text{g}\left(0\right) = 0$.
+    Integrating the first of~\eqref{eqs:gas} gives
     \begin{equation}
         \label{eq:33}
-        U_\text{g}^\text{N}\left(P\left(Y\right), S\left(Y\right)\right)
-        = \int_{0}^{Y} F\left(P\left(Y\right)\right)\, dY.
+        U_\text{g}
+        = \int_{0}^{Y} \mathbf{1}_{Y\le \varphi}
+        \left(\dfrac{P\left(y\right)}{P\left(y\right) - P^\text{w}} - P\left(y\right)\right)\, dy.
     \end{equation}
-    As expected, the local flow-rate of nitrogen gas
-    is equal to the total amount of nitrogen gas that has permeated
-    the membrane up to the point $Y$.
-    Upon realizing that
-    \[
-        U_\text{g}^\text{W}\left(P, S\right) = \left(\frac{P^\text{w}}{P - P^\text{w}}\right)U_\text{g}^\text{N},
-    \]
-    integrating~\eqref{eq:29b} and substitution of~\eqref{eq:33} gives
+    Since gas goes through the membrane,
     \begin{equation}
-        \label{eq:34}
-        U_\text{l}
-        = U_\text{l}\left(P\left(0\right), S\left(0\right)\right) 
-        - \left(\frac{P^\text{w}}{P - P^\text{w}}\right)\int_{0}^{Y} F\left(P\left(Y\right)\right)\, dY.
+        \label{eq:kappa}
+        \frac{1}{P - P^\text{w}} > 1, \qquad 0 < Y < \varphi,
     \end{equation}
-    From the assumption~\eqref{eq:32}, it follows that, unlike $U_\text{g}^\text{N}$ and $U_\text{g}^\text{W}$,
-    $U_\text{l}$ decreases with $Y$.
-    Furthermore, in order for liquid water to exit the cell
+    and $U_\text{g}$ is positive and increasing with $Y$.
+    From~\eqref{eq:kappa} it also follows that $U_\text{l}$
+    is decreasing with $Y$ due to evaporation of liquid water into
+    gas (see right-hand side of~\eqref{eqs:liquid}).
+    Upon integrating the first of~\eqref{eqs:liquid},
+    we obtain
+    \begin{equation}
+        U_\text{l}\left(Y\right)
+        = U_\text{l}\left(0\right)
+        - P^\text{w}\int_{0}^{Y} \mathbf{1}_{Y \le \varphi}\left(\dfrac{1}{P\left(y\right) - P^\text{w}} - 1\right)\, dy.
+    \end{equation}
+    In order for liquid water to exit the cell
     (which is desired in industrial applications),
-    or $U_\text{l}\left(P\left(1\right), S\left(1\right)\right) > 0$,
-    it follows that 
+    or to have $U_\text{l}\left(1\right) > 0$,
+    it follows that
     \begin{equation}
-        \label{eq:35}
-        U_\text{l}\left(P\left(0\right), S\left(0\right)\right) 
-        > \left(\frac{P^\text{w}}{\mathsf{P_{atm}} - P^\text{w}}\right)\int_{0}^{\varphi} F\left(P\left(Y\right)\right)\, dY.
+        U_\text{l}\left(0\right)
+        > P^\text{w}\left[
+            \int_0^\varphi\frac{1}{P\left(y\right) - P^\text{w}}\, dy
+            - \varphi
+        \right].
     \end{equation}
     That is, the inlet flow rate of liquid water must be sufficiently large.
 

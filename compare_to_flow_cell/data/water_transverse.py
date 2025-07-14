@@ -228,6 +228,24 @@ def get_July_8b_2025():
     )
 
 
+
+def get_July_14_2025():
+    # Correct direction, water channels perpendicular to mandrel
+    # New spacer
+    Pw = np.array([9.5, 23.0, 41.])
+    Pf = 156.*np.ones_like(Pw)
+    t = np.array([60. + 51.78, 60. + 17.44, 51.32])
+    m = np.array([96.1, 171.0, 195.1])
+    
+    return Data(
+        indices=np.array(list(range(1, 4)), dtype=int),
+        Pwins=Pw,
+        ts=t,
+        mtots=m,
+        Pfins=Pf,
+        m_vial=0.,
+    )
+
 def plot_december():
     fig, ax = plt.subplots(figsize=(5., 5.), dpi=300)
 
@@ -285,15 +303,15 @@ def plot_aging_assessment():
 
     data = get_June_26_2025_correct_direction_perpendicular_mandrel()
     data.calculate()
-    data.plot(ax, label="143", color='C1', symbol='x')
+    data.plot(ax, label="Fuji 100-5 old, 143", color='C1', symbol='x')
 
     data = get_July1a_2025_correct_direction_perpendicular_mandrel()
     data.calculate()
-    data.plot(ax, label="146", color='C1', symbol='o')
+    data.plot(ax, label="Fuji 100-5 old, 146", color='C1', symbol='o')
 
     data = get_July1b_2025_correct_direction_perpendicular_mandrel()
     data.calculate()
-    data.plot(ax, label="189", color='C1', symbol='*')
+    data.plot(ax, label="Fuji 100-5 old, 189", color='C1', symbol='*')
 
     data = get_July_8_2025()
     data.calculate()
@@ -302,6 +320,10 @@ def plot_aging_assessment():
     data = get_July_8b_2025()
     data.calculate()
     data.plot(ax, label="117, new", color='C2', symbol='v')
+
+    data = get_July_14_2025()
+    data.calculate()
+    data.plot(ax, label="156, 1 wk aged", color='C2', symbol='s', ls='--')
 
     ax.legend(ncol=1)
     ax.grid()

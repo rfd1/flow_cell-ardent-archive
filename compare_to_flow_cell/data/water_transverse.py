@@ -228,7 +228,6 @@ def get_July_8b_2025():
     )
 
 
-
 def get_July_14_2025():
     # Correct direction, water channels perpendicular to mandrel
     # New spacer
@@ -245,6 +244,62 @@ def get_July_14_2025():
         Pfins=Pf,
         m_vial=0.,
     )
+
+
+def get_July_17_2025():
+    # Correct direction, water channels perpendicular to mandrel
+    # New spacer
+    Pw = np.array([38.5, 30.5, 20.0, 10.0])
+    Pf = 157.5*np.ones_like(Pw)
+    t = np.array([45.44, 52.47, 87.35, 99.84])
+    m = np.array([153.4, 140.0, 153.9, 85.0])
+
+    return Data(
+        indices=np.array(list(range(1, 5)), dtype=int),
+        Pwins=Pw,
+        ts=t,
+        mtots=m,
+        Pfins=Pf,
+        m_vial=0.,
+    )
+
+
+def get_July_17b_2025():
+    # Correct direction, water channels perpendicular to mandrel
+    # New spacer
+    Pw = np.array([10.5, 21., 30.75, 39.5])
+    Pf = 157.5*np.ones_like(Pw)
+    Pf[1:] = 157.
+    t = np.array([91.0, 56.56, 59.94, 54.69])
+    m = np.array([73.5, 97.5, 142.7, 159.1])
+
+    return Data(
+        indices=np.array(list(range(1, 5)), dtype=int),
+        Pwins=Pw,
+        ts=t,
+        mtots=m,
+        Pfins=Pf,
+        m_vial=0.,
+    )
+
+
+def get_July_17c_2025():
+    # Correct direction, water channels perpendicular to mandrel
+    # New spacer
+    Pw = np.array([39.1, 23., 11.])
+    Pf = 188*np.ones_like(Pw)
+    t = np.array([58.96, 56.56, 77.4])
+    m = np.array([165.5, 98.1, 63.2])
+
+    return Data(
+        indices=np.array(list(range(1, 4)), dtype=int),
+        Pwins=Pw,
+        ts=t,
+        mtots=m,
+        Pfins=Pf,
+        m_vial=0.,
+    )
+
 
 def plot_december():
     fig, ax = plt.subplots(figsize=(5., 5.), dpi=300)
@@ -324,6 +379,18 @@ def plot_aging_assessment():
     data = get_July_14_2025()
     data.calculate()
     data.plot(ax, label="156, 1 wk aged", color='C2', symbol='s', ls='--')
+
+    data = get_July_17_2025()
+    data.calculate()
+    data.plot(ax, label="157.4, 2 startups", color='C2', symbol='x', ls='-.')
+
+    data = get_July_17b_2025()
+    data.calculate()
+    data.plot(ax, label="157.5, Fuji new", color='red', symbol='o', ls='-')
+
+    data = get_July_17c_2025()
+    data.calculate()
+    data.plot(ax, label="188, Fuji new", color='red', symbol='s', ls='-')
 
     ax.legend(ncol=1)
     ax.grid()

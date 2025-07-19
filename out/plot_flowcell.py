@@ -84,7 +84,7 @@ def main_mbe(file: str, k: int):
     U_gbot = df['E_Ugbot']
     x = np.log((x - 1)/8)/np.log(2)
     slp, err = compute_rate_and_plot(
-        x, E_G - U_gbot, symbol='o', color='C0', label="$\\mathcal{E}_\\mathrm{g,r}^\\mathrm{N}$ - bottom velocity",
+        x, E_G, symbol='o', color='C0', label="$\\mathcal{E}_\\mathrm{g,r}^\\mathrm{N}$ - bottom velocity",
         f_plot=axs.plot)
     # axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
     #              xy=(0.32, 0.17), xycoords='axes fraction', rotation=-35,
@@ -95,7 +95,7 @@ def main_mbe(file: str, k: int):
     #              xy=(0.55, 0.5), xycoords='axes fraction', rotation=-35,
     #              color='C1')
     # Add reference lines
-    # axs.plot(x, U_gbot, 's', color='C2', label="Velocity at bottom")
+    axs.plot(x, U_gbot, 's', color='C2', label="Velocity at bottom")
     axs.legend()
     # axs.set_yscale('log', base=2)
     axs.set_xlabel("Number of standard refinements, $r$")
@@ -268,7 +268,7 @@ if __name__ == "__main__":
     # main(file)
     # main_velocities(file)
 
-    for k in [1,]:
+    for k in [1, 2]:
         file = os.path.join(BASE_DIR, f"output-flowcell-phi=0.10-k={k}-unstructured.csv")
         main_fig1(file, k)
         # main_fignodal(file, k)

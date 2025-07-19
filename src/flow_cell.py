@@ -178,6 +178,10 @@ class FlowCell:
         V_el = mixed_element([Q_el, Q2_el, H_el, Q_el, Q2_el, H_el])
         self.V_mixed = functionspace(self.mesh, V_el)
         self.n_y = ufl.unit_vector(1, 2)
+        V_Pg, subset_Pg = self.V_mixed.sub(0).collapse()
+        V_s, subset_s = self.V_mixed.sub(3).collapse()
+        self.s_guess = Function(V_s)
+        self.P_guess = Function(V_Pg)
 
     def print_dimensionless_parameters(self):
         """Print dimensionless parameters for the flow cell"""
@@ -206,7 +210,61 @@ class FlowCell:
         )
         return lm_l__bar, D
 
+    def assemble_linear(self):
+        """Assemble Entire Problem"""
+        u = TrialFunction(self.V_mixed)
+        P, Vg, Ug, s, Vs, Ul = ufl.split(u)
+        v = TestFunction(self.V_mixed)
+        vg, tg, lmd_g, vl, tl, lmd_l = ufl.split(v)
+        zero = Constant(self.mesh, default_scalar_type(0.))
+
+        a_1 = ufl.dot(ufl.grad(Ug), self.n_y)*vg*self.dx \
+            -  P/(self.P_guess - self.P_gw)*vg*self.dx_active
+        l_1 = - self.one*vg*self.dx_active
+
+        lg = lm_g(self.s_guess, self.b, self.m)
+        a_2 = Ug*tg*self.dx - self.P_guess*lg*self.K_yy*Vg*tg*self.dx
+        l_2 = zero*tg*self.dx
+
+        a_3 = Vg*lmd_g*self.dx \
+            - P*ufl.dot(ufl.grad(lmd_g), self.n_y)*self.dx
+        l_3 = - self.P_atm*lmd_g*self.dGt + self.P_w*lmd_g*self.dGb
+
+        a_4 = ufl.dot(ufl.grad(Ul), self.n_y)*vl*self.dx
+        l_4 = -(self.P_gw/(self.P_guess - self.P_gw) - self.P_gw)*vl*self.dx_active
+
+        lm_l__bar, Dbar = self.get_lmlbar_and_D(self.s_guess)
+
+        a_5 = Ul*tl*self.dx - self.v*self.K_yy*(lm_l__bar*Vg + Dbar*Vs)*tl*self.dx
+        l_5 = zero*tl*self.dx
+
+        a_6 = Vs*lmd_l*self.dx \
+            - s*ufl.dot(ufl.grad(lmd_l), self.n_y)*self.dx
+        l_6 = + lmd_l*self.dGb
+
+        V_Vs = self.V_mixed.sub(4)
+        # TODO: stopped here
+        V_s, _ = V_Vs.collapse()
+        vs_bc = Function(V_s)
+        vs_bc.x.array[:] = 0.0
+        dofs_D = locate_dofs_topological(
+            (V_Vs, V_s), self.mesh.topology.dim - 1,
+            self.ft.find(self.markers['top']))
+        bc_Vs = dirichletbc(vs_bc, dofs_D, V_Vs)
+        petsc_options = {
+            "ksp_type": "preonly",
+            "ksp_monitor": None,
+            "ksp_converged_reason": None,
+            "pc_type": "qr",
+            # "pc_factor_mat_solver_type": "mumps",
+        }
+        self.problem = LinearProblem(
+            a_1 + a_2 + a_3 + a_4 + a_5 + a_6,
+            l_1 + l_2 + l_3 + l_4 + l_5 + l_6,
+            bcs=[bc_Vs], petsc_options=petsc_options)
+
     def assemble(self):
+        self.assemble_linear()
         """Assemble Entire Problem"""
         u = Function(self.V_mixed)
         P, Vg, Ug, s, Vs, Ul = ufl.split(u)
@@ -294,28 +352,6 @@ class FlowCell:
 
         self.snes_solver.setConvergenceHistory()
 
-    def get_mass_balance_error(self, s, Pg):
-        lm_l__bar, D_bar = self.get_lmlbar_and_D(s)
-
-        U_g = - Pg*lm_g(s, self.b, self.m)*self.K_yy*ufl.grad(Pg)
-        U_l = -self.v*self.K_yy*(
-            lm_l__bar*ufl.grad(Pg) + D_bar*ufl.grad(s)
-        )
-        f_active = Pg*(self.one/(Pg - self.P_gw) - self.one)
-
-        gas_exiting = assemble_scalar(form(ufl.dot(U_g, self.n_y)*self.dGt))
-        gas_entering = assemble_scalar(form(
-            f_active*self.dx_active
-        ))
-        self.E_N = (gas_exiting - gas_entering) / gas_entering
-
-        liquid_exiting = assemble_scalar(form(ufl.dot(U_l, self.n_y)*self.dGt))
-        liquid_evaporating = assemble_scalar(form(
-            self.P_gw*(self.one/(Pg - self.P_gw) - self.one)*self.dx_active
-        ))
-        liquid_entering = assemble_scalar(form(ufl.dot(U_l, self.n_y)*self.dGb))
-        self.E_W = (liquid_exiting + liquid_evaporating - liquid_entering) / liquid_entering
-
     def compute_stream_info(self, s, Pg, k_yy,
                             h, p_f, d_f, mu_g):
         lm_l__bar, Dbar = self.get_lmlbar_and_D(s)
@@ -344,6 +380,9 @@ class FlowCell:
         s, Pg
             saturation, pressure
         """
+        # self.s_guess.interpolate(lambda x: 0.99 - x[1]*0.3)
+        # self.P_guess.interpolate(lambda x: self.P_w - x[1]*(self.P_w - self.P_atm))
+        # u = self.problem.solve()
         u = Function(self.V_mixed)
         V__s, subset_s = self.V_mixed.sub(3).collapse()
         V__P, subset_g = self.V_mixed.sub(0).collapse()

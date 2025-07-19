@@ -21,8 +21,8 @@ PROJECT_ROOT = os.path.dirname(BASE_DIR)
 
 def make_errors_unstructured(**kwargs):
     N_0 = 20
-    num_refinements_min = 8
-    num_refinements_max = 12 
+    num_refinements_min = 4
+    num_refinements_max = 8
     kls_refined = FlowCell(
         N=N_0, num_refinements=num_refinements_max, **kwargs)
     kls_refined.print_dimensionless_parameters()
@@ -33,7 +33,7 @@ def make_errors_unstructured(**kwargs):
     # kls.assemble()
     # s_coarse, Pg_coarse = kls.solve_iteratively()
     E_P = np.zeros(num_refinements_max-num_refinements_min,
-                 dtype=default_scalar_type)
+                   dtype=default_scalar_type)
     E_Ug = E_P.copy()
     E_Ul = E_P.copy()
     E_Vg = E_P.copy()

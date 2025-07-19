@@ -20,110 +20,90 @@ PROJECT_ROOT = os.path.dirname(BASE_DIR)
 
 
 def make_errors_unstructured(**kwargs):
-    N_0 = 4
-    num_refinements_max = 8
+    N_0 = 20
+    num_refinements_min = 8
+    num_refinements_max = 12 
     kls_refined = FlowCell(
         N=N_0, num_refinements=num_refinements_max, **kwargs)
     kls_refined.print_dimensionless_parameters()
     kls_refined.assemble()
-    s_refined, Pg_refined = kls_refined.solve_iteratively()
-    Ug_refined, Ul_refined = kls_refined.solve_mixed_iteratively(
-        s_refined, Pg_refined)
+    P_r, Vg_r, Ug_r, s_r, Vs_r, Ul_r = kls_refined.solve_iteratively()
 
-    kls = FlowCell(N=N_0, num_refinements=0, **kwargs)
-    kls.assemble()
-    s_coarse, Pg_coarse = kls.solve_iteratively()
-
-    E_Pg = np.zeros(num_refinements_max, dtype=default_scalar_type)
-    E_Pg_nodal = E_Pg.copy()
-    E_Ug = E_Pg.copy()
-    E_divUg = E_Pg.copy()
-    E_divUl = E_Pg.copy()
-    E_s = E_Pg.copy()
-    E_s_nodal = E_Pg.copy()
-    E_dPg = E_Pg.copy()
-    E_ds = E_Pg.copy()
-    E_UgW = E_Pg.copy()
-    E_Ul = E_Pg.copy()
-    E_N = E_Pg.copy()
-    E_W = E_Pg.copy()
-    E_Eg_mixed = E_Pg.copy()
-    E_Eg_mixed_bot = E_Pg.copy()
-    E_El_mixed = E_Pg.copy()
-    hs = E_Pg.copy()
-    num_nodes = E_Pg.copy()
-    for i in range(num_refinements_max):
+    # kls = FlowCell(N=N_0, num_refinements=0, **kwargs)
+    # kls.assemble()
+    # s_coarse, Pg_coarse = kls.solve_iteratively()
+    E_P = np.zeros(num_refinements_max-num_refinements_min,
+                 dtype=default_scalar_type)
+    E_Ug = E_P.copy()
+    E_Ul = E_P.copy()
+    E_Vg = E_P.copy()
+    E_Vs = E_P.copy()
+    E_dUg = E_P.copy()
+    E_dUl = E_P.copy()
+    E_s = E_P.copy()
+    E_MBG = E_P.copy()
+    E_MBL = E_P.copy()
+    hs = E_P.copy()
+    num_nodes = E_P.copy()
+    for i in range(num_refinements_min, num_refinements_max):
         kls = FlowCell(N=N_0, num_refinements=i, **kwargs)
         kls.assemble()
-        s, Pg = kls.solve_iteratively()
-        kls.get_mass_balance_error(s, Pg)
-        E_N[i] = kls.E_N
-        E_W[i] = kls.E_W
-        Ug, Ul = kls.solve_mixed_iteratively(s, Pg)
-        kls.get_mass_balance_error_mixed(Ul, Ug, s, Pg)
-        E_Eg_mixed[i] = kls.Eg_mixed
-        E_El_mixed[i] = kls.El_mixed
-        E_Eg_mixed_bot[i] = kls.Eg_mixed_bot
-        E_Pg[i] = error_L2_refined(Pg, Pg_refined)
-        E_s[i] = error_L2_refined(s, s_refined)
-        E_dPg[i] = error_H1_refined(Pg, Pg_refined)
-        E_ds[i] = error_H1_refined(s, s_refined)
-        E_Ug[i] = error_L2_refined(Ug, Ug_refined)
-        E_Ul[i] = error_L2_refined(Ul, Ul_refined)
-        # E_Ug[i] = E_fluxonly_not_mixed_space(Ug, Ug_refined, L2=True)
-        # E_Ul[i] = E_fluxonly_not_mixed_space(Ul, Ul_refined, L2=True)
-        # E_divUg[i] = E_fluxonly_not_mixed_space(Ug, Ug_refined, L2=False)
-        # E_divUl[i] = E_fluxonly_not_mixed_space(Ul, Ul_refined, L2=False)
-        if 'k' not in kwargs.keys() or kwargs['k'] == 1:
-            E_Pg_nodal[i] = error_L2nodal_refined_coarse(Pg_coarse, Pg, Pg_refined, ord=None)
-            E_s_nodal[i] = error_L2nodal_refined_coarse(s_coarse, s, s_refined, ord=None)
-        hs[i] = kls.h
-        imap = Pg.function_space.dofmap.index_map  # Index map
-        num_nodes[i] = imap.size_global  # Number of global nodes
+        P, Vg, Ug, s, Vs, Ul = kls.solve_iteratively()
+        # kls.get_mass_balance_error(s, Pg)
+        # E_N[i] = kls.E_N
+        # E_W[i] = kls.E_W
+        # Ug, Ul = kls.solve_mixed_iteratively(s, Pg)
+        # kls.get_mass_balance_error_mixed(Ul, Ug, s, Pg)
+        # E_Eg_mixed[i] = kls.Eg_mixed
+        # E_El_mixed[i] = kls.El_mixed
+        # E_Eg_mixed_bot[i] = kls.Eg_mixed_bot
+        E_P[i-num_refinements_min] = error_L2_refined(P, P_r)
+        E_Vg[i-num_refinements_min] = error_L2_refined(Vg, Vg_r)
+        E_Ug[i-num_refinements_min] = error_L2_refined(Ug, Ug_r)
+        E_dUg[i-num_refinements_min] = error_H1_refined(Ug, Ug_r)
+        E_s[i-num_refinements_min] = error_L2_refined(s, s_r)
+        E_Vs[i-num_refinements_min] = error_L2_refined(Vs, Vs_r)
+        E_Ul[i-num_refinements_min] = error_L2_refined(Ul, Ul_r)
+        E_dUl[i-num_refinements_min] = error_H1_refined(Ul, Ul_r)
+        hs[i-num_refinements_min] = kls.h
+        imap = Ul.function_space.dofmap.index_map  # Index map
+        num_nodes[i-num_refinements_min] = imap.size_global  # Number of global nodes
 
-    return (E_Pg, E_s, E_dPg, E_ds, E_Ug, E_Ul, E_divUg, E_divUl, hs,
-            E_N, E_W, E_Eg_mixed, E_El_mixed, E_Eg_mixed_bot,
-            E_Pg_nodal, E_s_nodal, num_nodes, E_UgW)
+    return (E_P, E_Vg, E_Ug, E_dUg, E_s, E_Vs, E_Ul, E_dUl, hs, num_nodes)
 
 
 def test_unstructured(varphi=1./10., k=1):
     params = Parameters()
     params.scale()
     kwargs = dict(k=k, varphi=varphi, structured=False, **params.make_kwargs())
-    (E_Pg, E_s, E_dPg, E_ds,
-     E_Ug, E_Ul, E_divUg, E_divUl, hs,
-     E_N, E_W, Eg_mixed, El_mixed, Eg_mixed_bot,
-     E_Pg_nodal, E_s_nodal, num_nodes,
-     E_UgW) = make_errors_unstructured(**kwargs)
+    (E_P, E_Vg, E_Ug, E_dUg, E_s, E_Vs, E_Ul, E_dUl, hs, num_nodes) = make_errors_unstructured(**kwargs)
 
     file = os.path.join(
         PROJECT_ROOT, "out", "output-flowcell-phi=%3.2f-k=%i-unstructured.csv" % (varphi, k)
     )
     with open(file, "w") as f:
-        f.write("h-min,Pg,s,dPg,ds,UgN,UgW,Ul,divUg,divUl,EW,EN,Elmixed,Egmixed,Egmixed-bot,Pgnodal,snodal,Nv\n")
+        f.write("h-min,P,Vg,Ug,dUg,s,Vs,Ul,dUl,Nv\n")
         for i in range(len(hs)):
             f.write(
-                "%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e\n" % (
-                    hs[i], E_Pg[i], E_s[i], E_dPg[i], E_ds[i],
-                    E_Ug[i], E_UgW[i], E_Ul[i], E_divUg[i], E_divUl[i],
-                    E_W[i], E_N[i], El_mixed[i], Eg_mixed[i],
-                    Eg_mixed_bot[i], E_Pg_nodal[i], E_s_nodal[i],
+                "%e,%e,%e,%e,%e,%e,%e,%e,%e,%e\n" % (
+                    hs[i], E_P[i], E_Vg[i], E_Ug[i], E_dUg[i],
+                    E_s[i], E_Vs[i], E_Ul[i], E_dUl[i],
                     num_nodes[i]
                 )
             )
 
     for (err, name) in [
-        (E_Pg, "Pg"),
+        (E_P, "P"),
+        (E_Vg, "Vg"),
+        (E_Ug, "Ug"),
+        (E_dUg, "dUg"),
         (E_s, "s"),
-        (E_dPg, "dPg"),
-        (E_ds, "ds"),
-        # (E_Ug, "Ug"),
-        # (E_Ul, "Ul"),
-        # (E_divUg, "divUg"),
-        # (E_divUl, "divUl")
+        (E_Vs, "Vs"),
+        (E_Ul, "Ul"),
+        (E_dUl, "dUl"),
     ]:
         fig, ax = plt.subplots()
-        slope, error = compute_rate_and_plot(hs, err, ax=ax)
+        slope, error = compute_rate_and_plot(num_nodes, err, ax=ax)
         print(f"Slope of {name} is {slope}, error is {error}")
 
         ax.grid()

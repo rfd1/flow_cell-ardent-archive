@@ -3,6 +3,7 @@ FROM dolfinx/lab:v0.9.0
 USER root
 # install stuff for plotting and other
 RUN apt-get update && pip install pyvista sympy pytest scipy pandas && apt-get install -y xvfb
+RUN python3 -m pip install scifem --no-build-isolation
 
 ARG USERNAME=vscode
 ARG USER_UID=1100

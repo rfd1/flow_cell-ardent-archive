@@ -2,7 +2,8 @@ import numpy as np
 
 
 def lm_g(s, b, m):
-    return (1 - s)**b*(1 - s**(1/m))**(2*m)
+    # return (1 - s)**b*(1 - s**(1/m))**(2*m)
+    return (1 - s)
 
 
 def lm_l_below_cut(s, a, m):

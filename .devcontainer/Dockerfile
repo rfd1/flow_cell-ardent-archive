@@ -1,4 +1,4 @@
-FROM dolfinx/lab:v0.9.0
+FROM dolfinx/dolfinx:nightly
 
 USER root
 # install stuff for plotting and other
@@ -6,7 +6,6 @@ RUN apt-get update && pip install pyvista sympy pytest scipy pandas && apt-get i
 RUN cd /home && \
     git clone https://github.com/multiphenics/multiphenicsx.git && \
     cd multiphenicsx && \
-    git checkout dolfinx-v0.9.0 && \
     python3 -m pip install --check-build-dependencies --no-build-isolation '.[tutorials]'
 
 ARG USERNAME=vscode

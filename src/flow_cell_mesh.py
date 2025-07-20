@@ -85,7 +85,7 @@ def make_gmsh_unstructured(N, phi, r=1.2, num_refinements=0, N2=None):
     print(h, phi*(1. - r)/(1. - r**N)/2**num_refinements)
 
     partitioner = create_cell_partitioner(GhostMode.shared_facet)
-    domain, cells, facets = gmshio.model_to_mesh(
+    domain, cells, facets, *other_tags = gmshio.model_to_mesh(
         gmsh.model, mesh_comm, model_rank, gdim=gdim, partitioner=partitioner
     )
     gmsh.finalize()

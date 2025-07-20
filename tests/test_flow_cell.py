@@ -11,9 +11,15 @@ from src.error import (error_L2_refined, error_H1_refined,
                        E_fluxonly_not_mixed_space,
                        error_L2nodal_refined)
 from src.plot_convergence import compute_rate_and_plot
+from petsc4py import PETSc
 import os
 params = Parameters()
 params.scale()
+
+
+# better error handling
+PETSc.Sys.pushErrorHandler('python')
+
 
 
 BASE_DIR = os.path.dirname(__file__)
@@ -28,8 +34,8 @@ def make_errors_unstructured(**kwargs):
         N=N_0, num_refinements=num_refinements_max, **kwargs)
     kls_refined.print_dimensionless_parameters()
     kls_refined.assemble()
-    P_r, Vg_r, Ug_r, s_r, Vs_r, Ul_r = kls_refined.solve_iteratively()
-    plot_solution.main(P_r, Vg_r, Ug_r, s_r, Vs_r, Ul_r, kls_refined.V_mixed, kwargs['k'])
+    P_r, Vg_r, Ug_r, s_r, Vs_r, Ul_r, Lr = kls_refined.solve_iteratively()
+    plot_solution.main(P_r, Vg_r, Ug_r, s_r, Vs_r, Ul_r)
 
     # kls = FlowCell(N=N_0, num_refinements=0, **kwargs)
     # kls.assemble()
@@ -51,7 +57,7 @@ def make_errors_unstructured(**kwargs):
     for i in range(num_refinements_min, num_refinements_max):
         kls = FlowCell(N=N_0, num_refinements=i, **kwargs)
         kls.assemble()
-        P, Vg, Ug, s, Vs, Ul = kls.solve_iteratively()
+        P, Vg, Ug, s, Vs, Ul, Lr = kls.solve_iteratively()
         # kls.get_mass_balance_error(s, Pg)
         # E_N[i] = kls.E_N
         # E_W[i] = kls.E_W

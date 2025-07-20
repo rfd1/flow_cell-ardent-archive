@@ -3,9 +3,9 @@ from dolfinx.fem import (Function, functionspace, Expression,
                          dirichletbc, locate_dofs_geometrical,
                          Constant, assemble_scalar, form,
                          locate_dofs_topological)
-from dolfinx.fem.petsc import LinearProblem, create_matrix
-from dolfinx.la import create_petsc_vector
-from src.NonlinearProblems import NonlinearPDE_SNESProblem
+import dolfinx.fem.petsc
+import multiphenicsx.fem
+import multiphenicsx.fem.petsc
 from src.flow_cell_mesh import make_gmsh_unstructured
 from dolfinx.mesh import (locate_entities,
                           create_unit_square,
@@ -21,6 +21,10 @@ from src.units import (inches_to_meters, celcius_to_kelvin,
                        psig_to_Pa, mil_to_meters, R_SI_UNITS,
                        GPU_to_SI, bar_to_Pa)
 from src.van_genuchten_m import VGM_Expressions, lm_l_below_cut, lm_g, p_c_prime_below_cut
+
+
+# better error handling
+PETSc.Sys.pushErrorHandler('python')
 
 
 def get_p_wg(T):
@@ -128,9 +132,12 @@ class FlowCell:
             (self.mesh, self.ct,
              self.ft, self.markers, self.h) = make_gmsh_unstructured(
                  N, varphi, r=1.3, num_refinements=num_refinements)
+        assert self.ct is not None, "Mesh creation failed"
+        assert self.ft is not None, "Mesh creation failed"
         self.dx = Measure("dx", domain=self.mesh, subdomain_data=self.ct)
         self.dx_active = self.dx(self.markers['active'])
         ds = Measure("ds", domain=self.mesh, subdomain_data=self.ft)
+        self.facets_top = self.ft.find(self.markers['top'])
         self.dGt = ds(self.markers['top'])
         self.dGb = ds(self.markers['bottom'])
 
@@ -165,23 +172,47 @@ class FlowCell:
         self.a = Constant(self.mesh, default_scalar_type(self.vgm.a))
         self.b = Constant(self.mesh, default_scalar_type(self.vgm.b))
 
-        # function spaces
+        self.V_P = functionspace(self.mesh, ("DG", k - 1))
+        self.V_Vg = functionspace(self.mesh, ("DG", k - 1))
+        self.V_Ug = functionspace(self.mesh, ("CG", k))
+        self.V_s = functionspace(self.mesh, ("DG", k - 1))
+        self.V_Vs = functionspace(self.mesh, ("DG", k - 1))
+        self.V_Ul = functionspace(self.mesh, ("CG", k))
+        self.V_R = self.V_Ul.clone()
+        dofs_V_P = np.arange(0, self.V_P.dofmap.index_map.size_local
+                             + self.V_P.dofmap.index_map.num_ghosts)
+        dofs_V_Vg = np.arange(0, self.V_Vg.dofmap.index_map.size_local
+                             + self.V_Vg.dofmap.index_map.num_ghosts)
+        dofs_V_Ug = np.arange(0, self.V_Ug.dofmap.index_map.size_local
+                             + self.V_Ug.dofmap.index_map.num_ghosts)
+        dofs_V_s = np.arange(0, self.V_s.dofmap.index_map.size_local
+                             + self.V_s.dofmap.index_map.num_ghosts)
+        dofs_V_Vs = np.arange(0, self.V_Vs.dofmap.index_map.size_local
+                             + self.V_Vs.dofmap.index_map.num_ghosts)
+        dofs_V_Ul = np.arange(0, self.V_Ul.dofmap.index_map.size_local
+                             + self.V_Ul.dofmap.index_map.num_ghosts)
+        dofs_V_R = dolfinx.fem.locate_dofs_topological(
+            self.V_R, self.mesh.topology.dim - 1,
+            self.facets_top)
+        self.restrictions = [
+            multiphenicsx.fem.DofMapRestriction(
+                self.V_P.dofmap, dofs_V_P),
+            multiphenicsx.fem.DofMapRestriction(
+                self.V_Vg.dofmap, dofs_V_Vg),
+            multiphenicsx.fem.DofMapRestriction(
+                self.V_Ug.dofmap, dofs_V_Ug),
+            multiphenicsx.fem.DofMapRestriction(
+                self.V_s.dofmap, dofs_V_s),
+            multiphenicsx.fem.DofMapRestriction(
+                self.V_Vs.dofmap, dofs_V_Vs),
+            multiphenicsx.fem.DofMapRestriction(
+                self.V_Ul.dofmap, dofs_V_Ul),
+            multiphenicsx.fem.DofMapRestriction(
+                self.V_R.dofmap, dofs_V_R)
+        ]
 
-        # mixed spaces
-        from basix.ufl import element, mixed_element
-        from dolfinx import default_real_type
-        H_el = element("CG", self.mesh.basix_cell(), k)
-        Q_el = element("DG", self.mesh.basix_cell(), k - 1,
-                       dtype=default_real_type)
-        Q2_el = element("DG", self.mesh.basix_cell(), k - 1,
-                        dtype=default_real_type)
-        V_el = mixed_element([Q_el, Q2_el, H_el, Q_el, Q2_el, H_el])
-        self.V_mixed = functionspace(self.mesh, V_el)
+        # TODO: create function space for boundary
         self.n_y = ufl.unit_vector(1, 2)
-        V_Pg, subset_Pg = self.V_mixed.sub(0).collapse()
-        V_s, subset_s = self.V_mixed.sub(3).collapse()
-        self.s_guess = Function(V_s)
-        self.P_guess = Function(V_Pg)
 
     def print_dimensionless_parameters(self):
         """Print dimensionless parameters for the flow cell"""
@@ -210,147 +241,76 @@ class FlowCell:
         )
         return lm_l__bar, D
 
-    def assemble_linear(self):
-        """Assemble Entire Problem"""
-        u = TrialFunction(self.V_mixed)
-        P, Vg, Ug, s, Vs, Ul = ufl.split(u)
-        v = TestFunction(self.V_mixed)
-        vg, tg, lmd_g, vl, tl, lmd_l = ufl.split(v)
-        zero = Constant(self.mesh, default_scalar_type(0.))
-
-        a_1 = ufl.dot(ufl.grad(Ug), self.n_y)*vg*self.dx \
-            -  P/(self.P_guess - self.P_gw)*vg*self.dx_active
-        l_1 = - self.one*vg*self.dx_active
-
-        lg = lm_g(self.s_guess, self.b, self.m)
-        a_2 = Ug*tg*self.dx - self.P_guess*lg*self.K_yy*Vg*tg*self.dx
-        l_2 = zero*tg*self.dx
-
-        a_3 = Vg*lmd_g*self.dx \
-            - P*ufl.dot(ufl.grad(lmd_g), self.n_y)*self.dx
-        l_3 = - self.P_atm*lmd_g*self.dGt + self.P_w*lmd_g*self.dGb
-
-        a_4 = ufl.dot(ufl.grad(Ul), self.n_y)*vl*self.dx
-        l_4 = -(self.P_gw/(self.P_guess - self.P_gw) - self.P_gw)*vl*self.dx_active
-
-        lm_l__bar, Dbar = self.get_lmlbar_and_D(self.s_guess)
-
-        a_5 = Ul*tl*self.dx - self.v*self.K_yy*(lm_l__bar*Vg + Dbar*Vs)*tl*self.dx
-        l_5 = zero*tl*self.dx
-
-        a_6 = Vs*lmd_l*self.dx \
-            - s*ufl.dot(ufl.grad(lmd_l), self.n_y)*self.dx
-        l_6 = + lmd_l*self.dGb
-
-        V_Vs = self.V_mixed.sub(4)
-        # TODO: stopped here
-        V_s, _ = V_Vs.collapse()
-        vs_bc = Function(V_s)
-        vs_bc.x.array[:] = 0.0
-        dofs_D = locate_dofs_topological(
-            (V_Vs, V_s), self.mesh.topology.dim - 1,
-            self.ft.find(self.markers['top']))
-        bc_Vs = dirichletbc(vs_bc, dofs_D, V_Vs)
-        petsc_options = {
-            "ksp_type": "preonly",
-            "ksp_monitor": None,
-            "ksp_converged_reason": None,
-            "pc_type": "qr",
-            # "pc_factor_mat_solver_type": "mumps",
-        }
-        self.problem = LinearProblem(
-            a_1 + a_2 + a_3 + a_4 + a_5 + a_6,
-            l_1 + l_2 + l_3 + l_4 + l_5 + l_6,
-            bcs=[bc_Vs], petsc_options=petsc_options)
-
     def assemble(self):
-        self.assemble_linear()
         """Assemble Entire Problem"""
-        u = Function(self.V_mixed)
-        P, Vg, Ug, s, Vs, Ul = ufl.split(u)
-        v = TestFunction(self.V_mixed)
-        vg, tg, lmd_g, vl, tl, lmd_l = ufl.split(v)
-
-        F1 = ufl.dot(ufl.grad(Ug), self.n_y)*vg*self.dx \
-            -  P*(self.one/(P - self.P_gw) - self.one)*vg*self.dx_active
-
-        F2 = Ug*tg*self.dx - P*lm_g(s, self.b, self.m)*self.K_yy*Vg*tg*self.dx
-
-
-        F3 = Vg*lmd_g*self.dx \
-            - P*ufl.dot(ufl.grad(lmd_g), self.n_y)*self.dx \
-                + self.P_atm*lmd_g*self.dGt \
-                    - self.P_w*lmd_g*self.dGb
-
-        F4 = ufl.dot(ufl.grad(Ul), self.n_y)*vl*self.dx \
-            +  (self.P_gw/(P - self.P_gw) - self.P_gw)*vl*self.dx_active
-
+        (P, Vg, Ug, s, Vs, Ul, L) = (
+            Function(self.V_P),
+            Function(self.V_Vg),
+            Function(self.V_Ug),
+            Function(self.V_s),
+            Function(self.V_Vs),
+            Function(self.V_Ul),
+            Function(self.V_R)
+        )
+        (
+            vg, tg, lmd_g, vl, tl, lmd_l, M
+        ) = (
+            TestFunction(self.V_P),
+            TestFunction(self.V_Vg),
+            TestFunction(self.V_Ug),
+            TestFunction(self.V_s),
+            TestFunction(self.V_Vs),
+            TestFunction(self.V_Ul),
+            TestFunction(self.V_R)
+        )
+        
         lm_l__bar, Dbar = self.get_lmlbar_and_D(s)
 
-        F5 = Ul*tl*self.dx - self.v*self.K_yy*(lm_l__bar*Vg + Dbar*Vs)*tl*self.dx
+        F = [
+            ufl.dot(ufl.grad(Ug), self.n_y)*vg*self.dx
+            -  P*(self.one/(P - self.P_gw) - self.one)*vg*self.dx_active,
 
-        F6 = Vs*lmd_l*self.dx \
-            - s*ufl.dot(ufl.grad(lmd_l), self.n_y)*self.dx \
-                    - lmd_l*self.dGb
+            Ug*tg*self.dx - P*lm_g(s, self.b, self.m)*self.K_yy*Vg*tg*self.dx,
 
-        V_Vs = self.V_mixed.sub(4)
-        # TODO: stopped here
-        V_s, _ = V_Vs.collapse()
-        vs_bc = Function(V_s)
-        vs_bc.x.array[:] = 0.0
-        dofs_D = locate_dofs_topological(
-            (V_Vs, V_s), self.mesh.topology.dim - 1,
-            self.ft.find(self.markers['top']))
-        bc_Vs = dirichletbc(vs_bc, dofs_D, V_Vs)
+            Vg*lmd_g*self.dx
+            - P*ufl.dot(ufl.grad(lmd_g), self.n_y)*self.dx
+            + self.P_atm*lmd_g*self.dGt
+            - self.P_w*lmd_g*self.dGb,
 
-        snes_problem = NonlinearPDE_SNESProblem(F1+F2+F3+F4+F5+F6,
-                                                u,
-                                                bcs=[bc_Vs])
+            ufl.dot(ufl.grad(Ul), self.n_y)*vl*self.dx
+            +  (self.P_gw/(P - self.P_gw) - self.P_gw)*vl*self.dx_active,
+    
+            Ul*tl*self.dx - self.v*self.K_yy*(lm_l__bar*Vg + Dbar*Vs)*tl*self.dx,
 
-        b = create_petsc_vector(self.V_mixed.dofmap.index_map,
-                                self.V_mixed.dofmap.index_map_bs)
-        J = create_matrix(snes_problem.a)
+            Vs*lmd_l*self.dx
+            - s*ufl.dot(ufl.grad(lmd_l), self.n_y)*self.dx
+            + L*lmd_l*self.dGt
+            - lmd_l*self.dGb,
 
-        self.snes_solver = PETSc.SNES().create()
-        # self.snes_solver.setType("vinewtonrsls")
-        self.snes_solver.setType("newtonls")
-        self.snes_solver.setFunction(snes_problem.F, b)
-        self.snes_solver.setJacobian(snes_problem.J, J)
-        self.snes_solver.setTolerances(max_it=30)
-        self.snes_solver.getKSP().setType("preonly")
-        self.snes_solver.getKSP().setTolerances(
-            rtol=1.0e-7,
-            atol=1.0e-8
-            )
-        self.snes_solver.setTolerances(
-            rtol=1.0e-12,
-            atol=1.0e-12
-        )
-        self.snes_solver.getKSP().getPC().setType("lu")
+            M*(Ul - self.v*self.K_yy*lm_l__bar*Vg)*self.dGt
+        ]
 
-        problem_prefix = f"dolfinx_solve_{id(self)}"
-        self.snes_solver.setOptionsPrefix(problem_prefix)
-
-        # Set PETSc options
         petsc_options = {
             "ksp_type": "preonly",
-            "ksp_monitor": None,
-            "snes_monitor": None,
-            "ksp_converged_reason": None,
-            "snes_converged_reason": None,
-            # "pc_type": "lu",
-            # "pc_type": "lu",
+            "pc_type": "lu",
             "pc_factor_mat_solver_type": "mumps",
+            "ksp_error_if_not_converged": True,
+            "snes_monitor": None,
+            "snes_error_if_not_converged": True,
+            "snes_max_it": 1000,
+            "snes_rtol": 1e-6,
+            "snes_atol": 1e-6,
+            "snes_stol": 1e-6,
+            "snes_converged_reason": None,
         }
-        opts = PETSc.Options()
-        opts.prefixPush(problem_prefix)
-        if petsc_options is not None:
-            for k, v in petsc_options.items():
-                opts[k] = v
-        opts.prefixPop()
-        self.snes_solver.setFromOptions()
-
-        self.snes_solver.setConvergenceHistory()
+        self.problem = multiphenicsx.fem.petsc.NonlinearProblem(
+            F, [P, Vg, Ug, s, Vs, Ul, L],
+            restriction=self.restrictions,
+            petsc_options=petsc_options,
+            kind='mpi',
+            petsc_options_prefix="flow_cell_"
+        )
+        self.problem.solver.setConvergenceHistory()
 
     def compute_stream_info(self, s, Pg, k_yy,
                             h, p_f, d_f, mu_g):
@@ -383,32 +343,34 @@ class FlowCell:
         # self.s_guess.interpolate(lambda x: 0.99 - x[1]*0.3)
         # self.P_guess.interpolate(lambda x: self.P_w - x[1]*(self.P_w - self.P_atm))
         # u = self.problem.solve()
-        u = Function(self.V_mixed)
-        V__s, subset_s = self.V_mixed.sub(3).collapse()
-        V__P, subset_g = self.V_mixed.sub(0).collapse()
 
-        P, Vg, Ug, s, Vs, Ul = u.split()
+        P, Vg, Ug, s, Vs, Ul, L = self.problem.u
         s.interpolate(lambda x: 0.99 - x[1]*0.3)
         P.interpolate(lambda x: self.P_w - x[1]*(self.P_w - self.P_atm))
         Ul.interpolate(lambda x: np.ones_like(x[1])*10.)
         Vg.interpolate(lambda x: np.ones_like(x[1])*0.1)
+        # Ug.interpolate(lambda x: x[1]*0.1)
+        # Vs.interpolate(lambda x: np.ones_like(x[1])*0.01)
+        # L.x.array[:] = 0.4
 
-        print(f"START: skp1(max) = {np.max(u.x.array[subset_s])}", end=", ")
-        print(f"skp1(min) = {np.min(u.x.array[subset_s])}", end=", ")
-        print(f"Pg(min) = {np.min(P.x.array[subset_g])}", end=", ")
-        print(f"Pg(max) = {np.max(P.x.array[subset_g])}")
-        self.snes_solver.solve(None, u.x.petsc_vec)
-        r = self.snes_solver.getIterationNumber()
-        print(f"Number of s iterations: {r}")
-        assert self.snes_solver.getConvergedReason() > 0, \
-            "didnt converge: f monitor is\n {}".format(
-                self.snes_solver.getConvergenceHistory()
-            )
-        P, Vg, Ug, s, Vs, Ul = ufl.split(u)
-        print(f"END: skp1(max) = {np.max(u.x.array[subset_s])}", end=", ")
-        print(f"skp1(min) = {np.min(u.x.array[subset_s])}", end=", ")
-        print(f"Pg(min) = {np.min(u.x.array[subset_g])}", end=", ")
-        print(f"Pg(max) = {np.max(u.x.array[subset_g])}")
+        self.problem.solve()
+        # print(f"START: skp1(max) = {np.max(u.x.array[subset_s])}", end=", ")
+        # print(f"skp1(min) = {np.min(u.x.array[subset_s])}", end=", ")
+        # print(f"Pg(min) = {np.min(P.x.array[subset_g])}", end=", ")
+        # print(f"Pg(max) = {np.max(P.x.array[subset_g])}")
+        # self.snes_solver.solve(None, u.x.petsc_vec)
+        # r = self.snes_solver.getIterationNumber()
+        # print(f"Number of s iterations: {r}")
+        # assert self.snes_solver.getConvergedReason() > 0, \
+        #     "didnt converge: f monitor is\n {}".format(
+        #         self.snes_solver.getConvergenceHistory()
+        #     )
+        print(self.problem.solver.getConvergenceHistory())
+        # P, Vg, Ug, s, Vs, Ul = ufl.split(u)
+        # print(f"END: skp1(max) = {np.max(u.x.array[subset_s])}", end=", ")
+        # print(f"skp1(min) = {np.min(u.x.array[subset_s])}", end=", ")
+        # print(f"Pg(min) = {np.min(u.x.array[subset_g])}", end=", ")
+        # print(f"Pg(max) = {np.max(u.x.array[subset_g])}")
 
         # ss = Function(V__s)
         # ss.interpolate(s)
@@ -419,7 +381,7 @@ class FlowCell:
         # print(f"PP min= {np.min(PP.x.array)}", end=", ")
         # print(f"PP max= {np.max(PP.x.array)}")
 
-        return u.split()
+        return self.problem.u
 
     def get_mass_balance_error_mixed(self, Ul, Ug, s, Pg):
         gas_exiting = assemble_scalar(form(Ug*self.dGt))

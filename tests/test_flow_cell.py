@@ -21,7 +21,6 @@ params.scale()
 PETSc.Sys.pushErrorHandler('python')
 
 
-
 BASE_DIR = os.path.dirname(__file__)
 PROJECT_ROOT = os.path.dirname(BASE_DIR)
 
@@ -82,7 +81,7 @@ def make_errors_unstructured(**kwargs):
             E_MBG, E_MBL, E_Ugbot)
 
 
-def test_unstructured(varphi=1./10., k=1):
+def test_unstructured(varphi=1./10., k=2):
     params = Parameters()
     params.scale()
     kwargs = dict(k=k, varphi=varphi, structured=False, **params.make_kwargs())

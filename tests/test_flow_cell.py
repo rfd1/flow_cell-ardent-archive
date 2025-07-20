@@ -1,4 +1,5 @@
 from src.flow_cell import FlowCell, Parameters
+import src.plot_solution as plot_solution
 import pytest
 import matplotlib.pyplot as plt
 import numpy as np
@@ -28,6 +29,7 @@ def make_errors_unstructured(**kwargs):
     kls_refined.print_dimensionless_parameters()
     kls_refined.assemble()
     P_r, Vg_r, Ug_r, s_r, Vs_r, Ul_r = kls_refined.solve_iteratively()
+    plot_solution.main(P_r, Vg_r, Ug_r, s_r, Vs_r, Ul_r, kls_refined.V_mixed, kwargs['k'])
 
     # kls = FlowCell(N=N_0, num_refinements=0, **kwargs)
     # kls.assemble()

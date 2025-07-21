@@ -301,6 +301,42 @@ def get_July_17c_2025():
     )
 
 
+def get_July_18a_2025():
+    # Correct direction, water channels perpendicular to mandrel
+    # New spacer
+    Pw = np.array([11., 20.5, 30.5, 40.5])
+    Pf = 114.*np.ones_like(Pw)
+    t = np.array([148.75, 71.28, 73.44, 81.63])
+    m = np.array([109.5, 109.1, 164.3, 241.3])
+
+    return Data(
+        indices=np.array(list(range(1, 5)), dtype=int),
+        Pwins=Pw,
+        ts=t,
+        mtots=m,
+        Pfins=Pf,
+        m_vial=0.,
+    )
+
+
+def get_July_18b_2025():
+    # Correct direction, water channels perpendicular to mandrel
+    # New spacer
+    Pw = np.array([45., 30., 20.75, 10.0])
+    Pf = 161.5*np.ones_like(Pw)
+    t = np.array([70.28, 80.34, 99.91, 241.72])
+    m = np.array([213.5, 168.8, 148.2, 162.9])
+
+    return Data(
+        indices=np.array(list(range(1, 5)), dtype=int),
+        Pwins=Pw,
+        ts=t,
+        mtots=m,
+        Pfins=Pf,
+        m_vial=0.,
+    )
+
+
 def plot_december():
     fig, ax = plt.subplots(figsize=(5., 5.), dpi=300)
 
@@ -391,6 +427,14 @@ def plot_aging_assessment():
     data = get_July_17c_2025()
     data.calculate()
     data.plot(ax, label="188, Fuji new", color='red', symbol='s', ls='-')
+
+    data = get_July_18a_2025()
+    data.calculate()
+    data.plot(ax, label="114, Fuji new, 1s/u", color='magenta', symbol='^', ls='--')
+
+    data = get_July_18b_2025()
+    data.calculate()
+    data.plot(ax, label="162, Fuji new, 2s/u", color='red', symbol='>', ls='.-')
 
     ax.legend(ncol=1)
     ax.grid()

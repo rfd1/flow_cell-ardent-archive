@@ -1,0 +1,1 @@
+docker run  --rm -v /c/Users/Robert/flow_cell/latex/:/doc/ -t -i thomasweise/texlive pdflatex --output-directory=out/ proof.tex

@@ -1,0 +1,218 @@
+\documentclass[11pt]{article}
+
+% ---------- Packages ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amsthm,amssymb,mathtools}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+% ---------- Theorem Environments ----------
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+% ---------- Shortcuts ----------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Om}{(0,1)}
+\newcommand{\ip}[2]{\left(#1,#2\right)}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\one}{\mathbf{1}}
+
+
+\begin{document}
+
+\title{Mixed Variational Formulation, Newton Linearization, and Babu\v{s}ka--Brezzi Well-Posedness}
+\author{}
+\date{}
+\maketitle
+
+\section{Setting}
+
+Let $\Omega=\Om$, $Q:=L^2(\Omega)$, $H:=H^1(\Omega)$. The unknowns are
+\[
+(P,V_g,U_g,S,V_s,U_L,T)\in Q\times Q\times H\times Q\times Q\times H\times\R.
+\]
+Constants: $K,\nu,w>0$, $w$ is the saturation pressure of water at room temperature,
+$0<\varphi<1$, boundary data $P_w > P_{\rm atm} > 0$.
+
+We seek solutions with
+\begin{equation}
+   \label{eq:A1}
+   \tag{A1}
+   0 < \delta := P_\text{atm} - w \le P - w < 1,
+\end{equation}
+and
+\begin{equation}
+   \label{eq:A2}
+   \tag{A2}
+   0 < \varepsilon \le S \le 1.
+\end{equation}
+
+We define the source functions
+\begin{equation}
+F(P):=\frac{P(1-P+w)}{P-w},\qquad
+G(P):=\frac{w(1-P+w)}{P-w}. \label{eq:defFG}
+\end{equation}
+Under~\eqref{eq:A1},
+\begin{equation}
+F'(P)=-\Big(1+\frac{w}{(P-w)^2}\Big)<0,\qquad
+G'(P)=\frac{w}{(P-w)^2}>0. \label{eq:FpGp}
+\end{equation}
+
+We take the prescribed functions $\lambda_g, \lambda_\ell :  \left[0, 1\right] \to \left[0, 1\right]$
+and $D: [0, 1] \to \R$ as bounded and Lipschitz.
+In particular, $\lambda_g$ is nonincreasing 
+with $\lambda_g(0) = 1$, $\lambda_g(1) = 0$
+and $\lambda_\ell$ is nondecreasing 
+with $\lambda_\ell(0) = 0$, $\lambda_\ell(1) = 1$.
+
+\section{Mixed variational problem}
+
+Find $(P,V_g,U_g,S,V_s,U_L,T)$ in the spaces above such that, for all test functions
+$p,s\in Q$, $v_g,v_s\in Q$, $u_g,u_L\in H$, and $t\in\R$,
+\begin{align}
+\int_0^1 U_g' p \dd x&=\int_0^\varphi F(P)\,p\,\dd x, \label{eq:1}\\
+\ip{U_g}{v_g}&=\ip{K\,P\,\lambda_g(S)\,V_g}{v_g}, \label{eq:2}\\
+\ip{V_g}{u_g}-\ip{P}{u_g'}&=P_w u_g(0)-P_{\rm atm} u_g(1), \label{eq:3}\\
+\int_0^1 U_L' s \dd x&=-\int_0^\varphi G(P)\,s\,\dd x, \label{eq:4}\\
+\ip{U_L}{v_s}&=\ip{\nu K(\lambda_\ell(S)V_g + D(S)V_s)}{v_s}, \label{eq:5}\\
+\ip{V_s}{u_L}-\ip{S}{u_L'}&=u_L(0)-T\,u_L(1), \label{eq:6}\\
+t\,\big(U_L(1)-vK\,\lambda_\ell(S(1))\,V_g(1)\big)&=0. \label{eq:7}
+\end{align}
+\begin{remark}
+Equation \eqref{eq:7} requires traces; it is valid as stated if $S\in H^1(\Omega)$ and $V_g\in H^\theta(\Omega)$ with $\theta>1/2$. If one wishes to keep $S,V_g\in L^2$, \eqref{eq:7} can be imposed at the discrete level without affecting the analysis of \eqref{eq:1}--\eqref{eq:6}.
+\end{remark}
+
+\section{Newton linearization and stacked saddle structure}
+
+Let $Z:=(P,S,V_g,V_s,U_g,U_L,T)$ be a current iterate satisfying (A1). The (G\^ateaux) derivative of the residuals of \eqref{eq:1}--\eqref{eq:7} at $Z$ yields the Newton increment
+\[
+\delta Z=(\delta P,\delta S,\delta V_g,\delta V_s,\delta U_g,\delta U_L,\delta T)
+\]
+solving $DR(Z)[\delta Z]=-\big(R_1,\dots,R_7\big)$. In expanded form:
+\begin{align*}
+(\delta U_g',p) - (F'(P)\,\delta P,p) &= -R_1[p],\\
+(\delta U_L',s) + (G'(P)\,\delta P,s) &= -R_4[s],\\
+(\delta U_g,v_g) - \big( K\,[\delta P\,\lambda_g(S)+P\,\lambda_g'(S)\,\delta S]\,V_g + K\,P\,\lambda_g(S)\,\delta V_g, v_g\big) &= -R_2[v_g],\\
+(\delta U_L,v_s) - \big( vK\,[\lambda_\ell'(S)\,\delta S\,V_g + \lambda_\ell(S)\,\delta V_g + D'(S)\,\delta S\,V_s + D(S)\,\delta V_s], v_s\big) &= -R_5[v_s],\\
+(\delta V_g,u_g) - (\delta P,u_g') &= -R_3[u_g],\\
+(\delta V_s,u_L) - (\delta S,u_L') + (\delta T)\,u_L(1) &= -R_6[u_L],\\
+\delta U_L(1) - vK\big(\lambda_\ell'(S(1))\,\delta S(1)\,V_g(1) + \lambda_\ell(S(1))\,\delta V_g(1)\big) &= -R_7.
+\end{align*}
+
+\paragraph{Stacked mixed form.}
+Group the \emph{field} variables in
+\[
+\mathcal X:=(Q\times Q)\times(H\times H),\qquad \mathbf x:=(V_g,V_s,U_g,U_L),
+\]
+and all \emph{multipliers/parameters} in
+\[
+\mathcal M:=Q\times Q\times\R,\qquad \mathbf m:=(P,S,T).
+\]
+Define the bilinear forms (at $Z$):
+\begin{align}
+a_Z(\delta\mathbf x,\mathbf w)
+&:= (\delta U_g,W_g)+(\delta U_L,W_L)
+   - \ip{K\,P\,\lambda_g(S)\,\delta V_g}{V_g^\ast} - \ip{vK\,D(S)\,\delta V_s}{V_s^\ast}, \label{eq:aZ}\\
+B(\delta\mathbf x;\,p,s,u_g,u_L,t)
+&:= (\delta U_g',p)+(\delta U_L',s)+(\delta V_g,u_g)+(\delta V_s,u_L)-t\,\delta U_L(1), \label{eq:B}\\
+c_Z(\delta\mathbf m; \hat p,\hat s,\hat u_g,\hat u_L,\hat t)
+&:= \int_0^\varphi \big((-F'(P))\,\delta P\,\hat p + G'(P)\,\delta P\,\hat s\big)\dd x, \label{eq:cZ}\\
+k_Z(\delta\mathbf m,\mathbf w)
+&:= \ip{K[\delta P\,\lambda_g(S)+P\,\lambda_g'(S)\,\delta S]\,V_g}{V_g^\ast}
+ + \ip{vK\,[\lambda_\ell'(S)\,\delta S\,V_g + D'(S)\,\delta S\,V_s]}{V_s^\ast}, \label{eq:kZ}
+\end{align}
+for $\mathbf w=(V_g^\ast,V_s^\ast,W_g,W_L)$ and test multipliers $(\hat p,\hat s,\hat u_g,\hat u_L,\hat t)\in\mathcal M$.
+Then the Newton step is the \emph{stacked two-block} saddle system:
+\begin{equation}\label{eq:stacked}
+a_Z(\delta\mathbf x,\mathbf w) + B(\mathbf w;\delta\mathbf m)
++ B(\delta\mathbf x; \hat p,\hat s,\hat u_g,\hat u_L,\hat t)
+- c_Z(\delta\mathbf m;\hat p,\hat s,\hat u_g,\hat u_L,\hat t)
++ k_Z(\delta\mathbf m,\mathbf w) = \mathrm{RHS}(\mathbf w,\hat\cdot),
+\end{equation}
+for all $(\mathbf w,\hat\cdot)\in\mathcal X\times\mathcal M$.
+Two key properties:
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+\item $c_Z$ is symmetric positive semidefinite (indeed strictly positive on the $(p,s)$-slice) by \eqref{eq:FpGp};
+\item $k_Z$ is continuous and satisfies $k_Z(\cdot,\mathbf w)=0$ for all $\mathbf w\in\ker B$
+(since $\mathbf w\in\ker B$ implies $V_g^\ast=V_s^\ast=0$, $U_g',U_L'=0$, $U_L(1)=0$).
+\end{itemize}
+
+\section{Babu\v{s}ka--Brezzi with a kernel-vanishing coupling}
+
+\begin{lemma}[BB with harmless multiplier/coupling]\label{lem:BB}
+Let $\mathcal X,\mathcal M$ be Hilbert spaces, $a:\mathcal X\times\mathcal X\to\R$ and $B:\mathcal X\times\mathcal M\to\R$ continuous bilinear forms,
+$c:\mathcal M\times\mathcal M\to\R$ continuous symmetric positive semidefinite, and
+$k:\mathcal M\times\mathcal X\to\R$ continuous with $k(\mu,w)=0$ for all $w\in\ker B$.
+Assume:
+\begin{align*}
+\exists\alpha>0:\ &a(w,w)\ge \alpha\|w\|_{\mathcal X}^2\quad \forall w\in\ker B,\\
+\exists\beta>0:\ &\inf_{\mu\in\mathcal M}\ \sup_{w\in\mathcal X}\ \frac{B(w,\mu)}{\|w\|_{\mathcal X}\,\|\mu\|_{\mathcal M}}\ \ge \beta.
+\end{align*}
+Then, for any $(f,g)\in\mathcal X'\times\mathcal M'$, the saddle system
+\[
+a(u,w)+B(w,\lambda)+k(\lambda,w)=f(w),\qquad
+B(u,\mu)-c(\lambda,\mu)=g(\mu)
+\]
+admits a unique solution $(u,\lambda)\in\mathcal X\times\mathcal M$ and
+\[
+\|u\|_{\mathcal X}+\|\lambda\|_{\mathcal M}
+\le C(\alpha,\beta,\|a\|,\|B\|,\|c\|,\|k\|)\,(\|f\|_{\mathcal X'}+\|g\|_{\mathcal M'}).
+\]
+\end{lemma}
+
+\section{Well-posedness}
+
+\begin{theorem}[Well-posedness of Newton step and nonlinear problem]\label{thm:wp}
+Under the assumptions above, with $D(s)\ge d_0>0$:
+\begin{enumerate}[label=(\roman*),leftmargin=1.6em]
+\item \textbf{(Newton step well-posedness)} For any iterate $Z$ with $P-w\in[\delta,1)$ a.e., the stacked saddle system \eqref{eq:stacked} has a unique solution $(\delta\mathbf x,\delta\mathbf m)\in\mathcal X\times\mathcal M$ and
+\[
+\|\delta\mathbf x\|_{\mathcal X}+\|\delta\mathbf m\|_{\mathcal M}\ \le\ C\,\|\mathrm{RHS}\|_{(\mathcal X\times\mathcal M)'}.
+\]
+\item \textbf{(Existence)} The nonlinear mixed problem \eqref{eq:1}--\eqref{eq:7} admits at least one solution $(P,V_g,U_g,S,V_s,U_L,T)$ with $P-w\in[\delta,1)$ a.e.
+\item \textbf{(Uniqueness)} If, in addition, the attained range satisfies $\lambda_g(S)\ge c_g>0$ a.e., then the solution is unique.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+(i) Apply Lemma~\ref{lem:BB} to \eqref{eq:stacked}. Continuity is immediate.
+If $w\in\ker B$, then $V_g^\ast=V_s^\ast=0$, $U_g',U_L'=0$, $U_L(1)=0$; hence
+\[
+a_Z(w,w)=\|U_g\|_{L^2}^2+\|U_L\|_{L^2}^2\ \gtrsim\ \|U_g\|_{H^1}^2+\|U_L\|_{H^1}^2
+\]
+(Poincar\'e with the point constraint). The inf--sup for $B$ is geometric:
+to realize $(p,s)$, solve $-W_g''=p$, $-W_L''=s$ in $H^1_0(\Omega)$;
+to realize $(u_g,u_L,t)$, pick $(V_g,V_s)=(u_g,u_L)$ and $U_L\in H^1$ with $U_L(1)=t$ and small $H^1$-norm. Moreover, $c_Z\ge 0$ on $(p,s)$ by \eqref{eq:FpGp} and $k_Z(\cdot,w)=0$ for $w\in\ker B$. Lemma~\ref{lem:BB} yields the claim.
+
+(ii) Homotopy: for $\tau\in[0,1]$, set
+\[
+F_\tau=\tau F,\quad G_\tau=\tau G,\quad
+\lambda_{g,\tau}=(1-\tau)\underline\lambda_g+\tau\lambda_g,\quad
+D_\tau=(1-\tau)\underline d+\tau D,\quad
+\lambda_{\ell,\tau}=\tau\lambda_\ell,
+\]
+with fixed $\underline\lambda_g,\underline d>0$.
+At $\tau=0$ the problem is linear and strictly coercive, hence uniquely solvable.
+Uniform a priori bounds (independent of $\tau$) follow by the standard mixed tests:
+test \eqref{eq:1},\eqref{eq:4} with $p=U_g'$, $s=U_L'$; test \eqref{eq:2},\eqref{eq:3} with $v_g=V_g$, $u_g=U_g$; test \eqref{eq:5},\eqref{eq:6} with $v_s=V_s$, $u_L=U_L$ and absorb the $\lambda_\ell$-coupling by Young; then use \eqref{eq:3},\eqref{eq:6} to bound $\|P\|_{L^2},\|S\|_{L^2},|T|$.
+Openness of the solution set in $\tau$ follows from (i) and the implicit function theorem (uniform Newton isomorphism); closedness follows by weak compactness and continuity of the Nemytskii maps. Hence existence at $\tau=1$.
+
+(iii) For uniqueness, subtract two solutions and repeat the mixed tests on the differences.
+Coercive terms yield $K\!\int P\lambda_g(S)|\Delta V_g|^2 + vK\!\int D(S)|\Delta V_s|^2$; since $D\ge d_0$ and $\lambda_g(S)\ge c_g$, these control $\Delta V_g,\Delta V_s$. Using \eqref{eq:FpGp}, the source differences control $\Delta P$; the $\lambda_\ell$-coupling is absorbed by Young. Thus all differences vanish.
+\end{proof}
+
+\begin{remark}
+If traces for $S$ and $V_g$ are unavailable at the continuous level, the endpoint constraint \eqref{eq:7} can be imposed in the discrete space (where traces exist). The analysis of \eqref{eq:1}--\eqref{eq:6} and Theorem~\ref{thm:wp}(i)--(ii) is unaffected.
+\end{remark}
+
+\end{document}

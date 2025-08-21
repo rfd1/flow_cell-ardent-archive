@@ -6,7 +6,7 @@ from dolfinx.fem import (Function, functionspace, Expression,
 import dolfinx.fem.petsc
 import multiphenicsx.fem
 import multiphenicsx.fem.petsc
-from src.flow_cell_mesh import make_gmsh_unstructured
+from src.flow_cell_mesh import make_gmsh_unstructured, make_gmsh_structured
 from dolfinx.mesh import (locate_entities,
                           create_unit_square,
                           meshtags, CellType)
@@ -20,7 +20,9 @@ import ufl
 from src.units import (inches_to_meters, celcius_to_kelvin,
                        psig_to_Pa, mil_to_meters, R_SI_UNITS,
                        GPU_to_SI, bar_to_Pa)
-from src.van_genuchten_m import VGM_Expressions, lm_l_below_cut, lm_g, p_c_prime_below_cut
+from src.van_genuchten_m import (
+    VGM_Expressions, lm_l_below_cut, lm_g, p_c_prime_below_cut,
+    lm_l_prime_below_cut, negative_lmlpcp_p_below_cut)
 
 
 # better error handling
@@ -120,14 +122,16 @@ class FlowCell:
 
         self.varphi = varphi
         if structured:
-            raise NotImplementedError(
-                "Structured meshes not implemented yet, use unstructured"
-            )
+            # raise NotImplementedError(
+            #     "Structured meshes not implemented yet, use unstructured"
+            # )
 
             # int1 = int(N*varphi)
             # assert abs(int1 - N*varphi) < np.finfo(float).eps, "phi/N inconsistent"
-            # (self.mesh, self.ct,
-            #  self.ft, self.markers, self.h) = make_gmsh_structured(N)
+            (self.mesh, self.ct,
+             self.ft, self.markers, self.h) = make_gmsh_structured(
+                 N=10,
+                 phi=varphi, num_refinements=num_refinements, N2=90)
         else:
             (self.mesh, self.ct,
              self.ft, self.markers, self.h) = make_gmsh_unstructured(
@@ -143,6 +147,7 @@ class FlowCell:
 
         # define constants
         self.one = Constant(self.mesh, default_scalar_type(1.))
+        self.zero = Constant(self.mesh, default_scalar_type(0.))
         self.K_yy = Constant(self.mesh, default_scalar_type(K_yy))
         self.P_w = Constant(self.mesh, default_scalar_type(P_w))
         self.P_gin = Constant(self.mesh, default_scalar_type(P_w))
@@ -223,8 +228,7 @@ class FlowCell:
         print(f"varphi = {self.varphi}")
 
     def get_lmlbar_and_D(self, s, below_cut=False):
-        one = Constant(self.mesh, default_scalar_type(1.))
-        coeffs = [one, s, s*s, s*s*s, s*s*s*s]
+        coeffs = [self.one, s, s*s, s*s*s, s*s*s*s]
         lm_l = lm_l_below_cut(s, self.a, self.m)
         if below_cut:
             return lm_l, -lm_l*p_c_prime_below_cut(s, self.R, self.m)
@@ -240,6 +244,26 @@ class FlowCell:
             sum(i*j for (i, j) in zip(coeffs[:-1], self.qs))
         )
         return lm_l__bar, D
+
+    def get_lmlbar_and_D_prime(self, s, below_cut=False):
+        coeffs = [self.zero, self.one, 2.*s, 3.*s*s, 4.*s*s*s]
+        lm_l_prime = lm_l_prime_below_cut(s, self.a, self.m)
+        negative_lmlpcp_p = negative_lmlpcp_p_below_cut(
+            s, self.a, self.m, self.R)
+        if below_cut:
+            return lm_l_prime, negative_lmlpcp_p
+
+        lm_l__bar_prime = ufl.conditional(
+            ufl.le(s, self.sc),
+            lm_l_prime,
+            sum(i*j for (i, j) in zip(coeffs, self.ps))
+        )
+        D_prime = ufl.conditional(
+            ufl.le(s, self.sc),
+            negative_lmlpcp_p,
+            sum(i*j for (i, j) in zip(coeffs[:-1], self.qs))
+        )
+        return lm_l__bar_prime, D_prime
 
     def assemble(self):
         """Assemble Entire Problem"""
@@ -265,6 +289,7 @@ class FlowCell:
         )
         
         lm_l__bar, Dbar = self.get_lmlbar_and_D(s)
+        lm_l__bar_T, Dbar_T = self.get_lmlbar_and_D(L)
 
         F = [
             ufl.dot(ufl.grad(Ug), self.n_y)*vg*self.dx
@@ -287,7 +312,7 @@ class FlowCell:
             + L*lmd_l*self.dGt
             - lmd_l*self.dGb,
 
-            M*(Ul - self.v*self.K_yy*lm_l__bar*Vg)*self.dGt
+            M*(Ul - self.v*self.K_yy*lm_l__bar_T*Vg)*self.dGt
         ]
 
         petsc_options = {
@@ -298,9 +323,9 @@ class FlowCell:
             "snes_monitor": None,
             "snes_error_if_not_converged": True,
             "snes_max_it": 1000,
-            "snes_rtol": 1e-6,
-            "snes_atol": 1e-6,
-            "snes_stol": 1e-6,
+            "snes_rtol": 1e-10,
+            "snes_atol": 1e-9,
+            "snes_stol": 1e-10,
             "snes_converged_reason": None,
         }
         self.problem = multiphenicsx.fem.petsc.NonlinearProblem(
@@ -351,7 +376,7 @@ class FlowCell:
         Vg.interpolate(lambda x: np.ones_like(x[1])*0.1)
         # Ug.interpolate(lambda x: x[1]*0.1)
         # Vs.interpolate(lambda x: np.ones_like(x[1])*0.01)
-        # L.x.array[:] = 0.4
+        L.x.array[:] = 0.99 - 0.3
 
         self.problem.solve()
         # print(f"START: skp1(max) = {np.max(u.x.array[subset_s])}", end=", ")
@@ -359,13 +384,10 @@ class FlowCell:
         # print(f"Pg(min) = {np.min(P.x.array[subset_g])}", end=", ")
         # print(f"Pg(max) = {np.max(P.x.array[subset_g])}")
         # self.snes_solver.solve(None, u.x.petsc_vec)
-        # r = self.snes_solver.getIterationNumber()
-        # print(f"Number of s iterations: {r}")
-        # assert self.snes_solver.getConvergedReason() > 0, \
-        #     "didnt converge: f monitor is\n {}".format(
-        #         self.snes_solver.getConvergenceHistory()
-        #     )
-        print(self.problem.solver.getConvergenceHistory())
+        assert self.problem._snes.getConvergedReason() > 0, \
+            "didnt converge: f monitor is\n {}".format(
+                self.problem._snes.getConvergenceHistory()
+            )
         # P, Vg, Ug, s, Vs, Ul = ufl.split(u)
         # print(f"END: skp1(max) = {np.max(u.x.array[subset_s])}", end=", ")
         # print(f"skp1(min) = {np.min(u.x.array[subset_s])}", end=", ")
@@ -401,3 +423,28 @@ class FlowCell:
             Ug*self.dGb))/gas_entering
         # liquid_exiting = assemble_scalar(form(ufl.dot(U_l, self.n_y)*self.dGt))
         self.El_mixed = (liquid_exiting + liquid_evaporating - liquid_entering) / liquid_entering
+
+    def compute_g(self, Y, s_Y, s, Vg, Vs):
+        lm_l, a_t = self.get_lmlbar_and_D(s)
+        lm_l_prime, D_prime = self.get_lmlbar_and_D_prime(s)
+        c_t = lm_l_prime*Vg + D_prime*Vs
+
+        a_x = self.vgm.negative_lml_pcp(s_Y)
+
+        self.indicator = Function(functionspace(self.mesh, ("DG", 0)))
+        cells_active = locate_entities(
+            self.mesh, self.mesh.topology.dim, lambda x: x[1] >= Y)
+        cells_inactive = locate_entities(
+            self.mesh, self.mesh.topology.dim, lambda x: x[1] <= Y)
+
+        self.indicator.x.array[cells_active] = np.full_like(
+            cells_active, 1.0, dtype=default_scalar_type
+            )
+        self.indicator.x.array[cells_inactive] = np.full_like(
+            cells_inactive, 0.0, dtype=default_scalar_type
+            )
+
+        return 1./a_x * assemble_scalar(form(
+            self.indicator*c_t*c_t/a_t*self.dx
+        ))
+

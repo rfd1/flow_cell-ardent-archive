@@ -4,17 +4,15 @@ Flow Cell
 TODO
 ====
 
+Leave
+-----
+o [ ] Code up splitting technique. Does it solve? Does it solve at many different conditions? If so...
+
+        o [ ] Change lambdaL and lambdaG and Pc to satisfy theta condition
+
 Paper
 -----
-
-o [ ] Continue as before with finishing writing up of paper. No need to go over previous part now.
-
-
-    - [x] Do we need to assume that the gradient of water composition in the gas is small?
-
-    - [ ] Rewrite paper neglecting gradient in water composition
-
-    - [ ] Try new variational formulation with real function space to solve everything at once
+o [ ] Finish convergence analyses. Compare to nodal errors and also error at point(?) at boundary
 
 Paper, future
 -------------

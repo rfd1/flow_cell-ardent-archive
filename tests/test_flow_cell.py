@@ -26,11 +26,10 @@ PROJECT_ROOT = os.path.dirname(BASE_DIR)
 
 
 def make_errors_unstructured(**kwargs):
-    N_0 = 20
-    num_refinements_min = 4
-    num_refinements_max = 8
+    num_refinements_min = 3
+    num_refinements_max = 10
     kls_refined = FlowCell(
-        N=N_0, num_refinements=num_refinements_max, **kwargs)
+        num_refinements=num_refinements_max, **kwargs)
     kls_refined.print_dimensionless_parameters()
     kls_refined.assemble()
     P_r, Vg_r, Ug_r, s_r, Vs_r, Ul_r, Lr = kls_refined.solve_iteratively()
@@ -54,7 +53,7 @@ def make_errors_unstructured(**kwargs):
     hs = E_P.copy()
     num_nodes = E_P.copy()
     for i in range(num_refinements_min, num_refinements_max):
-        kls = FlowCell(N=N_0, num_refinements=i, **kwargs)
+        kls = FlowCell(num_refinements=i, **kwargs)
         kls.assemble()
         P, Vg, Ug, s, Vs, Ul, Lr = kls.solve_iteratively()
         # kls.get_mass_balance_error(s, Pg)
@@ -81,15 +80,15 @@ def make_errors_unstructured(**kwargs):
             E_MBG, E_MBL, E_Ugbot)
 
 
-def test_unstructured(varphi=1./10., k=2):
+def test_unstructured(varphi=1./10., k=1):
     params = Parameters()
     params.scale()
-    kwargs = dict(k=k, varphi=varphi, structured=False, **params.make_kwargs())
+    kwargs = dict(k=k, varphi=varphi, structured=True, **params.make_kwargs())
     (E_P, E_Vg, E_Ug, E_dUg, E_s, E_Vs, E_Ul, E_dUl, hs, num_nodes,
      E_MBG, E_MBL, E_Ugbot) = make_errors_unstructured(**kwargs)
 
     file = os.path.join(
-        PROJECT_ROOT, "out", "output-flowcell-phi=%3.2f-k=%i-unstructured.csv" % (varphi, k)
+        PROJECT_ROOT, "out", "output-flowcell-phi=%3.2f-k=%i-structured.csv" % (varphi, k)
     )
     with open(file, "w") as f:
         f.write("h-min,P,Vg,Ug,dUg,s,Vs,Ul,dUl,Nv,E_MBG,E_MBL,E_Ugbot\n")
@@ -130,4 +129,7 @@ if __name__ == '__main__':
     # test_init_gas_pressure()
     print("Testing iterative...............")
     # test_iterative()
-    test_unstructured()
+    test_unstructured(k=1)
+    test_unstructured(k=2)
+    test_unstructured(k=3)
+    test_unstructured(k=4)

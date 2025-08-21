@@ -95,12 +95,12 @@ def main_mbe(file: str, k: int):
     #              xy=(0.55, 0.5), xycoords='axes fraction', rotation=-35,
     #              color='C1')
     # Add reference lines
-    axs.plot(x, U_gbot, 's', color='C2', label="Velocity at bottom")
+    axs.plot(x, U_gbot, 's', color='C2', label="Velocity at bottom", mfc='None')
     axs.legend()
     # axs.set_yscale('log', base=2)
     axs.set_xlabel("Number of standard refinements, $r$")
     axs.set_ylabel("Relative mass in minus out")
-    fig.subplots_adjust(left=0.15, bottom=0.1, top=0.98, right=0.98)
+    fig.subplots_adjust(left=0.15, bottom=0.1, top=0.92, right=0.98)
     file_saving = os.path.join(PROJECT_ROOT, "latex", os.path.basename(file)[:-4] + "-MB-post.png") 
     fig.savefig(file_saving)
 
@@ -268,8 +268,8 @@ if __name__ == "__main__":
     # main(file)
     # main_velocities(file)
 
-    for k in [1, 2]:
-        file = os.path.join(BASE_DIR, f"output-flowcell-phi=0.10-k={k}-unstructured.csv")
+    for k in [1, 2, 3, 4]:
+        file = os.path.join(BASE_DIR, f"output-flowcell-phi=0.10-k={k}-structured.csv")
         main_fig1(file, k)
         # main_fignodal(file, k)
         # main_fig2(file, k)

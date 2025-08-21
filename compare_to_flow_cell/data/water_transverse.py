@@ -337,6 +337,23 @@ def get_July_18b_2025():
     )
 
 
+def get_August_7_2025():
+    # same spacer as july
+    Pw = np.array([9.5, 19.5, 29.5, 40.])
+    Pf = 139.*np.ones_like(Pw)
+    t = np.array([129.47, 73.69, 71.50, 52.13])
+    m = np.array([63.8, 81.5, 121.7, 117.0])
+
+    return Data(
+        indices=np.array(list(range(1, 5)), dtype=int),
+        Pwins=Pw,
+        ts=t,
+        mtots=m,
+        Pfins=Pf,
+        m_vial=0.,
+    )
+
+
 def plot_december():
     fig, ax = plt.subplots(figsize=(5., 5.), dpi=300)
 
@@ -400,25 +417,25 @@ def plot_aging_assessment():
     data.calculate()
     data.plot(ax, label="Fuji 100-5 old, 146", color='C1', symbol='o')
 
-    data = get_July1b_2025_correct_direction_perpendicular_mandrel()
-    data.calculate()
-    data.plot(ax, label="Fuji 100-5 old, 189", color='C1', symbol='*')
+    # data = get_July1b_2025_correct_direction_perpendicular_mandrel()
+    # data.calculate()
+    # data.plot(ax, label="Fuji 100-5 old, 189", color='C1', symbol='*')
 
-    data = get_July_8_2025()
-    data.calculate()
-    data.plot(ax, label="158, new", color='C2', symbol='*')
+    # data = get_July_8_2025()
+    # data.calculate()
+    # data.plot(ax, label="158, new", color='C2', symbol='*')
 
-    data = get_July_8b_2025()
-    data.calculate()
-    data.plot(ax, label="117, new", color='C2', symbol='v')
+    # data = get_July_8b_2025()
+    # data.calculate()
+    # data.plot(ax, label="117, new", color='C2', symbol='v')
 
-    data = get_July_14_2025()
-    data.calculate()
-    data.plot(ax, label="156, 1 wk aged", color='C2', symbol='s', ls='--')
+    # data = get_July_14_2025()
+    # data.calculate()
+    # data.plot(ax, label="156, 1 wk aged", color='C2', symbol='s', ls='--')
 
-    data = get_July_17_2025()
-    data.calculate()
-    data.plot(ax, label="157.4, 2 startups", color='C2', symbol='x', ls='-.')
+    # data = get_July_17_2025()
+    # data.calculate()
+    # data.plot(ax, label="157.4, 2 startups", color='C2', symbol='x', ls='-.')
 
     data = get_July_17b_2025()
     data.calculate()
@@ -435,6 +452,10 @@ def plot_aging_assessment():
     data = get_July_18b_2025()
     data.calculate()
     data.plot(ax, label="162, Fuji new, 2s/u", color='red', symbol='>', ls='.-')
+
+    data = get_August_7_2025()
+    data.calculate()
+    data.plot(ax, label="139, Fuji new, 3s/u", color='red', symbol='d', ls='--')
 
     ax.legend(ncol=1)
     ax.grid()

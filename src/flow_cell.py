@@ -265,6 +265,96 @@ class FlowCell:
         )
         return lm_l__bar_prime, D_prime
 
+    def assemble_iterative(self):
+        """Assemble Entire Problem"""
+        self.P_k = Function(self.V_P)
+        self.s_k = Function(self.V_s)
+        self.T_k = Function(self.V_R)
+        self.Vg_k = Function(self.V_Vg)
+        self.Vs_k = Function(self.V_Vs)
+        self.Vg_kp1 = Function(self.V_Vg)
+        self.P_kp1 = Function(self.V_P)
+
+        (dP, dVg, Ug) = (
+            TrialFunction(self.V_P),
+            TrialFunction(self.V_Vg),
+            TrialFunction(self.V_Ug)
+        )
+        (p_hat, v_g_hat, u_g_hat) = (
+            TestFunction(self.V_P),
+            TestFunction(self.V_Vg),
+            TestFunction(self.V_Ug)
+        )
+        F_prime_k = -self.P_gw/(self.P_k - self.P_gw)/(self.P_k - self.P_gw) - self.one
+        F_k = self.P_k*(self.one/(self.P_k - self.P_gw) - self.one)
+        lambda_g = lm_g(self.s_k, self.b, self.m)
+        a = [
+            [-F_prime_k*dP*p_hat*self.dx_active, None, ufl.dot(ufl.grad(Ug), self.n_y)*p_hat*self.dx],
+            [dP*self.K_yy*lambda_g*self.Vg_k*v_g_hat*self.dx,
+             self.P_k*self.K_yy*lambda_g*dVg*v_g_hat*self.dx, -Ug*v_g_hat*self.dx],
+            [dP*ufl.dot(ufl.grad(u_g_hat), self.n_y)*self.dx,
+             -dVg*u_g_hat*self.dx, None],
+        ]
+        ell = [
+            F_k*p_hat*self.dx_active,
+            -self.P_k*self.K_yy*lambda_g*self.Vg_k*v_g_hat*self.dx,
+            -self.P_w*u_g_hat*self.dGb + self.P_atm*u_g_hat*self.dGt
+            - (-self.Vg_k*u_g_hat*self.dx + self.P_k*ufl.dot(ufl.grad(u_g_hat), self.n_y)*self.dx)
+        ]
+
+        petsc_options = {
+            "ksp_type": "preonly",
+            "pc_type": "lu",
+            "pc_factor_mat_solver_type": "mumps",
+            "ksp_error_if_not_converged": True,
+            "ksp_monitor": None,
+        }
+        self.gas_problem = multiphenicsx.fem.petsc.LinearProblem(
+            a, ell,
+            restriction=self.restrictions[:3],
+            petsc_options=petsc_options,
+            kind='mpi',
+            petsc_options_prefix="flow_cell_gas_problem_"
+        )
+        
+        lm_l__bar, Dbar = self.get_lmlbar_and_D(self.s_k)
+        lm_l__bar_T, Dbar_T = self.get_lmlbar_and_D(self.T_k)
+        lm_l__bar_prime, Dbar_prime = self.get_lmlbar_and_D_prime(self.s_k)
+        lm_l__bar_T_prime, Dbar_T_prime = self.get_lmlbar_and_D_prime(self.T_k)
+        (dS, Vs_kp1, Ul, dT) = (
+            TrialFunction(self.V_P),
+            TrialFunction(self.V_Vg),
+            TrialFunction(self.V_Ug),
+            TrialFunction(self.V_R)
+        )
+        (s_hat, v_s_hat, u_l_hat, t_hat) = (
+            TestFunction(self.V_s),
+            TestFunction(self.V_Vs),
+            TestFunction(self.V_Ul),
+            TestFunction(self.V_R)
+        )
+        a_2 = [
+            [None, None, s_hat*ufl.dot(ufl.grad(Ul), self.n_y)*self.dx, None],
+            [self.v*self.K_yy*(lm_l__bar_prime*self.Vg_kp1 + Dbar_prime*self.Vs_k)*dS*v_s_hat*self.dx,
+             self.v*self.K_yy*Dbar*Vs_kp1*v_s_hat*self.dx, -v_s_hat*Ul*self.dx, None],
+            [dS*ufl.dot(ufl.grad(u_l_hat), self.n_y)*self.dx, -Vs_kp1*u_l_hat*self.dx, None, dT*u_l_hat*self.dGt],
+            [None, None, None, t_hat*self.v*self.K_yy*self.Vg_kp1*lm_l__bar_T_prime*dT*self.dGt],
+        ]
+        G_kp1 = self.P_gw*(self.one/(self.P_kp1 - self.P_gw) - self.one)
+        ell_2 = [
+            -G_kp1*s_hat*self.dx_active,
+            -self.v*self.K_yy*lm_l__bar*self.Vg_kp1*v_s_hat*self.dx,
+            -u_l_hat*self.dGb - self.T_k*u_l_hat*self.dGt - self.s_k*ufl.dot(ufl.grad(u_l_hat), self.n_y)*self.dx,
+            -t_hat*self.v*self.K_yy*self.Vg_kp1*lm_l__bar_T*self.dGt,
+        ]
+        self.liquid_problem = multiphenicsx.fem.petsc.LinearProblem(
+            a_2, ell_2,
+            restriction=self.restrictions[3:],
+            petsc_options=petsc_options,
+            kind='mpi',
+            petsc_options_prefix="flow_cell_liquid_problem_"
+        )
+
     def assemble(self):
         """Assemble Entire Problem"""
         (P, Vg, Ug, s, Vs, Ul, L) = (
@@ -351,6 +441,43 @@ class FlowCell:
         ))
 
         self.s_out = assemble_scalar(form(s*self.dGt))
+
+    def solve_iteratively_new(self):
+        # self.s_guess.interpolate(lambda x: 0.99 - x[1]*0.3)
+        # self.P_guess.interpolate(lambda x: self.P_w - x[1]*(self.P_w - self.P_atm))
+        # u = self.problem.solve()
+        self.s_k.interpolate(lambda x: 0.99 - x[1]*0.3)
+        self.P_k.interpolate(lambda x: self.P_w - x[1]*(self.P_w - self.P_atm))
+        self.Vg_k.interpolate(lambda x: np.ones_like(x[1])*0.1)
+        self.T_k.x.array[:] = 0.99 - 0.3
+
+        error = 1000
+        while error > 1e-6:
+            # solve gas problem
+            P, Vg, Ug = self.gas_problem.solve()
+            
+            # update P_kp1, Vg_kp1
+            self.P_kp1.x.array[:] = P.x.array
+            self.Vg_kp1.x.array[:] = Vg.x.array
+
+            # solve liquid problem
+            s, Vs, Ul, T = self.liquid_problem.solve()
+
+            # update P_k, s_k, Vg_k, Vs_k, T_k for next iteration while calculating error
+            error_P = np.linalg.norm(self.P_kp1.x.array - self.P_k.x.array, np.inf)
+            error_s = np.linalg.norm(s.x.array - self.s_k.x.array, np.inf)
+            error_Vg = np.linalg.norm(self.Vg_kp1.x.array - self.Vg_k.x.array, np.inf)
+            error_Vs = np.linalg.norm(Vs.x.array - self.Vs_k.x.array, np.inf)
+            error_T = np.linalg.norm(T.x.array - self.T_k.x.array, np.inf)
+            error = max(error_P, error_s, error_Vg, error_Vs, error_T)
+            print(f"Iterative solve error = {error:.3e}")
+            self.P_k.x.array[:] = self.P_kp1.x.array
+            self.s_k.x.array[:] = s.x.array
+            self.Vg_k.x.array[:] = self.Vg_kp1.x.array
+            self.Vs_k.x.array[:] = Vs.x.array
+            self.T_k.x.array[:] = T.x.array
+
+        return self.P_k, self.Vg_k, Ug, self.s_k, self.Vs_k, Ul, self.T_k
 
     def solve_iteratively(self):
         """Solve equations iteratively

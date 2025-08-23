@@ -314,9 +314,9 @@ class FlowCell:
         lm_l__bar_prime, Dbar_prime = self.get_lmlbar_and_D_prime(self.s_k)
         lm_l__bar_T_prime, Dbar_T_prime = self.get_lmlbar_and_D_prime(self.T_k)
         (dS, Vs_kp1, Ul, dT) = (
-            TrialFunction(self.V_P),
-            TrialFunction(self.V_Vg),
-            TrialFunction(self.V_Ug),
+            TrialFunction(self.V_s),
+            TrialFunction(self.V_Vs),
+            TrialFunction(self.V_Ul),
             TrialFunction(self.V_R)
         )
         (s_hat, v_s_hat, u_l_hat, t_hat) = (

@@ -216,8 +216,8 @@ class FlowCell:
                 self.V_R.dofmap, dofs_V_R)
         ]
 
-        # TODO: create function space for boundary
         self.n_y = ufl.unit_vector(1, 2)
+        self.init_iterative()
 
     def print_dimensionless_parameters(self):
         """Print dimensionless parameters for the flow cell"""
@@ -265,16 +265,7 @@ class FlowCell:
         )
         return lm_l__bar_prime, D_prime
 
-    def assemble_iterative(self):
-        """Assemble Entire Problem"""
-        self.P_k = Function(self.V_P)
-        self.s_k = Function(self.V_s)
-        self.T_k = Function(self.V_R)
-        self.Vg_k = Function(self.V_Vg)
-        self.Vs_k = Function(self.V_Vs)
-        self.Vg_kp1 = Function(self.V_Vg)
-        self.P_kp1 = Function(self.V_P)
-
+    def assemble_gas_problem(self):
         (dP, dVg, Ug) = (
             TrialFunction(self.V_P),
             TrialFunction(self.V_Vg),
@@ -316,7 +307,8 @@ class FlowCell:
             kind='mpi',
             petsc_options_prefix="flow_cell_gas_problem_"
         )
-        
+
+    def assemble_liquid_problem(self):
         lm_l__bar, Dbar = self.get_lmlbar_and_D(self.s_k)
         lm_l__bar_T, Dbar_T = self.get_lmlbar_and_D(self.T_k)
         lm_l__bar_prime, Dbar_prime = self.get_lmlbar_and_D_prime(self.s_k)
@@ -347,6 +339,13 @@ class FlowCell:
             -u_l_hat*self.dGb - self.T_k*u_l_hat*self.dGt - self.s_k*ufl.dot(ufl.grad(u_l_hat), self.n_y)*self.dx,
             -t_hat*self.v*self.K_yy*self.Vg_kp1*lm_l__bar_T*self.dGt,
         ]
+        petsc_options = {
+            "ksp_type": "preonly",
+            "pc_type": "lu",
+            "pc_factor_mat_solver_type": "mumps",
+            "ksp_error_if_not_converged": True,
+            "ksp_monitor": None,
+        }
         self.liquid_problem = multiphenicsx.fem.petsc.LinearProblem(
             a_2, ell_2,
             restriction=self.restrictions[3:],
@@ -354,6 +353,20 @@ class FlowCell:
             kind='mpi',
             petsc_options_prefix="flow_cell_liquid_problem_"
         )
+
+    def init_iterative(self):
+        self.P_k = Function(self.V_P)
+        self.s_k = Function(self.V_s)
+        self.T_k = Function(self.V_R)
+        self.Vg_k = Function(self.V_Vg)
+        self.Vs_k = Function(self.V_Vs)
+        self.Vg_kp1 = Function(self.V_Vg)
+        self.P_kp1 = Function(self.V_P)
+
+    def assemble_iterative(self):
+        """Assemble Entire Problem"""
+        self.assemble_gas_problem()
+        self.assemble_liquid_problem()
 
     def assemble(self):
         """Assemble Entire Problem"""

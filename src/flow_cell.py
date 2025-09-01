@@ -21,7 +21,7 @@ from src.units import (inches_to_meters, celcius_to_kelvin,
                        psig_to_Pa, mil_to_meters, R_SI_UNITS,
                        GPU_to_SI, bar_to_Pa)
 from src.van_genuchten_m import (
-    VGM_Expressions, lm_l_below_cut, lm_g, p_c_prime_below_cut,
+    VGM_Expressions, lm_l_below_cut, lm_g_below_cut, p_c_prime_below_cut,
     lm_l_prime_below_cut, negative_lmlpcp_p_below_cut)
 
 
@@ -169,10 +169,13 @@ class FlowCell:
             Constant(self.mesh, default_scalar_type(q_))
             for q_ in self.vgm.get_coeffs_negativelmlpcp()
         ]
+        self.rs = [
+            Constant(self.mesh, default_scalar_type(r_))
+            for r_ in self.vgm.get_coeffs_lmg()
+        ]
         self.sc = Constant(self.mesh, default_scalar_type(self.vgm.sc))
-        assert np.isclose(self.vgm.a, 0.5) and np.isclose(self.vgm.b, 0.5), \
-            "a and b should be 0.5 for the VGM model, got a = {}, b = {}".format(
-                self.vgm.a, self.vgm.b
+        assert np.isclose(self.vgm.a, 0.5), "a should be 0.5 for the VGM model, got a = {}".format(
+                self.vgm.a
             )
         self.a = Constant(self.mesh, default_scalar_type(self.vgm.a))
         self.b = Constant(self.mesh, default_scalar_type(self.vgm.b))
@@ -245,6 +248,22 @@ class FlowCell:
         )
         return lm_l__bar, D
 
+    def get_lmgbar(self, s, below_cut=False):
+        # one_minus_s = self.one - s
+        # pref = ufl.sqrt(one_minus_s)
+        # lm_g = lm_g_below_cut(s, self.b, self.m)
+        # if below_cut:
+        #     return lm_g
+
+        # lm_g__bar = ufl.conditional(
+        #     ufl.le(s, self.sc),
+        #     lm_g,
+        #     pref*(self.rs[0] + one_minus_s*self.rs[1] + one_minus_s*one_minus_s*self.rs[2])
+        # )
+        # return lm_g_below_cut(s, self.b, self.m)
+        oms = self.one - s
+        return 2.8*oms/(self.one + 1.8*oms)
+
     def get_lmlbar_and_D_prime(self, s, below_cut=False):
         coeffs = [self.zero, self.one, 2.*s, 3.*s*s, 4.*s*s*s]
         lm_l_prime = lm_l_prime_below_cut(s, self.a, self.m)
@@ -278,7 +297,7 @@ class FlowCell:
         )
         F_prime_k = -self.P_gw/(self.P_k - self.P_gw)/(self.P_k - self.P_gw) - self.one
         F_k = self.P_k*(self.one/(self.P_k - self.P_gw) - self.one)
-        lambda_g = lm_g(self.s_k, self.b, self.m)
+        lambda_g = lm_g_below_cut(self.s_k, self.b, self.m)
         a = [
             [-F_prime_k*dP*p_hat*self.dx_active, None, ufl.dot(ufl.grad(Ug), self.n_y)*p_hat*self.dx],
             [dP*self.K_yy*lambda_g*self.Vg_k*v_g_hat*self.dx,
@@ -295,8 +314,8 @@ class FlowCell:
 
         petsc_options = {
             "ksp_type": "preonly",
-            "pc_type": "lu",
-            "pc_factor_mat_solver_type": "mumps",
+            "pc_type": "qr",
+            # "pc_factor_mat_solver_type": "mumps",
             "ksp_error_if_not_converged": True,
             "ksp_monitor": None,
         }
@@ -325,24 +344,25 @@ class FlowCell:
             TestFunction(self.V_Ul),
             TestFunction(self.V_R)
         )
+        vK = self.v*self.K_yy
         a_2 = [
             [None, None, s_hat*ufl.dot(ufl.grad(Ul), self.n_y)*self.dx, None],
-            [self.v*self.K_yy*(lm_l__bar_prime*self.Vg_kp1 + Dbar_prime*self.Vs_k)*dS*v_s_hat*self.dx,
-             self.v*self.K_yy*Dbar*Vs_kp1*v_s_hat*self.dx, -v_s_hat*Ul*self.dx, None],
-            [dS*ufl.dot(ufl.grad(u_l_hat), self.n_y)*self.dx, -Vs_kp1*u_l_hat*self.dx, None, dT*u_l_hat*self.dGt],
-            [None, None, None, t_hat*self.v*self.K_yy*self.Vg_kp1*lm_l__bar_T_prime*dT*self.dGt],
+            [vK*(lm_l__bar_prime*self.Vg_kp1 + Dbar_prime*self.Vs_k)*dS*v_s_hat*self.dx,
+             vK*Dbar*Vs_kp1*v_s_hat*self.dx, -v_s_hat*Ul*self.dx, None],
+            [dS*ufl.dot(ufl.grad(u_l_hat), self.n_y)*self.dx, -Vs_kp1*u_l_hat*self.dx, None, -dT*u_l_hat*self.dGt],
+            [None, None, t_hat*Ul*self.dGt, -t_hat*vK*self.Vg_kp1*lm_l__bar_T_prime*dT*self.dGt],
         ]
         G_kp1 = self.P_gw*(self.one/(self.P_kp1 - self.P_gw) - self.one)
         ell_2 = [
             -G_kp1*s_hat*self.dx_active,
-            -self.v*self.K_yy*lm_l__bar*self.Vg_kp1*v_s_hat*self.dx,
-            -u_l_hat*self.dGb - self.T_k*u_l_hat*self.dGt - self.s_k*ufl.dot(ufl.grad(u_l_hat), self.n_y)*self.dx,
-            -t_hat*self.v*self.K_yy*self.Vg_kp1*lm_l__bar_T*self.dGt,
+            -vK*lm_l__bar*self.Vg_kp1*v_s_hat*self.dx,
+            -u_l_hat*self.dGb - self.s_k*ufl.dot(ufl.grad(u_l_hat), self.n_y)*self.dx + self.T_k*u_l_hat*self.dGt,
+            t_hat*vK*self.Vg_kp1*lm_l__bar_T*self.dGt,
         ]
         petsc_options = {
             "ksp_type": "preonly",
-            "pc_type": "lu",
-            "pc_factor_mat_solver_type": "mumps",
+            "pc_type": "qr",
+            # "pc_factor_mat_solver_type": "mumps",
             "ksp_error_if_not_converged": True,
             "ksp_monitor": None,
         }
@@ -354,21 +374,64 @@ class FlowCell:
             petsc_options_prefix="flow_cell_liquid_problem_"
         )
 
-    def init_iterative(self):
-        self.P_k = Function(self.V_P)
-        self.s_k = Function(self.V_s)
-        self.T_k = Function(self.V_R)
-        self.Vg_k = Function(self.V_Vg)
-        self.Vs_k = Function(self.V_Vs)
-        self.Vg_kp1 = Function(self.V_Vg)
-        self.P_kp1 = Function(self.V_P)
-
-    def assemble_iterative(self):
+    def assemble_liquid_problem_nonlinear(self):
         """Assemble Entire Problem"""
-        self.assemble_gas_problem()
-        self.assemble_liquid_problem()
+        (s, Vs, Ul, L) = (
+            Function(self.V_s),
+            Function(self.V_Vs),
+            Function(self.V_Ul),
+            Function(self.V_R)
+        )
+        (
+            vl, tl, lmd_l, M
+        ) = (
+            TestFunction(self.V_s),
+            TestFunction(self.V_Vs),
+            TestFunction(self.V_Ul),
+            TestFunction(self.V_R)
+        )
+        
+        lm_l__bar, Dbar = self.get_lmlbar_and_D(s)
+        lm_l__bar_T, Dbar_T = self.get_lmlbar_and_D(L)
 
-    def assemble(self):
+        F = [
+            ufl.dot(ufl.grad(Ul), self.n_y)*vl*self.dx
+            + (self.P_gw/(self.P_k - self.P_gw) - self.P_gw)*vl*self.dx_active,
+    
+            Ul*tl*self.dx - self.v*self.K_yy*(lm_l__bar*self.Vg_kp1 + Dbar*Vs)*tl*self.dx,
+
+            Vs*lmd_l*self.dx
+            - s*ufl.dot(ufl.grad(lmd_l), self.n_y)*self.dx
+            + L*lmd_l*self.dGt
+            - lmd_l*self.dGb,
+
+            M*(Ul - self.v*self.K_yy*lm_l__bar_T*self.Vg_kp1)*self.dGt
+        ]
+
+        petsc_options = {
+            "ksp_type": "preonly",
+            "pc_type": "lu",
+            "pc_factor_mat_solver_type": "mumps",
+            "ksp_error_if_not_converged": True,
+            "snes_monitor": None,
+            "snes_error_if_not_converged": False,
+            "snes_max_it": 1,
+            "snes_rtol": 1e-10,
+            "snes_atol": 1e-8,
+            "snes_stol": 1e-10,
+            "snes_converged_reason": None,
+            "snes_linesearch_monitor": None,
+        }
+        self.liquid_problem = multiphenicsx.fem.petsc.NonlinearProblem(
+            F, [s, Vs, Ul, L],
+            restriction=self.restrictions[3:],
+            petsc_options=petsc_options,
+            kind='mpi',
+            petsc_options_prefix="flow_cell_liquid_problem_nonlinear_"
+        )
+        self.liquid_problem.solver.setConvergenceHistory()
+
+    def assemble_full_problem_uncoupled(self):
         """Assemble Entire Problem"""
         (P, Vg, Ug, s, Vs, Ul, L) = (
             Function(self.V_P),
@@ -398,7 +461,101 @@ class FlowCell:
             ufl.dot(ufl.grad(Ug), self.n_y)*vg*self.dx
             -  P*(self.one/(P - self.P_gw) - self.one)*vg*self.dx_active,
 
-            Ug*tg*self.dx - P*lm_g(s, self.b, self.m)*self.K_yy*Vg*tg*self.dx,
+            Ug*tg*self.dx - P*lm_g(self.s_k, self.b, self.m)*self.K_yy*Vg*tg*self.dx,
+
+            Vg*lmd_g*self.dx
+            - P*ufl.dot(ufl.grad(lmd_g), self.n_y)*self.dx
+            + self.P_atm*lmd_g*self.dGt
+            - self.P_w*lmd_g*self.dGb,
+
+            ufl.dot(ufl.grad(Ul), self.n_y)*vl*self.dx
+            +  (self.P_gw/(self.P_k - self.P_gw) - self.P_gw)*vl*self.dx_active,
+    
+            Ul*tl*self.dx - self.v*self.K_yy*(lm_l__bar*self.Vg_k + Dbar*Vs)*tl*self.dx,
+
+            Vs*lmd_l*self.dx
+            - s*ufl.dot(ufl.grad(lmd_l), self.n_y)*self.dx
+            + L*lmd_l*self.dGt
+            - lmd_l*self.dGb,
+
+            M*(Ul - self.v*self.K_yy*lm_l__bar_T*self.Vg_k)*self.dGt
+        ]
+
+        petsc_options = {
+            "ksp_type": "preonly",
+            "pc_type": "lu",
+            "pc_factor_mat_solver_type": "mumps",
+            "ksp_error_if_not_converged": True,
+            "snes_monitor": None,
+            # "snes_error_if_not_converged": True,
+            "snes_max_it": 1,
+            "snes_rtol": 1e-10,
+            "snes_atol": 1e-9,
+            "snes_stol": 1e-10,
+            "snes_converged_reason": None,
+            "snes_linesearch_monitor": None,
+        }
+        self.problem = multiphenicsx.fem.petsc.NonlinearProblem(
+            F, [P, Vg, Ug, s, Vs, Ul, L],
+            restriction=self.restrictions,
+            petsc_options=petsc_options,
+            kind='mpi',
+            petsc_options_prefix="flow_cell_nonlinear_decoupled"
+        )
+        self.problem.solver.setConvergenceHistory()
+
+    def init_iterative(self):
+        self.P_k = Function(self.V_P)
+        self.s_k = Function(self.V_s)
+        self.T_k = Function(self.V_R)
+        self.Vg_k = Function(self.V_Vg)
+        self.Vs_k = Function(self.V_Vs)
+        self.Vg_kp1 = Function(self.V_Vg)
+        self.P_kp1 = Function(self.V_P)
+
+    def assemble_iterative(self):
+        """Assemble Entire Problem"""
+        # self.assemble_gas_problem()
+        # self.nonlinear_liquid_problem = True
+        # if not self.nonlinear_liquid_problem:
+        #     self.assemble_liquid_problem()
+        # else:
+        #     self.assemble_liquid_problem_nonlinear()
+        self.assemble_full_problem_uncoupled()
+
+    def assemble(self):
+        """Assemble Entire Problem"""
+        (P, Vg, Ug, s, Vs, Ul, L) = (
+            Function(self.V_P),
+            Function(self.V_Vg),
+            Function(self.V_Ug),
+            Function(self.V_s),
+            Function(self.V_Vs),
+            Function(self.V_Ul),
+            Function(self.V_R)
+        )
+        (
+            vg, tg, lmd_g, vl, tl, lmd_l, M
+        ) = (
+            TestFunction(self.V_P),
+            TestFunction(self.V_Vg),
+            TestFunction(self.V_Ug),
+            TestFunction(self.V_s),
+            TestFunction(self.V_Vs),
+            TestFunction(self.V_Ul),
+            TestFunction(self.V_R)
+        )
+
+        lm_l__bar, Dbar = self.get_lmlbar_and_D(s)
+        lm_l__bar_T, Dbar_T = self.get_lmlbar_and_D(L)
+
+        lambda_g = self.get_lmgbar(s)
+
+        F = [
+            ufl.dot(ufl.grad(Ug), self.n_y)*vg*self.dx
+            -  P*(self.one/(P - self.P_gw) - self.one)*vg*self.dx_active,
+
+            Ug*tg*self.dx - P*lambda_g*self.K_yy*Vg*tg*self.dx,
 
             Vg*lmd_g*self.dx
             - P*ufl.dot(ufl.grad(lmd_g), self.n_y)*self.dx
@@ -407,7 +564,7 @@ class FlowCell:
 
             ufl.dot(ufl.grad(Ul), self.n_y)*vl*self.dx
             +  (self.P_gw/(P - self.P_gw) - self.P_gw)*vl*self.dx_active,
-    
+
             Ul*tl*self.dx - self.v*self.K_yy*(lm_l__bar*Vg + Dbar*Vs)*tl*self.dx,
 
             Vs*lmd_l*self.dx
@@ -425,11 +582,15 @@ class FlowCell:
             "ksp_error_if_not_converged": True,
             "snes_monitor": None,
             "snes_error_if_not_converged": True,
-            "snes_max_it": 1000,
+            "snes_max_it": 100,
             "snes_rtol": 1e-10,
-            "snes_atol": 1e-9,
+            "snes_atol": 1e-8,
             "snes_stol": 1e-10,
-            "snes_converged_reason": None,
+            # "snes_converged_reason": None,
+            "snes_linesearch_monitor": None,
+            "snes_linesearch_type": "bt",
+            "snes_linesearch_order": 3,
+            "snes_type": "newtonls"
         }
         self.problem = multiphenicsx.fem.petsc.NonlinearProblem(
             F, [P, Vg, Ug, s, Vs, Ul, L],
@@ -459,36 +620,53 @@ class FlowCell:
         # self.s_guess.interpolate(lambda x: 0.99 - x[1]*0.3)
         # self.P_guess.interpolate(lambda x: self.P_w - x[1]*(self.P_w - self.P_atm))
         # u = self.problem.solve()
-        self.s_k.interpolate(lambda x: 0.99 - x[1]*0.3)
-        self.P_k.interpolate(lambda x: self.P_w - x[1]*(self.P_w - self.P_atm))
-        self.Vg_k.interpolate(lambda x: np.ones_like(x[1])*0.1)
-        self.T_k.x.array[:] = 0.99 - 0.3
+        # self.s_k.interpolate(lambda x: 0.99 - x[1]*0.3)
+        # self.P_k.interpolate(lambda x: self.P_w - x[1]*(self.P_w - self.P_atm))
+        # self.Vg_k.interpolate(lambda x: np.ones_like(x[1])*0.1)
+        # self.T_k.x.array[:] = 0.99 - 0.3
+
+        # if self.nonlinear_liquid_problem:
+        #     s, Vs, Ul, L = self.liquid_problem.u
+        #     s.interpolate(lambda x: 0.99 - x[1]*0.3)
+        #     Ul.interpolate(lambda x: np.ones_like(x[1])*10.)
+        #     L.x.array[:] = 0.99 - 0.3
+        P, Vg, Ug, s, Vs, Ul, L = self.problem.u
+        s.interpolate(lambda x: 0.99 - x[1]*0.3)
+        P.interpolate(lambda x: self.P_w - x[1]*(self.P_w - self.P_atm))
+        Ul.interpolate(lambda x: np.ones_like(x[1])*10.)
+        Vg.interpolate(lambda x: np.ones_like(x[1])*0.1)
+        # Ug.interpolate(lambda x: x[1]*0.1)
+        # Vs.interpolate(lambda x: np.ones_like(x[1])*0.01)
+        L.x.array[:] = 0.99 - 0.3
 
         error = 1000
+        alpha = 1.0
         while error > 1e-6:
-            # solve gas problem
-            P, Vg, Ug = self.gas_problem.solve()
-            
-            # update P_kp1, Vg_kp1
-            self.P_kp1.x.array[:] = P.x.array
-            self.Vg_kp1.x.array[:] = Vg.x.array
-
-            # solve liquid problem
-            s, Vs, Ul, T = self.liquid_problem.solve()
-
+            self.problem.solve()
+            P, Vg, Ug, s, Vs, Ul, L = self.problem.u
             # update P_k, s_k, Vg_k, Vs_k, T_k for next iteration while calculating error
-            error_P = np.linalg.norm(self.P_kp1.x.array - self.P_k.x.array, np.inf)
+            error_P = np.linalg.norm(P.x.array - self.P_k.x.array, np.inf)
+            error_Vg = np.linalg.norm(Vg.x.array - self.Vg_k.x.array, np.inf)
+            print(f"Iteration errors: ", end="")
+            print(f"error_P = {error_P:.3e}, ", end="")
             error_s = np.linalg.norm(s.x.array - self.s_k.x.array, np.inf)
-            error_Vg = np.linalg.norm(self.Vg_kp1.x.array - self.Vg_k.x.array, np.inf)
             error_Vs = np.linalg.norm(Vs.x.array - self.Vs_k.x.array, np.inf)
-            error_T = np.linalg.norm(T.x.array - self.T_k.x.array, np.inf)
+            error_T = np.linalg.norm(L.x.array - self.T_k.x.array, np.inf)
+            print(f"error_s = {error_s:.3e}, ", end="")
+            print(f"error_Vs = {error_Vs:.3e}, ", end="")
+            print(f"error_T = {error_T:.3e}")
             error = max(error_P, error_s, error_Vg, error_Vs, error_T)
+            print(f"error_Vg = {error_Vg:.3e}, ",)
             print(f"Iterative solve error = {error:.3e}")
-            self.P_k.x.array[:] = self.P_kp1.x.array
+
+            self.P_k.x.array[:] = P.x.array
+            self.Vg_k.x.array[:] = Vg.x.array
             self.s_k.x.array[:] = s.x.array
-            self.Vg_k.x.array[:] = self.Vg_kp1.x.array
-            self.Vs_k.x.array[:] = Vs.x.array
-            self.T_k.x.array[:] = T.x.array
+
+            self.s_k.x.array[:] = np.clip(self.s_k.x.array, 0.001, 1.-0.001)
+            print(f"sk min = {np.min(self.s_k.x.array)}", end=", ")
+            print(f"sk max = {np.max(self.s_k.x.array)}", end=", ")
+            print("-----")
 
         return self.P_k, self.Vg_k, Ug, self.s_k, self.Vs_k, Ul, self.T_k
 

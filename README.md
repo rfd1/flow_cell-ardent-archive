@@ -6,13 +6,15 @@ TODO
 
 Leave
 -----
-o [ ] Code up splitting technique. Does it solve? Does it solve at many different conditions? If so...
+o [ ] Change amount of regularization on lambda_g as get closer to solution.
 
-        o [ ] Change lambdaL and lambdaG and Pc to satisfy theta condition
 
 Paper
 -----
 o [ ] Finish convergence analyses. Compare to nodal errors and also error at point(?) at boundary
+o [ ] Finish writing simulation paper
+
+
 
 Paper, future
 -------------
@@ -22,9 +24,13 @@ Paper, future
 - [ ] Consider modifying this instead of changing lambdal and D
 
 - [ ] Add epsilon times identity to the Gateaux derivative
-
+<!-- 
 - [ ] Why do we not get mass conservation anymore when we include
-        the water velocity?
+        the water velocity? -->
+
+- [ ] Look into chens method for proof o nonlinear pde with mixed
+      expanded method and see how if we can adapt
+- [ ] Show to Tony/Ryan
 
 
 Experiments

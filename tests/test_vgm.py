@@ -1,4 +1,4 @@
-from sympy.abc import a, b, R
+from sympy.abc import a, R
 from sympy import diff
 from sympy import Symbol
 from sympy import simplify
@@ -6,6 +6,7 @@ import numpy as np
 
 m = Symbol('m', positive=True, real=True)
 s = Symbol('s', positive=True, real=True)
+b = Symbol('b', positive=True, real=True)
 n = 1/(1 - m)
 lm_l = s**a*(1 - (1 - s**(1/m))**m)**2
 lm_g = (1 - s)**b*(1 - s**(1/m))**(2*m)
@@ -18,8 +19,20 @@ def test_lml():
 
 
 def test_lmg():
-    from src.van_genuchten_m import lm_g as f
+    from src.van_genuchten_m import lm_g_below_cut as f
     assert simplify(f(s, b, m) - lm_g) == 0
+
+
+def test_lmg_p():
+    from src.van_genuchten_m import lm_g_prime_below_cut as f
+    print(simplify(diff(lm_g, s)))
+    assert simplify(f(s, b, m) - diff(lm_g, s)) == 0
+
+
+def test_lmg_pp():
+    from src.van_genuchten_m import lm_g_primeprime_below_cut as f
+    from src.van_genuchten_m import lm_g_prime_below_cut as g
+    assert simplify(f(s, b, m) - diff(g(s, b, m), s)) == 0
 
 
 def test_pc():

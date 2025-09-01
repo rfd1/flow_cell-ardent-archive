@@ -83,12 +83,12 @@ def make_errors_unstructured(**kwargs):
 def test_unstructured(varphi=1./10., k=1):
     params = Parameters()
     params.scale()
-    kwargs = dict(k=k, varphi=varphi, structured=True, **params.make_kwargs())
+    kwargs = dict(k=k, varphi=varphi, structured=False, **params.make_kwargs())
     (E_P, E_Vg, E_Ug, E_dUg, E_s, E_Vs, E_Ul, E_dUl, hs, num_nodes,
      E_MBG, E_MBL, E_Ugbot) = make_errors_unstructured(**kwargs)
 
     file = os.path.join(
-        PROJECT_ROOT, "out", "output-flowcell-phi=%3.2f-k=%i-structured.csv" % (varphi, k)
+        PROJECT_ROOT, "out", "output-flowcell-phi=%3.2f-k=%i-unstructured.csv" % (varphi, k)
     )
     with open(file, "w") as f:
         f.write("h-min,P,Vg,Ug,dUg,s,Vs,Ul,dUl,Nv,E_MBG,E_MBL,E_Ugbot\n")

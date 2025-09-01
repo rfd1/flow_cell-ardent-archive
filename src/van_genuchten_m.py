@@ -1,9 +1,22 @@
 import numpy as np
 
 
-def lm_g(s, b, m):
-    # return (1 - s)**b*(1 - s**(1/m))**(2*m)
-    return (1 - s)
+def lm_g_below_cut(s, b, m):
+    return (1 - s)**b*(1 - s**(1/m))**(2*m)
+
+
+def lm_g_prime_below_cut(s, b, m):
+    return -(1 - s)**(b - 1)*(1 - s**(1/m))**(2*m - 1)*(
+        b*(1 - s**(1/m)) + 2*s**(1/m - 1)*(1 - s)
+    )
+
+
+def lm_g_primeprime_below_cut(s, b, m):
+    return (1 - s)**b*(1 - s**(1/m))**(2*m)*(
+        (b/(1 - s) + 2*s**(1/m - 1)/(1 - s**(1/m)))*(b/(1 - s) + 2*s**(1/m - 1)/(1 - s**(1/m)))
+        - b/(1 - s)**2 - 2*(1/m - 1)*s**(1/m - 2)/(1 - s**(1/m))
+        - 2/m*s**(2/m - 2)/(1 - s**(1/m))**2
+    )
 
 
 def lm_l_below_cut(s, a, m):
@@ -86,12 +99,13 @@ def negative_lmlpcp_pp_below_cut(s, a, m, R):
 
 
 class VGM_Expressions:
-    def __init__(self, a=0.5, b=0.5, m=0.59, R=0.0089, sc=0.995):
+    def __init__(self, a=0.25, b=0.25, m=0.35, R=0.0089, sc=0.995, q=0.5):
         self.a = a
         self.b = b
         self.m = m
         self.R = R
         self.sc = sc
+        self.q = q
 
         # estimate M1
         self.M1 = 5000  #lm_l_primeprime_below_cut(sc, self.a, self.m)
@@ -99,6 +113,7 @@ class VGM_Expressions:
 
         self.ps = np.poly1d(self.get_coeffs_lml()[::-1])
         self.qs = np.poly1d(self.get_coeffs_negativelmlpcp()[::-1])
+        self.rs = self.get_coeffs_lmg()
 
     # def estimate_M1(self):
     #     fpstar = lm_l_prime_below_cut(self.sc, self.a, self.m)
@@ -130,6 +145,26 @@ class VGM_Expressions:
         ], dtype=float)
         return np.linalg.solve(X, B)
 
+    def get_coeffs_lmg(self):
+        one_minus_sc = 1. - self.sc
+        one_minus_sc2 = one_minus_sc*one_minus_sc
+        pref = one_minus_sc**self.q
+        pref2 = one_minus_sc**(self.q - 1)
+        pref3 = one_minus_sc**(self.q - 2)
+        X = np.array([
+            [pref, pref*one_minus_sc, pref*one_minus_sc2],
+            [-self.q*pref2, -self.q*pref2*one_minus_sc - pref,
+             -self.q*pref2*one_minus_sc2 - 2.*pref*one_minus_sc],
+            [self.q*(self.q - 1)*pref3, self.q*self.q*one_minus_sc*pref3,
+             (self.q + 1)*(self.q + 2)*one_minus_sc2*pref3],
+        ])
+        B = np.array([
+            lm_g_below_cut(self.sc, self.b, self.m),
+            lm_g_prime_below_cut(self.sc, self.b, self.m),
+            lm_g_primeprime_below_cut(self.sc, self.b, self.m),
+        ], dtype=float)
+        return np.linalg.solve(X, B)
+
     def get_coeffs_negativelmlpcp(self):
         sc = self.sc
         sc2 = sc*sc
@@ -153,6 +188,13 @@ class VGM_Expressions:
         choices = [lm_l_below_cut(s, self.a, self.m), self.ps(s)]
         return np.select(conditions, choices)
 
+    def lm_g(self, s: np.array):
+        one_minus_s = 1. - s
+        pref = one_minus_s**self.q
+        conditions = [s <= self.sc, s > self.sc]
+        choices = [lm_g_below_cut(s, self.b, self.m), sum(self.rs[i]*one_minus_s**i*pref for i in range(3))]
+        return np.select(conditions, choices)
+
     def lm_l_pp(self, s: np.array):
         poly = np.polyder(self.ps, m=2)
         conditions = [s <= self.sc, s > self.sc]
@@ -163,6 +205,24 @@ class VGM_Expressions:
         poly = np.polyder(self.ps)
         conditions = [s <= self.sc, s > self.sc]
         choices = [lm_l_prime_below_cut(s, self.a, self.m), poly(s)]
+        return np.select(conditions, choices)
+
+    def lm_g_p(self, s: np.array):
+        one_minus_s = 1. - s
+        one_minus_s2 = one_minus_s*one_minus_s
+        pref = one_minus_s**self.q
+        pref2 = one_minus_s**(self.q - 1)
+        conditions = [s <= self.sc, s > self.sc]
+        choices = [lm_g_prime_below_cut(s, self.b, self.m),
+        -self.q*pref2*self.rs[0] - (self.q*one_minus_s*pref2 + pref)*self.rs[1]
+        -(self.q*one_minus_s2*pref2 + 2.*pref*one_minus_s)*self.rs[2]]
+        return np.select(conditions, choices)
+
+    def lm_g_pp(self, s: np.array):
+        conditions = [s <= self.sc, s > self.sc]
+        one_minus_sc = 1. - s
+        choices = [lm_g_primeprime_below_cut(s, self.b, self.m),
+                   2.*self.rs[1] + 6.*one_minus_sc*self.rs[2]]
         return np.select(conditions, choices)
 
     def negative_lml_pcp(self, s):

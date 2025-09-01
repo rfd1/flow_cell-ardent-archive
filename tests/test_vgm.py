@@ -56,17 +56,15 @@ def test_lml_coeffs():
     ps = kls.get_coeffs_lml()
     sc2 = kls.sc*kls.sc
     sc3 = kls.sc*sc2
-    assert np.isclose(1., kls.lm_l(1.))
-    assert np.isclose(ps[0] + ps[1]*kls.sc + ps[2]*sc2
-                      + ps[3]*sc3,
-                      lm_l_below_cut(kls.sc, kls.a, kls.m))
-    assert np.isclose(ps[1] + 2.*ps[2]*kls.sc
-                      + 3.*ps[3]*sc2,
-                      lm_l_prime_below_cut(kls.sc, kls.a, kls.m))
-    assert np.isclose(2.*ps[2]
-                      + 6.*ps[3]*kls.sc,
-                      lm_l_primeprime_below_cut(kls.sc, kls.a, kls.m))
-    assert np.isclose(ps[1] + 2.*ps[2] + 3.*ps[3], kls.M1*np.sum(ps))
+    np.testing.assert_almost_equal(1., kls.lm_l(1.))
+    np.testing.assert_almost_equal(
+        ps[0] + ps[1]*kls.sc + ps[2]*sc2 + ps[3]*sc3 + ps[4]*sc3*kls.sc,
+        lm_l_below_cut(kls.sc, kls.a, kls.m))
+    np.testing.assert_almost_equal(ps[1] + 2.*ps[2]*kls.sc + 3.*ps[3]*sc2 + 4.*ps[4]*sc3,
+                                   lm_l_prime_below_cut(kls.sc, kls.a, kls.m))
+    np.testing.assert_almost_equal(2.*ps[2] + 6.*ps[3]*kls.sc + 12.*ps[4]*sc2,
+                                   lm_l_primeprime_below_cut(kls.sc, kls.a, kls.m))
+    np.testing.assert_almost_equal(2.*ps[2] + 6.*ps[3] + 12.*ps[4], kls.M1)
 
 
 def test_negativepclml_coeffs():
@@ -94,7 +92,7 @@ def test_negativepclml_coeffs():
         negative_lmlpcp_pp_below_cut(kls.sc, kls.a, kls.m, kls.R)
     )
     assert np.isclose(
-        qs[1] + 2.*qs[2] + 3.*qs[3],
+        2.*qs[2] + 6.*qs[3],
         kls.M2
     )
 

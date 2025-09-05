@@ -174,6 +174,7 @@ class FlowCell:
             for r_ in self.vgm.get_coeffs_lmg()
         ]
         self.sc = Constant(self.mesh, default_scalar_type(self.vgm.sc))
+        self.sc_g = Constant(self.mesh, default_scalar_type(self.vgm.sc_g))
         assert np.isclose(self.vgm.a, 0.5), "a should be 0.5 for the VGM model, got a = {}".format(
                 self.vgm.a
             )
@@ -261,8 +262,20 @@ class FlowCell:
         #     pref*(self.rs[0] + one_minus_s*self.rs[1] + one_minus_s*one_minus_s*self.rs[2])
         # )
         # return lm_g_below_cut(s, self.b, self.m)
-        oms = self.one - s
-        return 2.8*oms/(self.one + 1.8*oms)
+        # oms = self.one - s
+        # b = 0.1
+        # return (1. + b)*oms/(1. + b*oms)
+        coeffs = [self.one, s, s*s, s*s*s, s*s*s*s]
+        # # lm_l = lm_l_below_cut(s, self.a, self.m)
+        # # if below_cut:
+        # #     return lm_l, -lm_l*p_c_prime_below_cut(s, self.R, self.m)
+
+        lm_g__bar = ufl.conditional(
+            ufl.le(s, self.sc_g),
+            lm_g_below_cut(s, self.b, self.m),
+            sum(i*j for (i, j) in zip(coeffs, self.rs))
+        )
+        return lm_g__bar
 
     def get_lmlbar_and_D_prime(self, s, below_cut=False):
         coeffs = [self.zero, self.one, 2.*s, 3.*s*s, 4.*s*s*s]

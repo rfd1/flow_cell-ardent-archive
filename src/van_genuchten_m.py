@@ -99,12 +99,13 @@ def negative_lmlpcp_pp_below_cut(s, a, m, R):
 
 
 class VGM_Expressions:
-    def __init__(self, a=0.25, b=0.25, m=0.35, R=0.0089, sc=0.995, q=0.5):
+    def __init__(self, a=0.5, b=0.5, m=0.59, R=0.0089, sc=0.995, q=0.5, sc_g=0.8):
         self.a = a
         self.b = b
         self.m = m
         self.R = R
         self.sc = sc
+        self.sc_g = sc_g
         self.q = q
 
         # estimate M1
@@ -113,7 +114,7 @@ class VGM_Expressions:
 
         self.ps = np.poly1d(self.get_coeffs_lml()[::-1])
         self.qs = np.poly1d(self.get_coeffs_negativelmlpcp()[::-1])
-        self.rs = self.get_coeffs_lmg()
+        self.rs = np.poly1d(self.get_coeffs_lmg()[::-1])
 
     # def estimate_M1(self):
     #     fpstar = lm_l_prime_below_cut(self.sc, self.a, self.m)
@@ -146,22 +147,22 @@ class VGM_Expressions:
         return np.linalg.solve(X, B)
 
     def get_coeffs_lmg(self):
-        one_minus_sc = 1. - self.sc
-        one_minus_sc2 = one_minus_sc*one_minus_sc
-        pref = one_minus_sc**self.q
-        pref2 = one_minus_sc**(self.q - 1)
-        pref3 = one_minus_sc**(self.q - 2)
+        sc = self.sc_g
+        sc2 = sc*sc
+        sc3 = sc2*sc
         X = np.array([
-            [pref, pref*one_minus_sc, pref*one_minus_sc2],
-            [-self.q*pref2, -self.q*pref2*one_minus_sc - pref,
-             -self.q*pref2*one_minus_sc2 - 2.*pref*one_minus_sc],
-            [self.q*(self.q - 1)*pref3, self.q*self.q*one_minus_sc*pref3,
-             (self.q + 1)*(self.q + 2)*one_minus_sc2*pref3],
+            [1., sc, sc2, sc3, sc3*sc],
+            [0., 1., 2.*sc, 3.*sc2, 4*sc3],
+            [0., 0., 2., 6.*sc, 12.*sc2],
+            [0., 1., 2., 3., 4.],
+            [1., 1., 1., 1., 1.],
         ])
         B = np.array([
-            lm_g_below_cut(self.sc, self.b, self.m),
-            lm_g_prime_below_cut(self.sc, self.b, self.m),
-            lm_g_primeprime_below_cut(self.sc, self.b, self.m),
+            lm_g_below_cut(sc, self.b, self.m),
+            lm_g_prime_below_cut(sc, self.b, self.m),
+            lm_g_primeprime_below_cut(sc, self.b, self.m),
+            -1.,   # derivative at s == 1 is this
+            0.  # value at s=1 is 0
         ], dtype=float)
         return np.linalg.solve(X, B)
 
@@ -189,10 +190,8 @@ class VGM_Expressions:
         return np.select(conditions, choices)
 
     def lm_g(self, s: np.array):
-        one_minus_s = 1. - s
-        pref = one_minus_s**self.q
-        conditions = [s <= self.sc, s > self.sc]
-        choices = [lm_g_below_cut(s, self.b, self.m), sum(self.rs[i]*one_minus_s**i*pref for i in range(3))]
+        conditions = [s <= self.sc_g, s > self.sc_g]
+        choices = [lm_g_below_cut(s, self.b, self.m), self.rs(s)]
         return np.select(conditions, choices)
 
     def lm_l_pp(self, s: np.array):
@@ -208,21 +207,15 @@ class VGM_Expressions:
         return np.select(conditions, choices)
 
     def lm_g_p(self, s: np.array):
-        one_minus_s = 1. - s
-        one_minus_s2 = one_minus_s*one_minus_s
-        pref = one_minus_s**self.q
-        pref2 = one_minus_s**(self.q - 1)
-        conditions = [s <= self.sc, s > self.sc]
-        choices = [lm_g_prime_below_cut(s, self.b, self.m),
-        -self.q*pref2*self.rs[0] - (self.q*one_minus_s*pref2 + pref)*self.rs[1]
-        -(self.q*one_minus_s2*pref2 + 2.*pref*one_minus_s)*self.rs[2]]
+        poly = np.polyder(self.rs)
+        conditions = [s <= self.sc_g, s > self.sc_g]
+        choices = [lm_g_prime_below_cut(s, self.b, self.m), poly(s)]
         return np.select(conditions, choices)
 
     def lm_g_pp(self, s: np.array):
-        conditions = [s <= self.sc, s > self.sc]
-        one_minus_sc = 1. - s
-        choices = [lm_g_primeprime_below_cut(s, self.b, self.m),
-                   2.*self.rs[1] + 6.*one_minus_sc*self.rs[2]]
+        poly = np.polyder(self.rs, m=2)
+        conditions = [s <= self.sc_g, s > self.sc_g]
+        choices = [lm_g_primeprime_below_cut(s, self.b, self.m), poly(s)]
         return np.select(conditions, choices)
 
     def negative_lml_pcp(self, s):

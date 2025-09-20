@@ -84,23 +84,21 @@
     in a gas-separation membrane,
     we designed and manufactured the apparatus depicted
     in Figure~\ref{fig:flow-cell}.
-    The cell includes a bottom and top plate,
-    both made of aluminum.
-    The bottom plate has a central groove designed
+    The bottom and top plate are both made with aluminum.
+    The bottom plate has a central groove
+    with a depth designed
     to be commensurate with the thickness of the spacer,
     and possesses ports allowing for inlet of water,
     exit of water, and a pressure gauge.
     The spacer is cut to fit inside the grooves,
-    and the membrane (commensurate with the
-    total size of the aluminum plates) is placed on top of the spacer.
+    and the membrane is placed on top of the spacer.
     The polymeric membrane is obtained by coating
     Teflon AF 1600 (The Chemours Company FC, LLC)
     on top of polyvinylidene fluoride (PVDF).
     To make a portion of the membrane impermeable,
     we either paint polyurethane on top
     or use packing tape.
-    The top plate is also made of aluminum.
-    It contains a groove for placement of an O-ring,
+    The top plate contains a groove for placement of an O-ring,
     ports for pressure measurement and introduction
     of nitrogen gas, and holes on its bottom
     through which gas flows.
@@ -111,7 +109,11 @@
     To model this measurement, we consider flow of gas
     and liquid through the porous spacer
     for each $\left(x, y\right)$ in the domain
-    $\widetilde{\Omega} = \left[0, \ell_x\right]\times \left[0, \ell_y\right]$.
+    $\widetilde{\Omega} = \left[0, \ell_x\right]\times \left[0, \ell_y\right]$,
+    $\ell_x$ being the width of the channel
+    and $\ell_y$ being the length
+    (the primary direction through which water flows,
+    $\ell_y > \ell_x$).
     Since the gas fed to the cell permeates through the membrane,
     it is reasonable to assume that the gas phase above
     the membrane is well-mixed.
@@ -137,7 +139,8 @@
     of the gas and liquid, respectively.
     The permeability of the fluid through the spacer
     is expressed as $\mat{k}$, a constant
-    diagonal matrix with unknown entries.
+    diagonal matrix with entries that need to be determined
+    by comparison to experiment.
     The viscosity of the gas and liquid are denoted
     by the constants $\mu_\text{g}$ and $\mu_\text{l}$, respectively.
     In~\eqref{eq:2}, the liquid pressure $p_\text{l}$ is viewed as a function of $p_\text{g}$ and $s$
@@ -163,9 +166,9 @@
     \begin{align}
         \lambda_\text{l}\left(s\right) =& \sqrt{s}\left[
             1 - \left(1 - s^{1/m}\right)^m
-        \right]^2, \\
-        \lambda_\text{g}\left(s\right) =& \sqrt{1-s}\left(1 - s^{1/m}\right)^{2m}, \\
-        p_\text{c}\left(s\right) =& r\left(s^{-1/m} - 1\right)^{1-m},
+        \right]^2, \label{eq:5a}\\
+        \lambda_\text{g}\left(s\right) =& \sqrt{1-s}\left(1 - s^{1/m}\right)^{2m}, \label{eq:5b}\\
+        p_\text{c}\left(s\right) =& r\left(s^{-1/m} - 1\right)^{1-m}, \label{eq:5c}
     \end{align}
     \end{subequations}
     where $r>0$ is a constant parameter related to the air entry pressure
@@ -179,8 +182,8 @@
     \[
         d_\text{g} = d_\text{g}\left(p_\text{g}\right) = \frac{p_\text{g}}{\mathcal{R}T},
     \]
-    where $\mathcal{R}$ is the gas constant and $T$ is the room temperature,
-    while the composition of water (mole fraction) in the gas phase
+    where $\mathcal{R}$ is the gas constant and $T$ is the room temperature.
+    The composition of water (mole fraction) in the gas phase
     $c_\text{g}^\text{w}=c_\text{g}^\text{w}\left(p_\text{g}\right)$
     is taken from assuming local equilibrium between the gas and liquid phases,
     or
@@ -206,9 +209,10 @@
     \end{equation}
     for each $\left(x, y\right) \in \widetilde{\Omega}$,
     where 
-    $p_\text{f}$ is the pressure of the feed gas (kept constant)
+    $p_\text{f}$ is the pressure of the feed gas (constant)
     and $(0,\ell_x)\times(0,\varphi\ell_y)$
-    ($0 < \varphi < 1$) is the subset of $\widetilde{\Omega}$
+    for some $0 < \varphi < 1$
+    is the subset of $\widetilde{\Omega}$
     through which gas permeates.
     In~\eqref{eq:6}, there are two unknown constants including
     $h$, the height of the spacer-filled channel, and $\pi$,
@@ -232,7 +236,7 @@
         \approx 0.
     \end{equation}
     This assumption greatly simplifies the mathematical model.
-    It is also a physically appropriate assumption to use in combination
+    It is also a physically-appropriate assumption to use in combination
     with the assumption~\eqref{eq:A2} which states
     that the liquid and gas are in equilibrium at each point of the open domain.
     If~\eqref{eq:A1} was not true, it is likely that~\eqref{eq:A2}
@@ -241,7 +245,7 @@
     and~\eqref{eq:7} can be written as
     \begin{equation}
         \label{eq:star}
-        \widetilde{\nabla} \cdot \left(d_\text{g} h \vect{u}_\text{g}\right)
+        h\widetilde{\nabla} \cdot \left(d_\text{g}\vect{u}_\text{g}\right)
         = \begin{cases}
             \pi\left(p_\text{f}/\left(1 - c_\text{g}^\text{w}\right) - p_\text{g}\right),
             & \text{if }y\le \varphi \ell_y, \\
@@ -251,7 +255,7 @@
     and
     \begin{equation}
         \label{eq:triangle}
-        \widetilde{\nabla} \cdot \left(d_\text{l} h \vect{u}_\text{l}\right)
+        h\widetilde{\nabla} \cdot \left(d_\text{l} \vect{u}_\text{l}\right)
         = \begin{cases}
             -c_\text{g}^\text{w}\pi\left(p_\text{f}/\left(1 - c_\text{g}^\text{w}\right) - p_\text{g}\right),
             & \text{if }y\le \varphi \ell_y, \\
@@ -294,8 +298,9 @@
         \end{align}
     \end{subequations}
     Using~\eqref{eq:3},~\eqref{eq:9a},
-    and the fact that $p_\text{c}\left(1\right) = 0$ by~\eqref{eqs:5},
-    we can express the boundary condition~\eqref{eq:9b} as
+    and the fact that $p_\text{c}\left(1\right) = 0$ by~\eqref{eq:5c},
+    the boundary condition~\eqref{eq:9b}
+    can be rewritten as
     \begin{equation}
         \label{eq:10}
         p_\text{g} = \mathsf{p_w}, \qquad \text{ on } \widetilde{\Gamma}_\text{b}.
@@ -312,6 +317,9 @@
         \label{eq:12}
         \widetilde{\nabla} s \cdot\vect{n} = 0, \qquad \text{ on } \widetilde{\Gamma}_\text{t}.
     \end{equation}
+    This is similar in philosophy to the Dankenwarts
+    boundary condition for the mole fraction of a component
+    at an outlet boundary.
 
     In summary, the mathematical model utilized in this work
     consists of equations~\eqref{eq:star} and~\eqref{eq:triangle}
@@ -341,8 +349,11 @@
     respectively,
     where $\vect{n}_\text{y}$ is the unit normal vector
     pointing in the positive $y$-direction.
-    Since $p_\text{c}^\prime\left(s\right) < 0$, it follows from~\eqref{eq:12}
-    that the latter expression can be simplified to
+    Assuming that $0 < s < 1$ on $\widetilde{\Gamma}_\text{t}$,
+    as observed in all experiments where gas and liquid water
+    exit the cell, it follows that $p_\text{c}^\prime\left(s\right)$
+    is bounded and from~\eqref{eq:12}
+    the latter expression can be simplified to
     \begin{equation}
         \label{eq:14}
         \mathcal{V}_\text{l} 
@@ -351,13 +362,80 @@
             \cdot\vect{n}_\text{y} \, dx.
     \end{equation}
 
+    It is worth noting the challenging aspects of this mathematical model
+    and comparing the approach to other models of two-phase flow in porous media.
+    The equations are presented in the pressure{--}saturation form,
+    with the unknowns being the gas pressure and the saturation,
+    and the fluids are partially miscible (water is present in the gas phase).
+    The term on the right-hand-side (RHS) of~\eqref{eq:star}
+    representing the permeation of nitrogen through the membrane
+    (as well as that on the RHS of~\eqref{eq:triangle})
+    is what is commonly referred to as a `source' term.
+    However, unlike most models encountered in the two-phase
+    flow through porous media literature,
+    the source term is dependent on the gas pressure in the porous
+    mediu and nonlinear. Due to the nonlinear source term and
+    the vaporization of water, conventional techniques to
+    reduce the coupling of the equations by reformulation
+    are very challenging.
+    Another challenge associated with analysis and numerical
+    simulation  of this mathematical model
+    results from the boundary condition~\eqref{eq:9a}
+    and the fact that
+    \[
+    \left\{
+        \begin{aligned}
+            \lim_{s\to 1^-} \lambda_\text{l}^\prime\left(s\right) =& 
+            \lim_{s\to 1^-} D\left(s\right) = \lim_{s\to 1^{-}} D^\prime\left(s\right)=\infty, \\
+            \lim_{s\to 1^-} \lambda_\text{g}\left(s\right) =& \lim_{s\to 1^-} \lambda_g^\prime\left(s\right) = 0, 
+        \end{aligned}
+    \right.
+    \]
+    where $D$ is the `water--spacer diffusivity' defined as
+    \[
+        D\left(s\right) = - \lambda_\text{l}\left(s\right)\frac{p_\text{c}^\prime\left(s\right)}{p_\text{f}}.
+    \]
+    At $s=1$, in particular, the two equations are degenerate.
+    To avoid this challenge, we replace $\lambda_\text{l}$, $D$, and $\lambda_\text{g}$
+    with $\overline{\lambda}_\text{l}$, $\overline{D}$, and $\overline{\lambda}_\text{g}$,
+    respectively, where
+    \[
+    \begin{aligned}
+        \overline{\lambda}_\text{l}\left(s\right) =&
+        \begin{cases}
+            \lambda_\text{l}\left(s\right), & \text{if } s < s_\star, \\
+            \sum_{i=0}^{4} p_i s^i, & \text{if } s \ge s_\star, 
+        \end{cases}
+        \overline{D}\left(s\right) =&
+        \begin{cases}
+            D\left(s\right), & \text{if } s < s_\star, \\
+            \sum_{i=0}^{3} q_i s^i, & \text{if } s \ge s_\star,
+        \end{cases}
+        \overline{\lambda}_\text{g}\left(s\right) =& \lambda_\text{g}\left(s\right) + \varepsilon,
+    \end{aligned}
+    \]
+    where $s_\star$ and $\varepsilon$ are constants close to one and zero, respectively,
+    typically $s_\star = 0.995$ and $\varepsilon = 10^{-4}$.
+    The values of the coefficients $\{p_i\}_{i=0}^4$ and $\{q_i\}_{i=0}^3$
+    are chosen so that $\overline{\lambda}_\text{l}$ and $\overline{D}$
+    are twice-continuously differentiable on $[0, 1]$ and
+    \[
+        \overline{\lambda}_\text{l}^\prime\left(1\right) = M_1,
+        \qquad
+        \overline{\lambda}_\text{l}\left(1\right) = 1,
+        \qquad
+        \overline{D}^\prime\left(1\right) = M_2,
+    \]
+    where $M_1$ and $M_2$ are constants typically chosen
+    to be $5\times 10^3$ and $10^4$, respectively.
+
+
 
     % DIMENSIONLESS MODEL
     \section{Scaling and Simplification}
-    In this section, we scale the mathematical model,
-    present a useful analytical simplification
-    of the problem, and present an approximation
-    that facilitates numerical simulation.
+    In this section, we scale the mathematical model
+    and present a useful analytical simplification
+    of the problem.
 
     We define the dimensionless domain $\Omega = \left(0, \beta\right)\times \left(0, 1\right)$,
     where $\beta = \ell_x/\ell_y$ is the aspect ratio,
@@ -377,7 +455,7 @@
 
     Upon defining
     \[
-        P^\text{w} = \frac{p_\text{g}^\text{w}}{p_\text{f}},
+        P_\text{g}^\text{w} = \frac{p_\text{g}^\text{w}}{p_\text{f}},
         \qquad
         \mat{K} = \left(\frac{p_\text{f}}{\mathcal{R}T\mu_\text{g}}\right)\frac{h}{\ell_\text{y}^2 \pi}\mat{k},
     \]
@@ -385,10 +463,10 @@
     \begin{equation}
         \label{eq:15}
         - \nabla \cdot \left[
-            P\lambda_\text{g}\left(S\right)\mat{K}\nabla P
+            P\overline{\lambda}_\text{g}\left(S\right)\mat{K}\nabla P
         \right]
         = \begin{cases}
-            \dfrac{P}{P - P^\text{w}} - P, & \text{if } Y \le \varphi, \\
+            \dfrac{P}{P - P_\text{g}^\text{w}} - P, & \text{if } Y \le \varphi, \\
             0, & \text{otherwise},
         \end{cases}
     \end{equation}
@@ -396,22 +474,18 @@
     If we let the ratio of kinematic viscosity of gas and liquid
     be defined as
     \[
-        \nu = \frac{\mu_\text{g}/\left(p_\text{f}/\left(\mathcal{R}T\right)\right)}{\mu_\text{l}/d_\text{l}},
-    \]
-    and the `water--spacer diffusivity' be defined as
-    \[
-        D\left(S\right) = - \lambda_\text{l}\left(S\right) \frac{p_\text{c}^\prime\left(S\right)}{p_\text{f}},
+        \nu = \frac{\mu_\text{g}/\left(p_\text{f}/\left(\mathcal{R}T\right)\right)}{\mu_\text{l}/d_\text{l}}.
     \]
     Equation~\eqref{eq:triangle} becomes
     \begin{equation}
         \label{eq:16}
         - \nu \nabla \cdot \left[
             \mat{K}\left(
-                \lambda_\text{l} \nabla P + D \nabla S
+                \overline{\lambda}_\text{l} \nabla P + \overline{D} \nabla S
                 \right)
         \right]
         = \begin{cases}
-            - P^\text{w}\left(\dfrac{1}{P - P^\text{w}} - 1\right), & \text{if } \left(x, y\right) \in \mathcal{A}, \\
+            - P_\text{g}^\text{w}\left(\dfrac{1}{P - P_\text{g}^\text{w}} - 1\right), & \text{if } \left(x, y\right) \in \mathcal{A}, \\
             0, & \text{otherwise},
         \end{cases}
     \end{equation}
@@ -431,8 +505,8 @@
     \begin{subequations}
         \label{eq:18a}
         \begin{align}
-            S\left(X, 0\right) =& 1, & P\left(X, 0\right) =& P^\text{w}=\dfrac{p_\text{w}}{p_\text{f}}, \\
-            P\left(X, 1\right) =& P_\text{atm} = \dfrac{p_\text{atm}}{p_\text{f}}, & \frac{\partial S\left(X, 1\right)}{\partial Y} =& 0,
+            S\left(X, 0\right) =& 1, & P\left(X, 0\right) =& P_\text{l} \coloneqq \dfrac{p_\text{w}}{p_\text{f}}, \\
+            P\left(X, 1\right) =& P_\text{atm} \coloneqq \dfrac{p_\text{atm}}{p_\text{f}}, & \frac{\partial S\left(X, 1\right)}{\partial Y} =& 0,
         \end{align}
     \end{subequations}
     for $0 \le X \le \beta$.
@@ -441,21 +515,28 @@
     become
     \begin{equation}
         \label{eq:19}
-        \mathcal{V}_\text{g} = -p_\text{f}\ell_\text{y}^2\pi
-        K_{yy}\int_{0}^\beta 
-        P\left(X, 1\right) \lambda_\text{g}\left(S\left(X, 1\right)\right)
+        {V}_\text{g} = -\kappa \int_{0}^\beta
+        P\left(X, 1\right) \overline{\lambda}_\text{g}\left(S\left(X, 1\right)\right)
         \frac{\partial P}{\partial Y}\left(X, 1\right)\, dX,
     \end{equation}
     and
     \begin{equation}
         \label{eq:20}
-        \mathcal{V}_\text{l} = -p_\text{f}\ell_\text{y}^2\pi\nu 
-        K_{yy}\int_{0}^\beta
-        \lambda_\text{l}\left(S\left(X, 1\right)\right)
+        {V}_\text{l} = -\kappa\nu
+        \int_{0}^\beta
+        \overline{\lambda}_\text{l}\left(S\left(X, 1\right)\right)
         \frac{\partial P}{\partial Y}\left(X, 1\right)\, dX,
     \end{equation}
-    respectively,
-    where $K_{yy}$ is the $yy$-component of the permeability matrix $\mat{K}$.
+    respectively.
+    Here,
+    $$V_\alpha \coloneqq \frac{\mathcal{V}_\alpha}{p_\text{f}^2/(\mu_\text{g}\mathcal{R}T)\widetilde{h}\widetilde{k}_{yy}}, \quad \alpha=\text{g}, \text{l},$$
+    and
+    $$\kappa \coloneqq \frac{h k_{yy}}{\widetilde{h}\widetilde{k}_{yy}},$$
+    where $k_{yy}$ is the $yy$-component of the permeability matrix $\mat{k}$,
+    $\widetilde{h}$ is an estimate of $h$,
+    and $\widetilde{k}_{yy}$ is an estimate of $k_{yy}$.
+    Note that $V_\alpha$, $\alpha=\text{g}, \text{l}$, are known
+    quantities while $\kappa$ is not known.
 
     The mathematical problem, Equations~\eqref{eq:15},~\eqref{eq:16},~\eqref{eq:17}, and~\eqref{eq:18a},
     has underlying symmetry in the $X$-direction that can be exploited.
@@ -470,7 +551,7 @@
         and define
         \[
             \mathcal{Q}_k
-            = \bigcup_{i=0}^{k} \left\{\frac{\beta j}{2^{i+1}}\; :\; j = 0, 1, \ldots, 2^{i+1}\right\}
+            = \left\{\frac{\beta j}{2^{k+1}}\; :\; j = 0, 1, \ldots, 2^{k+1}\right\}
         \]
         for some non-negative integer $k$.
         Then,
@@ -480,20 +561,21 @@
         \end{equation}
         for all $\left(X, Y\right) \in \mathcal{Q}_k\times(0, 1)$.
     \end{lemma}
+    Note that $\mathcal{Q}_k$ is a set of $2^{k+1}+1$ equally-spaced points
+    in the interval $[0, \beta]$.
 
-    To prove this result, we perform a series of transformations
-    and use induction.
-    For $i=0$, we introduce the coordinate system
+    To prove this result, we perform the transformation
     \begin{equation}
         \label{eq:22}
         \widehat{X}^{(i)} = 
             \begin{cases}
-                \dfrac{\beta}{2^i} - X, & 0 \le X \le \dfrac{1}{2^i}, \\
+                \dfrac{\beta}{2^i} - X, & 0 \le X \le \dfrac{\beta}{2^i}, \\
                 X, & \text{otherwise},
             \end{cases}
         \qquad
         \widehat{Y}^{(i)} = Y,
     \end{equation}
+    for $i=0$
     and recast the problem in terms of
     \begin{equation}
         \label{eq:23}
@@ -501,10 +583,10 @@
         \qquad
         \widehat{S}^{(i)}\left(\widehat{X}^{(i)}, \widehat{Y}^{(i)}\right) \coloneqq S\left(X, Y\right).
     \end{equation}
+    We then perform the transformtion with increased $i$ and use induction.
     Since only second derivatives with respect to $X$
     appear in~\eqref{eq:15} and~\eqref{eq:16} and the
-    first derivative in~\eqref{eq:17} is zero
-    and independent of sign,
+    first derivative in~\eqref{eq:17} is zero,
     the mathematical problem in terms of $\widehat{P}^{(0)}$ and $\widehat{S}^{(0)}$
     is the same as the original problem.
 
@@ -530,7 +612,8 @@
     for $i=0$, where the condition on the derivatives
     follows from the chain rule.
     At the point where $X=\dfrac{\beta}{2^i} - X$, 
-    the derivative must be zero, so
+    the derivative can only be equal to its value multiplied by $-1$ if
+    it is zero, so
     \begin{equation}
         \label{eq:26}
         \frac{\partial P}{\partial X}\left(\frac{\beta}{2^{i+1}}, Y\right) = 
@@ -543,35 +626,26 @@
 
     The fact that~\eqref{eq:21} holds for any non-negative integer $k$
     follows from induction.
-    Assume that~\eqref{eq:21} holds for some $k-1$ and that~\eqref{eq:24} and~\eqref{eq:25}
-    hold for each $i=0$ to $k-1$.
-    This means in particular that
-    \begin{equation}
-        \label{eq:27}
-        \frac{\partial P}{\partial X}\left(\frac{\beta}{2^{k}}, Y\right) =
-        \frac{\partial S}{\partial X}\left(\frac{\beta}{2^{k}}, Y\right) =  0.
-    \end{equation}
+    Assume that~\eqref{eq:24} and~\eqref{eq:26}
+    hold for some $i=k-1$, $k \ge 1$.
     After applying the transformation~\eqref{eq:22} with~\eqref{eq:23}
-    for $i=k$ to~\eqref{eq:15},~\eqref{eq:16},~\eqref{eq:17}, and~\eqref{eq:18a} with~\eqref{eq:27},
-    we see that we obtain the same mathematical problem as before
-    because~\eqref{eq:27} becomes the first of~\eqref{eq:17} (and vice versa).
-    We therefore have~\eqref{eq:24},~\eqref{eq:25}, and~\eqref{eq:26}
-    by the same arguments as before for $i=k$. From~\eqref{eq:24} and~\eqref{eq:25}
-    for $i=0$ to $i=k$, it follows that~\eqref{eq:26} for $i=k$ implies that
-    \begin{equation}
-        \label{eq:28}
-        \frac{\partial P}{\partial X}\left(\frac{\beta j}{2^{i+1}}, Y\right) =
-        \frac{\partial S}{\partial X}\left(\frac{\beta j}{2^{i+1}}, Y\right) = 0,
-        \quad 0 < Y < 1, 
-    \end{equation}
-    for $i=k$ and $j = 0, 1, \ldots, 2^{k+1}$.
-    \textbf{TODO: this can be cleaned up}
-    From~\eqref{eq:28} and~\eqref{eq:21} for $k-1$, it follows that~\eqref{eq:21} holds for $k$.
+    for $i=k$ to~\eqref{eq:15},~\eqref{eq:16},~\eqref{eq:17}, and~\eqref{eq:18a} with~\eqref{eq:26}
+    for $i=k-1$, we again obtain the same
+    mathematical problem as before because~\eqref{eq:26} for $i=k-1$
+    becomes the first of~\eqref{eq:17} (and vice versa).
+    We therefore have~\eqref{eq:24} and~\eqref{eq:26}
+    for $i=k$ by the same arguments as before.
+    By induction, it follows that~\eqref{eq:24} and~\eqref{eq:26}
+    hold for any non-negative integer $i$.
+    Combining~\eqref{eq:24} for all $i=0$ to $k-1$
+    with~\eqref{eq:26} for all $i=0$ to $k-1$
+    and the second of~\eqref{eq:17},~\eqref{eq:21} follows for $i=k$.
     This completes the proof of Lemma~\ref{lem:symmetry}.
 
-    As shown in the Appendix, $\mathcal{Q}_\infty = \cup_{i=0}^\infty \mathcal{Q}_i$ is a dense subset of $\left[0, \beta\right]$.
+    As shown in the Appendix, $\mathcal{Q}_\infty$ is a dense subset of $\left[0, \beta\right]$.
     Assuming $\dfrac{\partial P}{\partial X}\left(X, Y\right)$ and $\dfrac{\partial S}{\partial X}\left(X, Y\right)$
-    are continuous functions of $X$, it follows that~\eqref{eq:21} holds for all $X\in[0, \beta]$.
+    are continuous functions of $X$, it follows that~\eqref{eq:21} holds for all $X\in[0, \beta]$
+    and (see below) the problem can be reduced to only depend on one dimension.
 
     As a result of~\eqref{eq:21} for all $X\in [0, \beta]$, Equations~\eqref{eq:15}
     and~\eqref{eq:16} can be expressed as
@@ -579,7 +653,7 @@
         \label{eqs:gas}
         \begin{align}
             \frac{d U_\text{g}}{d Y} =& \mathbf{1}_{Y\le \varphi}\left(\dfrac{P}{P - P^\text{w}} - P\right), \\
-            U_\text{g} =& - P\lambda_\text{g}\left(S\right)K_{yy}\frac{d P}{d X},
+            U_\text{g} =& - P\overline{\lambda}_\text{g}\left(S\right)K_{yy}\frac{d P}{d Y},
         \end{align}
     \end{subequations}
     and
@@ -588,7 +662,7 @@
         \begin{align}
             \frac{d U_\text{l}}{d Y} =& -\mathbf{1}_{Y\le \varphi}\left(\dfrac{P^\text{w}}{P - P^\text{w}} - P^\text{w}\right), \\
             U_\text{l} =& - \nu K_\text{yy}\left(
-                \lambda_\text{l} \dfrac{d P}{d Y} + D \dfrac{d S}{d Y}
+                \overline{\lambda}_\text{l} \dfrac{d P}{d Y} + \overline{D} \dfrac{d S}{d Y}
             \right),
         \end{align}
     \end{subequations}
@@ -598,7 +672,8 @@
     $\mathbf{1}_A$ is a characteristic function
     for the set $A$, and $U_\text{l}$
     represents the flow-rate of liquid water in the $Y$-direction.
-    Equations~\eqref{eqs:gas} and~\eqref{eqs:liquid} with~\eqref{eq:18a}
+    Equations~\eqref{eqs:gas} and~\eqref{eqs:liquid} with
+    boundary conditions~\eqref{eq:18a}
     are independent of $X$ and thus entail only a one-dimensional problem.
 
     Since gas flows through the membrane,
@@ -644,549 +719,499 @@
     That is, the inlet flow rate of liquid water must be sufficiently large.
 
     \section{Numerical Method}
-    The boundary condition~\eqref{eq:30c} presents several
-    additional challenges for numerical simulation.
-    If $1/2<m<1$, it can be verified that
-    \[
-        \lim_{s\to 1^{-}}
-        \lambda_\text{l}^\prime\left(s\right) 
-        = \lim_{s\to 1^{-}}
-        D\left(s\right)
-        = \lim_{s\to 1^{-}}
-        D^{\prime}\left(s\right)
-        = \infty.
-    \]
-    (While similar behavior occurs as $s\to 0^+$, we are not
-    interested in solutions exhibiting this behavior.)
-    This leads to challenges in accurate solution
-    of linear systems arising from discretization
-    in the process of solving the equations iteratively.
-    To address the large values in $\lambda_\text{l}^\prime$,
-    $D$, and $D^\prime$ that arise at $Y$ close to 0,
-    we replace $\lambda_\text{l}$ and $D$ with approximations
-    $\overline{\lambda}_\text{l}$ and $\overline{D}$, respectively,
-    defined as
-    \[
-        \begin{aligned}
-            \overline{\lambda}_\text{l}\left(s\right) =&
-            \begin{cases}
-                \lambda_\text{l}\left(s\right), & s < s_\star, \\
-                \sum_{i=0}^4 p_i s^i, & s \ge s_\star,
-            \end{cases} \\
-            \overline{D}\left(s\right) =&
-            \begin{cases}
-                D\left(s\right), & s < s_\star, \\
-                \sum_{i=0}^3 q_i s^i, & s \ge s_\star,
-            \end{cases}
-        \end{aligned}
-    \]
-    where $s_\star$ is a constant chosen typically to be 0.995.
-    The values of the coefficients $\left\{p_i\right\}_{i=0}^4$ and $\left\{q_i\right\}_{i=0}^3$
-    are chosen so that $\overline{\lambda}_\text{l}$ and $\overline{D}$ are twice
-    continuously differentiable at $s_\star$ and 
-    \[
-        \overline{\lambda}_\text{l}^\prime\left(1\right)
-        = M_1,
-        \qquad
-        \overline{\lambda}_\text{l}\left(1\right) = 1,
-        \qquad
-        D^\prime\left(1\right) = M_2,
-    \]
-    where $M_1$ and $M_2$ are constants usually chosen to be 50
-    and 100, respectively.
 
-    \subsection{Variational Formulation}
-    We solve the equations numerically using a finite-element method
-    in a two-step process.
-    Since the equations are highly coupled and nonlinear,
-    we first solve for the saturation $s$ and the gas pressure $P$
-    using the standard Galerkin finite-element method
-    with piecewise linear and continuous basis functions.
-    We then use the computed values of $s$ and $P$
-    to compute the improved approximations of the flow
-    of gas and liquid; namely, we post-process
-    the computed values of $s$ and $P$ to obtain
-    local flow-rates of gas and liquid
-    that conserve mass locally using
-    Raviart--Thomas finite elements.
-    Waiting to the post-processing step
-    until after the solution of the nonlinear equations
-    allows for a smaller linear system to be solved
-    at each interation of the Newton method,
-    while still allowing for accurate
-    computation of the flow-rates.
+    % \subsection{Variational Formulation}
+    % We solve the equations numerically using a finite-element method
+    % in a two-step process.
+    % Since the equations are highly coupled and nonlinear,
+    % we first solve for the saturation $s$ and the gas pressure $P$
+    % using the standard Galerkin finite-element method
+    % with piecewise linear and continuous basis functions.
+    % We then use the computed values of $s$ and $P$
+    % to compute the improved approximations of the flow
+    % of gas and liquid; namely, we post-process
+    % the computed values of $s$ and $P$ to obtain
+    % local flow-rates of gas and liquid
+    % that conserve mass locally using
+    % Raviart--Thomas finite elements.
+    % Waiting to the post-processing step
+    % until after the solution of the nonlinear equations
+    % allows for a smaller linear system to be solved
+    % at each interation of the Newton method,
+    % while still allowing for accurate
+    % computation of the flow-rates.
 
-    We consider an unstructured mesh $\mathcal{L}_h$ of $2N$ line segments in $\left[0, 1\right]$,
-    where $N$ is an integer greater than 1.
-    For $0 \le Y \le \varphi$, a total of $N+1$ vertexes are used,
-    and the segments connecting the vertexes are numbered 
-    with increasing $Y$-coordinate from $1$ to $N$.
-    The length of each segment $i=1$ to $N$ is
-    \[
-        \varphi \left(\frac{1 - r_1}{1 - r_1^N}\right)r_1^{i-1},
-    \]
-    where $r_1$ is a constant chosen so that $r_1 > 1$
-    (the length of the line segments increase by a multiplicative factor of $r_1$ with $i$) and 
-    \begin{equation}
-        \label{eq:36}
-        \frac{1 - \varphi}{N}\ge \varphi \left(\frac{1 - r_1}{1 - r_1^N}\right)r_1^{N-1}.
-    \end{equation}
-    For $\varphi < Y \le 1$, a total of $N + 1$ vertexes are used,
-    and the lengths of each segment $i=N+1$ to $2N$ are
-    \[
-        \left(1 - \varphi\right) \left(\frac{1 - r_2}{1 - r_2^N}\right)r_2^{i-N-1},
-    \]
-    where $r_2 \ge 1$ is chosen so that the length of segment
-    $N$ is equal to the length of segment $N+1$.
-    Numerically, $r_2$ is determined by the argument of
-    \[
-        \min_{x \ge 1 + \varepsilon}
-        \left[
-            \left(1 - \varphi\right) \left(\frac{1 - x}{1 - x^N}\right)
-            - \varphi \left(\frac{1 - r_1}{1 - r_1^N}\right)r_1^{N-1}
-        \right]^2,
-    \]
-    where $\varepsilon$ is a small positive number, typically $10^{-6}$.
-    Since
-    \[
-        \lim_{x\to 1^+} \frac{1 - x}{1 - x^N} = \frac{1}{N},
-        \qquad
-        \lim_{x\to\infty} \frac{1 - x}{1 - x^N} = 0,
-    \]
-    it follows that a unique $r_2$ exists if~\eqref{eq:36} is satisfied and
-    \[
-        \frac{d }{d x} \left(\frac{1 - x}{1 - x^N}\right)
-        = - \frac{g\left(x\right)}{\left(1 - x^N\right)^2} < 0 \text{ for } x > 1,
-    \]
-    where $g\left(x\right)$ is defined as
-    \[
-        g\left(x\right) = \left(N - 1\right)x^N - Nx^{N-1} + 1.
-    \]
-    Since $r_1$ was chosen for~\eqref{eq:36} to hold,
-    it follows that $r_2$ is uniquely determined if $g\left(x\right) \ge 0$ for $x > 1$
-    This follows from the fact that $g\left(1\right) = 0$
-    and $g^\prime\left(x\right) =  N\left(N-1\right)\left(x^{N-1} - x^{N-2}\right) > 0$ for $x > 1$. 
+    % We consider an unstructured mesh $\mathcal{L}_h$ of $2N$ line segments in $\left[0, 1\right]$,
+    % where $N$ is an integer greater than 1.
+    % For $0 \le Y \le \varphi$, a total of $N+1$ vertexes are used,
+    % and the segments connecting the vertexes are numbered 
+    % with increasing $Y$-coordinate from $1$ to $N$.
+    % The length of each segment $i=1$ to $N$ is
+    % \[
+    %     \varphi \left(\frac{1 - r_1}{1 - r_1^N}\right)r_1^{i-1},
+    % \]
+    % where $r_1$ is a constant chosen so that $r_1 > 1$
+    % (the length of the line segments increase by a multiplicative factor of $r_1$ with $i$) and 
+    % \begin{equation}
+    %     \label{eq:36}
+    %     \frac{1 - \varphi}{N}\ge \varphi \left(\frac{1 - r_1}{1 - r_1^N}\right)r_1^{N-1}.
+    % \end{equation}
+    % For $\varphi < Y \le 1$, a total of $N + 1$ vertexes are used,
+    % and the lengths of each segment $i=N+1$ to $2N$ are
+    % \[
+    %     \left(1 - \varphi\right) \left(\frac{1 - r_2}{1 - r_2^N}\right)r_2^{i-N-1},
+    % \]
+    % where $r_2 \ge 1$ is chosen so that the length of segment
+    % $N$ is equal to the length of segment $N+1$.
+    % Numerically, $r_2$ is determined by the argument of
+    % \[
+    %     \min_{x \ge 1 + \varepsilon}
+    %     \left[
+    %         \left(1 - \varphi\right) \left(\frac{1 - x}{1 - x^N}\right)
+    %         - \varphi \left(\frac{1 - r_1}{1 - r_1^N}\right)r_1^{N-1}
+    %     \right]^2,
+    % \]
+    % where $\varepsilon$ is a small positive number, typically $10^{-6}$.
+    % Since
+    % \[
+    %     \lim_{x\to 1^+} \frac{1 - x}{1 - x^N} = \frac{1}{N},
+    %     \qquad
+    %     \lim_{x\to\infty} \frac{1 - x}{1 - x^N} = 0,
+    % \]
+    % it follows that a unique $r_2$ exists if~\eqref{eq:36} is satisfied and
+    % \[
+    %     \frac{d }{d x} \left(\frac{1 - x}{1 - x^N}\right)
+    %     = - \frac{g\left(x\right)}{\left(1 - x^N\right)^2} < 0 \text{ for } x > 1,
+    % \]
+    % where $g\left(x\right)$ is defined as
+    % \[
+    %     g\left(x\right) = \left(N - 1\right)x^N - Nx^{N-1} + 1.
+    % \]
+    % Since $r_1$ was chosen for~\eqref{eq:36} to hold,
+    % it follows that $r_2$ is uniquely determined if $g\left(x\right) \ge 0$ for $x > 1$
+    % This follows from the fact that $g\left(1\right) = 0$
+    % and $g^\prime\left(x\right) =  N\left(N-1\right)\left(x^{N-1} - x^{N-2}\right) > 0$ for $x > 1$. 
 
-    To define a finite-element method,
-    we consider the finite-dimensional function spaces, defined as
-    \[
-        \begin{aligned}
-            V_k =& \left\{
-                v\in H^1\left(\Omega\right):
-                \; v|_L \in \mathbb{P}_k, \;\forall L \in \mathcal{L}_h
-            \right\}, \\
-            V_{k}^{a}
-            =& \left\{
-                v\in V_k: \;
-                v\left(0\right) = a
-            \right\}, \\
-            V_{k}^{a,b}
-            =& \left\{
-                v\in V_{k}: 
-                \; v\left(0\right) = a,
-                \; v\left(1\right) = b
-                \right\},
-        \end{aligned}
-    \]
-    for some $k\ge 1$,
-    where $\mathbb{P}_k$ is the space of polynomials
-    of degree at most $k$.
+    % To define a finite-element method,
+    % we consider the finite-dimensional function spaces, defined as
+    % \[
+    %     \begin{aligned}
+    %         V_k =& \left\{
+    %             v\in H^1\left(\Omega\right):
+    %             \; v|_L \in \mathbb{P}_k, \;\forall L \in \mathcal{L}_h
+    %         \right\}, \\
+    %         V_{k}^{a}
+    %         =& \left\{
+    %             v\in V_k: \;
+    %             v\left(0\right) = a
+    %         \right\}, \\
+    %         V_{k}^{a,b}
+    %         =& \left\{
+    %             v\in V_{k}: 
+    %             \; v\left(0\right) = a,
+    %             \; v\left(1\right) = b
+    %             \right\},
+    %     \end{aligned}
+    % \]
+    % for some $k\ge 1$,
+    % where $\mathbb{P}_k$ is the space of polynomials
+    % of degree at most $k$.
 
-    The discrete variational formulation of
-    Equations~\eqref{eq:29a} and~\eqref{eq:31} with~\eqref{eqs:30} is:
-    find $\left(P, S\right) \in  \mathcal{V}_k^{\mathsf{P_w}, \mathsf{P_{out}}} \times \mathcal{V}_k^1 $
-    such that
-    \begin{subequations}
-        \begin{align}
-            \int_{0}^{1}
-                \overline{U}_\text{g}^\text{N}\left(S, P\right)\frac{d v_\text{g}}{d Y}
-                \, dY
-            + \int_{0}^{\varphi}
-            F\left(P\right)v_\text{g}\, dY
-            =& 0, \\
-        \int_{0}^{1}
-            \left[
-                \overline{U}_\text{l}\left(S, P\right) + 
-                \left(\frac{P^\text{w}}{P - P^\text{w}}\right)\overline{U}_\text{g}^\text{N}\left(S, P\right)
-            \right]
-            \frac{d v_\text{s}}{d Y}
-            \, dY
-            + \left[
-                \nu \overline{\lambda}_\text{l}\left(S\left(1\right)\right)
-                + P^\text{w}\lambda_\text{g}\left(S\left(1\right)\right)
-            \right]
-            v_\text{s}\left(1\right)K_{yy}\frac{d P}{d Y}\left(1\right)
-            =& 0,
-        \end{align}
-    \end{subequations}
-    for all $\left(v_\text{g}, v_\text{s}\right) \in \mathcal{V}_k^{0,0} \times \mathcal{V}_k^{0}$.
-    The left-hand-side is a nonlinear variational form,
-    and we solve the equations using Newton's method.
-    Here, the overlines are used to remind the reader that
-    $\lambda_\text{l}$ and $D$ are replaced with
-    $\overline{\lambda}_\text{l}$ and $\overline{D}$, respectively,
-    as described above.
+    % The discrete variational formulation of
+    % Equations~\eqref{eq:29a} and~\eqref{eq:31} with~\eqref{eqs:30} is:
+    % find $\left(P, S\right) \in  \mathcal{V}_k^{\mathsf{P_w}, \mathsf{P_{out}}} \times \mathcal{V}_k^1 $
+    % such that
+    % \begin{subequations}
+    %     \begin{align}
+    %         \int_{0}^{1}
+    %             \overline{U}_\text{g}^\text{N}\left(S, P\right)\frac{d v_\text{g}}{d Y}
+    %             \, dY
+    %         + \int_{0}^{\varphi}
+    %         F\left(P\right)v_\text{g}\, dY
+    %         =& 0, \\
+    %     \int_{0}^{1}
+    %         \left[
+    %             \overline{U}_\text{l}\left(S, P\right) + 
+    %             \left(\frac{P^\text{w}}{P - P^\text{w}}\right)\overline{U}_\text{g}^\text{N}\left(S, P\right)
+    %         \right]
+    %         \frac{d v_\text{s}}{d Y}
+    %         \, dY
+    %         + \left[
+    %             \nu \overline{\lambda}_\text{l}\left(S\left(1\right)\right)
+    %             + P^\text{w}\lambda_\text{g}\left(S\left(1\right)\right)
+    %         \right]
+    %         v_\text{s}\left(1\right)K_{yy}\frac{d P}{d Y}\left(1\right)
+    %         =& 0,
+    %     \end{align}
+    % \end{subequations}
+    % for all $\left(v_\text{g}, v_\text{s}\right) \in \mathcal{V}_k^{0,0} \times \mathcal{V}_k^{0}$.
+    % The left-hand-side is a nonlinear variational form,
+    % and we solve the equations using Newton's method.
+    % Here, the overlines are used to remind the reader that
+    % $\lambda_\text{l}$ and $D$ are replaced with
+    % $\overline{\lambda}_\text{l}$ and $\overline{D}$, respectively,
+    % as described above.
 
-    Using the numerical solution $\left(P, S\right)$
-    the outlet flow-rates of gas and liquid
-    can be computed as
-    \begin{equation}
-        \label{eq:38}
-        \mathcal{V}_\text{g} = -p_\text{f}\ell_\text{y}^2\pi\beta
-        K_{yy} 
-        P\left(1\right) \lambda_\text{g}\left(S\left(1\right)\right)
-        \frac{d P}{d Y}\left(1\right),
-    \end{equation}
-    and
-    \begin{equation}
-        \label{eq:39}
-        \mathcal{V}_\text{l} = -p_\text{f}\ell_\text{y}^2\pi\beta\nu 
-        K_{yy}
-        \overline{\lambda}_\text{l}\left(S\left(1\right)\right)
-        \frac{d P}{d Y}\left(1\right),
-    \end{equation}
-    respectively, or
-    \begin{equation}
-        \label{eq:40}
-        \mathcal{V}_\text{g} = -\kappa
-        P\left(1\right) \lambda_\text{g}\left(S\left(1\right)\right)
-        \frac{d P}{d Y}\left(1\right),
-    \end{equation}
-    and
-    \begin{equation}
-        \label{eq:44}
-        \mathcal{V}_\text{l} = -\kappa\nu 
-        \overline{\lambda}_\text{l}\left(S\left(1\right)\right)
-        \frac{d P}{d Y}\left(1\right),
-    \end{equation}
-    respectively, where $\kappa$ is defined as
-    \[
-        \kappa = \frac{p_\text{f}d_\text{f}\beta h k_{yy}}{\mu_\text{g}}
-    \]
+    % Using the numerical solution $\left(P, S\right)$
+    % the outlet flow-rates of gas and liquid
+    % can be computed as
+    % \begin{equation}
+    %     \label{eq:38}
+    %     \mathcal{V}_\text{g} = -p_\text{f}\ell_\text{y}^2\pi\beta
+    %     K_{yy} 
+    %     P\left(1\right) \lambda_\text{g}\left(S\left(1\right)\right)
+    %     \frac{d P}{d Y}\left(1\right),
+    % \end{equation}
+    % and
+    % \begin{equation}
+    %     \label{eq:39}
+    %     \mathcal{V}_\text{l} = -p_\text{f}\ell_\text{y}^2\pi\beta\nu 
+    %     K_{yy}
+    %     \overline{\lambda}_\text{l}\left(S\left(1\right)\right)
+    %     \frac{d P}{d Y}\left(1\right),
+    % \end{equation}
+    % respectively, or
+    % \begin{equation}
+    %     \label{eq:40}
+    %     \mathcal{V}_\text{g} = -\kappa
+    %     P\left(1\right) \lambda_\text{g}\left(S\left(1\right)\right)
+    %     \frac{d P}{d Y}\left(1\right),
+    % \end{equation}
+    % and
+    % \begin{equation}
+    %     \label{eq:44}
+    %     \mathcal{V}_\text{l} = -\kappa\nu 
+    %     \overline{\lambda}_\text{l}\left(S\left(1\right)\right)
+    %     \frac{d P}{d Y}\left(1\right),
+    % \end{equation}
+    % respectively, where $\kappa$ is defined as
+    % \[
+    %     \kappa = \frac{p_\text{f}d_\text{f}\beta h k_{yy}}{\mu_\text{g}}
+    % \]
 
-    To assess the accuracy of the numerical solution,
-    we performed a mesh refinement analysis
-    and investigated the dependence of a variety of
-    quantities of interest on the amount of mesh refinement.
-    The initial mesh was constructed as above
-    with $N=4$ and was refined a total of 8 times.
-    Each mesh was refined by bisecting each line segment
-    in half. The values of parameters chosen for the
-    mesh refinement analysis are depicted in Table~\ref{tbl:1}.
+    % To assess the accuracy of the numerical solution,
+    % we performed a mesh refinement analysis
+    % and investigated the dependence of a variety of
+    % quantities of interest on the amount of mesh refinement.
+    % The initial mesh was constructed as above
+    % with $N=4$ and was refined a total of 8 times.
+    % Each mesh was refined by bisecting each line segment
+    % in half. The values of parameters chosen for the
+    % mesh refinement analysis are depicted in Table~\ref{tbl:1}.
 
-    \begin{table}
-        \centering
-        \caption{Values of parameters used in the mesh refinement analysis.}
-        \begin{tabular}{c|c}
-            Parameter & Value \\
-            \hline
-            $K_{yy}$ & 60.0175 \\
-            $\mathsf{P_w}$ & 0.3406 \\
-            $\mathsf{P_{atm}}$ & 0.0950 \\
-            $P_\text{g}^\text{w}$ & 0.0033 \\
-            $R$ & 0.0093 \\
-            $m$ & 0.59 \\
-            $\varphi$ & 0.1 \\
-            $s_\star$ & 0.995 \\
-            \hline
-        \end{tabular}
-        \label{tbl:1}
-    \end{table}
+    % \begin{table}
+    %     \centering
+    %     \caption{Values of parameters used in the mesh refinement analysis.}
+    %     \begin{tabular}{c|c}
+    %         Parameter & Value \\
+    %         \hline
+    %         $K_{yy}$ & 60.0175 \\
+    %         $\mathsf{P_w}$ & 0.3406 \\
+    %         $\mathsf{P_{atm}}$ & 0.0950 \\
+    %         $P_\text{g}^\text{w}$ & 0.0033 \\
+    %         $R$ & 0.0093 \\
+    %         $m$ & 0.59 \\
+    %         $\varphi$ & 0.1 \\
+    %         $s_\star$ & 0.995 \\
+    %         \hline
+    %     \end{tabular}
+    %     \label{tbl:1}
+    % \end{table}
 
-    The first quantities we investigated were
-    \[
-        \|S_r - S_8\|_{L^2\left(\Omega\right)},
-        \qquad
-        \|P_r - P_8\|_{L^2\left(\Omega\right)},
-    \]
-    as a function of number of refinements $r=1, 2, \ldots, 8$,
-    where $S_r$ and $P_r$ are the numerical solutions
-    obtained on the mesh refined $r$
-    times, and $S_8$ and $P_8$ are the numerical solutions
-    obtained on the mesh refined 8 times.
+    % The first quantities we investigated were
+    % \[
+    %     \|S_r - S_8\|_{L^2\left(\Omega\right)},
+    %     \qquad
+    %     \|P_r - P_8\|_{L^2\left(\Omega\right)},
+    % \]
+    % as a function of number of refinements $r=1, 2, \ldots, 8$,
+    % where $S_r$ and $P_r$ are the numerical solutions
+    % obtained on the mesh refined $r$
+    % times, and $S_8$ and $P_8$ are the numerical solutions
+    % obtained on the mesh refined 8 times.
 
-    \begin{figure}[h]
-        \centering
-        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=1-unstructured.png}
-        \label{fig:1}
-        \caption{
-            Estimated $L^2$ error as a function of number of standard refinements.
-            Note that the number of vertexes of line segments doubles
-            each refinement.
-        }
-    \end{figure}
-    The results from finite element degree $k=1$ are shown in Figure~\ref{fig:1}.
-    The figure illustrates that the estimated error in the $L^2$ norm,
-    $E_2$, can be expressed as
-    \[
-        \log_2\left(E_2\right) \approx -sr + b,
-    \]
-    for some slope $-s$ and intercept $b$.
-    Since the number of vertices $N_v = N2^{r+1} + 1$,
-    it follows that
-    \[
-        E_2 \approx \frac{C}{\left(N_v - 1\right)^s} \eqqcolon C h^{-s},
-    \]
-    for some constant $C$ independent of $N_v$.
-    Here $h$ is the length of the line segment that
-    would occur if the nodes were equally spaced.
+    % \begin{figure}[h]
+    %     \centering
+    %     \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=1-unstructured.png}
+    %     \label{fig:1}
+    %     \caption{
+    %         Estimated $L^2$ error as a function of number of standard refinements.
+    %         Note that the number of vertexes of line segments doubles
+    %         each refinement.
+    %     }
+    % \end{figure}
+    % The results from finite element degree $k=1$ are shown in Figure~\ref{fig:1}.
+    % The figure illustrates that the estimated error in the $L^2$ norm,
+    % $E_2$, can be expressed as
+    % \[
+    %     \log_2\left(E_2\right) \approx -sr + b,
+    % \]
+    % for some slope $-s$ and intercept $b$.
+    % Since the number of vertices $N_v = N2^{r+1} + 1$,
+    % it follows that
+    % \[
+    %     E_2 \approx \frac{C}{\left(N_v - 1\right)^s} \eqqcolon C h^{-s},
+    % \]
+    % for some constant $C$ independent of $N_v$.
+    % Here $h$ is the length of the line segment that
+    % would occur if the nodes were equally spaced.
 
-    \textbf{
-        TODO: look up the interpolation theorem
-        for polynomials. If I just interpolate
-        a function in a certain space with a polynomial
-        what is the estimated convergence rate?
-    }
-    The estimated rate at which the error $E_2$
-    goes to zero, $s$, is slightly less than 2.
-    This is attributed to result from the many
-    nonlinearities present in the problem.
-    In comparison to the finite element space with 
-    polynomials of degree $k=1$,
-    those with degree $k=2$ and 3 do not
-    possess a higher convergence rate $s$.
-    This is attributed to the nonlinearities
-    present in the problem and limitations
-    on the regularity of the solution.
+    % \textbf{
+    %     TODO: look up the interpolation theorem
+    %     for polynomials. If I just interpolate
+    %     a function in a certain space with a polynomial
+    %     what is the estimated convergence rate?
+    % }
+    % The estimated rate at which the error $E_2$
+    % goes to zero, $s$, is slightly less than 2.
+    % This is attributed to result from the many
+    % nonlinearities present in the problem.
+    % In comparison to the finite element space with 
+    % polynomials of degree $k=1$,
+    % those with degree $k=2$ and 3 do not
+    % possess a higher convergence rate $s$.
+    % This is attributed to the nonlinearities
+    % present in the problem and limitations
+    % on the regularity of the solution.
 
-    Another important aspect of membrane separations is conservation of mass.
-    The error in mass conservation is usually used to assess
-    whether experimental measurements are trustworth.
-    The same assessments are important for
-    numberical simulations.
+    % Another important aspect of membrane separations is conservation of mass.
+    % The error in mass conservation is usually used to assess
+    % whether experimental measurements are trustworth.
+    % The same assessments are important for
+    % numberical simulations.
 
-    To estimate the mass balance error,
-    we first derie the input{--}output
-    form of the differential equations by integrating~\eqref{eq:29a}
-    and~\eqref{eq:31} from $Y=0$ to $Y=1$ and apply~\eqref{eq:30c} with the second of~\eqref{eqs:5},
-    yielding
-    \begin{equation}
-        \label{eq:42}
-        U_\text{g}^\text{N}\left(P\left(1\right), S\left(1\right)\right)
-        = \int_{0}^\varphi F\left(P\left(y\right)\right)\, dy
-    \end{equation}
-    and 
-    \begin{equation}
-        U_\text{l}\left(P\left(1\right),S\left(1\right)\right)
-        - U_\text{l}\left(P\left(0\right),S\left(0\right)\right) 
-        = - U_\text{g}^\text{w}\left(P\left(1\right), S\left(1\right)\right),
-    \end{equation}
-    respectively.
-    Using the numerical solution $\left(P_r, S_r\right)$
-    for some number of refinements $r$, the relative
-    mass balance error in gas flow and liquid flow
-    can then be defined as
-    \begin{subequations}
-        \begin{align}
-            \mathcal{E}_{\text{g,}r}^\text{N}
-            = & \frac{
-                \int_{0}^\varphi F\left(P_r\left(y\right)\right)\, dy - U_\text{g}^\text{N}\left(P_r\left(1\right), S_r\left(1\right)\right)
-                }{\int_{0}^\varphi F\left(P_r\left(y\right)\right)\, dy}, \\
-            \mathcal{E}_{\text{l,}r},
-            = & \frac{
-                U_\text{l}\left(P_r\left(0\right),S_r\left(0\right)\right)
-                -U_\text{g}^\text{w}\left(P_r\left(1\right),S_r\left(1\right)\right)
-                -U_\text{l}\left(P_r\left(1\right),S_r\left(1\right)\right)
-            }{U_\text{l}\left(P_r\left(0\right),S_r\left(0\right)\right)}.
-        \end{align}
-    \end{subequations}
-    In physical terms, $\mathcal{E}_{\mathrm{g,}r}^\mathrm{N}$
-    represents the amount of nitrogen gas that enters the membrane minus the
-    amount of gas that exits divided by the amount that enters.
-    Similarly, $\mathcal{E}_{\mathrm{l,}r}$ represents the
-    change in flow of liquid from $Y=0$ to $Y=1$
-    divided by the flow of liquid water at $Y=0$.
+    % To estimate the mass balance error,
+    % we first derie the input{--}output
+    % form of the differential equations by integrating~\eqref{eq:29a}
+    % and~\eqref{eq:31} from $Y=0$ to $Y=1$ and apply~\eqref{eq:30c} with the second of~\eqref{eqs:5},
+    % yielding
+    % \begin{equation}
+    %     \label{eq:42}
+    %     U_\text{g}^\text{N}\left(P\left(1\right), S\left(1\right)\right)
+    %     = \int_{0}^\varphi F\left(P\left(y\right)\right)\, dy
+    % \end{equation}
+    % and 
+    % \begin{equation}
+    %     U_\text{l}\left(P\left(1\right),S\left(1\right)\right)
+    %     - U_\text{l}\left(P\left(0\right),S\left(0\right)\right) 
+    %     = - U_\text{g}^\text{w}\left(P\left(1\right), S\left(1\right)\right),
+    % \end{equation}
+    % respectively.
+    % Using the numerical solution $\left(P_r, S_r\right)$
+    % for some number of refinements $r$, the relative
+    % mass balance error in gas flow and liquid flow
+    % can then be defined as
+    % \begin{subequations}
+    %     \begin{align}
+    %         \mathcal{E}_{\text{g,}r}^\text{N}
+    %         = & \frac{
+    %             \int_{0}^\varphi F\left(P_r\left(y\right)\right)\, dy - U_\text{g}^\text{N}\left(P_r\left(1\right), S_r\left(1\right)\right)
+    %             }{\int_{0}^\varphi F\left(P_r\left(y\right)\right)\, dy}, \\
+    %         \mathcal{E}_{\text{l,}r},
+    %         = & \frac{
+    %             U_\text{l}\left(P_r\left(0\right),S_r\left(0\right)\right)
+    %             -U_\text{g}^\text{w}\left(P_r\left(1\right),S_r\left(1\right)\right)
+    %             -U_\text{l}\left(P_r\left(1\right),S_r\left(1\right)\right)
+    %         }{U_\text{l}\left(P_r\left(0\right),S_r\left(0\right)\right)}.
+    %     \end{align}
+    % \end{subequations}
+    % In physical terms, $\mathcal{E}_{\mathrm{g,}r}^\mathrm{N}$
+    % represents the amount of nitrogen gas that enters the membrane minus the
+    % amount of gas that exits divided by the amount that enters.
+    % Similarly, $\mathcal{E}_{\mathrm{l,}r}$ represents the
+    % change in flow of liquid from $Y=0$ to $Y=1$
+    % divided by the flow of liquid water at $Y=0$.
 
-    \begin{figure}[h]
-        \centering
-        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=1-unstructured-MB.png}
-        \label{fig:2}
-        \caption{
-            Numerical relative mass balance error in nitrogen (blue) and water (orange)
-            as a function of number of refinements.
-        }
-    \end{figure}
-    The calculations as a function of number of refinements
-    are depicted in Figure~\ref{fig:2}.
-    An unrefined mesh yields a calculation that
-    implies that the amount of mass exiting is 
-    around 50~\% larger than that of nitrogen entering
-    and that of water exiting is around
-    60~\% larger. As the mesh is refined,
-    the error in water mass balance
-    increases while that of nitrogen
-    decreases at a decreasing rate.
-    Such large mass balance errors would
-    be unacceptable in experimental operation.
+    % \begin{figure}[h]
+    %     \centering
+    %     \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=1-unstructured-MB.png}
+    %     \label{fig:2}
+    %     \caption{
+    %         Numerical relative mass balance error in nitrogen (blue) and water (orange)
+    %         as a function of number of refinements.
+    %     }
+    % \end{figure}
+    % The calculations as a function of number of refinements
+    % are depicted in Figure~\ref{fig:2}.
+    % An unrefined mesh yields a calculation that
+    % implies that the amount of mass exiting is 
+    % around 50~\% larger than that of nitrogen entering
+    % and that of water exiting is around
+    % 60~\% larger. As the mesh is refined,
+    % the error in water mass balance
+    % increases while that of nitrogen
+    % decreases at a decreasing rate.
+    % Such large mass balance errors would
+    % be unacceptable in experimental operation.
 
-    To obtain a numerical solution with
-    small mass balance errors,
-    we further process the local
-    flow rates of gas and liquid.
+    % To obtain a numerical solution with
+    % small mass balance errors,
+    % we further process the local
+    % flow rates of gas and liquid.
 
 
-    After obtaining a numerical approximation
-    of the flux through the membrane, $F\left(P\left(Y\right)\right)$,
-    as well as that of the local nitrogen gas flow rate,
-    $U_\text{g}^\text{N}\left(P\left(Y\right), S\left(Y\right)\right)$,
-    for $0 < Y < 1$, we want to obtain a new
-    numerical approximation of the latter quantity,
-    $\mathcal{U}_\text{g}^\text{N}$,
-    that is continuous across each boundary between elements.
-    This will occur if we seek
-    $\mathcal{U}_\text{g}^\text{N}\in H\left(\text{div}; \Omega\right)$
-    for $\Omega \subset \mathbb{R}^d$, $d=2$ or $d=3$.
-    When $\Omega \subset \mathbb{R}$,
-    $H^1\left(\Omega\right) = H\left(\text{div}; \Omega\right)$.
-    Since $s\left(0\right) = 1$ implies that $U_\text{g}^\text{N}\left(P\left(0\right), S\left(0\right)\right)=0$,
-    we therefore search for $\mathcal{U}_\text{g}^\text{N} \in V_k^{0}$
-    such that
-    \begin{subequations}
-        \label{eqs:45}
-        \begin{align}
-            \left(\frac{d \mathcal{U}_\text{g}^\text{N}}{d Y}, \frac{d v}{d Y}\right)
-            =& \left(F\left(P\right), \frac{d v}{d Y}\right), \\
-            \left(\mathcal{U}_\text{g}^\text{N}, v\right) =& \left(U_\text{g}^\text{N}\left(P, S\right), v \right),
-        \end{align}
-    \end{subequations}
-    for all $v \in V_k^{0}$.
-    Upon defining
-    \[
-        a\left(\mathcal{U}_\text{g}^\text{N}, v\right)
-        = \left(\frac{d \mathcal{U}_\text{g}^\text{N}}{d Y}, \frac{d v}{d Y}\right)
-        + \left(\mathcal{U}_\text{g}^\text{N}, v\right),
-    \]
-    and
-    \[
-        \ell\left(v\right)
-        = \left(F\left(P\right), \frac{d v}{d Y}\right)
-        + \left(U_\text{g}^\text{N}\left(P, S\right), v \right),
-    \]
-    Equations~\eqref{eqs:45} can be rewritten as:
-    find $\mathcal{U}_\text{g}^\text{N} \in V_k^0$
-    such that
-    \begin{equation}
-        a\left(\mathcal{U}_\text{g}^\text{N}, v\right)
-        = \ell\left(v\right), \qquad \forall v \in V_k^{0}.
-    \end{equation}
-    It is relatively straightforward to show that $H^1\left(\left[0, 1\right]\right)$
-    equipped with the inner product $a\left(\cdot, \cdot\right)$
-    is a real Hilbert space, and that $a\left(\cdot, \cdot\right)$
-    is a bilinear form that is bounded and strongly coercive.
-    Assuming there exists a 
-    \[
-        M = \max{\left\{\|F\|_{L^2\left(\left[0, 1\right]\right)},\|U_\text{g}^\text{N}\|_{L^2\left(\left[0, 1\right]\right)}\right\}},
-    \]
-    if follows from the Lax-Milgram Lemma that there exists
-    a unique solution to~\eqref{eqs:45} that
-    \[
-        \|\mathcal{U}_\text{g}^\text{N}\|_{H^1\left(\left[0, 1\right]\right)} \le \|\ell\| = M.
-    \]
-    \textbf{TODO: the proofs here are for the infinite dimensional form, 
-    not the finite dimensional form.}
+    % After obtaining a numerical approximation
+    % of the flux through the membrane, $F\left(P\left(Y\right)\right)$,
+    % as well as that of the local nitrogen gas flow rate,
+    % $U_\text{g}^\text{N}\left(P\left(Y\right), S\left(Y\right)\right)$,
+    % for $0 < Y < 1$, we want to obtain a new
+    % numerical approximation of the latter quantity,
+    % $\mathcal{U}_\text{g}^\text{N}$,
+    % that is continuous across each boundary between elements.
+    % This will occur if we seek
+    % $\mathcal{U}_\text{g}^\text{N}\in H\left(\text{div}; \Omega\right)$
+    % for $\Omega \subset \mathbb{R}^d$, $d=2$ or $d=3$.
+    % When $\Omega \subset \mathbb{R}$,
+    % $H^1\left(\Omega\right) = H\left(\text{div}; \Omega\right)$.
+    % Since $s\left(0\right) = 1$ implies that $U_\text{g}^\text{N}\left(P\left(0\right), S\left(0\right)\right)=0$,
+    % we therefore search for $\mathcal{U}_\text{g}^\text{N} \in V_k^{0}$
+    % such that
+    % \begin{subequations}
+    %     \label{eqs:45}
+    %     \begin{align}
+    %         \left(\frac{d \mathcal{U}_\text{g}^\text{N}}{d Y}, \frac{d v}{d Y}\right)
+    %         =& \left(F\left(P\right), \frac{d v}{d Y}\right), \\
+    %         \left(\mathcal{U}_\text{g}^\text{N}, v\right) =& \left(U_\text{g}^\text{N}\left(P, S\right), v \right),
+    %     \end{align}
+    % \end{subequations}
+    % for all $v \in V_k^{0}$.
+    % Upon defining
+    % \[
+    %     a\left(\mathcal{U}_\text{g}^\text{N}, v\right)
+    %     = \left(\frac{d \mathcal{U}_\text{g}^\text{N}}{d Y}, \frac{d v}{d Y}\right)
+    %     + \left(\mathcal{U}_\text{g}^\text{N}, v\right),
+    % \]
+    % and
+    % \[
+    %     \ell\left(v\right)
+    %     = \left(F\left(P\right), \frac{d v}{d Y}\right)
+    %     + \left(U_\text{g}^\text{N}\left(P, S\right), v \right),
+    % \]
+    % Equations~\eqref{eqs:45} can be rewritten as:
+    % find $\mathcal{U}_\text{g}^\text{N} \in V_k^0$
+    % such that
+    % \begin{equation}
+    %     a\left(\mathcal{U}_\text{g}^\text{N}, v\right)
+    %     = \ell\left(v\right), \qquad \forall v \in V_k^{0}.
+    % \end{equation}
+    % It is relatively straightforward to show that $H^1\left(\left[0, 1\right]\right)$
+    % equipped with the inner product $a\left(\cdot, \cdot\right)$
+    % is a real Hilbert space, and that $a\left(\cdot, \cdot\right)$
+    % is a bilinear form that is bounded and strongly coercive.
+    % Assuming there exists a 
+    % \[
+    %     M = \max{\left\{\|F\|_{L^2\left(\left[0, 1\right]\right)},\|U_\text{g}^\text{N}\|_{L^2\left(\left[0, 1\right]\right)}\right\}},
+    % \]
+    % if follows from the Lax-Milgram Lemma that there exists
+    % a unique solution to~\eqref{eqs:45} that
+    % \[
+    %     \|\mathcal{U}_\text{g}^\text{N}\|_{H^1\left(\left[0, 1\right]\right)} \le \|\ell\| = M.
+    % \]
+    % \textbf{TODO: the proofs here are for the infinite dimensional form, 
+    % not the finite dimensional form.}
 
-    A similar approach can be utilized for the local flow-rate
-    of liquid water. The variational problem becomes:
-    find $\mathcal{U}_\text{l}\in W_k$
-    \begin{equation}
-        a\left(\mathcal{U}_\text{l}, v\right)
-        = \ell_\text{l}\left(v\right)
-    \end{equation}
-    for all $v\in \overline{V}_k$, where
-    \[
-        \ell_\text{l}\left(v\right)
-        = - \left(\frac{d U_\text{g}^\text{w}\left(P, S\right)}{d Y}, \frac{ d v}{ d Y}\right)
-        + \left(U_\text{l}\left(P, S\right), v\right),
-    \]
-    \[
-        W_k \coloneqq \left\{
-            w \in V_k: w\left(1\right) = - \nu K_{yy} \overline{\lambda}_\text{l}\frac{d P}{d Y}
-        \right\},
-        \qquad
-        \overline{V}_k \coloneqq \left\{
-            w \in V_k: w\left(1\right) = 0
-        \right\},
-    \]
-    which is a way of incorporating the Neumann condition $d S/dY (1) = 0$
-    into $\mathcal{U}_\text{l}$.
-    For the local flow rate of water in the gas, the variational
-    problem becomes: find $\mathcal{U}_\text{g}^\text{W}\in V_k^0$
-    such that
-    \begin{equation}
-        a\left(\mathcal{U}_\text{g}^\text{w}, v\right)
-        = \ell_\text{g}^\text{W}\left(v\right)
-    \end{equation}
-    for all $v\in \overline{V}_k$, where
-    \[
-        \ell_\text{g}^\text{w}\left(v\right)
-        \coloneqq - \left(\frac{d U_\text{l} \left(P, S\right)}{d Y}, \frac{ d v}{ d Y}\right)
-        + \left(U_\text{g}^\text{W}\left(P, S\right), v\right).
-    \]
+    % A similar approach can be utilized for the local flow-rate
+    % of liquid water. The variational problem becomes:
+    % find $\mathcal{U}_\text{l}\in W_k$
+    % \begin{equation}
+    %     a\left(\mathcal{U}_\text{l}, v\right)
+    %     = \ell_\text{l}\left(v\right)
+    % \end{equation}
+    % for all $v\in \overline{V}_k$, where
+    % \[
+    %     \ell_\text{l}\left(v\right)
+    %     = - \left(\frac{d U_\text{g}^\text{w}\left(P, S\right)}{d Y}, \frac{ d v}{ d Y}\right)
+    %     + \left(U_\text{l}\left(P, S\right), v\right),
+    % \]
+    % \[
+    %     W_k \coloneqq \left\{
+    %         w \in V_k: w\left(1\right) = - \nu K_{yy} \overline{\lambda}_\text{l}\frac{d P}{d Y}
+    %     \right\},
+    %     \qquad
+    %     \overline{V}_k \coloneqq \left\{
+    %         w \in V_k: w\left(1\right) = 0
+    %     \right\},
+    % \]
+    % which is a way of incorporating the Neumann condition $d S/dY (1) = 0$
+    % into $\mathcal{U}_\text{l}$.
+    % For the local flow rate of water in the gas, the variational
+    % problem becomes: find $\mathcal{U}_\text{g}^\text{W}\in V_k^0$
+    % such that
+    % \begin{equation}
+    %     a\left(\mathcal{U}_\text{g}^\text{w}, v\right)
+    %     = \ell_\text{g}^\text{W}\left(v\right)
+    % \end{equation}
+    % for all $v\in \overline{V}_k$, where
+    % \[
+    %     \ell_\text{g}^\text{w}\left(v\right)
+    %     \coloneqq - \left(\frac{d U_\text{l} \left(P, S\right)}{d Y}, \frac{ d v}{ d Y}\right)
+    %     + \left(U_\text{g}^\text{W}\left(P, S\right), v\right).
+    % \]
 
-    \begin{figure}[h]
-        \centering
-        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=1-unstructured-MB-post.png}
-        \label{fig:3}
-        \caption{
-            Mass balance error associated with post-processed velocities.
-        }
-    \end{figure}
+    % \begin{figure}[h]
+    %     \centering
+    %     \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=1-unstructured-MB-post.png}
+    %     \label{fig:3}
+    %     \caption{
+    %         Mass balance error associated with post-processed velocities.
+    %     }
+    % \end{figure}
 
-    \clearpage
-    \section{Appendix}
-    \begin{lemma}
-        $\mathcal{Q}$ is a dense subset of $\left[0, \beta\right]$.
-    \end{lemma}
-    Pick any $X_0 \in \left[0, \beta\right]$.
-    For any $\epsilon > 0$, we can find $i \in \mathbb{N}_0$ such that
-    \[
-        \frac{\beta}{2^{i+1}} < \epsilon.
-    \]
-    If we pick
-    \[
-        j = \left\lfloor \frac{2^{i+1}X_0}{\beta} \right\rfloor,
-    \]
-    where $\lfloor \cdot \rfloor$ is the floor function,
-    it follows that
-    \[
-        j \le \frac{2^{i+1}X_0}{\beta} \le j + 1.
-    \]
-    Multiplying the left, middle, and right sides by $\frac{\beta}{2^{i+1}}$ gives
-    \[
-        \frac{\beta j}{2^{i+1}} \le X_0 \le \frac{\beta\left(j + 1\right)}{2^{i+1}},
-    \]
-    and therefore
-    \[
-        0 \le X_0 - \frac{\beta j}{2^{i+1}} \le \frac{\beta}{2^{i+1}} < \epsilon.
-    \]
-    We have thus found one point, $\beta j/2^{i+1}$, in $\mathcal{Q}$ that is 
-    within an arbitrary neighborhood of $X_0$.
-    Since $X_0$ was an arbitrary point in $[0, \beta]$, it follows
-    that we can find a point in $\mathcal{Q}$ that is arbitrarily close to any point in $[0, \beta]$,
-    and therefore $\mathcal{Q}$ is dense in $[0, \beta]$.
+    % \clearpage
+    % \section{Appendix}
+    % \begin{lemma}
+    %     $\mathcal{Q}$ is a dense subset of $\left[0, \beta\right]$.
+    % \end{lemma}
+    % Pick any $X_0 \in \left[0, \beta\right]$.
+    % For any $\epsilon > 0$, we can find $i \in \mathbb{N}_0$ such that
+    % \[
+    %     \frac{\beta}{2^{i+1}} < \epsilon.
+    % \]
+    % If we pick
+    % \[
+    %     j = \left\lfloor \frac{2^{i+1}X_0}{\beta} \right\rfloor,
+    % \]
+    % where $\lfloor \cdot \rfloor$ is the floor function,
+    % it follows that
+    % \[
+    %     j \le \frac{2^{i+1}X_0}{\beta} \le j + 1.
+    % \]
+    % Multiplying the left, middle, and right sides by $\frac{\beta}{2^{i+1}}$ gives
+    % \[
+    %     \frac{\beta j}{2^{i+1}} \le X_0 \le \frac{\beta\left(j + 1\right)}{2^{i+1}},
+    % \]
+    % and therefore
+    % \[
+    %     0 \le X_0 - \frac{\beta j}{2^{i+1}} \le \frac{\beta}{2^{i+1}} < \epsilon.
+    % \]
+    % We have thus found one point, $\beta j/2^{i+1}$, in $\mathcal{Q}$ that is 
+    % within an arbitrary neighborhood of $X_0$.
+    % Since $X_0$ was an arbitrary point in $[0, \beta]$, it follows
+    % that we can find a point in $\mathcal{Q}$ that is arbitrarily close to any point in $[0, \beta]$,
+    % and therefore $\mathcal{Q}$ is dense in $[0, \beta]$.
     
 
-    \begin{figure}[h]
-        \centering
-        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=2-unstructured.png}
-        \label{fig:S1}
-        \caption{
-            Estimated $L^2$ error as a function of number of standard refinements.
-            Note that the number of vertexes of line segments doubles
-            each refinement.
-        }
-    \end{figure}
+    % \begin{figure}[h]
+    %     \centering
+    %     \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=2-unstructured.png}
+    %     \label{fig:S1}
+    %     \caption{
+    %         Estimated $L^2$ error as a function of number of standard refinements.
+    %         Note that the number of vertexes of line segments doubles
+    %         each refinement.
+    %     }
+    % \end{figure}
 
-    \begin{figure}[h]
-        \centering
-        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=3-unstructured.png}
-        \label{fig:S2}
-        \caption{
-            Estimated $L^2$ error as a function of number of standard refinements.
-            Note that the number of vertexes of line segments doubles
-            each refinement.
-        }
-    \end{figure}
+    % \begin{figure}[h]
+    %     \centering
+    %     \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=3-unstructured.png}
+    %     \label{fig:S2}
+    %     \caption{
+    %         Estimated $L^2$ error as a function of number of standard refinements.
+    %         Note that the number of vertexes of line segments doubles
+    %         each refinement.
+    %     }
+    % \end{figure}
 
     \bibliographystyle{unsrt}
     \bibliography{references}

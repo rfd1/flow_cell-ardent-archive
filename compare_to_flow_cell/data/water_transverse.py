@@ -354,6 +354,40 @@ def get_August_7_2025():
     )
 
 
+def get_August_Mench_data(num=1):
+    """
+
+    Numbers
+    ======
+    1: 8/15/2025
+    2: 8/25/2025
+    3: 8/29/2025
+    4: 9/5/2025
+    5: 9/12/2025
+    6: 9/19/2025
+
+    """
+    import pandas as pd
+    df = pd.read_csv("flow-cell-data-and-analysis.csv")
+    number_to_date = {
+        1: '8/15/2025',
+        2: '8/25/2025',
+        3: '8/29/2025',
+        4: '9/5/2025',
+        5: '9/12/2025',
+        6: '9/19/2025',
+    }
+    df = df[df['Date '] == number_to_date[num]]
+    return Data(
+        indices=np.array(list(range(1, 5)), dtype=int),
+        Pwins=df['Pw'],
+        ts=df['t'],
+        mtots=df['m'],
+        Pfins=df['Pf'],
+        m_vial=0.,
+    )
+
+
 def plot_december():
     fig, ax = plt.subplots(figsize=(5., 5.), dpi=300)
 
@@ -462,6 +496,50 @@ def plot_aging_assessment():
     fig.savefig("water-aging.png", dpi=600)
 
 
+def plot_aging_assessment_along_channels_final():
+    fig, ax = plt.subplots(figsize=(5., 5.), dpi=300)
+
+    data = get_June_26_2025_correct_direction_perpendicular_mandrel()
+    data.calculate()
+    data.plot(ax, label="Fuji 100-5 old, 143", color='C1', symbol='x')
+
+    data = get_July1a_2025_correct_direction_perpendicular_mandrel()
+    data.calculate()
+    data.plot(ax, label="Fuji 100-5 old, 146", color='C1', symbol='o')
+
+    def color_function(k: int):
+        return plt.cm.viridis(k / 9)
+
+    data = get_July_17b_2025()
+    data.calculate()
+    data.plot(ax, label="157.5, 0 sd", color=color_function(0), symbol='o', ls='-')
+
+    data = get_July_17c_2025()
+    data.calculate()
+    data.plot(ax, label="188, 0 sd", color=color_function(0), symbol='s', ls='-')
+
+    data = get_July_18a_2025()
+    data.calculate()
+    data.plot(ax, label="114, 1 sd", color=color_function(1), symbol='^', ls='--')
+
+    data = get_July_18b_2025()
+    data.calculate()
+    data.plot(ax, label="162, 2 sd", color=color_function(2), symbol='>', ls='.-')
+
+    data = get_August_7_2025()
+    data.calculate()
+    data.plot(ax, label="139, 3 sd", color=color_function(3), symbol='d', ls='--')
+    for i in range(1, 7):
+        data = get_August_Mench_data(i)
+        data.calculate()
+        data.plot(ax, label=f"140, {i + 3} sd", color=color_function(i + 3), symbol='.', ls='-')
+
+    ax.legend(ncol=1, fontsize=9)
+    ax.grid()
+    fig.subplots_adjust(right=0.99, top=0.99, left=0.15)
+    fig.savefig("water-aging-along-straight-channels.png", dpi=600)
+
+
 if __name__ == '__main__':
     # plot_december()
-    plot_aging_assessment()
+    plot_aging_assessment_along_channels_final()

@@ -188,7 +188,7 @@
     is taken from assuming local equilibrium between the gas and liquid phases,
     or
     \begin{equation}
-        \label{eq:A2}
+        \label{eq:6}
         c_\text{g}^\text{w} = \frac{p_\text{g}^\text{w}}{p_\text{g}},
     \end{equation}
     where $p_\text{g}^\text{w}$ is the saturation pressure of water
@@ -198,7 +198,7 @@
     in liquid water is zero, the mass balance of nitrogen
     dictates that
     \begin{equation}
-        \label{eq:6}
+        \label{eq:7}
         \widetilde{\nabla}\cdot\left(
             \left(1 - c_\text{g}^\text{w}\right)d_\text{g}h\vect{u}_\text{g}
         \right)
@@ -214,13 +214,13 @@
     for some $0 < \varphi < 1$
     is the subset of $\widetilde{\Omega}$
     through which gas permeates.
-    In~\eqref{eq:6}, there are two unknown constants including
+    In~\eqref{eq:7}, there are two unknown constants including
     $h$, the height of the spacer-filled channel, and $\pi$,
     the permeance of nitrogen through the membrane.
     Similarly, the flow of water in the liquid
     and the gas is expressed as
     \begin{equation}
-        \label{eq:7}
+        \label{eq:8}
         \widetilde{\nabla}\cdot\left(
             c_\text{g}^\text{w}d_\text{g}h\vect{u}_\text{g} + h d_\text{l}\vect{u}_\text{l}
             \right) = 0,
@@ -230,21 +230,21 @@
     representing the density of the liquid.
     In this work, we will assume that
     \begin{equation}
-        \label{eq:A1}
+        \label{eq:9}
         \widetilde{\nabla} c_\text{g}^\text{w}
         = - c_\text{g}^\text{w}\widetilde{\nabla} \ln{P_\text{g}}
         \approx 0.
     \end{equation}
     This assumption greatly simplifies the mathematical model.
     It is also a physically-appropriate assumption to use in combination
-    with the assumption~\eqref{eq:A2} which states
+    with the assumption~\eqref{eq:6} which states
     that the liquid and gas are in equilibrium at each point of the open domain.
-    If~\eqref{eq:A1} was not true, it is likely that~\eqref{eq:A2}
+    If~\eqref{eq:9} was not true, it is likely that~\eqref{eq:6}
     would also not be true.
-    After using~\eqref{eq:A1}, Equations~\eqref{eq:6}
-    and~\eqref{eq:7} can be written as
+    After using~\eqref{eq:9}, Equations~\eqref{eq:7}
+    and~\eqref{eq:8} can be written as
     \begin{equation}
-        \label{eq:star}
+        \label{eq:10}
         h\widetilde{\nabla} \cdot \left(d_\text{g}\vect{u}_\text{g}\right)
         = \begin{cases}
             \pi\left(p_\text{f}/\left(1 - c_\text{g}^\text{w}\right) - p_\text{g}\right),
@@ -254,7 +254,7 @@
     \end{equation}
     and
     \begin{equation}
-        \label{eq:triangle}
+        \label{eq:11}
         h\widetilde{\nabla} \cdot \left(d_\text{l} \vect{u}_\text{l}\right)
         = \begin{cases}
             -c_\text{g}^\text{w}\pi\left(p_\text{f}/\left(1 - c_\text{g}^\text{w}\right) - p_\text{g}\right),
@@ -264,8 +264,8 @@
     \end{equation}
     respectively, where the latter
     expression results from substitution of the former.
-    The left-hand-side of~\eqref{eq:star} is the divergence
-    of the gas flow-rate, while that of~\eqref{eq:triangle}
+    The left-hand-side of~\eqref{eq:10} is the divergence
+    of the gas flow-rate, while that of~\eqref{eq:11}
     is the divergence of the liquid flow rate.
 
     Since the flow in the porous channel occurs in a well-defined groove,
@@ -282,7 +282,7 @@
     It is also reasonable to assume that $0 < s < 1$ on $\widetilde{\Gamma}_\text{l}\cup \widetilde{\Gamma}_\text{r}$,
     in which case the former expression can be simplified to
     \begin{equation}
-        \label{eq:8}
+        \label{eq:12}
         \widetilde{\nabla}p_\text{g}\cdot\vect{n} 
         = \widetilde{\nabla}s\cdot\vect{n} = 0,
         \text{ on } \widetilde{\Gamma}_\text{l}\cup \widetilde{\Gamma}_\text{r}.
@@ -291,30 +291,30 @@
     At the inlet to the cell, or the bottom $\widetilde{\Gamma}_\text{b}=[0,\ell_x]\times\{0\}$,
     the fluid is liquid water and the liquid pressure is $\mathsf{p_w}$, so
     \begin{subequations}
-        \label{eqs:9}
+        \label{eqs:13}
         \begin{align}
-            s=& 1, &\text{ on }& \widetilde{\Gamma}_\text{b}, \label{eq:9a} \\
-            p_\text{l}\left(p_\text{g}, s\right) =& \mathsf{p_w}, &\text{ on }& \widetilde{\Gamma}_\text{b}. \label{eq:9b}
+            s=& 1, &\text{ on }& \widetilde{\Gamma}_\text{b}, \label{eq:13a} \\
+            p_\text{l}\left(p_\text{g}, s\right) =& \mathsf{p_w}, &\text{ on }& \widetilde{\Gamma}_\text{b}. \label{eq:13b}
         \end{align}
     \end{subequations}
-    Using~\eqref{eq:3},~\eqref{eq:9a},
+    Using~\eqref{eq:3},~\eqref{eq:13a},
     and the fact that $p_\text{c}\left(1\right) = 0$ by~\eqref{eq:5c},
-    the boundary condition~\eqref{eq:9b}
+    the boundary condition~\eqref{eq:13b}
     can be rewritten as
     \begin{equation}
-        \label{eq:10}
+        \label{eq:14}
         p_\text{g} = \mathsf{p_w}, \qquad \text{ on } \widetilde{\Gamma}_\text{b}.
     \end{equation}
     At the exit of the cell, or the top $\widetilde{\Gamma}_\text{t}=[0,\ell_x]\times\{\ell_y\}$,
     the pressure of the gas is held at atmospheric pressure, or $\mathsf{p_{atm}}$, so that
     \begin{equation}
-        \label{eq:11}
+        \label{eq:15}
         p_\text{g} = \mathsf{p_{atm}} < \mathsf{p_w}, \qquad \text{ on } \widetilde{\Gamma}_\text{t}.
     \end{equation}
     Finally, we assume that the impermeable region of the cell is long enough
     such that the gradient of the saturation is zero at the top, or
     \begin{equation}
-        \label{eq:12}
+        \label{eq:16}
         \widetilde{\nabla} s \cdot\vect{n} = 0, \qquad \text{ on } \widetilde{\Gamma}_\text{t}.
     \end{equation}
     This is similar in philosophy to the Dankenwarts
@@ -322,16 +322,16 @@
     at an outlet boundary.
 
     In summary, the mathematical model utilized in this work
-    consists of equations~\eqref{eq:star} and~\eqref{eq:triangle}
-    with the boundary conditions~\eqref{eq:8},~\eqref{eq:9a},~\eqref{eq:10},~\eqref{eq:11},
-    and~\eqref{eq:12}.
+    consists of equations~\eqref{eq:10} and~\eqref{eq:11}
+    with the boundary conditions~\eqref{eq:12},~\eqref{eq:13a},~\eqref{eq:14},~\eqref{eq:15},
+    and~\eqref{eq:16}.
 
     The experimental quantities that can be measured
     are the outlet flow-rates of gas and liquid.
     Using the mathematical model above,
     these quantities can be expressed as
     \begin{equation}
-        \label{eq:13}
+        \label{eq:17}
         \mathcal{V}_\text{g} = 
         h\int_{\widetilde{\Gamma}_\text{t}} d_\text{g}\vect{u}_\text{g}\cdot\vect{n}_\text{y}\, dx
         =- \frac{h}{\mathcal{R}T\mu_\text{g}}
@@ -352,10 +352,10 @@
     Assuming that $0 < s < 1$ on $\widetilde{\Gamma}_\text{t}$,
     as observed in all experiments where gas and liquid water
     exit the cell, it follows that $p_\text{c}^\prime\left(s\right)$
-    is bounded and from~\eqref{eq:12}
+    is bounded and from~\eqref{eq:16}
     the latter expression can be simplified to
     \begin{equation}
-        \label{eq:14}
+        \label{eq:18}
         \mathcal{V}_\text{l} 
         = - \frac{h d_\text{l}}{\mu_\text{l}}\int_{0}^{\ell_x} 
             \lambda_\text{l}\left(s\left(x, \ell_y\right)\right)\mat{k}\widetilde{\nabla}p_\text{g}\left(x, \ell_y\right)
@@ -367,9 +367,9 @@
     The equations are presented in the pressure{--}saturation form,
     with the unknowns being the gas pressure and the saturation,
     and the fluids are partially miscible (water is present in the gas phase).
-    The term on the right-hand-side (RHS) of~\eqref{eq:star}
+    The term on the right-hand-side (RHS) of~\eqref{eq:10}
     representing the permeation of nitrogen through the membrane
-    (as well as that on the RHS of~\eqref{eq:triangle})
+    (as well as that on the RHS of~\eqref{eq:11})
     is what is commonly referred to as a `source' term.
     However, unlike most models encountered in the two-phase
     flow through porous media literature,
@@ -380,7 +380,7 @@
     are very challenging.
     Another challenge associated with analysis and numerical
     simulation  of this mathematical model
-    results from the boundary condition~\eqref{eq:9a}
+    results from the boundary condition~\eqref{eq:13a}
     and the fact that
     \[
     \left\{
@@ -459,9 +459,9 @@
         \qquad
         \mat{K} = \left(\frac{p_\text{f}}{\mathcal{R}T\mu_\text{g}}\right)\frac{h}{\ell_\text{y}^2 \pi}\mat{k},
     \]
-    Equation~\eqref{eq:star} becomes
+    Equation~\eqref{eq:10} becomes
     \begin{equation}
-        \label{eq:15}
+        \label{eq:19}
         - \nabla \cdot \left[
             P\overline{\lambda}_\text{g}\left(S\right)\mat{K}\nabla P
         \right]
@@ -476,9 +476,9 @@
     \[
         \nu = \frac{\mu_\text{g}/\left(p_\text{f}/\left(\mathcal{R}T\right)\right)}{\mu_\text{l}/d_\text{l}}.
     \]
-    Equation~\eqref{eq:triangle} becomes
+    Equation~\eqref{eq:11} becomes
     \begin{equation}
-        \label{eq:16}
+        \label{eq:20}
         - \nu \nabla \cdot \left[
             \mat{K}\left(
                 \overline{\lambda}_\text{l} \nabla P + \overline{D} \nabla S
@@ -490,10 +490,10 @@
         \end{cases}
     \end{equation}
     for each $\left(X, Y\right) \in \Omega$.
-    The boundary conditions~\eqref{eq:8},~\eqref{eq:9a},~\eqref{eq:10},~\eqref{eq:11},
-    and~\eqref{eq:12} become
+    The boundary conditions~\eqref{eq:12},~\eqref{eq:13a},~\eqref{eq:14},~\eqref{eq:15},
+    and~\eqref{eq:16} become
     \begin{equation}
-        \label{eq:17}
+        \label{eq:21}
         \begin{aligned}
         \frac{\partial P\left(0, Y\right)}{\partial X} =
         \frac{\partial S\left(0, Y\right)}{\partial X} =& 0, \\
@@ -503,7 +503,7 @@
     \end{equation}
     for $0 < Y < 1$ and
     \begin{subequations}
-        \label{eq:18a}
+        \label{eq:22a}
         \begin{align}
             S\left(X, 0\right) =& 1, & P\left(X, 0\right) =& P_\text{l} \coloneqq \dfrac{p_\text{w}}{p_\text{f}}, \\
             P\left(X, 1\right) =& P_\text{atm} \coloneqq \dfrac{p_\text{atm}}{p_\text{f}}, & \frac{\partial S\left(X, 1\right)}{\partial Y} =& 0,
@@ -511,17 +511,17 @@
     \end{subequations}
     for $0 \le X \le \beta$.
 
-    The outlet flow-rates of gas and liquid, Equations~\eqref{eq:13} and~\eqref{eq:14},
+    The outlet flow-rates of gas and liquid, Equations~\eqref{eq:17} and~\eqref{eq:18},
     become
     \begin{equation}
-        \label{eq:19}
+        \label{eq:23}
         {V}_\text{g} = -\kappa \int_{0}^\beta
         P\left(X, 1\right) \overline{\lambda}_\text{g}\left(S\left(X, 1\right)\right)
         \frac{\partial P}{\partial Y}\left(X, 1\right)\, dX,
     \end{equation}
     and
     \begin{equation}
-        \label{eq:20}
+        \label{eq:24}
         {V}_\text{l} = -\kappa\nu
         \int_{0}^\beta
         \overline{\lambda}_\text{l}\left(S\left(X, 1\right)\right)
@@ -538,16 +538,16 @@
     Note that $V_\alpha$, $\alpha=\text{g}, \text{l}$, are known
     quantities while $\kappa$ is not known.
 
-    The mathematical problem, Equations~\eqref{eq:15},~\eqref{eq:16},~\eqref{eq:17}, and~\eqref{eq:18a},
+    The mathematical problem, Equations~\eqref{eq:19},~\eqref{eq:20},~\eqref{eq:21}, and~\eqref{eq:22a},
     has underlying symmetry in the $X$-direction that can be exploited.
-    This originates in part from~\eqref{eq:17}, which in turn results
+    This originates in part from~\eqref{eq:21}, which in turn results
     from the assumption that neither phase can flow through the walls
     above the groove in the bottom sheet of aluminum.
     The significance of this symmetry is captured in the following lemma.
 
     \begin{lemma}
         \label{lem:symmetry}
-        Assume a solution exists to the mathematical problem defined by Equations~\eqref{eq:15},~\eqref{eq:16},~\eqref{eq:17}, and~\eqref{eq:18a},
+        Assume a solution exists to the mathematical problem defined by Equations~\eqref{eq:19},~\eqref{eq:20},~\eqref{eq:21}, and~\eqref{eq:22a},
         and define
         \[
             \mathcal{Q}_k
@@ -556,7 +556,7 @@
         for some non-negative integer $k$.
         Then,
         \begin{equation}
-            \label{eq:21}
+            \label{eq:25}
             \frac{\partial P}{\partial X}\left(X, Y\right) = \frac{\partial S}{\partial X}\left(X, Y\right) = 0
         \end{equation}
         for all $\left(X, Y\right) \in \mathcal{Q}_k\times(0, 1)$.
@@ -566,7 +566,7 @@
 
     To prove this result, we perform the transformation
     \begin{equation}
-        \label{eq:22}
+        \label{eq:26}
         \widehat{X}^{(i)} = 
             \begin{cases}
                 \dfrac{\beta}{2^i} - X, & 0 \le X \le \dfrac{\beta}{2^i}, \\
@@ -578,22 +578,22 @@
     for $i=0$
     and recast the problem in terms of
     \begin{equation}
-        \label{eq:23}
+        \label{eq:27}
         \widehat{P}^{(i)}\left(\widehat{X}^{(i)}, \widehat{Y}^{(i)}\right) \coloneqq P\left(X, Y\right),
         \qquad
         \widehat{S}^{(i)}\left(\widehat{X}^{(i)}, \widehat{Y}^{(i)}\right) \coloneqq S\left(X, Y\right).
     \end{equation}
     We then perform the transformtion with increased $i$ and use induction.
     Since only second derivatives with respect to $X$
-    appear in~\eqref{eq:15} and~\eqref{eq:16} and the
-    first derivative in~\eqref{eq:17} is zero,
+    appear in~\eqref{eq:19} and~\eqref{eq:20} and the
+    first derivative in~\eqref{eq:21} is zero,
     the mathematical problem in terms of $\widehat{P}^{(0)}$ and $\widehat{S}^{(0)}$
     is the same as the original problem.
 
     Since the mathematical problem is the same in the two coordinate systems,
     it follows that
     \begin{equation}
-        \label{eq:24}
+        \label{eq:28}
         \left\{
             \begin{aligned}
         P\left(X, Y\right) &= 
@@ -615,42 +615,42 @@
     the derivative can only be equal to its value multiplied by $-1$ if
     it is zero, so
     \begin{equation}
-        \label{eq:26}
+        \label{eq:29}
         \frac{\partial P}{\partial X}\left(\frac{\beta}{2^{i+1}}, Y\right) = 
         \frac{\partial S}{\partial X}\left(\frac{\beta}{2^{i+1}}, Y\right) = 0,
         \quad 0 < Y < 1.
     \end{equation}
     for $i=0$.
-    Combining~\eqref{eq:26} for $i=0$ with~\eqref{eq:17},
-    it follows that~\eqref{eq:21} holds when $k=0$.
+    Combining~\eqref{eq:29} for $i=0$ with~\eqref{eq:21},
+    it follows that~\eqref{eq:25} holds when $k=0$.
 
-    The fact that~\eqref{eq:21} holds for any non-negative integer $k$
+    The fact that~\eqref{eq:25} holds for any non-negative integer $k$
     follows from induction.
-    Assume that~\eqref{eq:24} and~\eqref{eq:26}
+    Assume that~\eqref{eq:28} and~\eqref{eq:29}
     hold for some $i=k-1$, $k \ge 1$.
-    After applying the transformation~\eqref{eq:22} with~\eqref{eq:23}
-    for $i=k$ to~\eqref{eq:15},~\eqref{eq:16},~\eqref{eq:17}, and~\eqref{eq:18a} with~\eqref{eq:26}
+    After applying the transformation~\eqref{eq:26} with~\eqref{eq:27}
+    for $i=k$ to~\eqref{eq:19},~\eqref{eq:20},~\eqref{eq:21}, and~\eqref{eq:22a} with~\eqref{eq:29}
     for $i=k-1$, we again obtain the same
-    mathematical problem as before because~\eqref{eq:26} for $i=k-1$
-    becomes the first of~\eqref{eq:17} (and vice versa).
-    We therefore have~\eqref{eq:24} and~\eqref{eq:26}
+    mathematical problem as before because~\eqref{eq:29} for $i=k-1$
+    becomes the first of~\eqref{eq:21} (and vice versa).
+    We therefore have~\eqref{eq:28} and~\eqref{eq:29}
     for $i=k$ by the same arguments as before.
-    By induction, it follows that~\eqref{eq:24} and~\eqref{eq:26}
+    By induction, it follows that~\eqref{eq:28} and~\eqref{eq:29}
     hold for any non-negative integer $i$.
-    Combining~\eqref{eq:24} for all $i=0$ to $k-1$
-    with~\eqref{eq:26} for all $i=0$ to $k-1$
-    and the second of~\eqref{eq:17},~\eqref{eq:21} follows for $i=k$.
+    Combining~\eqref{eq:28} for all $i=0$ to $k-1$
+    with~\eqref{eq:29} for all $i=0$ to $k-1$
+    and the second of~\eqref{eq:21},~\eqref{eq:25} follows for $i=k$.
     This completes the proof of Lemma~\ref{lem:symmetry}.
 
     As shown in the Appendix, $\mathcal{Q}_\infty$ is a dense subset of $\left[0, \beta\right]$.
     Assuming $\dfrac{\partial P}{\partial X}\left(X, Y\right)$ and $\dfrac{\partial S}{\partial X}\left(X, Y\right)$
-    are continuous functions of $X$, it follows that~\eqref{eq:21} holds for all $X\in[0, \beta]$
+    are continuous functions of $X$, it follows that~\eqref{eq:25} holds for all $X\in[0, \beta]$
     and (see below) the problem can be reduced to only depend on one dimension.
 
-    As a result of~\eqref{eq:21} for all $X\in [0, \beta]$, Equations~\eqref{eq:15}
-    and~\eqref{eq:16} can be expressed as
+    As a result of~\eqref{eq:25} for all $X\in [0, \beta]$, Equations~\eqref{eq:19}
+    and~\eqref{eq:20} can be expressed as
     \begin{subequations}
-        \label{eqs:gas}
+        \label{eqs:30}
         \begin{align}
             \frac{d U_\text{g}}{d Y} =& \mathbf{1}_{Y\le \varphi}\left(\dfrac{P}{P - P^\text{w}} - P\right), \\
             U_\text{g} =& - P\overline{\lambda}_\text{g}\left(S\right)K_{yy}\frac{d P}{d Y},
@@ -658,7 +658,7 @@
     \end{subequations}
     and
     \begin{subequations}
-        \label{eqs:liquid}
+        \label{eqs:31}
         \begin{align}
             \frac{d U_\text{l}}{d Y} =& -\mathbf{1}_{Y\le \varphi}\left(\dfrac{P^\text{w}}{P - P^\text{w}} - P^\text{w}\right), \\
             U_\text{l} =& - \nu K_\text{yy}\left(
@@ -672,8 +672,8 @@
     $\mathbf{1}_A$ is a characteristic function
     for the set $A$, and $U_\text{l}$
     represents the flow-rate of liquid water in the $Y$-direction.
-    Equations~\eqref{eqs:gas} and~\eqref{eqs:liquid} with
-    boundary conditions~\eqref{eq:18a}
+    Equations~\eqref{eqs:30} and~\eqref{eqs:31} with
+    boundary conditions~\eqref{eq:22a}
     are independent of $X$ and thus entail only a one-dimensional problem.
 
     Since gas flows through the membrane,
@@ -682,23 +682,23 @@
     amount of gas that has permeated the membrane at $Y > 0$.
     Since $S=1$ at $Y=0$, the second of~\eqref{eqs:5}
     implies that $U_\text{g}\left(0\right) = 0$.
-    Integrating the first of~\eqref{eqs:gas} gives
+    Integrating the first of~\eqref{eqs:30} gives
     \begin{equation}
-        \label{eq:33}
+        \label{eq:32}
         U_\text{g}
         = \int_{0}^{Y} \mathbf{1}_{Y\le \varphi}
         \left(\dfrac{P\left(y\right)}{P\left(y\right) - P^\text{w}} - P\left(y\right)\right)\, dy.
     \end{equation}
     Since gas goes through the membrane,
     \begin{equation}
-        \label{eq:kappa}
+        \label{eq:33}
         \frac{1}{P - P^\text{w}} > 1, \qquad 0 < Y < \varphi,
     \end{equation}
     and $U_\text{g}$ is positive and increasing with $Y$.
-    From~\eqref{eq:kappa} it also follows that $U_\text{l}$
+    From~\eqref{eq:33} it also follows that $U_\text{l}$
     is decreasing with $Y$ due to evaporation of liquid water into
-    gas (see right-hand side of~\eqref{eqs:liquid}).
-    Upon integrating the first of~\eqref{eqs:liquid},
+    gas (see right-hand side of~\eqref{eqs:31}).
+    Upon integrating the first of~\eqref{eqs:31},
     we obtain
     \begin{equation}
         U_\text{l}\left(Y\right)
@@ -818,7 +818,7 @@
     % of degree at most $k$.
 
     % The discrete variational formulation of
-    % Equations~\eqref{eq:29a} and~\eqref{eq:31} with~\eqref{eqs:30} is:
+    % Equations~\eqref{eq:29a} and~\eqref{eq:31} with (??) is:
     % find $\left(P, S\right) \in  \mathcal{V}_k^{\mathsf{P_w}, \mathsf{P_{out}}} \times \mathcal{V}_k^1 $
     % such that
     % \begin{subequations}
@@ -879,7 +879,7 @@
     % \end{equation}
     % and
     % \begin{equation}
-    %     \label{eq:44}
+    %     \label{eq:41}
     %     \mathcal{V}_\text{l} = -\kappa\nu 
     %     \overline{\lambda}_\text{l}\left(S\left(1\right)\right)
     %     \frac{d P}{d Y}\left(1\right),

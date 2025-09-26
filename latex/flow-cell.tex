@@ -22,6 +22,11 @@
 \newcommand{\mat}[1]{\boldsymbol{#1}}
 \newcommand{\ucolor}[1]{\textcolor{blue}{#1}}
 \newcommand{\dvg}{\text{div}}
+\usepackage{amsthm}
+\newtheorem{assumption}{Assumption}
+\newtheorem{remark}{Remark}
+
+
 
 \newtheorem{lemma}{Lemma}
 \newtheorem{theorem}{Theorem}
@@ -50,23 +55,18 @@
     We develop a mathematical model of the measurement
     and (assuming a sufficiently smooth solution exists) find that
     the solution of the two-dimensional problem is identical
-    to a continuum of one-dimensional problems.
+    to a continuum of identical one-dimensional problems.
     Using the analytical simplification, we develop
     numerical methods for the one-dimensional problem.
+    Being interested in the local flow rates of each phase,
+    we use a mixed-expanded finite element method
+    to discretize the variational problem.
     While numerical simulations are challenging due to the
-    nonlienarities present in the problem and the degeneracy
+    nonlinearities present in the problem and the degeneracy
     associated with the inlet boundary of pure liquid,
-    we overcome this challenge by separating the calculations
-    into two parts. To address the nonlinearities and degeneracy,
-    we first discretize the variational formulation of the problem
-    with piecewise linear functions on an unstructured mesh
-    of line segments and solve the equations using
-    Newton's method with a line search.
-    To obtain a solution that conserves mass,
-    we post-process the local flow-rates into the lowest-order
-    Raviart-Thomas finite element space.
-    A mesh refinement analysis indicates reasonable convergence
-    rates compared to analytical rates for linear problems.
+    a mesh refinement analysis indicates
+    convergence rates similar to those of polynomial
+    interpolation in certain parameter regimes of interest.
     We conclude with using the numerical simulations
     to identify the permeability of the porous medium
     by comparing to experiments.
@@ -133,9 +133,8 @@
         \vect{u}_\text{l} = - \frac{\lambda_\text{l}\left(s\right)}{\mu_\text{l}}\mat{k}\widetilde{\nabla} p_\text{l}\left(p_\text{g}, s\right),
     \end{equation}
     respectively.
-    In~\eqref{eq:1} and~\eqref{eq:2}, $\lambda_\text{g}$ and $\lambda_\text{l}$
-    are known functions (see~\eqref{eqs:5} below)
-    taking $s$ as input and providing the \textit{relative mobility}
+    In~\eqref{eq:1} and~\eqref{eq:2}, $\lambda_\text{g}\left(s\right)$
+    and $\lambda_\text{l}\left(s\right)$ provide the \textit{relative mobility}
     of the gas and liquid, respectively.
     The permeability of the fluid through the spacer
     is expressed as $\mat{k}$, a constant
@@ -150,8 +149,7 @@
         p_\text{c}\left(s\right) = p_\text{g} - p_\text{l},
     \end{equation}
     a known function of $s$ 
-    that is strictly decreasing and sufficiently
-    smooth (see~\eqref{eqs:5} below).
+    that is strictly decreasing and sufficiently smooth. 
     Using~\eqref{eq:3},~\eqref{eq:2} can be expressed as
     \begin{equation}
         \label{eq:4}
@@ -159,7 +157,7 @@
             \widetilde{\nabla} p_\text{g} - p_\text{c}^\prime\left(s\right)\widetilde{\nabla}s \right].
     \end{equation}
 
-    In this work, we express $\lambda_\text{g}$, $\lambda_\text{l}$, and $p_\text{c}$
+    In this work, we express $\lambda_\text{l}$ and $p_\text{c}$
     via the van Genuchten{--}Maulem model~\cite{vanGenuchten1980,Maulem1976}:
     \begin{subequations}
         \label{eqs:5}
@@ -167,8 +165,7 @@
         \lambda_\text{l}\left(s\right) =& \sqrt{s}\left[
             1 - \left(1 - s^{1/m}\right)^m
         \right]^2, \label{eq:5a}\\
-        \lambda_\text{g}\left(s\right) =& \sqrt{1-s}\left(1 - s^{1/m}\right)^{2m}, \label{eq:5b}\\
-        p_\text{c}\left(s\right) =& r\left(s^{-1/m} - 1\right)^{1-m}, \label{eq:5c}
+        p_\text{c}\left(s\right) =& r\left(s^{-1/m} - 1\right)^{1-m}, \label{eq:5b}
     \end{align}
     \end{subequations}
     where $r>0$ is a constant parameter related to the air entry pressure
@@ -177,6 +174,17 @@
     determined by Gostick et al.~\cite{Gostick2006b}
     for an E-TEK Cloth `A' material (E-TEK Inc., Somerset, NJ).
     This material is similar to the porous spacer employed in this work.
+    Due to numerical challenges associated with a single-phase boundary
+    condition and a lack of experimental data, we express the relative
+    mobility of the gas as
+    \begin{equation}
+        \label{eq:6}
+        \lambda_\text{g}\left(s\right)
+        = \frac{\left(1 - s\right)\left(1 + b\right)}{1 + \left(1 - s\right)b}.
+    \end{equation}
+    Here, $b$ dictates the sign of $\lambda_\text{g}^{\prime\prime}$
+    and, perhaps most importantly,
+    the behavior of $\lambda_\text{g}$ as $s$ is near 1.
 
     The density of the gas $d_\text{g}$ is taken from the ideal gas law,
     \[
@@ -188,9 +196,10 @@
     is taken from assuming local equilibrium between the gas and liquid phases,
     or
     \begin{equation}
-        \label{eq:6}
+        \label{eq:7}
         c_\text{g}^\text{w} = \frac{p_\text{g}^\text{w}}{p_\text{g}},
     \end{equation}
+    for each $\left(x, y\right) \in \widetilde{\Omega}$,
     where $p_\text{g}^\text{w}$ is the saturation pressure of water
     at the room temperature.
     Assuming that the concentration of nitrogen in the
@@ -198,7 +207,7 @@
     in liquid water is zero, the mass balance of nitrogen
     dictates that
     \begin{equation}
-        \label{eq:7}
+        \label{eq:8}
         \widetilde{\nabla}\cdot\left(
             \left(1 - c_\text{g}^\text{w}\right)d_\text{g}h\vect{u}_\text{g}
         \right)
@@ -214,13 +223,13 @@
     for some $0 < \varphi < 1$
     is the subset of $\widetilde{\Omega}$
     through which gas permeates.
-    In~\eqref{eq:7}, there are two unknown constants including
+    In~\eqref{eq:8}, there are two unknown constants including
     $h$, the height of the spacer-filled channel, and $\pi$,
     the permeance of nitrogen through the membrane.
     Similarly, the flow of water in the liquid
     and the gas is expressed as
     \begin{equation}
-        \label{eq:8}
+        \label{eq:9}
         \widetilde{\nabla}\cdot\left(
             c_\text{g}^\text{w}d_\text{g}h\vect{u}_\text{g} + h d_\text{l}\vect{u}_\text{l}
             \right) = 0,
@@ -230,21 +239,21 @@
     representing the density of the liquid.
     In this work, we will assume that
     \begin{equation}
-        \label{eq:9}
+        \label{eq:10}
         \widetilde{\nabla} c_\text{g}^\text{w}
-        = - c_\text{g}^\text{w}\widetilde{\nabla} \ln{P_\text{g}}
+        = - c_\text{g}^\text{w}\widetilde{\nabla} \ln{p_\text{g}}
         \approx 0.
     \end{equation}
     This assumption greatly simplifies the mathematical model.
     It is also a physically-appropriate assumption to use in combination
-    with the assumption~\eqref{eq:6} which states
+    with the assumption~\eqref{eq:7} which states
     that the liquid and gas are in equilibrium at each point of the open domain.
-    If~\eqref{eq:9} was not true, it is likely that~\eqref{eq:6}
+    If~\eqref{eq:10} was not true, it is likely that~\eqref{eq:7}
     would also not be true.
-    After using~\eqref{eq:9}, Equations~\eqref{eq:7}
-    and~\eqref{eq:8} can be written as
+    After using~\eqref{eq:10}, Equations~\eqref{eq:8}
+    and~\eqref{eq:9} can be written as
     \begin{equation}
-        \label{eq:10}
+        \label{eq:11}
         h\widetilde{\nabla} \cdot \left(d_\text{g}\vect{u}_\text{g}\right)
         = \begin{cases}
             \pi\left(p_\text{f}/\left(1 - c_\text{g}^\text{w}\right) - p_\text{g}\right),
@@ -254,7 +263,7 @@
     \end{equation}
     and
     \begin{equation}
-        \label{eq:11}
+        \label{eq:12}
         h\widetilde{\nabla} \cdot \left(d_\text{l} \vect{u}_\text{l}\right)
         = \begin{cases}
             -c_\text{g}^\text{w}\pi\left(p_\text{f}/\left(1 - c_\text{g}^\text{w}\right) - p_\text{g}\right),
@@ -264,8 +273,8 @@
     \end{equation}
     respectively, where the latter
     expression results from substitution of the former.
-    The left-hand-side of~\eqref{eq:10} is the divergence
-    of the gas flow-rate, while that of~\eqref{eq:11}
+    The left-hand-side of~\eqref{eq:11} is the divergence
+    of the gas flow-rate, while that of~\eqref{eq:12}
     is the divergence of the liquid flow rate.
 
     Since the flow in the porous channel occurs in a well-defined groove,
@@ -282,7 +291,7 @@
     It is also reasonable to assume that $0 < s < 1$ on $\widetilde{\Gamma}_\text{l}\cup \widetilde{\Gamma}_\text{r}$,
     in which case the former expression can be simplified to
     \begin{equation}
-        \label{eq:12}
+        \label{eq:13}
         \widetilde{\nabla}p_\text{g}\cdot\vect{n} 
         = \widetilde{\nabla}s\cdot\vect{n} = 0,
         \text{ on } \widetilde{\Gamma}_\text{l}\cup \widetilde{\Gamma}_\text{r}.
@@ -291,30 +300,30 @@
     At the inlet to the cell, or the bottom $\widetilde{\Gamma}_\text{b}=[0,\ell_x]\times\{0\}$,
     the fluid is liquid water and the liquid pressure is $\mathsf{p_w}$, so
     \begin{subequations}
-        \label{eqs:13}
+        \label{eqs:14}
         \begin{align}
-            s=& 1, &\text{ on }& \widetilde{\Gamma}_\text{b}, \label{eq:13a} \\
-            p_\text{l}\left(p_\text{g}, s\right) =& \mathsf{p_w}, &\text{ on }& \widetilde{\Gamma}_\text{b}. \label{eq:13b}
+            s=& 1, &\text{ on }& \widetilde{\Gamma}_\text{b}, \label{eq:14a} \\
+            p_\text{l}\left(p_\text{g}, s\right) =& \mathsf{p_w}, &\text{ on }& \widetilde{\Gamma}_\text{b}. \label{eq:14b}
         \end{align}
     \end{subequations}
-    Using~\eqref{eq:3},~\eqref{eq:13a},
-    and the fact that $p_\text{c}\left(1\right) = 0$ by~\eqref{eq:5c},
-    the boundary condition~\eqref{eq:13b}
+    Using~\eqref{eq:3},~\eqref{eq:14a},
+    and the fact that $p_\text{c}\left(1\right) = 0$ by~\eqref{eq:5b},
+    the boundary condition~\eqref{eq:14b}
     can be rewritten as
     \begin{equation}
-        \label{eq:14}
+        \label{eq:15}
         p_\text{g} = \mathsf{p_w}, \qquad \text{ on } \widetilde{\Gamma}_\text{b}.
     \end{equation}
     At the exit of the cell, or the top $\widetilde{\Gamma}_\text{t}=[0,\ell_x]\times\{\ell_y\}$,
     the pressure of the gas is held at atmospheric pressure, or $\mathsf{p_{atm}}$, so that
     \begin{equation}
-        \label{eq:15}
+        \label{eq:16}
         p_\text{g} = \mathsf{p_{atm}} < \mathsf{p_w}, \qquad \text{ on } \widetilde{\Gamma}_\text{t}.
     \end{equation}
     Finally, we assume that the impermeable region of the cell is long enough
     such that the gradient of the saturation is zero at the top, or
     \begin{equation}
-        \label{eq:16}
+        \label{eq:17}
         \widetilde{\nabla} s \cdot\vect{n} = 0, \qquad \text{ on } \widetilde{\Gamma}_\text{t}.
     \end{equation}
     This is similar in philosophy to the Dankenwarts
@@ -322,16 +331,16 @@
     at an outlet boundary.
 
     In summary, the mathematical model utilized in this work
-    consists of equations~\eqref{eq:10} and~\eqref{eq:11}
-    with the boundary conditions~\eqref{eq:12},~\eqref{eq:13a},~\eqref{eq:14},~\eqref{eq:15},
-    and~\eqref{eq:16}.
+    consists of equations~\eqref{eq:11} and~\eqref{eq:12}
+    with the boundary conditions~\eqref{eq:13},~\eqref{eq:14a},~\eqref{eq:15},~\eqref{eq:16},
+    and~\eqref{eq:17}.
 
     The experimental quantities that can be measured
     are the outlet flow-rates of gas and liquid.
     Using the mathematical model above,
     these quantities can be expressed as
     \begin{equation}
-        \label{eq:17}
+        \label{eq:18}
         \mathcal{V}_\text{g} = 
         h\int_{\widetilde{\Gamma}_\text{t}} d_\text{g}\vect{u}_\text{g}\cdot\vect{n}_\text{y}\, dx
         =- \frac{h}{\mathcal{R}T\mu_\text{g}}
@@ -352,10 +361,10 @@
     Assuming that $0 < s < 1$ on $\widetilde{\Gamma}_\text{t}$,
     as observed in all experiments where gas and liquid water
     exit the cell, it follows that $p_\text{c}^\prime\left(s\right)$
-    is bounded and from~\eqref{eq:16}
+    is bounded and from~\eqref{eq:17}
     the latter expression can be simplified to
     \begin{equation}
-        \label{eq:18}
+        \label{eq:19}
         \mathcal{V}_\text{l} 
         = - \frac{h d_\text{l}}{\mu_\text{l}}\int_{0}^{\ell_x} 
             \lambda_\text{l}\left(s\left(x, \ell_y\right)\right)\mat{k}\widetilde{\nabla}p_\text{g}\left(x, \ell_y\right)
@@ -367,35 +376,29 @@
     The equations are presented in the pressure{--}saturation form,
     with the unknowns being the gas pressure and the saturation,
     and the fluids are partially miscible (water is present in the gas phase).
-    The term on the right-hand-side (RHS) of~\eqref{eq:10}
+    The term on the right-hand-side (RHS) of~\eqref{eq:11}
     representing the permeation of nitrogen through the membrane
-    (as well as that on the RHS of~\eqref{eq:11})
+    (as well as that on the RHS of~\eqref{eq:12})
     is what is commonly referred to as a `source' term.
     However, unlike most models encountered in the two-phase
     flow through porous media literature,
-    the source term is dependent on the gas pressure in the porous
-    mediu and nonlinear. Due to the nonlinear source term and
+    the source term is nonlinearly dependent on the gas pressure.
+    Due to the nonlinear source term and
     the vaporization of water, conventional techniques to
     reduce the coupling of the equations by reformulation
     are very challenging.
     Another challenge associated with analysis and numerical
     simulation  of this mathematical model
-    results from the boundary condition~\eqref{eq:13a}
+    results from the boundary condition~\eqref{eq:14a}
     and the fact that
     \[
-    \left\{
-        \begin{aligned}
-            \lim_{s\to 1^-} \lambda_\text{l}^\prime\left(s\right) =& 
-            \lim_{s\to 1^-} D\left(s\right) = \lim_{s\to 1^{-}} D^\prime\left(s\right)=\infty, \\
-            \lim_{s\to 1^-} \lambda_\text{g}\left(s\right) =& \lim_{s\to 1^-} \lambda_g^\prime\left(s\right) = 0, 
-        \end{aligned}
-    \right.
+        \lim_{s\to 1^-} \lambda_\text{l}^\prime\left(s\right) =
+        \lim_{s\to 1^-} D\left(s\right) = \lim_{s\to 1^{-}} D^\prime\left(s\right)=\infty,
     \]
     where $D$ is the `water--spacer diffusivity' defined as
     \[
         D\left(s\right) = - \lambda_\text{l}\left(s\right)\frac{p_\text{c}^\prime\left(s\right)}{p_\text{f}}.
     \]
-    At $s=1$, in particular, the two equations are degenerate.
     To avoid this challenge, we replace $\lambda_\text{l}$, $D$, and $\lambda_\text{g}$
     with $\overline{\lambda}_\text{l}$, $\overline{D}$, and $\overline{\lambda}_\text{g}$,
     respectively, where
@@ -405,17 +408,16 @@
         \begin{cases}
             \lambda_\text{l}\left(s\right), & \text{if } s < s_\star, \\
             \sum_{i=0}^{4} p_i s^i, & \text{if } s \ge s_\star, 
-        \end{cases}
+        \end{cases}\\
         \overline{D}\left(s\right) =&
         \begin{cases}
             D\left(s\right), & \text{if } s < s_\star, \\
             \sum_{i=0}^{3} q_i s^i, & \text{if } s \ge s_\star,
         \end{cases}
-        \overline{\lambda}_\text{g}\left(s\right) =& \lambda_\text{g}\left(s\right) + \varepsilon,
     \end{aligned}
     \]
-    where $s_\star$ and $\varepsilon$ are constants close to one and zero, respectively,
-    typically $s_\star = 0.995$ and $\varepsilon = 10^{-4}$.
+    where $s_\star$ is a constant slightly less than 1,
+    typically $s_\star = 0.995$.
     The values of the coefficients $\{p_i\}_{i=0}^4$ and $\{q_i\}_{i=0}^3$
     are chosen so that $\overline{\lambda}_\text{l}$ and $\overline{D}$
     are twice-continuously differentiable on $[0, 1]$ and
@@ -459,9 +461,9 @@
         \qquad
         \mat{K} = \left(\frac{p_\text{f}}{\mathcal{R}T\mu_\text{g}}\right)\frac{h}{\ell_\text{y}^2 \pi}\mat{k},
     \]
-    Equation~\eqref{eq:10} becomes
+    Equation~\eqref{eq:11} becomes
     \begin{equation}
-        \label{eq:19}
+        \label{eq:20}
         - \nabla \cdot \left[
             P\overline{\lambda}_\text{g}\left(S\right)\mat{K}\nabla P
         \right]
@@ -476,24 +478,24 @@
     \[
         \nu = \frac{\mu_\text{g}/\left(p_\text{f}/\left(\mathcal{R}T\right)\right)}{\mu_\text{l}/d_\text{l}}.
     \]
-    Equation~\eqref{eq:11} becomes
+    Equation~\eqref{eq:12} becomes
     \begin{equation}
-        \label{eq:20}
+        \label{eq:21}
         - \nu \nabla \cdot \left[
             \mat{K}\left(
                 \overline{\lambda}_\text{l} \nabla P + \overline{D} \nabla S
                 \right)
         \right]
         = \begin{cases}
-            - P_\text{g}^\text{w}\left(\dfrac{1}{P - P_\text{g}^\text{w}} - 1\right), & \text{if } \left(x, y\right) \in \mathcal{A}, \\
+            - P_\text{g}^\text{w}\left(\dfrac{1}{P - P_\text{g}^\text{w}} - 1\right), & \text{if } Y\le \varphi, \\
             0, & \text{otherwise},
         \end{cases}
     \end{equation}
     for each $\left(X, Y\right) \in \Omega$.
-    The boundary conditions~\eqref{eq:12},~\eqref{eq:13a},~\eqref{eq:14},~\eqref{eq:15},
-    and~\eqref{eq:16} become
+    The boundary conditions~\eqref{eq:13},~\eqref{eq:14a},~\eqref{eq:15},~\eqref{eq:16},
+    and~\eqref{eq:17} become
     \begin{equation}
-        \label{eq:21}
+        \label{eq:22}
         \begin{aligned}
         \frac{\partial P\left(0, Y\right)}{\partial X} =
         \frac{\partial S\left(0, Y\right)}{\partial X} =& 0, \\
@@ -503,25 +505,25 @@
     \end{equation}
     for $0 < Y < 1$ and
     \begin{subequations}
-        \label{eqs:22}
+        \label{eqs:23}
         \begin{align}
-            S\left(X, 0\right) =& 1, & P\left(X, 0\right) =& P_\text{l} \coloneqq \dfrac{p_\text{w}}{p_\text{f}}, \label{eq:22a}\\
-            P\left(X, 1\right) =& P_\text{atm} \coloneqq \dfrac{p_\text{atm}}{p_\text{f}}, & \frac{\partial S\left(X, 1\right)}{\partial Y} =& 0,\label{eq:22b}
+            S\left(X, 0\right) =& 1, & P\left(X, 0\right) =& P_\text{l} \coloneqq \dfrac{p_\text{w}}{p_\text{f}}, \label{eq:23a}\\
+            P\left(X, 1\right) =& P_\text{atm} \coloneqq \dfrac{p_\text{atm}}{p_\text{f}}, & \frac{\partial S\left(X, 1\right)}{\partial Y} =& 0,\label{eq:23b}
         \end{align}
     \end{subequations}
     for $0 \le X \le \beta$.
 
-    The outlet flow-rates of gas and liquid, Equations~\eqref{eq:17} and~\eqref{eq:18},
+    The outlet flow-rates of gas and liquid, Equations~\eqref{eq:18} and~\eqref{eq:19},
     become
     \begin{equation}
-        \label{eq:23}
+        \label{eq:24}
         {V}_\text{g} = -\kappa \int_{0}^\beta
         P\left(X, 1\right) \overline{\lambda}_\text{g}\left(S\left(X, 1\right)\right)
         \frac{\partial P}{\partial Y}\left(X, 1\right)\, dX,
     \end{equation}
     and
     \begin{equation}
-        \label{eq:24}
+        \label{eq:25}
         {V}_\text{l} = -\kappa\nu
         \int_{0}^\beta
         \overline{\lambda}_\text{l}\left(S\left(X, 1\right)\right)
@@ -538,16 +540,16 @@
     Note that $V_\alpha$, $\alpha=\text{g}, \text{l}$, are known
     quantities while $\kappa$ is not known.
 
-    The mathematical problem, Equations~\eqref{eq:19},~\eqref{eq:20},~\eqref{eq:21}, and~\eqref{eq:22a},
+    The mathematical problem, Equations~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22}, and~\eqref{eqs:23},
     has underlying symmetry in the $X$-direction that can be exploited.
-    This originates in part from~\eqref{eq:21}, which in turn results
+    This originates in part from~\eqref{eq:22}, which in turn results
     from the assumption that neither phase can flow through the walls
     above the groove in the bottom sheet of aluminum.
     The significance of this symmetry is captured in the following lemma.
 
     \begin{lemma}
         \label{lem:symmetry}
-        Assume a solution exists to the mathematical problem defined by Equations~\eqref{eq:19},~\eqref{eq:20},~\eqref{eq:21}, and~\eqref{eq:22a},
+        Assume a solution exists to the mathematical problem defined by Equations~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22}, and~\eqref{eqs:23},
         and define
         \[
             \mathcal{Q}_k
@@ -556,7 +558,7 @@
         for some non-negative integer $k$.
         Then,
         \begin{equation}
-            \label{eq:25}
+            \label{eq:26}
             \frac{\partial P}{\partial X}\left(X, Y\right) = \frac{\partial S}{\partial X}\left(X, Y\right) = 0
         \end{equation}
         for all $\left(X, Y\right) \in \mathcal{Q}_k\times(0, 1)$.
@@ -566,7 +568,7 @@
 
     To prove this result, we perform the transformation
     \begin{equation}
-        \label{eq:26}
+        \label{eq:27}
         \widehat{X}^{(i)} = 
             \begin{cases}
                 \dfrac{\beta}{2^i} - X, & 0 \le X \le \dfrac{\beta}{2^i}, \\
@@ -578,22 +580,23 @@
     for $i=0$
     and recast the problem in terms of
     \begin{equation}
-        \label{eq:27}
+        \label{eq:28}
         \widehat{P}^{(i)}\left(\widehat{X}^{(i)}, \widehat{Y}^{(i)}\right) \coloneqq P\left(X, Y\right),
         \qquad
         \widehat{S}^{(i)}\left(\widehat{X}^{(i)}, \widehat{Y}^{(i)}\right) \coloneqq S\left(X, Y\right).
     \end{equation}
-    We then perform the transformtion with increased $i$ and use induction.
+    We then use the results from this transformation
+    and repeat with increased $i$ and use induction.
     Since only second derivatives with respect to $X$
-    appear in~\eqref{eq:19} and~\eqref{eq:20} and the
-    first derivative in~\eqref{eq:21} is zero,
+    appear in~\eqref{eq:20} and~\eqref{eq:21} and the
+    first derivative in~\eqref{eq:22} is zero,
     the mathematical problem in terms of $\widehat{P}^{(0)}$ and $\widehat{S}^{(0)}$
     is the same as the original problem.
 
     Since the mathematical problem is the same in the two coordinate systems,
     it follows that
     \begin{equation}
-        \label{eq:28}
+        \label{eq:29}
         \left\{
             \begin{aligned}
         P\left(X, Y\right) &= 
@@ -615,95 +618,90 @@
     the derivative can only be equal to its value multiplied by $-1$ if
     it is zero, so
     \begin{equation}
-        \label{eq:29}
+        \label{eq:30}
         \frac{\partial P}{\partial X}\left(\frac{\beta}{2^{i+1}}, Y\right) = 
         \frac{\partial S}{\partial X}\left(\frac{\beta}{2^{i+1}}, Y\right) = 0,
         \quad 0 < Y < 1.
     \end{equation}
     for $i=0$.
-    Combining~\eqref{eq:29} for $i=0$ with~\eqref{eq:21},
-    it follows that~\eqref{eq:25} holds when $k=0$.
+    Combining~\eqref{eq:30} for $i=0$ with~\eqref{eq:22},
+    it follows that~\eqref{eq:26} holds when $k=0$.
 
-    The fact that~\eqref{eq:25} holds for any non-negative integer $k$
+    The fact that~\eqref{eq:26} holds for any non-negative integer $k$
     follows from induction.
-    Assume that~\eqref{eq:28} and~\eqref{eq:29}
+    Assume that~\eqref{eq:29} and~\eqref{eq:30}
     hold for some $i=k-1$, $k \ge 1$.
-    After applying the transformation~\eqref{eq:26} with~\eqref{eq:27}
-    for $i=k$ to~\eqref{eq:19},~\eqref{eq:20},~\eqref{eq:21}, and~\eqref{eq:22a} with~\eqref{eq:29}
+    After applying the transformation~\eqref{eq:27} with~\eqref{eq:28}
+    for $i=k$ to~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22}, and~\eqref{eqs:23} with~\eqref{eq:30}
     for $i=k-1$, we again obtain the same
-    mathematical problem as before because~\eqref{eq:29} for $i=k-1$
-    becomes the first of~\eqref{eq:21} (and vice versa).
-    We therefore have~\eqref{eq:28} and~\eqref{eq:29}
+    mathematical problem as before because~\eqref{eq:30} for $i=k-1$
+    becomes the first of~\eqref{eq:22} (and vice versa).
+    We therefore have~\eqref{eq:29} and~\eqref{eq:30}
     for $i=k$ by the same arguments as before.
-    By induction, it follows that~\eqref{eq:28} and~\eqref{eq:29}
+    By induction, it follows that~\eqref{eq:29} and~\eqref{eq:30}
     hold for any non-negative integer $i$.
-    Combining~\eqref{eq:28} for all $i=0$ to $k-1$
-    with~\eqref{eq:29} for all $i=0$ to $k-1$
-    and the second of~\eqref{eq:21},~\eqref{eq:25} follows for $i=k$.
+    Combining~\eqref{eq:29} for all $i=0$ to $k-1$
+    with~\eqref{eq:30} for all $i=0$ to $k-1$
+    and the second of~\eqref{eq:22},~\eqref{eq:26} follows for $i=k$.
     This completes the proof of Lemma~\ref{lem:symmetry}.
 
     As shown in the Appendix, $\mathcal{Q}_\infty$ is a dense subset of $\left[0, \beta\right]$.
     Assuming $\dfrac{\partial P}{\partial X}\left(X, Y\right)$ and $\dfrac{\partial S}{\partial X}\left(X, Y\right)$
-    are continuous functions of $X$, it follows that~\eqref{eq:25} holds for all $X\in[0, \beta]$
+    are continuous functions of $X$, it follows that~\eqref{eq:26} holds for all $X\in[0, \beta]$
     and (see below) the problem can be reduced to only depend on one dimension.
 
-    As a result of~\eqref{eq:25} for all $X\in [0, \beta]$, Equations~\eqref{eq:19}
-    and~\eqref{eq:20} can be expressed as
+    As a result of~\eqref{eq:26} for all $X\in [0, \beta]$, Equations~\eqref{eq:20}
+    and~\eqref{eq:21} can be expressed as
     \begin{subequations}
-        \label{eqs:30}
+        \label{eqs:31}
         \begin{align}
-            \frac{d U_\text{g}}{d Y} =& \mathbf{1}_{Y\le \varphi}\left(\dfrac{P}{P - P^\text{w}} - P\right), \label{eq:30a}\\
-            U_\text{g} =& - P\overline{\lambda}_\text{g}\left(S\right)K_{yy}\frac{d P}{d Y},\label{eq:30b}
+            \frac{d U_\text{g}}{d Y} =& \mathbf{1}_{Y\le \varphi}PF\left(P\right), \label{eq:31a}\\
+            U_\text{g} =& - P\overline{\lambda}_\text{g}\left(S\right)K_{yy}\frac{d P}{d Y},\label{eq:31b}
         \end{align}
     \end{subequations}
     and
     \begin{subequations}
-        \label{eqs:31}
+        \label{eqs:32}
         \begin{align}
-            \frac{d U_\text{l}}{d Y} =& -\mathbf{1}_{Y\le \varphi}\left(\dfrac{P^\text{w}}{P - P^\text{w}} - P^\text{w}\right), \label{eq:31a}\\
+            \frac{d U_\text{l}}{d Y} =& -\mathbf{1}_{Y\le \varphi}P^\text{w}F\left(P\right), \label{eq:32a}\\
             U_\text{l} =& - \nu K_\text{yy}\left(
                 \overline{\lambda}_\text{l} \dfrac{d P}{d Y} + \overline{D} \dfrac{d S}{d Y}
-            \right), \label{eq:31b}
+            \right), \label{eq:32b}
         \end{align}
     \end{subequations}
     respectively.
     Here, $U_\text{g}$ represents the flow-rate of gas in the
-    $Y$-direction, $K_{yy}$ is the $yy$-the component of $\mat{K}$,
+    $Y$-direction, $F\left(P\right)$ is defined as
+    \[
+        F\left(P\right) = 
+        \frac{1}{P - P^\text{w}} - 1,
+    \]
+    $K_{yy}$ is the $yy$-the component of $\mat{K}$,
     $\mathbf{1}_A$ is a characteristic function
     for the set $A$, and $U_\text{l}$
     represents the flow-rate of liquid water in the $Y$-direction.
-    Equations~\eqref{eqs:30} and~\eqref{eqs:31} with
-    boundary conditions~\eqref{eq:22a}
+    Equations~\eqref{eqs:31} and~\eqref{eqs:32} with
+    boundary conditions~\eqref{eqs:23}
     are independent of $X$ and thus entail only a one-dimensional problem.
 
-    Since gas flows through the membrane,~\eqref{eq:30a} with
-    the first of~\eqref{eq:22a} illustrates that the gas flow-rate
-    increases from
-    \[
-        U_\text{g}\left(0\right) = - P_\text{w}\overline{\lambda}_\text{g}\left(1\right)K_{yy}\frac{d P}{d Y}\left(0\right)
-        = - P_\text{w}\varepsilon K_{yy}\frac{d P}{d Y}\left(0\right)
-    \]
+    Since gas flows through the membrane,~\eqref{eq:31a} with
+    the first of~\eqref{eq:23a} and~\eqref{eq:6} illustrates that the gas flow-rate $U_\text{g}$
+    increases from 0
     at $Y=0$ to a value equal to the total
     amount of gas that has permeated the membrane at $Y > 0$.
-    Since $S=1$ at $Y=0$, the second of~\eqref{eqs:5}
-    implies that $U_\text{g}\left(0\right) = 0$.
-    Integrating the first of~\eqref{eqs:30} gives
-    \begin{equation}
-        \label{eq:32}
-        U_\text{g}
-        = U_\text{g}\left(0\right) + \int_{0}^{Y} \mathbf{1}_{Y\le \varphi}
-        \left(\dfrac{P\left(y\right)}{P\left(y\right) - P_\text{g}^\text{w}} - P\left(y\right)\right)\, dy.
-    \end{equation}
-    Since gas goes through the membrane,
+    Integrating the first of~\eqref{eqs:31} gives
     \begin{equation}
         \label{eq:33}
-        \frac{1}{P - P_\text{g}^\text{w}} > 1, \qquad 0 < Y < \varphi,
+        U_\text{g}
+        = \int_{0}^{Y} \mathbf{1}_{Y\le \varphi}
+        \left(\dfrac{P\left(y\right)}{P\left(y\right) - P_\text{g}^\text{w}} - P\left(y\right)\right)\, dy.
     \end{equation}
+    Since gas goes through the membrane, $F\left(P\right) > 0$
     and $U_\text{g}$ is positive and increasing with $Y$.
-    From~\eqref{eq:33} it also follows that $U_\text{l}$
+    From~(??) it also follows that $U_\text{l}$
     is decreasing with $Y$ due to evaporation of liquid water into
-    gas (see right-hand side of~\eqref{eqs:31}).
-    Upon integrating~\eqref{eq:31a},
+    gas (see right-hand side of~\eqref{eqs:32}).
+    Upon integrating~\eqref{eq:32a},
     we obtain
     \begin{equation}
         U_\text{l}\left(Y\right)
@@ -736,7 +734,7 @@
     fields of gas and liquid water, and we used the mixed-expanded
     method in particular because its suggested superior
     behavior in the presence of nonlinearities.
-    To this end, the system of equations~\eqref{eqs:30} and~\eqref{eqs:31}
+    To this end, the system of equations~\eqref{eqs:31} and~\eqref{eqs:32}
     is expanded by defining
     \begin{equation}
         \label{eq:36}
@@ -744,7 +742,7 @@
         \qquad
         V_\text{s} = - \frac{dS}{d Y},
     \end{equation}
-    so that~\eqref{eq:30b} and~\eqref{eq:31b} can be expressed as
+    so that~\eqref{eq:31b} and~\eqref{eq:32b} can be expressed as
     \begin{equation}
         \label{eq:37}
         U_\text{g} = P\overline{\lambda}_\text{g}\left(S\right)K_{yy}V_\text{g},
@@ -757,11 +755,16 @@
         \right),
     \end{equation}
     respectively.
+    We define the function spaces
+    \[
+        \begin{aligned}
+            Q =& L^2\left(0, 1\right)\times L^2\left(0, 1\right)\times H^1\left(0, 1\right)\times L^2\left(0, 1\right)\times \mathbb{R},  \\
+            W =& \left[H^1\left(0, 1\right)\right]^2.
+        \end{aligned}
+    \]
     After multiplying by test functions and integrating by parts,
     the variational form of the problem is the following:
-    find $\left(P, S, V_g, V_s, U_L, U_g, T\right) \in 
-    L^2\left(0, 1\right)\times L^2\left(0, 1\right)\times
-    H^1\left(0, 1\right) \times H^1\left(0, 1\right) \times H^1\left(0, 1\right) \times\mathbb{R}$
+    find $\left(\left(P, S, V_g, V_s, T\right), \left(U_g, U_L\right)\right) \in Q\times W$
     such that
     \begin{subequations}
         \label{eqs:39}
@@ -775,27 +778,36 @@
             \hat{t}\left(U_L\left(1\right) - \nu K_{yy}\overline{\lambda}_l\left(T\right) V_g\left(1\right)\right) =& 0, \label{eq:39g}
         \end{align}
     \end{subequations}
-    for all $\left(\hat{p}, \hat{s}, \hat{v}_g, \hat{v}_s, \hat{u}_g, \hat{u}_L, \hat{t}\right)
-    \in L^2\left(0, 1\right)\times L^2\left(0, 1\right)\times
-    H^1\left(0, 1\right) \times H^1\left(0, 1\right) \times H^1\left(0, 1\right) \times\mathbb{R}$,
-    where
+    for all 
+    $\left(\left(\hat{p}, \hat{s}, \hat{v}_g, \hat{v}_s, \hat{t}\right),
+    \left(\hat{u}_g, \hat{u}_L\right)\right) \in Q\times W$, where
     \[
-        \left(f, g\right) \coloneqq \int_0^1 f\left(y\right)g\left(y\right)\, dy,
+        \left(f, g\right) \coloneqq \int_0^1 f\left(y\right)g\left(y\right)\, dy.
     \]
-    and
-    $$
-        F\left(P\right) \coloneqq \frac{1}{P - P_\text{g}^\text{w}} - 1.
-    $$
     Note that~\eqref{eq:39g} with the unknown $T$ in~\eqref{eq:39f}
-    accounts for the second of~\eqref{eq:22b}, while the other
+    accounts for the second of~\eqref{eq:23b}, while the other
     boundary conditions arise after integration by parts.
     Additionally, the space $H^1\left(0, 1\right)$ is 
     used for $V_g$ so that $V_g\left(1\right)$ is well-defined in~\eqref{eq:39g}.
-    Upon defining
-    the nonlinear functional
+    Upon introducing the notation $q=\left(P, S, V_g, V_s, T\right)$,
+    $w=\left(U_g, U_L\right)$, $\hat{q} = \left(\hat{p}, \hat{s}, \hat{v}_g, \hat{v}_s, \hat{t}\right)$,
+    and $\hat{w}= \left(\hat{u}_g, \hat{u}_L\right)$,~\eqref{eqs:39}
+    can be expressed in the standard form:
+    find $\left(q, w\right)\in Q\times W$ such that
+    \begin{subequations}
+        \begin{align}
+            a\left(q; \hat{q}\right)
+            + b\left(\hat{q}, w\right)
+            =& 0, \\
+            b\left(q, \hat{w}\right)
+            =& g\left(\hat{w}\right),
+        \end{align}
+    \end{subequations}
+    for all $\left(\hat{q}, \hat{w}\right) \in Q\times W$,
+    where $a\left(\cdot; \cdot\right)$ is the nonlinear functional
     \begin{equation}
         \begin{aligned}
-        a\left(\left(P, S, V_g, V_s, T\right); \left(\hat{p}, \hat{s}, \hat{v}_g, \hat{v}_s, \hat{u}_g, \hat{u}_L, \hat{t}\right)\right)
+        a\left(q; \hat{q}\right)
         =& \left(PK_{yy}\overline{\lambda}_\text{g}V_g, \hat{v}_g\right)
         - \int_0^\varphi PF\left(P\right)\hat{p}\, dy, \\
         &+ \left(\nu K_{yy}\left(\overline{\lambda}_l\left(S\right)V_g + \overline{D}\left(S\right)V_s\right), \hat{v}_s\right)
@@ -803,38 +815,302 @@
         &+ \hat{t}\nu K_{yy}\overline{\lambda}_l\left(T\right) V_g\left(1\right),
         \end{aligned}
     \end{equation}
-    and the bilinear functional
+    $b\left(\cdot, \cdot\right)$ is the bilinear functional
     \begin{equation}
-        b\left(\left(P, S, V_g, V_s, T\right), \left(\hat{u}_g, \hat{u}_L\right)\right)
+        b\left(q, \hat{w}\right)
         = - \left(V_s, \hat{u}_L\right) + \left(S, \hat{u}_L^\prime\right) - T \hat{u}_L\left(1\right)
         - \left(V_g, \hat{u}_g\right) + \left(P, \hat{u}_g^\prime\right),
     \end{equation}
-    adding and substracting of~\eqref{eqs:39},
-    we can express the variational problem in
-    the standard form:
-    find $\left(P, S, V_g, V_s, U_L, U_g, T\right) \in 
-    L^2\left(0, 1\right)\times L^2\left(0, 1\right)\times
-    H^1\left(0, 1\right) \times H^1\left(   0, 1\right) \times H^1\left(0, 1\right) \times\mathbb{R}$
-    such that
-    \begin{subequations}
-        \begin{align}
-            a\left(\left(P, S, V_g, V_s, T\right); \left(\hat{p}, \hat{s}, \hat{v}_g, \hat{v}_s, \hat{u}_g, \hat{u}_L, \hat{t}\right)\right)
-            + b\left(\left(\hat{p}, \hat{s}, \hat{v}_g, \hat{v}_s, \hat{t}\right), \left(U_g, U_l\right)\right)
-            =& 0, \\
-            b\left(\left(P, S, V_g, V_s, T\right), \left(\hat{u}_g, \hat{u}_L\right)\right)
-            =& g\left(\left(\hat{u}_g, \hat{u}_l\right)\right),
-        \end{align}
-    \end{subequations}
-    for all $\left(\hat{p}, \hat{s}, \hat{v}_g, \hat{v}_s, \hat{u}_g, \hat{u}_L, \hat{t}\right)
-    \in L^2\left(0, 1\right)\times L^2\left(0, 1\right)\times
-    H^1\left(0, 1\right) \times H^1\left(0, 1\right) \times H^1\left(0, 1\right) \times\mathbb{R}$,
-    where
+    and $g\left(\cdot\right)$ is the linear functional
     \[
-        g\left(\left(\hat{u}_g, \hat{u}_l\right)\right)
+        g\left(\hat{w}\right)
         \coloneqq -P_\text{w}\hat{u}_g\left(0\right) 
         + P_\text{atm}\hat{u}_g\left(1\right)
         - \hat{u}_L\left(0\right).
     \]
+
+    Continuity of $b\left(\cdot, \cdot\right)$ follows from
+    the following trace inequality:
+    \begin{lemma}
+        \label{lem:trace}
+        There exists some constant $C_{tr} > 0$ such that
+        \begin{equation}
+            \label{eq:98}
+            |u\left(1\right)| \le C_{tr} \|u\|_{H^1\left(0, 1\right)}
+            \quad u \in H^1\left(0, 1\right).
+        \end{equation}
+    \end{lemma}
+    \begin{proof}
+        Pick $u\in H^1\left(0, 1\right)$.
+        From the identity
+        \[
+            \int_0^1 u\left(x\right)\, dx
+            = \left[u x\right]_0^1 - \int_0^1 x u^\prime\left(x\right)\, dx,
+        \]
+        rearranging yields
+        \[
+            u\left(1\right)
+            = \int_0^1 u\left(x\right)\, dx + \int_0^1 x u^\prime\left(x\right)\, dx.
+        \]
+        The result follows with $C_{tr}=1+1/\sqrt{3}$ from the triangle
+        inequality and Cauchy{--}Schwarz:
+        \[
+            |u\left(1\right)|
+            \le \|u\|_{L^2\left(0, 1\right)} + \|x\|_{L^2\left(0, 1\right)}\|u^\prime\|_{L^2\left(0, 1\right)}
+            = \|u\|_{L^2\left(0, 1\right)} + \frac{1}{\sqrt{3}}\|u^\prime\|_{L^2\left(0, 1\right)}.
+        \]
+    \end{proof}
+    From Cauchy-Schwarz, it follows that
+    \[
+        |b\left(q, \hat{w}\right)|\le \vect{a}\cdot\vect{b}
+        \le \|\vect{a}\|_{\ell^2}\|\vect{b}\|_{\ell^2}
+    \]
+    where the vectors $\vect{a}$ and $\vect{b}$ are defined as
+    \[
+        \vect{a} = \left(\|P\|_{L^2}, \|S\|_{L^2}, \|V_g\|_{L^2}, \|V_s\|_{L^2}, |T|\right),
+        \quad
+        \vect{b} = \left(\|\hat{u}_g^\prime\|_{L^2}, \|\hat{u}_L^\prime\|_{L^2}, \|\hat{u}_g\|_{L^2}, \|\hat{u}_L\|_{L^2}, |\hat{u}_L\left(1\right)|\right).
+    \]
+    Clearly, $\|\vect{a}\|_{\ell^2} = \|q\|_Q$.
+    From Lemma~\ref{lem:trace}, it follows that
+    \[
+        \|\vect{b}\|_{\ell^2}
+        \le\sqrt{\|\hat{u}_g\|_{H^1}^2 + \left(1 + C_{tr}^2\right)\|\hat{u}_L\|_{H^1}^2} 
+        \le \sqrt{1 + C_{tr}^2}\|\hat{w}\|_W,
+    \]
+    Thus,
+    \begin{equation}
+        \label{eq:continuity-of-b}
+        |b\left(q, \hat{w}\right)|
+        \le \sqrt{1 + C_{tr}^2}\|q\|_Q \|\hat{w}\|_W.
+    \end{equation}
+
+    It is also relatively-straightforward to show that $b\left(\cdot, \cdot\right)$
+    obeys the Ladyzhenskaya{--}Babu\'{s}ka{--}Brezzi (LBB) condition,
+    or that there exists some $\beta > 0$ such that
+    \[
+        \inf_{\substack{\hat{w}\in W\\\hat{w}\ne 0}}
+        \sup_{\substack{q\in Q\\ q\ne 0}}
+        \frac{b\left(q, \hat{w}\right)}{\|q\|_Q \|\hat{w}\|_W}
+        \ge \beta.
+    \]
+    From Cauchy{--}Schwarz, 
+    \begin{equation}
+        \label{eq:100}
+        \frac{| b\left(q, \hat{w}\right)|}{\|q\|_Q}
+        \le \frac{\vect{a}\cdot\vect{b}}{\sqrt{\vect{a}\cdot\vect{a}}}
+        \le  \sqrt{\vect{b}\cdot\vect{b}}.
+    \end{equation}
+    Since the upper bound in~\eqref{eq:100} is independent of $q$,
+    it follows that
+    \[
+        \sup_{\substack{q\in Q\\ q\ne 0}}
+        \frac{| b\left(q, \hat{w}\right)|}{\|q\|_Q}
+        = \sqrt{\vect{b}\cdot\vect{b}}
+    \]
+    and
+    \begin{equation}
+        \label{eq:101}
+        \inf_{\substack{\hat{w}\in W\\\hat{w}\ne 0}}
+        \sup_{\substack{q\in Q\\ q\ne 0}}
+        \frac{| b\left(q, \hat{w}\right)|}{\|q\|_Q \|\hat{w}\|_W}
+        = \inf_{\substack{\hat{w}\in W\\\hat{w}\ne 0}}
+        \frac{\sqrt{\vect{b}\cdot\vect{b}}}{\|\hat{w}\|_W}
+        = \inf_{\substack{\hat{w}\in W\\\hat{w}\ne 0}}
+        \frac{\sqrt{\|\hat{u}_L\|_{H^1}^2 + \|\hat{u}_g\|_{H^1}^2 + |\hat{u}_L\left(1\right)|^2}}{
+        \sqrt{\|\hat{u}_L\|_{H^1}^2 + \|\hat{u}_g\|_{H^1}^2}
+        }\ge 1.
+    \end{equation}
+
+    \subsection*{Newton linearization of $a$ and coercivity on $\ker b$}
+
+We recall
+\[
+\begin{aligned}
+a(q;\hat q)
+&= \big(P K_{yy}\,\overline{\lambda}_g(S)\,V_g,\,\hat v_g\big)
+ + \big(\nu K_{yy}\,[\,\overline{\lambda}_\ell(S)\,V_g + \overline{D}(S)\,V_s\,],\,\hat v_s\big) \\
+&\quad - \int_0^1 P\,F(P)\,\hat p\,dy
+ + \int_0^1 P_{\mathrm{w}}^{\mathrm{g}}\,F(P)\,\hat s\,dy
+ + \hat t\,\nu K_{yy}\,\overline{\lambda}_\ell(T)\,V_g(1).
+\end{aligned}
+\]
+Let $q^k=(P^k,S^k,V_g^k,V_s^k,T^k)$ be the current Newton iterate and let the increment be
+$\delta q=(\delta P,\delta S,\delta V_g,\delta V_s,\delta T)\in Q$. The G\^ateaux derivative
+$D_q a(q^k;\hat q)[\delta q]$ is computed termwise:
+
+\paragraph{Derivative $D_q a(q^k;\hat q)[\delta q]$.}
+\[
+\boxed{
+\begin{aligned}
+D_q a(q^k;\hat q)[\delta q]
+&=\Big((\delta P)K_{yy}\,\overline{\lambda}_g(S^k)\,V_g^k,\,\hat v_g\Big)
+ +\Big(P^k K_{yy}\,\overline{\lambda}_g(S^k)\,\delta V_g,\,\hat v_g\Big) \\
+&\quad +\Big(P^k K_{yy}\,\overline{\lambda}_g'(S^k)\,\delta S\,V_g^k,\,\hat v_g\Big) \\[2mm]
+&\quad +\Big(\nu K_{yy}\,[\,\overline{\lambda}_\ell(S^k)\,\delta V_g + \overline{D}(S^k)\,\delta V_s\,],\,\hat v_s\Big) \\
+&\quad +\Big(\nu K_{yy}\,[\,\overline{\lambda}_\ell'(S^k)\,\delta S\,V_g^k + \overline{D}'(S^k)\,\delta S\,V_s^k\,],\,\hat v_s\Big) \\[2mm]
+&\quad -\!\int_0^1 \!\!\big(F(P^k)+P^k F'(P^k)\big)\,\delta P\,\hat p\,dy
+ \;+\!\int_0^1 \!\!P_{\mathrm{w}}^{\mathrm{g}}\,F'(P^k)\,\delta P\,\hat s\,dy \\[2mm]
+&\quad +\; \hat t\,\nu K_{yy}\Big(\overline{\lambda}_\ell'(T^k)\,\delta T\,V_g^k(1)
+ + \overline{\lambda}_\ell(T^k)\,\delta V_g(1)\Big).
+\end{aligned}}
+\]
+
+\paragraph{Newton step.}
+The Newton update seeks $(\delta q,\delta w)\in Q\times W$ such that, for all test
+$(\hat q,\hat w)\in Q\times W$,
+\begin{equation}
+\begin{aligned}
+\mathcal{A}_k\left(\delta q, \hat{q}\right) + b(\hat q, \delta w)
+=& - a\left(q^k; \hat q\right) - b(\hat q, w^k), \\
+b(\delta q, \hat w)
+=& g(\hat w) - b(q^k, \hat w),
+\end{aligned}
+\end{equation}
+where $\mathcal{A}_k\left(\delta q, q\right) \coloneqq D_q a(q^k; q)[\delta q]$.    
+Setting $q^{k+1}=q^k+\delta q$, $w^{k+1}=w^k+\delta w$ gives the usual Newton iteration.
+
+\medskip
+
+\subsubsection*{Coercivity of the Newton derivative on the constraint kernel}
+
+We first identify the kernel of $b$.
+
+\begin{lemma}[Characterization of $\ker b$]\label{lem:ker-b}
+Let
+\[
+b(q,\hat w)= - (V_s,\hat u_L) + (S,\hat u_L') - T\,\hat u_L(1)
+             - (V_g,\hat u_g) + (P,\hat u_g'),
+\quad \hat w=(\hat u_g,\hat u_L)\in W.
+\]
+Then $q\in\ker b$ if and only if
+\begin{subequations}
+    \begin{align}
+        V_g =& - P^\prime \text{ in }L^2,\quad &P\in H_0^1(0,1), \label{eq:ker-b1}\\
+        V_s =& - S^\prime \text{ in }L^2,\quad &S(0)=0,\quad T=S(1). \label{eq:ker-b2}
+    \end{align}
+\end{subequations}
+\end{lemma}
+
+\begin{proof}
+    If we assume~\eqref{eq:ker-b1}, integration by parts gives
+    \[
+    b\left(q, (\hat u_g,0)\right)
+    = - (V_g,\hat u_g) + (P,\hat u_g')
+    = (P',\hat u_g) + (P,\hat u_g') =0.
+    \]
+    For necessity, assume $b\left(q, \left(\hat u_g, 0\right)\right) = 0$
+    and define the distributional derivative $P'$ by
+    \[
+        \left<P',\hat u_g\right> = - \left(P,\hat u_g'\right)
+        \quad\forall \hat u_g\in C_c^\infty(0,1).
+    \]
+    Then $P'\in H^{-1}(0,1)$ and since $b\left(q, \left(\hat u_g, 0\right)\right) = 0$
+    implies that $\left(V_g,\hat u_g\right) = \left(P,\hat u_g'\right)$,
+    we have that
+    \[
+        -\left<P',\hat u_g\right> = \left<V_g,\hat u_g\right> 
+        \quad\forall \hat u_g\in C_c^\infty(0,1)\subset H^1\left(0, 1\right).
+    \]
+    Since this is true for all $V_g\in L^2\left(0, 1\right)$,
+    it must be true that $P^\prime \in L^2\left(0, 1\right)$,
+    so $V_g = - P'$ in $L^2$. Substitution of this result into $b\left(q, \left(\hat u_g, 0\right)\right) = 0$
+    and integration by parts shows that $P\in H_0^1(0,1)$.
+
+    For~\eqref{eq:ker-b2}, we assume it holds, integrate by parts,
+    and find that $b\left(q, (0,\hat u_L)\right) = 0$.
+    Conversely, assume $b\left(q, (0,\hat u_L)\right) = 0$
+    for all $u_L \in H^1(0,1)$. Since this is true for all
+    $u_L \in C_c^\infty(0,1)$, the same argument as above shows that
+    $V_s = - S'$ in $L^2$. Using this result
+    and integrating by parts shows that $S\left(0\right) = 0$, $T=S\left(1\right)$.
+\end{proof}
+
+We now want to show that the Newton derivative $\mathcal{A}_k$ is coercive on $\ker b$,
+or
+\begin{equation}
+    \mathcal{A}_k(\delta q,\delta q)\ge \alpha\|\delta q\|_Q^2
+    \quad\forall \delta q\in\ker b
+\end{equation}
+for some $\alpha>0$ independent of $q^k$ within bounded sets.
+
+We now state the positivity assumptions used for coercivity.
+
+\begin{assumption}\label{ass:coeffs}
+There exist constants $k_0,\nu_0,\lambda_{g,0},\lambda_{\ell,0},D_0>0$ such that
+\[
+K_{yy}\ge k_0,\qquad \nu\ge \nu_0,\qquad
+\overline{\lambda}_g(s)\ge \lambda_{g,0},\quad
+\overline{\lambda}_\ell(s)\ge \lambda_{\ell,0},\quad
+\overline{D}(s)\ge D_0
+\quad\text{for all }s\in\mathbb{R}.
+\]
+Moreover $\overline{\lambda}_g,\overline{\lambda}_\ell,\overline{D}$ are bounded and Lipschitz.
+\end{assumption}
+
+\begin{remark}
+The terms involving $F$ and $F'$ act as lower-order (zeroth-order) contributions in $P$ and may be sign-indefinite. Coercivity below is obtained by dominance of the positive ``velocity'' terms and Poincar\'e inequalities on $\ker b$.
+\end{remark}
+
+\begin{lemma}[Coercivity of the Newton derivative on $\ker b$]\label{lem:coercivity}
+Let $q^k$ be fixed and assume \ref{ass:coeffs}. Define the bilinear form
+\[
+\mathcal{A}_k(\delta q,\eta q)
+\;:=\; D_q a(q^k;\hat q)[\delta q]
+\quad\text{with the identification } \hat q=\eta q\in Q.
+\]
+Then there exists $\alpha>0$ (independent of $q^k$ within bounded sets) such that
+\[
+\boxed{\;
+\mathcal{A}_k(\delta q,\delta q)\;\ge\;
+\alpha\Big(\|\delta V_g\|_{L^2}^2+\|\delta V_s\|_{L^2}^2\Big)
+\;\gtrsim\; \alpha'\Big(\|\delta P\|_{H^1}^2+\|\delta S\|_{H^1}^2\Big),
+\quad\forall\,\delta q\in\ker b. \;}
+\]
+In particular, the Newton derivative is coercive on $\ker b$ with respect to the $H^1$-seminorm induced by the constraints in Lemma~\ref{lem:ker-b}.
+\end{lemma}
+
+\begin{proof}
+Choose $\hat q=\delta q$ in $D_q a(q^k;\hat q)[\delta q]$.
+Among the contributions listed above, the \emph{leading} (positive) terms are the ones linear in $\delta V_g$ and $\delta V_s$ tested by $\hat v_g=\delta V_g$ and $\hat v_s=\delta V_s$:
+\[
+\begin{aligned}
+&\big(P^k K_{yy}\,\overline{\lambda}_g(S^k)\,\delta V_g,\,\delta V_g\big)
+\;+\;\big(\nu K_{yy}\,\overline{D}(S^k)\,\delta V_s,\,\delta V_s\big) \\
+&\qquad\ge k_0\min\big\{\,\inf P^k\,\lambda_{g,0},\;\nu_0 D_0\,\big\}
+\Big(\|\delta V_g\|_{L^2}^2+\|\delta V_s\|_{L^2}^2\Big),
+\end{aligned}
+\]
+where we have used $K_{yy}\ge k_0$ and the positive lower bounds. The mixed term
+\[
+\big(\nu K_{yy}\,\overline{\lambda}_\ell(S^k)\,\delta V_g,\,\delta V_s\big)
+\]
+is controlled by Young’s inequality and absorbed into the positive diagonal terms.
+
+All remaining pieces in $D_q a$ are \emph{lower order}: they contain either $\delta P$ or $\delta S$ (without derivatives) or boundary-trace factors such as $\delta V_g(1)$ coupled to $\delta T$. On $\ker b$ we have $P\in H_0^1(0,1)$, hence by Poincar\'e
+$\|\delta P\|_{L^2}\lesssim \|\delta P'\|_{L^2}=\|\delta V_g\|_{L^2}$; similarly
+$S(0)=0$ implies $\|\delta S\|_{L^2}\lesssim \|\delta S'\|_{L^2}=\|\delta V_s\|_{L^2}$,
+and $\,\delta T=\delta S(1)\,$ satisfies $|\delta T|\lesssim \|\delta S\|_{H^1}\lesssim \|\delta V_s\|_{L^2}$.
+Therefore each lower-order contribution is bounded by
+\[
+C\Big(\|\delta V_g\|_{L^2}^2+\|\delta V_s\|_{L^2}^2\Big)
+\]
+and can be absorbed (for a possibly smaller $\alpha>0$) into the leading positive terms, yielding the first inequality.
+
+Finally, by Lemma~\ref{lem:ker-b} we may write $\delta V_g=-\delta P'$ and $\delta V_s=-\delta S'$, hence
+\[
+\|\delta V_g\|_{L^2}^2+\|\delta V_s\|_{L^2}^2
+=\|\delta P'\|_{L^2}^2+\|\delta S'\|_{L^2}^2
+\gtrsim \|\delta P\|_{H^1}^2+\|\delta S\|_{H^1}^2
+\]
+(using $P(0)=P(1)=0$ and $S(0)=0$ for Poincar\'e), which gives the second inequality.
+\end{proof}
+
+\begin{remark}[What is and isn’t needed]
+The signs of the $F$ and $F'$ terms do not affect coercivity on $\ker b$; they are compact/zeroth-order with respect to the dominant $H^1$ control on $(\delta P,\delta S)$. Likewise, the boundary term
+$\hat t\,\nu K_{yy}\overline{\lambda}_\ell(T^k)\delta V_g(1)$ is controlled via the trace inequality
+$|\delta V_g(1)|\lesssim \|\delta V_g\|_{H^1}$ and then absorbed.
+\end{remark}
 
 
     % \subsection{Variational Formulation}

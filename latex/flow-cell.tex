@@ -158,7 +158,7 @@
     \end{equation}
 
     In this work, we express $\lambda_\text{l}$ and $p_\text{c}$
-    via the van Genuchten{--}Maulem model~\cite{vanGenuchten1980,Maulem1976}:
+    via the van Genuchten{--}Mualem model~\cite{vanGenuchten1980,Mualem1976}:
     \begin{subequations}
         \label{eqs:5}
     \begin{align}
@@ -326,7 +326,7 @@
         \label{eq:17}
         \widetilde{\nabla} s \cdot\vect{n} = 0, \qquad \text{ on } \widetilde{\Gamma}_\text{t}.
     \end{equation}
-    This is similar in philosophy to the Dankenwarts
+    This is similar in philosophy to the Danckwarts
     boundary condition for the mole fraction of a component
     at an outlet boundary.
 
@@ -727,8 +727,7 @@
         > P_\text{g}^\text{w}\varphi \left(\frac{1}{P_\text{w} - P_\text{g}^\text{w}} - 1\right).
     \]
 
-    \section{Numerical Method}
-    \subsection{Variational Formulation}
+\section{Mixed Variational Formulation}
     In this work, we utilize a mixed expanded variational
     form to obtain an accurate representation of the velocity
     fields of gas and liquid water, and we used the mixed-expanded
@@ -835,7 +834,7 @@
         \label{lem:trace}
         There exists some constant $C_{tr} > 0$ such that
         \begin{equation}
-            \label{eq:98}
+            \label{eq:43}
             |u\left(1\right)| \le C_{tr} \|u\|_{H^1\left(0, 1\right)}
             \quad u \in H^1\left(0, 1\right).
         \end{equation}
@@ -880,7 +879,7 @@
     \]
     Thus,
     \begin{equation}
-        \label{eq:continuity-of-b}
+        \label{eq:44}
         |b\left(q, \hat{w}\right)|
         \le \sqrt{1 + C_{tr}^2}\|q\|_Q \|\hat{w}\|_W.
     \end{equation}
@@ -894,32 +893,47 @@
         \frac{b\left(q, \hat{w}\right)}{\|q\|_Q \|\hat{w}\|_W}
         \ge \beta.
     \]
-    From Cauchy{--}Schwarz, 
-    \begin{equation}
-        \label{eq:100}
-        \frac{| b\left(q, \hat{w}\right)|}{\|q\|_Q}
-        \le \frac{\vect{a}\cdot\vect{b}}{\sqrt{\vect{a}\cdot\vect{a}}}
-        \le  \sqrt{\vect{b}\cdot\vect{b}}.
-    \end{equation}
-    Since the upper bound in~\eqref{eq:100} is independent of $q$,
+    For each fixed $\hat{w}\in W$, the map
+    $L_{\hat{w}}: Q \to \mathbb{R}$ defined as
+    $L_{\hat{w}}\left(q\right) = b\left(q, \hat{w}\right)$
+    is a bounded linear functional on $Q$.
+    By the Riesz Representation Theorem, there exists a unique
+    element $B^\ast \hat{w}\in Q$ such that
+    \[
+        b\left(q, \hat{w}\right) = \left(q, B^\ast \hat{w}\right)_Q.
+    \]
+    This defines a bounded linear operator $B^\ast: W \to Q$.
+    From the definition of 
+    \[
+        b\left(q, \hat{w}\right)
+        = \left(P, \hat{u}_g^\prime\right)
+        + \left(S, \hat{u}_L^\prime\right)
+        - \left(V_g, \hat{u}_g\right)
+        - \left(V_s, \hat{u}_L\right)
+        - T \hat{u}_L\left(1\right),
+    \]
     it follows that
     \[
-        \sup_{\substack{q\in Q\\ q\ne 0}}
-        \frac{| b\left(q, \hat{w}\right)|}{\|q\|_Q}
-        = \sqrt{\vect{b}\cdot\vect{b}}
+        B^\ast \hat{w}
+        = \left(\hat{u}_g^\prime, \hat{u}_L^\prime, -\hat{u}_g, -\hat{u}_L, -\hat{u}_L\left(1\right)\right).
     \]
-    and
+    Thus, 
+    \[
+        \sup_{q\ne 0} \frac{b\left(q, \hat{w}\right)}{\|q\|_Q}
+        =\sup_{q\ne 0} \frac{\left(q, B^\ast \hat{w}\right)}{\|q\|_Q} 
+        = \|B^\ast \hat{w}\|_Q.
+    \]
+    Consequently, 
     \begin{equation}
-        \label{eq:101}
+        \label{eq:45}
         \inf_{\substack{\hat{w}\in W\\\hat{w}\ne 0}}
         \sup_{\substack{q\in Q\\ q\ne 0}}
         \frac{| b\left(q, \hat{w}\right)|}{\|q\|_Q \|\hat{w}\|_W}
         = \inf_{\substack{\hat{w}\in W\\\hat{w}\ne 0}}
-        \frac{\sqrt{\vect{b}\cdot\vect{b}}}{\|\hat{w}\|_W}
-        = \inf_{\substack{\hat{w}\in W\\\hat{w}\ne 0}}
-        \frac{\sqrt{\|\hat{u}_L\|_{H^1}^2 + \|\hat{u}_g\|_{H^1}^2 + |\hat{u}_L\left(1\right)|^2}}{
-        \sqrt{\|\hat{u}_L\|_{H^1}^2 + \|\hat{u}_g\|_{H^1}^2}
-        }\ge 1.
+        \frac{\|B^\ast \hat{w}\|_Q}{\|\hat{w}\|_W}
+        \ge \inf_{\substack{\hat{w}\in W\\\hat{w}\ne 0}}
+        \frac{\sqrt{\|\hat{u}_g\|_{H^1}^2 + \|\hat{u}_L\|_{H^1}^2}}{\sqrt{\|\hat{u}_g\|_{H^1}^2 + \|\hat{u}_L\|_{H^1}^2}}
+        = 1.
     \end{equation}
 
     \subsection*{Newton linearization of $a$ and coercivity on $\ker b$}
@@ -974,6 +988,7 @@ where
 The Newton update seeks $(\delta q,\delta w)\in Q\times W$ such that, for all test
 $(\hat q,\hat w)\in Q\times W$,
 \begin{equation}
+    \label{eq:46}
 \begin{aligned}
 \mathcal{A}_k\left(\delta q, \hat{q}\right) + b(\hat q, \delta w)
 =& - a\left(q^k; \hat q\right) - b(\hat q, w^k), \\
@@ -1000,14 +1015,14 @@ b(q,\hat w)= - (V_s,\hat u_L) + (S,\hat u_L') - T\,\hat u_L(1)
 Then $q\in\ker b$ if and only if
 \begin{subequations}
     \begin{align}
-        V_g =& - P^\prime \text{ in }L^2,\quad &P\in H_0^1(0,1), \label{eq:ker-b1}\\
-        V_s =& - S^\prime \text{ in }L^2,\quad &S(0)=0,\quad T=S(1). \label{eq:ker-b2}
+        V_g =& - P^\prime \text{ in }L^2,\quad &P\in H_0^1(0,1), \label{eq:47a}\\
+        V_s =& - S^\prime \text{ in }L^2,\quad &S(0)=0,\quad T=S(1). \label{eq:47b}
     \end{align}
 \end{subequations}
 \end{lemma}
 
 \begin{proof}
-    If we assume~\eqref{eq:ker-b1}, integration by parts gives
+    If we assume~\eqref{eq:47a}, integration by parts gives
     \[
     b\left(q, (\hat u_g,0)\right)
     = - (V_g,\hat u_g) + (P,\hat u_g')
@@ -1031,7 +1046,7 @@ Then $q\in\ker b$ if and only if
     so $V_g = - P'$ in $L^2$. Substitution of this result into $b\left(q, \left(\hat u_g, 0\right)\right) = 0$
     and integration by parts shows that $P\in H_0^1(0,1)$.
 
-    For~\eqref{eq:ker-b2}, we assume it holds, integrate by parts,
+    For~\eqref{eq:47b}, we assume it holds, integrate by parts,
     and find that $b\left(q, (0,\hat u_L)\right) = 0$.
     Conversely, assume $b\left(q, (0,\hat u_L)\right) = 0$
     for all $u_L \in H^1(0,1)$. Since this is true for all
@@ -1055,14 +1070,14 @@ We begin by defining a bounded linear map $\Pi : Q \to Q$ where
     \Pi q = \left(P, S, V_g, V_s, 0\right),
 \]
 i.e., $\Pi$ sets the last component $T$ to zero.
-Since $\Pi\hat q\in\ker b$ for all $\hat q\in Q$, and
+Since 
 \[
     \sup_{\substack{\hat{q}\in \ker b,\\\hat{q}\ne 0}}
     \frac{\mathcal{A}_k(\delta q,\hat{q})}{\|\hat{q}\|_Q^2}
     \ge 
     \frac{\mathcal{A}_k(\delta q,\Pi\delta q)}{\|\Pi\delta q\|_Q^2},
 \]
-so if we can show that
+if
 \[
     \tilde{\alpha} := \inf_{\substack{\delta q \in \ker b,\\\delta q\ne 0}} 
     \frac{\mathcal{A}_k(\delta q,\Pi\delta q)}{\|\Pi\delta q\|_Q^2 \|\delta q\|_Q^2} > 0,
@@ -1087,7 +1102,7 @@ are all non-negative.
 
 Therefore, 
 \begin{equation}
-    \label{eq:intermediate-result}
+    \label{eq:49}
     \mathcal{A}_k\left(q, q\right)
     \ge \left(\alpha_2^k V_g, V_g\right)
     + \left(\alpha_3^k S, V_g\right)
@@ -1107,8 +1122,8 @@ Therefore,
     \]
     Then, for any $u\in H_0^1\left(0, 1\right)$,
     \begin{equation}
-        \label{eq:HP}
-        \int_0^1 a\left(y\right)\lvert u^\prime\left(y\right)\rvert \, dy
+        \label{eq:50}
+        \int_0^1 a\left(y\right)\lvert u^\prime\left(y\right)\rvert^2 \, dy
         \ge \frac{1}{H}\int_0^1 \lvert u\left(y\right)\rvert^2\, dy.
     \end{equation}
 \end{lemma}
@@ -1136,12 +1151,12 @@ Therefore,
         \le \int_0^1 a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
         \min{\left(\int_0^y a\left(x\right)^{-1}\, dx, \int_y^1 a\left(x\right)^{-1}\, dx\right)}.
     \]
-    Integrating over $y$ and rearranging yields~\eqref{eq:HP}.
+    Integrating over $y$ and rearranging yields~\eqref{eq:50}.
 \end{proof}
 
-From Lemma~\ref{lem:HP} and the kernel relation~\eqref{eq:ker-b1}, it follows that
+From Lemma~\ref{lem:HP} and the kernel relation~\eqref{eq:47a}, it follows that
 \begin{equation}
-    \label{eq:Vg-lower-bound}
+    \label{eq:51}
     \left(\alpha_2^k V_g, V_g\right)
     \ge \frac{1}{H_{V_g}}\|P\|_{L^2}^2,
     \quad
@@ -1155,7 +1170,7 @@ From Lemma~\ref{lem:HP} and the kernel relation~\eqref{eq:ker-b1}, it follows th
     \label{lem:Poincare}
     For any $u\in H^1(0,1)$ with $u(0)=0$, $a\left(y\right) > 0$ a. e. on $(0, 1)$,
     \begin{equation}
-        \label{eq:Poincare}
+        \label{eq:52}
         \int_0^1 a\left(y\right)\lvert u^\prime\left(y\right)\rvert^2 \, dy
         \ge \frac{1}{H_L}\int_0^1 \lvert u\left(y\right)\rvert^2\, dy,
     \end{equation}
@@ -1195,20 +1210,20 @@ From Lemma~\ref{lem:HP} and the kernel relation~\eqref{eq:ker-b1}, it follows th
                 \int_s^1 a\left(z\right)^{-1}\, (1 - z)\, dz = H_L.
     \end{aligned}
     \]
-    Rearranging yields the result~\eqref{eq:Poincare}.
+    Rearranging yields the result~\eqref{eq:52}.
 \end{proof}
 
-From Lemma~\ref{lem:Poincare} and the kernel relation~\eqref{eq:ker-b2}, it follows that
+From Lemma~\ref{lem:Poincare} and the kernel relation~\eqref{eq:47b}, it follows that
 \begin{equation}
-    \label{eq:Vs-lower-bound}
+    \label{eq:53}
     \left(\alpha_6^k V_s, V_s\right)
     \ge \frac{1}{H_{V_s}}\|S\|_{L^2}^2,
     \quad
     H_{V_s} = \int_0^1 \frac{1 - x}{\alpha_6^k\left(x\right)}\, dx.
 \end{equation}
 
-The terms involving $\alpha_3^k$ and $\alpha_8^k$ in~\eqref{eq:intermediate-result} are
-bound with Cauchy-Schwarz, the kernel relation~\eqref{eq:ker-b1}, and Young's inequality:
+The terms involving $\alpha_3^k$ and $\alpha_8^k$ in~\eqref{eq:49} are
+bound with Cauchy-Schwarz, the kernel relation~\eqref{eq:47a}, and Young's inequality:
 \[
 \begin{aligned}
 \lvert\left(\alpha_3^k S, V_g\right)\rvert
@@ -1219,12 +1234,12 @@ bound with Cauchy-Schwarz, the kernel relation~\eqref{eq:ker-b1}, and Young's in
 \end{aligned}
 \]
 for any $\varepsilon_1,\varepsilon_2>0$.
-Thus, combining with~\eqref{eq:Vg-lower-bound} and~\eqref{eq:Vs-lower-bound}
+Thus, combining with~\eqref{eq:51} and~\eqref{eq:53}
 and Poincar\'{e} (for $P\in H_0^1\left(0, 1\right)$,
  $\|P\|_{L^2}\le C_P\|P'\|_{L^2}$ with $C_P=1/\pi$), 
-Equation~\eqref{eq:intermediate-result} becomes
+Equation~\eqref{eq:49} becomes
 \begin{equation}
-    \label{eq:final-lower-bound}
+    \label{eq:54}
     \mathcal{A}_k\left(q, q\right)
     \ge \left(
         \frac{1}{H_{V_g}} - \frac{\|\alpha_3^k\|_{L^\infty}^2}{2\varepsilon_1C_P^2} - \frac{\varepsilon_2}{2}
@@ -1251,13 +1266,13 @@ gives
 \]
 Thus, if
 \begin{equation}
-    \label{eq:coercivity-conditions}
+    \label{eq:55}
     \min{\left(\frac{1}{H_{V_g}},\frac{1}{H_{V_s}}\right)} > \frac{1}{2}\left(\frac{\|\alpha_3^k\|_{L^\infty}}{C_P} + \|\alpha_8^k\|_{L^\infty}\right),
 \end{equation}
 then $\mathcal{A}_k$ is coercive on $\ker b$.
 Substituting and rearranging, this requirement can be simplified to
 \begin{equation}
-    \label{eq:coercivity-conditions-2}
+    \label{eq:56}
     \begin{aligned}
     &\min{\left\{
         \frac{1}{\displaystyle \int_0^1 \min{\left(
@@ -1274,102 +1289,75 @@ Substituting and rearranging, this requirement can be simplified to
 \end{equation}
 
 
-    % \subsection{Variational Formulation}
-    % We solve the equations numerically using a finite-element method
-    % in a two-step process.
-    % Since the equations are highly coupled and nonlinear,
-    % we first solve for the saturation $s$ and the gas pressure $P$
-    % using the standard Galerkin finite-element method
-    % with piecewise linear and continuous basis functions.
-    % We then use the computed values of $s$ and $P$
-    % to compute the improved approximations of the flow
-    % of gas and liquid; namely, we post-process
-    % the computed values of $s$ and $P$ to obtain
-    % local flow-rates of gas and liquid
-    % that conserve mass locally using
-    % Raviart--Thomas finite elements.
-    % Waiting to the post-processing step
-    % until after the solution of the nonlinear equations
-    % allows for a smaller linear system to be solved
-    % at each interation of the Newton method,
-    % while still allowing for accurate
-    % computation of the flow-rates.
+\section{Mixed Finite Element Method}
+    We consider an unstructured mesh $\mathcal{L}_h$ of $2N$ line segments in $\left[0, 1\right]$,
+    where $N$ is an integer greater than 1.
+    For $0 \le Y \le \varphi$, a total of $N+1$ vertexes are used,
+    and the segments connecting the vertexes are numbered 
+    with increasing $Y$-coordinate from $1$ to $N$.
+    The length of each segment $i=1$ to $N$ is
+    \[
+        \varphi \left(\frac{1 - r_1}{1 - r_1^N}\right)r_1^{i-1},
+    \]
+    where $r_1$ is a constant chosen so that $r_1 > 1$
+    (the length of the line segments increase by a multiplicative factor of $r_1$ with $i$) and 
+    \begin{equation}
+        \label{eq:57}
+        \frac{1 - \varphi}{N}\ge \varphi \left(\frac{1 - r_1}{1 - r_1^N}\right)r_1^{N-1}.
+    \end{equation}
+    For $\varphi < Y \le 1$, a total of $N + 1$ vertexes are used,
+    and the lengths of each segment $i=N+1$ to $2N$ are
+    \[
+        \left(1 - \varphi\right) \left(\frac{1 - r_2}{1 - r_2^N}\right)r_2^{i-N-1},
+    \]
+    where $r_2 \ge 1$ is chosen so that the length of segment
+    $N$ is equal to the length of segment $N+1$.
+    Numerically, $r_2$ is determined by the argument of
+    \[
+        \min_{x \ge 1 + \varepsilon}
+        \left[
+            \left(1 - \varphi\right) \left(\frac{1 - x}{1 - x^N}\right)
+            - \varphi \left(\frac{1 - r_1}{1 - r_1^N}\right)r_1^{N-1}
+        \right]^2,
+    \]
+    where $\varepsilon$ is a small positive number, typically $10^{-6}$.
+    Since
+    \[
+        \lim_{x\to 1^+} \frac{1 - x}{1 - x^N} = \frac{1}{N},
+        \qquad
+        \lim_{x\to\infty} \frac{1 - x}{1 - x^N} = 0,
+    \]
+    it follows that a unique $r_2$ exists if~\eqref{eq:57} is satisfied and
+    \[
+        \frac{d }{d x} \left(\frac{1 - x}{1 - x^N}\right)
+        = - \frac{g\left(x\right)}{\left(1 - x^N\right)^2} < 0 \text{ for } x > 1,
+    \]
+    where $g\left(x\right)$ is defined as
+    \[
+        g\left(x\right) = \left(N - 1\right)x^N - Nx^{N-1} + 1.
+    \]
+    Since $r_1$ was chosen for~\eqref{eq:57} to hold,
+    it follows that $r_2$ is uniquely determined if $g\left(x\right) \ge 0$ for $x > 1$
+    This follows from the fact that $g\left(1\right) = 0$
+    and $g^\prime\left(x\right) =  N\left(N-1\right)\left(x^{N-1} - x^{N-2}\right) > 0$ for $x > 1$. 
 
-    % We consider an unstructured mesh $\mathcal{L}_h$ of $2N$ line segments in $\left[0, 1\right]$,
-    % where $N$ is an integer greater than 1.
-    % For $0 \le Y \le \varphi$, a total of $N+1$ vertexes are used,
-    % and the segments connecting the vertexes are numbered 
-    % with increasing $Y$-coordinate from $1$ to $N$.
-    % The length of each segment $i=1$ to $N$ is
-    % \[
-    %     \varphi \left(\frac{1 - r_1}{1 - r_1^N}\right)r_1^{i-1},
-    % \]
-    % where $r_1$ is a constant chosen so that $r_1 > 1$
-    % (the length of the line segments increase by a multiplicative factor of $r_1$ with $i$) and 
-    % \begin{equation}
-    %     \label{eq:43}
-    %     \frac{1 - \varphi}{N}\ge \varphi \left(\frac{1 - r_1}{1 - r_1^N}\right)r_1^{N-1}.
-    % \end{equation}
-    % For $\varphi < Y \le 1$, a total of $N + 1$ vertexes are used,
-    % and the lengths of each segment $i=N+1$ to $2N$ are
-    % \[
-    %     \left(1 - \varphi\right) \left(\frac{1 - r_2}{1 - r_2^N}\right)r_2^{i-N-1},
-    % \]
-    % where $r_2 \ge 1$ is chosen so that the length of segment
-    % $N$ is equal to the length of segment $N+1$.
-    % Numerically, $r_2$ is determined by the argument of
-    % \[
-    %     \min_{x \ge 1 + \varepsilon}
-    %     \left[
-    %         \left(1 - \varphi\right) \left(\frac{1 - x}{1 - x^N}\right)
-    %         - \varphi \left(\frac{1 - r_1}{1 - r_1^N}\right)r_1^{N-1}
-    %     \right]^2,
-    % \]
-    % where $\varepsilon$ is a small positive number, typically $10^{-6}$.
-    % Since
-    % \[
-    %     \lim_{x\to 1^+} \frac{1 - x}{1 - x^N} = \frac{1}{N},
-    %     \qquad
-    %     \lim_{x\to\infty} \frac{1 - x}{1 - x^N} = 0,
-    % \]
-    % it follows that a unique $r_2$ exists if~\eqref{eq:43} is satisfied and
-    % \[
-    %     \frac{d }{d x} \left(\frac{1 - x}{1 - x^N}\right)
-    %     = - \frac{g\left(x\right)}{\left(1 - x^N\right)^2} < 0 \text{ for } x > 1,
-    % \]
-    % where $g\left(x\right)$ is defined as
-    % \[
-    %     g\left(x\right) = \left(N - 1\right)x^N - Nx^{N-1} + 1.
-    % \]
-    % Since $r_1$ was chosen for~\eqref{eq:43} to hold,
-    % it follows that $r_2$ is uniquely determined if $g\left(x\right) \ge 0$ for $x > 1$
-    % This follows from the fact that $g\left(1\right) = 0$
-    % and $g^\prime\left(x\right) =  N\left(N-1\right)\left(x^{N-1} - x^{N-2}\right) > 0$ for $x > 1$. 
-
-    % To define a finite-element method,
-    % we consider the finite-dimensional function spaces, defined as
-    % \[
-    %     \begin{aligned}
-    %         V_k =& \left\{
-    %             v\in H^1\left(\Omega\right):
-    %             \; v|_L \in \mathbb{P}_k, \;\forall L \in \mathcal{L}_h
-    %         \right\}, \\
-    %         V_{k}^{a}
-    %         =& \left\{
-    %             v\in V_k: \;
-    %             v\left(0\right) = a
-    %         \right\}, \\
-    %         V_{k}^{a,b}
-    %         =& \left\{
-    %             v\in V_{k}: 
-    %             \; v\left(0\right) = a,
-    %             \; v\left(1\right) = b
-    %             \right\},
-    %     \end{aligned}
-    % \]
-    % for some $k\ge 1$,
-    % where $\mathbb{P}_k$ is the space of polynomials
-    % of degree at most $k$.
+    We consider the following finite-dimensional function spaces,
+    \[
+    \left\{
+        \begin{aligned}
+        \mathcal{H}_k =& \left\{
+            v\in H^1\left(0, 1\right):
+            \; v|_L \in \mathbb{P}_k, \;\forall L \in \mathcal{L}_h
+        \right\}, \\
+        \mathcal{X}_k =& \left\{
+            v\in L^2\left(0, 1\right):
+            \; v|_L \in \mathbb{P}_k, \;\forall L \in \mathcal{L}_h
+        \right\}, 
+        \end{aligned}
+    \right.
+    \]
+    where $\mathbb{P}_k$ is the space of polynomials
+    of degree at most $k$.
 
     % The discrete variational formulation of
     % Equations~\eqref{eq:29a} and~\eqref{eq:31} with (??) is:
@@ -1410,7 +1398,7 @@ Substituting and rearranging, this requirement can be simplified to
     % the outlet flow-rates of gas and liquid
     % can be computed as
     % \begin{equation}
-    %     \label{eq:45}
+    %     \label{eq:59}
     %     \mathcal{V}_\text{g} = -p_\text{f}\ell_\text{y}^2\pi\beta
     %     K_{yy} 
     %     P\left(1\right) \lambda_\text{g}\left(S\left(1\right)\right)
@@ -1418,7 +1406,7 @@ Substituting and rearranging, this requirement can be simplified to
     % \end{equation}
     % and
     % \begin{equation}
-    %     \label{eq:46}
+    %     \label{eq:60}
     %     \mathcal{V}_\text{l} = -p_\text{f}\ell_\text{y}^2\pi\beta\nu 
     %     K_{yy}
     %     \overline{\lambda}_\text{l}\left(S\left(1\right)\right)
@@ -1426,14 +1414,14 @@ Substituting and rearranging, this requirement can be simplified to
     % \end{equation}
     % respectively, or
     % \begin{equation}
-    %     \label{eq:47}
+    %     \label{eq:61}
     %     \mathcal{V}_\text{g} = -\kappa
     %     P\left(1\right) \lambda_\text{g}\left(S\left(1\right)\right)
     %     \frac{d P}{d Y}\left(1\right),
     % \end{equation}
     % and
     % \begin{equation}
-    %     \label{eq:48}
+    %     \label{eq:62}
     %     \mathcal{V}_\text{l} = -\kappa\nu 
     %     \overline{\lambda}_\text{l}\left(S\left(1\right)\right)
     %     \frac{d P}{d Y}\left(1\right),
@@ -1540,7 +1528,7 @@ Substituting and rearranging, this requirement can be simplified to
     % and~\eqref{eq:31} from $Y=0$ to $Y=1$ and apply~\eqref{eq:30c} with the second of~\eqref{eqs:5},
     % yielding
     % \begin{equation}
-    %     \label{eq:49}
+    %     \label{eq:63}
     %     U_\text{g}^\text{N}\left(P\left(1\right), S\left(1\right)\right)
     %     = \int_{0}^\varphi F\left(P\left(y\right)\right)\, dy
     % \end{equation}
@@ -1621,7 +1609,7 @@ Substituting and rearranging, this requirement can be simplified to
     % we therefore search for $\mathcal{U}_\text{g}^\text{N} \in V_k^{0}$
     % such that
     % \begin{subequations}
-    %     \label{eqs:52}
+    %     \label{eqs:66}
     %     \begin{align}
     %         \left(\frac{d \mathcal{U}_\text{g}^\text{N}}{d Y}, \frac{d v}{d Y}\right)
     %         =& \left(F\left(P\right), \frac{d v}{d Y}\right), \\
@@ -1641,7 +1629,7 @@ Substituting and rearranging, this requirement can be simplified to
     %     = \left(F\left(P\right), \frac{d v}{d Y}\right)
     %     + \left(U_\text{g}^\text{N}\left(P, S\right), v \right),
     % \]
-    % Equations~\eqref{eqs:52} can be rewritten as:
+    % Equations~\eqref{eqs:66} can be rewritten as:
     % find $\mathcal{U}_\text{g}^\text{N} \in V_k^0$
     % such that
     % \begin{equation}
@@ -1657,7 +1645,7 @@ Substituting and rearranging, this requirement can be simplified to
     %     M = \max{\left\{\|F\|_{L^2\left(\left[0, 1\right]\right)},\|U_\text{g}^\text{N}\|_{L^2\left(\left[0, 1\right]\right)}\right\}},
     % \]
     % if follows from the Lax-Milgram Lemma that there exists
-    % a unique solution to~\eqref{eqs:52} that
+    % a unique solution to~\eqref{eqs:66} that
     % \[
     %     \|\mathcal{U}_\text{g}^\text{N}\|_{H^1\left(\left[0, 1\right]\right)} \le \|\ell\| = M.
     % \]

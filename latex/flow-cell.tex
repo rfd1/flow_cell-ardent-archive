@@ -944,16 +944,30 @@ $D_q a(q^k;\hat q)[\delta q]$ is computed termwise:
 \boxed{
 \begin{aligned}
 D_q a(q^k;\hat q)[\delta q]
-&=\Big((\delta P)K_{yy}\,\overline{\lambda}_g(S^k)\,V_g^k,\,\hat v_g\Big)
- +\Big(P^k K_{yy}\,\overline{\lambda}_g(S^k)\,\delta V_g,\,\hat v_g\Big) \\
-&\quad +\Big(P^k K_{yy}\,\overline{\lambda}_g'(S^k)\,\delta S\,V_g^k,\,\hat v_g\Big) \\[2mm]
-&\quad +\Big(\nu K_{yy}\,[\,\overline{\lambda}_\ell(S^k)\,\delta V_g + \overline{D}(S^k)\,\delta V_s\,],\,\hat v_s\Big) \\
-&\quad +\Big(\nu K_{yy}\,[\,\overline{\lambda}_\ell'(S^k)\,\delta S\,V_g^k + \overline{D}'(S^k)\,\delta S\,V_s^k\,],\,\hat v_s\Big) \\[2mm]
-&\quad -\!\int_0^1 \!\!\big(F(P^k)+P^k F'(P^k)\big)\,\delta P\,\hat p\,dy
- \;+\!\int_0^1 \!\!P_{\mathrm{w}}^{\mathrm{g}}\,F'(P^k)\,\delta P\,\hat s\,dy \\[2mm]
+&=\Big(\alpha_1^k \delta P,\,\hat v_g\Big)
+ +\Big(\alpha_2^k \delta V_g,\,\hat v_g\Big) \\
+&\quad +\Big(\alpha_3^k\delta S,\,\hat v_g\Big) \\[2mm]
+&\quad +\Big(\alpha_4^k\,\delta V_g, \hat{v}_s\Big) + \Big(\alpha_6^k\,\delta V_s\,, \hat{v}_s\Big) \\
+&\quad +\Big(\alpha_5^k \, \delta S, \, \hat{v}_s\Big) \\[2mm]
+&\quad - \left(\alpha_7^k \, \delta P, \hat p\right)
++ \left(\alpha_8^k \delta P, \hat{s}\right) \\
 &\quad +\; \hat t\,\nu K_{yy}\Big(\overline{\lambda}_\ell'(T^k)\,\delta T\,V_g^k(1)
  + \overline{\lambda}_\ell(T^k)\,\delta V_g(1)\Big).
 \end{aligned}}
+\]
+where
+\[
+    \begin{aligned}
+        \alpha_1^k \coloneqq& K_{yy}\,\overline{\lambda}_g(S^k)V_g^k, \\
+        \alpha_2^k \coloneqq& P^k K_{yy}\,\overline{\lambda}_g(S^k), \\
+        \alpha_3^k \coloneqq& P^k K_{yy}\,\overline{\lambda}_g'(S^k)\,\,V_g^k, \\
+        \alpha_4^k \coloneqq& \nu K_{yy}\,\overline{\lambda}_\ell(S^k), \\
+        \alpha_5^k \coloneqq& \nu K_{yy}\,\left[\overline{\lambda}_\ell^\prime\left(S^k \right)V_g^k
+        + \overline{D}^\prime\left(S^k\right)V_s^k\right], \\
+        \alpha_6^k \coloneqq& \nu K_{yy}\,\overline{D}(S^k), \\
+        \alpha_7^k \coloneqq& \mathbf{1}_{Y\le \varphi}\left[F\left(P^k\right) + P^k F^\prime\left(P^k\right)\right], \\
+        \alpha_8^k \coloneqq& \mathbf{1}_{Y\le \varphi}P_g^wF^\prime\left(P^k\right), \\
+    \end{aligned}
 \]
 
 \paragraph{Newton step.}
@@ -1027,90 +1041,237 @@ Then $q\in\ker b$ if and only if
 \end{proof}
 
 We now want to show that the Newton derivative $\mathcal{A}_k$ is coercive on $\ker b$,
-or
+or that~\cite[Thm.~4.2.2, Eqs. (4.2.26,4.2.27)]{BoffiBrezziFortin2013}
 \begin{equation}
-    \mathcal{A}_k(\delta q,\delta q)\ge \alpha\|\delta q\|_Q^2
+    \inf_{\substack{\delta q \in \ker b,\\\delta q\ne 0}}
+    \sup_{\substack{\hat{q}\in Q,\\\hat{q}\ne 0}}
+    \frac{\mathcal{A}_k(\delta q,\hat{q})}{\|\delta q\|_Q^2 \|\hat{q}\|_Q^2}
+    \ge \alpha > 0,
     \quad\forall \delta q\in\ker b
 \end{equation}
 for some $\alpha>0$ independent of $q^k$ within bounded sets.
+We begin by defining a bounded linear map $\Pi : Q \to Q$ where
+\[
+    \Pi q = \left(P, S, V_g, V_s, 0\right),
+\]
+i.e., $\Pi$ sets the last component $T$ to zero.
+Since $\Pi\hat q\in\ker b$ for all $\hat q\in Q$, and
+\[
+    \sup_{\substack{\hat{q}\in \ker b,\\\hat{q}\ne 0}}
+    \frac{\mathcal{A}_k(\delta q,\hat{q})}{\|\hat{q}\|_Q^2}
+    \ge 
+    \frac{\mathcal{A}_k(\delta q,\Pi\delta q)}{\|\Pi\delta q\|_Q^2},
+\]
+so if we can show that
+\[
+    \tilde{\alpha} := \inf_{\substack{\delta q \in \ker b,\\\delta q\ne 0}} 
+    \frac{\mathcal{A}_k(\delta q,\Pi\delta q)}{\|\Pi\delta q\|_Q^2 \|\delta q\|_Q^2} > 0,
+\]
+then the desired coercivity follows with $\alpha=\tilde{\alpha}$.
 
 We now state the positivity assumptions used for coercivity.
-
 \begin{assumption}\label{ass:coeffs}
-There exist constants $k_0,\nu_0,\lambda_{g,0},\lambda_{\ell,0},D_0>0$ such that
-\[
-K_{yy}\ge k_0,\qquad \nu\ge \nu_0,\qquad
-\overline{\lambda}_g(s)\ge \lambda_{g,0},\quad
-\overline{\lambda}_\ell(s)\ge \lambda_{\ell,0},\quad
-\overline{D}(s)\ge D_0
-\quad\text{for all }s\in\mathbb{R}.
-\]
-Moreover $\overline{\lambda}_g,\overline{\lambda}_\ell,\overline{D}$ are bounded and Lipschitz.
+    We assume that
+    $V_g^k, V_s^k, P^k \ge 0$, $0 < S^k < 1$.
+    and
+    $V_g, V_s, P \ge 0$, $0 < S < 1$,
 \end{assumption}
+As a result of the first of Assumption~\ref{ass:coeffs}, it follows that
+$\alpha_1^k \ge 0$, $\alpha_4^k \ge 0$, $\alpha_5^k \ge 0$,
+$\alpha_7^k < 0$. With the second of Assumption~\ref{ass:coeffs},
+it further follows that $\left(\alpha_1^k P, V_g\right)$
+$\left(\alpha_4^k V_g, V_s\right)$, 
+$\left(\alpha_5^k S, V_s\right)$,
+and $-\left(\alpha_7^k P, P\right)$
+are all non-negative.
 
-\begin{remark}
-The terms involving $F$ and $F'$ act as lower-order (zeroth-order) contributions in $P$ and may be sign-indefinite. Coercivity below is obtained by dominance of the positive ``velocity'' terms and Poincar\'e inequalities on $\ker b$.
-\end{remark}
+Therefore, 
+\begin{equation}
+    \label{eq:intermediate-result}
+    \mathcal{A}_k\left(q, q\right)
+    \ge \left(\alpha_2^k V_g, V_g\right)
+    + \left(\alpha_3^k S, V_g\right)
+    + \left(\alpha_6^k V_s, V_s\right)
+    + \left(\alpha_8^k P, S\right).
+\end{equation}
 
-\begin{lemma}[Coercivity of the Newton derivative on $\ker b$]\label{lem:coercivity}
-Let $q^k$ be fixed and assume \ref{ass:coeffs}. Define the bilinear form
-\[
-\mathcal{A}_k(\delta q,\eta q)
-\;:=\; D_q a(q^k;\hat q)[\delta q]
-\quad\text{with the identification } \hat q=\eta q\in Q.
-\]
-Then there exists $\alpha>0$ (independent of $q^k$ within bounded sets) such that
-\[
-\boxed{\;
-\mathcal{A}_k(\delta q,\delta q)\;\ge\;
-\alpha\Big(\|\delta V_g\|_{L^2}^2+\|\delta V_s\|_{L^2}^2\Big)
-\;\gtrsim\; \alpha'\Big(\|\delta P\|_{H^1}^2+\|\delta S\|_{H^1}^2\Big),
-\quad\forall\,\delta q\in\ker b. \;}
-\]
-In particular, the Newton derivative is coercive on $\ker b$ with respect to the $H^1$-seminorm induced by the constraints in Lemma~\ref{lem:ker-b}.
+\begin{lemma}[Hardy-Poincar\'{e} Lower Bound]
+    \label{lem:HP}
+    Let $a\left(y\right) > 0$ a. e. on $(0, 1)$
+    and assume
+    \[
+        H \coloneqq \int_{0}^1 \min{\left(
+            \int_0^y a\left(x\right)^{-1}\, dx,
+            \int_y^1 a\left(x\right)^{-1}\, dx
+        \right)}\, dy
+    \]
+    Then, for any $u\in H_0^1\left(0, 1\right)$,
+    \begin{equation}
+        \label{eq:HP}
+        \int_0^1 a\left(y\right)\lvert u^\prime\left(y\right)\rvert \, dy
+        \ge \frac{1}{H}\int_0^1 \lvert u\left(y\right)\rvert^2\, dy.
+    \end{equation}
 \end{lemma}
-
 \begin{proof}
-Choose $\hat q=\delta q$ in $D_q a(q^k;\hat q)[\delta q]$.
-Among the contributions listed above, the \emph{leading} (positive) terms are the ones linear in $\delta V_g$ and $\delta V_s$ tested by $\hat v_g=\delta V_g$ and $\hat v_s=\delta V_s$:
-\[
-\begin{aligned}
-&\big(P^k K_{yy}\,\overline{\lambda}_g(S^k)\,\delta V_g,\,\delta V_g\big)
-\;+\;\big(\nu K_{yy}\,\overline{D}(S^k)\,\delta V_s,\,\delta V_s\big) \\
-&\qquad\ge k_0\min\big\{\,\inf P^k\,\lambda_{g,0},\;\nu_0 D_0\,\big\}
-\Big(\|\delta V_g\|_{L^2}^2+\|\delta V_s\|_{L^2}^2\Big),
-\end{aligned}
-\]
-where we have used $K_{yy}\ge k_0$ and the positive lower bounds. The mixed term
-\[
-\big(\nu K_{yy}\,\overline{\lambda}_\ell(S^k)\,\delta V_g,\,\delta V_s\big)
-\]
-is controlled by Young’s inequality and absorbed into the positive diagonal terms.
-
-All remaining pieces in $D_q a$ are \emph{lower order}: they contain either $\delta P$ or $\delta S$ (without derivatives) or boundary-trace factors such as $\delta V_g(1)$ coupled to $\delta T$. On $\ker b$ we have $P\in H_0^1(0,1)$, hence by Poincar\'e
-$\|\delta P\|_{L^2}\lesssim \|\delta P'\|_{L^2}=\|\delta V_g\|_{L^2}$; similarly
-$S(0)=0$ implies $\|\delta S\|_{L^2}\lesssim \|\delta S'\|_{L^2}=\|\delta V_s\|_{L^2}$,
-and $\,\delta T=\delta S(1)\,$ satisfies $|\delta T|\lesssim \|\delta S\|_{H^1}\lesssim \|\delta V_s\|_{L^2}$.
-Therefore each lower-order contribution is bounded by
-\[
-C\Big(\|\delta V_g\|_{L^2}^2+\|\delta V_s\|_{L^2}^2\Big)
-\]
-and can be absorbed (for a possibly smaller $\alpha>0$) into the leading positive terms, yielding the first inequality.
-
-Finally, by Lemma~\ref{lem:ker-b} we may write $\delta V_g=-\delta P'$ and $\delta V_s=-\delta S'$, hence
-\[
-\|\delta V_g\|_{L^2}^2+\|\delta V_s\|_{L^2}^2
-=\|\delta P'\|_{L^2}^2+\|\delta S'\|_{L^2}^2
-\gtrsim \|\delta P\|_{H^1}^2+\|\delta S\|_{H^1}^2
-\]
-(using $P(0)=P(1)=0$ and $S(0)=0$ for Poincar\'e), which gives the second inequality.
+    For $y\in [0, 1]$, since $u\left(0\right) = 0$,
+    \[
+        u\left(y\right) = \int_0^y u^\prime\left(x\right)\, dx
+        = \int_0^y \frac{u^\prime\left(x\right)}{\sqrt{a\left(x\right)}} \sqrt{a\left(x\right)}\, dx,
+    \]
+    and therefore
+    \[
+        \lvert u\left(y\right)\rvert^2
+        \le \int_0^y a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
+        \int_0^y \frac{1}{a\left(x\right)}\, dx.
+    \]
+    Since $u\left(1\right) = 0$, similarly,
+    \[
+        \lvert u\left(y\right)\rvert^2
+        \le \int_y^1 a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
+        \int_y^1 \frac{1}{a\left(x\right)}\, dx.
+    \]
+    Putting the inequalities together, we have,
+    \[
+        \lvert u\left(y\right)\rvert^2
+        \le \int_0^1 a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
+        \min{\left(\int_0^y a\left(x\right)^{-1}\, dx, \int_y^1 a\left(x\right)^{-1}\, dx\right)}.
+    \]
+    Integrating over $y$ and rearranging yields~\eqref{eq:HP}.
 \end{proof}
 
-\begin{remark}[What is and isn’t needed]
-The signs of the $F$ and $F'$ terms do not affect coercivity on $\ker b$; they are compact/zeroth-order with respect to the dominant $H^1$ control on $(\delta P,\delta S)$. Likewise, the boundary term
-$\hat t\,\nu K_{yy}\overline{\lambda}_\ell(T^k)\delta V_g(1)$ is controlled via the trace inequality
-$|\delta V_g(1)|\lesssim \|\delta V_g\|_{H^1}$ and then absorbed.
-\end{remark}
+From Lemma~\ref{lem:HP} and the kernel relation~\eqref{eq:ker-b1}, it follows that
+\begin{equation}
+    \label{eq:Vg-lower-bound}
+    \left(\alpha_2^k V_g, V_g\right)
+    \ge \frac{1}{H_{V_g}}\|P\|_{L^2}^2,
+    \quad
+    H_{V_g} = \int_0^1 \min{\left(
+        \int_0^y \frac{1}{\alpha_2^k\left(x\right)}\, dx,
+        \int_y^1 \frac{1}{\alpha_2^k\left(x\right)}\, dx
+    \right)}\, dy.
+\end{equation}
+
+\begin{lemma}
+    \label{lem:Poincare}
+    For any $u\in H^1(0,1)$ with $u(0)=0$, $a\left(y\right) > 0$ a. e. on $(0, 1)$,
+    \begin{equation}
+        \label{eq:Poincare}
+        \int_0^1 a\left(y\right)\lvert u^\prime\left(y\right)\rvert^2 \, dy
+        \ge \frac{1}{H_L}\int_0^1 \lvert u\left(y\right)\rvert^2\, dy,
+    \end{equation}
+    where $H_L$ is defined as
+    \[
+        H_L \coloneqq \int_{0}^1 \left(1 - x\right)a\left(x\right)^{-1}\, dx.
+    \]
+\end{lemma}
+\begin{proof}
+    As in the proof of Lemma~\ref{lem:HP}, we obtain
+    \[
+        \lvert u\left(y\right)\rvert^2
+        \le \int_0^y a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
+        \int_0^y \frac{1}{a\left(x\right)}\, dx.
+    \]
+    Integrating over $y$ yields
+    \[
+        \|u\|_{L^2}^2
+        \le \int_0^1 \left\{\int_0^y a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
+        \int_0^y \frac{1}{a\left(x\right)}\, dx\right\}\, dy
+        = \int_0^1 a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, K\left(x\right) dx
+    \]
+    using the Fubini-Tonelli theorem, where
+    \[
+        K\left(x\right) = \int_x^1 \int_0^y \frac{1}{a\left(z\right)}\, dz\, dy.
+    \]
+    Using another swap and simplification,
+    \[
+    \begin{aligned}
+        K\left(x\right) 
+        =& \int_0^1 a\left(z\right)^{-1}\, \int_s^1\mathbf{1}_{z\le y} \, dy \, dz, \\
+        =& \int_0^s a\left(z\right)^{-1}\, \int_s^1\mathbf{1}_{z\le y} \, dy \, dz + 
+                \int_s^1 a\left(z\right)^{-1}\, \int_s^1\mathbf{1}_{z\le y} \, dy \, dz, \\
+        =& \int_0^s a\left(z\right)^{-1}\, (1 - s)\, dz + 
+                \int_s^1 a\left(z\right)^{-1}\, (1 - z)\, dz, \\
+        \le& \int_0^s a\left(z\right)^{-1}\, (1 - z)\, dz + 
+                \int_s^1 a\left(z\right)^{-1}\, (1 - z)\, dz = H_L.
+    \end{aligned}
+    \]
+    Rearranging yields the result~\eqref{eq:Poincare}.
+\end{proof}
+
+From Lemma~\ref{lem:Poincare} and the kernel relation~\eqref{eq:ker-b2}, it follows that
+\begin{equation}
+    \label{eq:Vs-lower-bound}
+    \left(\alpha_6^k V_s, V_s\right)
+    \ge \frac{1}{H_{V_s}}\|S\|_{L^2}^2,
+    \quad
+    H_{V_s} = \int_0^1 \frac{1 - x}{\alpha_6^k\left(x\right)}\, dx.
+\end{equation}
+
+The terms involving $\alpha_3^k$ and $\alpha_8^k$ in~\eqref{eq:intermediate-result} are
+bound with Cauchy-Schwarz, the kernel relation~\eqref{eq:ker-b1}, and Young's inequality:
+\[
+\begin{aligned}
+\lvert\left(\alpha_3^k S, V_g\right)\rvert
+&= \lvert-\left(\alpha_3^k S, P'\right)\rvert
+\le \frac{\varepsilon_1\|S\|^2}{2} + \frac{\|\alpha_3^k\|_{L^\infty}^2\|P^\prime\|^2}{2\varepsilon_1} \\
+\lvert \left(\alpha_8^k P, S\right)\rvert
+&\le \frac{\varepsilon_2\|P\|^2}{2} + \frac{\|\alpha_8^k\|_{L^\infty}^2\|S\|^2}{2\varepsilon_2},
+\end{aligned}
+\]
+for any $\varepsilon_1,\varepsilon_2>0$.
+Thus, combining with~\eqref{eq:Vg-lower-bound} and~\eqref{eq:Vs-lower-bound}
+and Poincar\'{e} (for $P\in H_0^1\left(0, 1\right)$,
+ $\|P\|_{L^2}\le C_P\|P'\|_{L^2}$ with $C_P=1/\pi$), 
+Equation~\eqref{eq:intermediate-result} becomes
+\begin{equation}
+    \label{eq:final-lower-bound}
+    \mathcal{A}_k\left(q, q\right)
+    \ge \left(
+        \frac{1}{H_{V_g}} - \frac{\|\alpha_3^k\|_{L^\infty}^2}{2\varepsilon_1C_P^2} - \frac{\varepsilon_2}{2}
+    \right)\|P\|_{L^2}^2
+    + \left(
+        \frac{1}{H_{V_s}}
+        - \frac{\varepsilon_1}{2} - \frac{\|\alpha_8^k\|_{L^\infty}^2}{2\varepsilon_2}
+    \right)\|S\|_{L^2}^2,
+\end{equation}
+for any $\varepsilon_1,\varepsilon_2>0$.
+Choosing $\varepsilon_1 = \|\alpha_3^k\|_{L^\infty}/C_P$
+and $\varepsilon_2 = \|\alpha_8^k\|_{L^\infty}$
+gives
+\[
+    \mathcal{A}_k\left(q, q\right)
+    \ge \frac{1}{2}\left(
+        \frac{1}{H_{V_g}} - \frac{\|\alpha_3^k\|_{L^\infty}}{2C_P}
+        - \frac{\|\alpha_8^k\|_{L^\infty}}{2}
+    \right)\|P\|_{L^2}^2
+    + \frac{1}{2}\left(
+        \frac{1}{H_{V_s}} - \frac{\|\alpha_3^k\|_{L^\infty}}{2C_P}
+        - \frac{\|\alpha_8^k\|_{L^\infty}}{2}
+    \right)\|S\|_{L^2}^2.
+\]
+Thus, if
+\begin{equation}
+    \label{eq:coercivity-conditions}
+    \min{\left(\frac{1}{H_{V_g}},\frac{1}{H_{V_s}}\right)} > \frac{1}{2}\left(\frac{\|\alpha_3^k\|_{L^\infty}}{C_P} + \|\alpha_8^k\|_{L^\infty}\right),
+\end{equation}
+then $\mathcal{A}_k$ is coercive on $\ker b$.
+Substituting and rearranging, this requirement can be simplified to
+\begin{equation}
+    \label{eq:coercivity-conditions-2}
+    \begin{aligned}
+    &\min{\left\{
+        \frac{1}{\displaystyle \int_0^1 \min{\left(
+            \int_0^y \frac{1}{P^k\left(x\right)\lambda_g\left(S^k\left(x\right)\right)}\, dx,
+            \int_y^1 \frac{1}{P^k\left(x\right)\lambda_g\left(S^k\left(x\right)\right)}\, dx
+        \right)}\, dy},
+        \frac{\nu}{\displaystyle \int_0^1 \frac{1 - x}{\overline{D}\left(S^k\left(x\right)\right)}\, dx}    
+    \right\}} \\
+    &\quad > \frac{1}{2}\left(
+        \frac{P^w \|\lambda_g^\prime\left(S^k\right) V_g^k\|_{L^\infty}}{C_P}
+        + \frac{\phi P_g^w}{K_{yy}\left(P_{atm} - P_g^w\right)^2}
+    \right).
+    \end{aligned}
+\end{equation}
 
 
     % \subsection{Variational Formulation}

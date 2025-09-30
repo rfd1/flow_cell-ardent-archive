@@ -1359,40 +1359,26 @@ Substituting and rearranging, this requirement can be simplified to
     where $\mathbb{P}_k$ is the space of polynomials
     of degree at most $k$.
 
-    % The discrete variational formulation of
-    % Equations~\eqref{eq:29a} and~\eqref{eq:31} with (??) is:
-    % find $\left(P, S\right) \in  \mathcal{V}_k^{\mathsf{P_w}, \mathsf{P_{out}}} \times \mathcal{V}_k^1 $
-    % such that
-    % \begin{subequations}
-    %     \begin{align}
-    %         \int_{0}^{1}
-    %             \overline{U}_\text{g}^\text{N}\left(S, P\right)\frac{d v_\text{g}}{d Y}
-    %             \, dY
-    %         + \int_{0}^{\varphi}
-    %         F\left(P\right)v_\text{g}\, dY
-    %         =& 0, \\
-    %     \int_{0}^{1}
-    %         \left[
-    %             \overline{U}_\text{l}\left(S, P\right) + 
-    %             \left(\frac{P^\text{w}}{P - P^\text{w}}\right)\overline{U}_\text{g}^\text{N}\left(S, P\right)
-    %         \right]
-    %         \frac{d v_\text{s}}{d Y}
-    %         \, dY
-    %         + \left[
-    %             \nu \overline{\lambda}_\text{l}\left(S\left(1\right)\right)
-    %             + P^\text{w}\lambda_\text{g}\left(S\left(1\right)\right)
-    %         \right]
-    %         v_\text{s}\left(1\right)K_{yy}\frac{d P}{d Y}\left(1\right)
-    %         =& 0,
-    %     \end{align}
-    % \end{subequations}
-    % for all $\left(v_\text{g}, v_\text{s}\right) \in \mathcal{V}_k^{0,0} \times \mathcal{V}_k^{0}$.
-    % The left-hand-side is a nonlinear variational form,
-    % and we solve the equations using Newton's method.
-    % Here, the overlines are used to remind the reader that
-    % $\lambda_\text{l}$ and $D$ are replaced with
-    % $\overline{\lambda}_\text{l}$ and $\overline{D}$, respectively,
-    % as described above.
+    The discrete variational form of~\eqref{eq:46} is:
+    find $\left(\delta q_h, \delta w_h\right) \in Q_h \times W_h$ such that
+    \begin{equation}
+        \label{eq:58}
+    \begin{aligned}
+    \mathcal{A}_k\left(\delta q_h, \hat{q}_h\right) + b(\hat q_h, \delta w_h)
+    =& - a\left(q^k; \hat q_h\right) - b(\hat q_h, w^k  ), \\
+    b(\delta q_h, \hat w_h)
+    =& g(\hat w_h) - b(q^k, \hat w_h),
+    \end{aligned}
+    \end{equation}
+    for all $\left(\hat{q}_h, \hat{w}_h\right) \in Q_h \times W_h$,
+    where
+    \[
+        Q_h = \mathcal{X}_k^2 \times \mathcal{H}_k \times \mathcal{X}_k \times \mathbb{R},
+        \quad
+        W_h = \mathcal{H}_k^2.
+    \]
+    The discrete variational form~\eqref{eq:58} is solved using
+    Newton's method with a back-tracing line search.
 
     % Using the numerical solution $\left(P, S\right)$
     % the outlet flow-rates of gas and liquid
@@ -1431,34 +1417,34 @@ Substituting and rearranging, this requirement can be simplified to
     %     \kappa = \frac{p_\text{f}d_\text{f}\beta h k_{yy}}{\mu_\text{g}}
     % \]
 
-    % To assess the accuracy of the numerical solution,
-    % we performed a mesh refinement analysis
-    % and investigated the dependence of a variety of
-    % quantities of interest on the amount of mesh refinement.
-    % The initial mesh was constructed as above
-    % with $N=4$ and was refined a total of 8 times.
-    % Each mesh was refined by bisecting each line segment
-    % in half. The values of parameters chosen for the
-    % mesh refinement analysis are depicted in Table~\ref{tbl:1}.
+    To assess the accuracy of the numerical solution,
+    we performed a mesh refinement analysis
+    and investigated the dependence of a variety of
+    quantities of interest on the amount of mesh refinement.
+    The initial mesh was constructed as above
+    with $N=4$ and was refined a total of 8 times.
+    Each mesh was refined by bisecting each line segment
+    in half. The values of parameters chosen for the
+    mesh refinement analysis are depicted in Table~\ref{tbl:1}.
 
-    % \begin{table}
-    %     \centering
-    %     \caption{Values of parameters used in the mesh refinement analysis.}
-    %     \begin{tabular}{c|c}
-    %         Parameter & Value \\
-    %         \hline
-    %         $K_{yy}$ & 60.0175 \\
-    %         $\mathsf{P_w}$ & 0.3406 \\
-    %         $\mathsf{P_{atm}}$ & 0.0950 \\
-    %         $P_\text{g}^\text{w}$ & 0.0033 \\
-    %         $R$ & 0.0093 \\
-    %         $m$ & 0.59 \\
-    %         $\varphi$ & 0.1 \\
-    %         $s_\star$ & 0.995 \\
-    %         \hline
-    %     \end{tabular}
-    %     \label{tbl:1}
-    % \end{table}
+    \begin{table}
+        \centering
+        \caption{Values of parameters used in the mesh refinement analysis.}
+        \begin{tabular}{c|c}
+            Parameter & Value \\
+            \hline
+            $K_{yy}$ & 60.0175 \\
+            $\mathsf{P_w}$ & 0.3406 \\
+            $\mathsf{P_{atm}}$ & 0.0950 \\
+            $P_\text{g}^\text{w}$ & 0.0033 \\
+            $R$ & 0.0093 \\
+            $m$ & 0.59 \\
+            $\varphi$ & 0.1 \\
+            $s_\star$ & 0.995 \\
+            \hline
+        \end{tabular}
+        \label{tbl:1}
+    \end{table}
 
     % The first quantities we investigated were
     % \[

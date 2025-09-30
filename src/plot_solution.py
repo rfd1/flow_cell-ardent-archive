@@ -29,3 +29,23 @@ def main(P, Vg, Ug, s, Vs, Ul):
         fig.suptitle(name)
         fig.savefig(os.path.join(PROJECT_DIR, "out", f"solution-{name}.png"))
         plt.close(fig)
+
+    V = s.function_space
+    coords = V.tabulate_dof_coordinates()
+
+    fig, ax = plt.subplots()
+    ax.plot(coords[:, 1], 1. - s.x.array, 'o--', label='Saturation asymptotics')
+    ax.set_xlim(0, 0.1)
+    fig.suptitle("Saturation asymptotics")
+    fig.savefig(os.path.join(PROJECT_DIR, "out", f"solution-saturation-asymptotics.png"))
+    plt.close(fig)
+
+    oms = 1. - s.x.array
+    b = -0.1
+    ax.set_xlim(0, 0.1)
+    lmg = (1. + b)*oms/(1. + b*oms)
+    ax.plot(coords[:, 1], lmg, 'o--', label='Liquid Mobility Gas')
+    ax.set_xlim(0, 0.1)
+    fig.suptitle("Liquid Mobility Gas")
+    fig.savefig(os.path.join(PROJECT_DIR, "out", f"solution-liquid-mobility-gas.png"))
+    plt.close(fig)

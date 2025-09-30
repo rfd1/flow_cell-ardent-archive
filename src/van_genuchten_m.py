@@ -99,7 +99,8 @@ def negative_lmlpcp_pp_below_cut(s, a, m, R):
 
 
 class VGM_Expressions:
-    def __init__(self, a=0.5, b=0.5, m=0.59, R=0.0089, sc=0.995, q=0.5, sc_g=0.8):
+    def __init__(self, a=0.5, b=0.5, m=0.59, R=0.0089, sc=0.995, q=0.5,
+                 sc_g=0.3):
         self.a = a
         self.b = b
         self.m = m
@@ -161,7 +162,7 @@ class VGM_Expressions:
             lm_g_below_cut(sc, self.b, self.m),
             lm_g_prime_below_cut(sc, self.b, self.m),
             lm_g_primeprime_below_cut(sc, self.b, self.m),
-            -1.,   # derivative at s == 1 is this
+            -2,   # derivative at s == 1 is this
             0.  # value at s=1 is 0
         ], dtype=float)
         return np.linalg.solve(X, B)

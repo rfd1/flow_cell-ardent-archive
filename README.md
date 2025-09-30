@@ -4,15 +4,12 @@ Flow Cell
 TODO
 ====
 
-Leave
------
-o [ ] Change amount of regularization on lambda_g as get closer to solution.
-
 
 Paper
 -----
 o [ ] Finish convergence analyses. Compare to nodal errors and also error at point(?) at boundary
 o [ ] Finish writing simulation paper
+o [ ] Likely will need to go back and fix lambda g after find optimal parameters
 
 
 

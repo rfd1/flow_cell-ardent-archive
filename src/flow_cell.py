@@ -183,10 +183,10 @@ class FlowCell:
         self.b = Constant(self.mesh, default_scalar_type(self.vgm.b))
 
         self.V_P = functionspace(self.mesh, ("DG", k - 1))
-        self.V_Vg = functionspace(self.mesh, ("DG", k - 1))
+        self.V_Vg = functionspace(self.mesh, ("CG", k))
         self.V_Ug = functionspace(self.mesh, ("CG", k))
         self.V_s = functionspace(self.mesh, ("DG", k - 1))
-        self.V_Vs = functionspace(self.mesh, ("DG", k - 1))
+        self.V_Vs = functionspace(self.mesh, ("CG", k))
         self.V_Ul = functionspace(self.mesh, ("CG", k))
         self.V_R = self.V_Ul.clone()
         dofs_V_P = np.arange(0, self.V_P.dofmap.index_map.size_local

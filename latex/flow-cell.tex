@@ -1370,13 +1370,47 @@ Substituting and rearranging, this requirement can be simplified to
     =& g(\hat w_h) - b(q^k, \hat w_h),
     \end{aligned}
     \end{equation}
-    for all $\left(\hat{q}_h, \hat{w}_h\right) \in Q_h \times W_h$,
-    where
+    for all $\left(\hat{q}_h, \hat{w}_h\right) \in Q_h \times W_h$.
+    If 
     \[
-        Q_h = \mathcal{X}_k^2 \times \mathcal{H}_k \times \mathcal{X}_k \times \mathbb{R},
+        Q_h = \mathcal{X}_{k-1}^2 \times \mathcal{H}_k^2 \times \mathbb{R},
         \quad
-        W_h = \mathcal{H}_k^2.
+        W_h = \mathcal{H}_k^2,
     \]
+    for some $k\ge 1$, it can be shown that
+    \[
+        \inf_{\substack{w_h\in W_h,\\w_h\ne 0}}
+        \sup_{\substack{q_h\in Q_h,\\q_h\ne 0}}
+        \frac{b(q_h,w_h)}{\|q_h\|_Q \|w_h\|_W} \ge \beta_h
+    \]
+    Here, we use the same product norms as above:
+    \[
+        \|q_h\|_Q^2 = \|P_h\|_{L^2}^2 + \|S_h\|_{L^2}^2
+        + \|V_{g,h}\|_{H^1}^2 + \|V_{s,h}\|_{L^2}^2 + |T_h|^2,
+        \quad
+        \|w_h\|_W^2 = \|\hat{u}_{g,h}\|_{H^1}^2 + \|\hat{u}_{L,h}\|_{H^1}^2.
+    \]
+    For some $\beta_h>0$ independent of $h$.
+    To see this, we note that for any $w_h = \left(\hat{u}_{g,h}, \hat{u}_{L,h}\right) \in W_h$,
+    we can choose $q_h = \left(P_h, S_h, V_{g,h}, V_{s,h}, T_h\right) \in Q_h$ such that
+    \[
+        q_h\left(\hat{w}_h\right) = \left(
+            \hat{u}_{g,h}^\prime, \hat{u}_{L,h}^\prime,
+            -\hat{u}_{g,h}, -\hat{u}_{L,h}, 0
+        \right).
+    \]
+    Since
+    \[
+        \sup_{\substack{q_h\in Q_h,\\q_h\ne 0}}
+        \frac{b(q_h,\hat{w}_h)}{\|q_h\|_Q} 
+        \ge \frac{b(q_h\left(\hat{w}_h\right),\hat{w}_h)}{\|q_h\left(\hat{w}_h\right)\|_Q}
+        = \frac{\|\hat{w}_h\|_W^2}{\left(
+            \|\hat{w}_h\|_W^2 + \|\hat{u}_{g,h}^\prime\|_{L^2}^2
+        \right)^{1/2}}
+        \ge \frac{1}{\sqrt{2}}\|\hat{w}_h\|_W,
+    \]
+    it follows that $\beta_h \ge 1/\sqrt{2}$.
+
     The discrete variational form~\eqref{eq:58} is solved using
     Newton's method with a back-tracing line search.
 

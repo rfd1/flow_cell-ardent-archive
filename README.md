@@ -8,7 +8,9 @@ TODO
 Paper
 -----
 o [ ] Finish convergence analyses. Compare to nodal errors and also error at point(?) at boundary
+
 o [ ] Finish writing simulation paper
+
 o [ ] Likely will need to go back and fix lambda g after find optimal parameters
 
 

@@ -1414,42 +1414,20 @@ Substituting and rearranging, this requirement can be simplified to
     The discrete variational form~\eqref{eq:58} is solved using
     Newton's method with a back-tracing line search.
 
-    % Using the numerical solution $\left(P, S\right)$
-    % the outlet flow-rates of gas and liquid
-    % can be computed as
-    % \begin{equation}
-    %     \label{eq:59}
-    %     \mathcal{V}_\text{g} = -p_\text{f}\ell_\text{y}^2\pi\beta
-    %     K_{yy} 
-    %     P\left(1\right) \lambda_\text{g}\left(S\left(1\right)\right)
-    %     \frac{d P}{d Y}\left(1\right),
-    % \end{equation}
-    % and
-    % \begin{equation}
-    %     \label{eq:60}
-    %     \mathcal{V}_\text{l} = -p_\text{f}\ell_\text{y}^2\pi\beta\nu 
-    %     K_{yy}
-    %     \overline{\lambda}_\text{l}\left(S\left(1\right)\right)
-    %     \frac{d P}{d Y}\left(1\right),
-    % \end{equation}
-    % respectively, or
-    % \begin{equation}
-    %     \label{eq:61}
-    %     \mathcal{V}_\text{g} = -\kappa
-    %     P\left(1\right) \lambda_\text{g}\left(S\left(1\right)\right)
-    %     \frac{d P}{d Y}\left(1\right),
-    % \end{equation}
-    % and
-    % \begin{equation}
-    %     \label{eq:62}
-    %     \mathcal{V}_\text{l} = -\kappa\nu 
-    %     \overline{\lambda}_\text{l}\left(S\left(1\right)\right)
-    %     \frac{d P}{d Y}\left(1\right),
-    % \end{equation}
-    % respectively, where $\kappa$ is defined as
-    % \[
-    %     \kappa = \frac{p_\text{f}d_\text{f}\beta h k_{yy}}{\mu_\text{g}}
-    % \]
+    Using the numerical solution $\left(q_h^\star, w_h^\star\right) \in Q_h \times W_h$,
+    with $q_h ^\star= \left(P_h^\star, S_h^\star, V_{g,h}^\star, V_{s,h}^\star, T_h^\star\right)$,
+    and $w_h^\star = \left(U_{g,h}^\star, U_{L,h}^\star\right)$,
+    the outlet flow-rates of gas and liquid can be computed as
+    \begin{equation}
+        \label{eq:59}
+        {V}_\text{g} = \frac{\kappa \beta}{K_{yy}} U_g\left(1\right),
+    \end{equation}
+    and
+    \begin{equation}
+        \label{eq:60}
+        {V}_\text{l} = \frac{\kappa\beta}{K_{yy}} U_L\left(1\right),
+    \end{equation}
+    respectively.
 
     To assess the accuracy of the numerical solution,
     we performed a mesh refinement analysis

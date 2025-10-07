@@ -17,33 +17,54 @@ def get_anni_string(var: str, slope, slope_error):
         return str + "%3.2f$" % slope_error
 
 
-def main_fig1(file: str, k: int):
+def main_fig1(file: str, k: int, axs=None, fig=None):
     df = pd.read_csv(file)
-    fig, axs = plt.subplots(figsize=(5.0, 5.0))
+    if axs is None:
+        fig, axs = plt.subplots(figsize=(5.0, 5.0))
     x, P, s = df['Nv'], df['P'], df['s']
     x = np.log((x - 1)/8)/np.log(2)
     slp, err = compute_rate_and_plot(
         x, P, symbol='o', color='C0', label="$P_r$",
         f_plot=axs.plot)
-    axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
-                 xy=(0.32, 0.17), xycoords='axes fraction', rotation=-35,
-                 color='C0')
+    if k == 1:
+        axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                     xy=(0.32, 0.18), xycoords='axes fraction', rotation=-38,
+                     color='C0')
+    elif k == 2:
+        axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                     xy=(0.2, 0.04), xycoords='axes fraction', rotation=-40,
+                     color='C0')
+    elif k == 3:
+        axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                     xy=(0.2, 0.08), xycoords='axes fraction', rotation=-40,
+                     color='C0')
     slp, err = compute_rate_and_plot(
         x, s, f_plot=axs.plot, symbol='x', color='C1', label="$S_r$")
-    axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
-                 xy=(0.55, 0.5), xycoords='axes fraction', rotation=-35,
-                 color='C1')
+    if k == 1:
+        axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                     xy=(0.12, 0.08), xycoords='axes fraction', rotation=-38,
+                     color='C1')
+    elif k == 2:
+        axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                     xy=(0.12, 0.5), xycoords='axes fraction', rotation=-40,
+                     color='C1')
+    elif k == 3:
+        axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                     xy=(0.22, 0.5), xycoords='axes fraction', rotation=-42,
+                     color='C1')
     # Add reference lines
-    axs.annotate("$\\left(P_r, S_r\\right)\\in \\mathcal{V}_{%i}^{\\mathsf{P_w,P_{out}}}\\times \\mathcal{V}_{%i}^1$" % (k, k),
-                 xy=(0.4, 0.85), xycoords='axes fraction',
-                 color='black', fontsize=12)
     axs.legend()
     axs.set_yscale('log', base=2)
-    axs.set_xlabel("Number of standard refinements, $r$")
-    axs.set_ylabel("$\\left\\| X_r - X_{8}\\right\\|_2$")
-    fig.subplots_adjust(left=0.15, bottom=0.1, top=0.98, right=0.98)
-    file_saving = os.path.join(PROJECT_ROOT, "latex", os.path.basename(file)[:-4] + ".png") 
-    fig.savefig(file_saving)
+
+    if fig is not None:
+        axs.set_xlabel("Number of standard refinements, $r$")
+        axs.set_ylabel("$\\left\\| X_r - X_{8}\\right\\|_2$")
+        axs.annotate("$\\left(P_r, S_r\\right)\\in \\mathcal{V}_{%i}^{\\mathsf{P_w,P_{out}}}\\times \\mathcal{V}_{%i}^1$" % (k, k),
+                     xy=(0.4, 0.85), xycoords='axes fraction',
+                     color='black', fontsize=12)
+        fig.subplots_adjust(left=0.15, bottom=0.1, top=0.98, right=0.98)
+        file_saving = os.path.join(PROJECT_ROOT, "latex", os.path.basename(file)[:-4] + ".png") 
+        fig.savefig(file_saving)
 
 
 def main_fignodal(file: str, k: int):
@@ -105,85 +126,159 @@ def main_mbe(file: str, k: int):
     fig.savefig(file_saving)
 
 
-def main_figgradients(file: str, k: int):
+def main_figgradients(file: str, k: int, axs=None, fig=None):
     df = pd.read_csv(file)
-    fig, axs = plt.subplots(figsize=(5.0, 5.0))
+    if axs is None:
+        fig, axs = plt.subplots(figsize=(5.0, 5.0))
     x, Vg, Vs = df['Nv'], df['Vg'], df['Vs']
     x = np.log((x - 1)/8)/np.log(2)
     slp, err = compute_rate_and_plot(
         x, Vg, symbol='o', color='C0', label="$V_g$",
         f_plot=axs.plot)
-    axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
-                 xy=(0.32, 0.17), xycoords='axes fraction', rotation=-35,
-                 color='C0')
+    if k == 1:
+        axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                     xy=(0.12, 0.05), xycoords='axes fraction', rotation=-25,
+                     color='C0')
+    elif k == 2:
+        axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                     xy=(0.08, 0.05), xycoords='axes fraction', rotation=-30,
+                     color='C0')
+    elif k == 3:
+        axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                     xy=(0.32, 0.17), xycoords='axes fraction', rotation=-40,
+                     color='C0')
+    else:
+        axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                     xy=(0.32, 0.17), xycoords='axes fraction', rotation=-35,
+                     color='C0')
     slp, err = compute_rate_and_plot(
         x, Vs, f_plot=axs.plot, symbol='x', color='C1', label="$V_s$")
-    axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
-                 xy=(0.55, 0.5), xycoords='axes fraction', rotation=-35,
-                 color='C1')
+    if k == 1:
+        axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                     xy=(0.25, 0.25), xycoords='axes fraction', rotation=-38,
+                     color='C1')
+    elif k == 2:
+        axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                     xy=(0.15, 0.3), xycoords='axes fraction', rotation=-34,
+                     color='C1')
+    else:
+        axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                     xy=(0.28, 0.5), xycoords='axes fraction', rotation=-38,
+                     color='C1')
+
     # Add reference lines
     axs.legend()
     axs.set_yscale('log', base=2)
-    axs.set_xlabel("Number of standard refinements, $r$")
-    axs.set_ylabel("$\\left\\| X_r - X_{8}\\right\\|_2$")
-    fig.subplots_adjust(left=0.15, bottom=0.1, top=0.98, right=0.98)
-    file_saving = os.path.join(PROJECT_ROOT, "latex", os.path.basename(file)[:-4] + "-gradients.png") 
-    fig.savefig(file_saving)
+    if fig is not None:
+        axs.set_xlabel("Number of standard refinements, $r$")
+        axs.set_ylabel("$\\left\\| X_r - X_{8}\\right\\|_2$")
+        fig.subplots_adjust(left=0.15, bottom=0.1, top=0.98, right=0.98)
+        file_saving = os.path.join(PROJECT_ROOT, "latex", os.path.basename(file)[:-4] + "-gradients.png") 
+        fig.savefig(file_saving)
 
 
-def main_figdvelocities(file: str, k: int):
+def main_figdvelocities(file: str, k: int, axs=None, fig=None):
     df = pd.read_csv(file)
-    fig, axs = plt.subplots(figsize=(5.0, 5.0))
+    if axs is None:
+        fig, axs = plt.subplots(figsize=(5.0, 5.0))
     x, dUg, dUl = df['Nv'], df['dUg'], df['dUl']
     x = np.log((x - 1)/8)/np.log(2)
     slp, err = compute_rate_and_plot(
-        x, dUg, symbol='o', color='C0', label="$\\frac{dU_g}{d Y}$",
+        x, dUg, symbol='o', color='C0', label="$U_g^\\prime$",
         f_plot=axs.plot)
-    axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
-                 xy=(0.32, 0.17), xycoords='axes fraction', rotation=-35,
-                 color='C0')
+
+    if k == 1:
+        axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                     xy=(0.23, 0.36), xycoords='axes fraction', rotation=-32,
+                     color='C0')
+    elif k == 2:
+        axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                     xy=(0.25, 0.38), xycoords='axes fraction', rotation=-45,
+                     color='C0')
+    elif k == 3:
+        axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                     xy=(0.26, 0.13), xycoords='axes fraction', rotation=-47,
+                     color='C0')
+    else:
+        axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                     xy=(0.32, 0.17), xycoords='axes fraction', rotation=-35,
+                     color='C0')
     slp, err = compute_rate_and_plot(
-        x, dUl, f_plot=axs.plot, symbol='x', color='C1', label="$\\frac{dU_l}{d Y}$")
-    axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
-                 xy=(0.55, 0.5), xycoords='axes fraction', rotation=-35,
-                 color='C1')
+        x, dUl, f_plot=axs.plot, symbol='x', color='C1', label="$U_L^\\prime$")
+
+    if k == 1:
+        axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                     xy=(0.18, 0.18), xycoords='axes fraction', rotation=-32,
+                     color='C1')
+    else:
+        pass
+
     # Add reference lines
     axs.legend()
     axs.set_yscale('log', base=2)
-    axs.set_xlabel("Number of standard refinements, $r$")
-    axs.set_ylabel("$\\left\\| X_r - X_{8}\\right\\|_2$")
-    fig.subplots_adjust(left=0.15, bottom=0.1, top=0.98, right=0.98)
-    file_saving = os.path.join(PROJECT_ROOT, "latex", os.path.basename(file)[:-4] + "-dvelocities.png") 
-    fig.savefig(file_saving)
+    if fig is not None:
+        axs.set_xlabel("Number of standard refinements, $r$")
+        axs.set_ylabel("$\\left\\| X_r - X_{8}\\right\\|_2$")
+        fig.subplots_adjust(left=0.15, bottom=0.1, top=0.98, right=0.98)
+        file_saving = os.path.join(PROJECT_ROOT, "latex", os.path.basename(file)[:-4] + "-dvelocities.png") 
+        fig.savefig(file_saving)
 
 
-def main_figvelocities(file: str, k: int):
+def main_figvelocities(file: str, k: int, axs=None, fig=None):
     df = pd.read_csv(file)
-    fig, axs = plt.subplots(figsize=(5.0, 5.0))
+    if axs is None:
+        fig, axs = plt.subplots(figsize=(5.0, 5.0))
     x, Ug, Ul = df['Nv'], df['Ug'], df['Ul']
     x = np.log((x - 1)/8)/np.log(2)
     slp, err = compute_rate_and_plot(
         x, Ug, symbol='o', color='C0', label="$U_g$",
         f_plot=axs.plot)
-    axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
-                 xy=(0.32, 0.17), xycoords='axes fraction', rotation=-35,
-                 color='C0')
+    if k == 1:
+        axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                     xy=(0.13, 0.27), xycoords='axes fraction', rotation=-30,
+                     color='C0')
+    elif k == 2:
+        axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                     xy=(0.12, 0.22), xycoords='axes fraction', rotation=-30,
+                     color='C0')
+    elif k == 3:
+        axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                     xy=(0.22, 0.17), xycoords='axes fraction', rotation=-30,
+                     color='C0')
+    else:
+        axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                     xy=(0.32, 0.17), xycoords='axes fraction', rotation=-35,
+                     color='C0')
     slp, err = compute_rate_and_plot(
         x, Ul, f_plot=axs.plot, symbol='x', color='C1', label="$U_l$")
-    axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
-                 xy=(0.55, 0.5), xycoords='axes fraction', rotation=-35,
-                 color='C1')
+    if k == 1:
+        axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                     xy=(0.3, 0.4), xycoords='axes fraction', rotation=-30,
+                     color='C1')
+    elif k == 2:
+        axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                     xy=(0.2, 0.4), xycoords='axes fraction', rotation=-30,
+                     color='C1')
+    elif k == 3:
+        axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                     xy=(0.35, 0.48), xycoords='axes fraction', rotation=-33,
+                     color='C1')
+    else:
+        axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
+                     xy=(0.55, 0.5), xycoords='axes fraction', rotation=-35,
+                     color='C1')
     # Add reference lines
-    axs.annotate("$\\left(U_g, U_l\\right)\\in \\mathcal{V}_{%i}^{\\mathsf{P_w,P_{out}}}\\times \\mathcal{V}_{%i}^1$" % (k, k),
-                 xy=(0.4, 0.85), xycoords='axes fraction',
-                 color='black', fontsize=12)
     axs.legend()
     axs.set_yscale('log', base=2)
-    axs.set_xlabel("Number of standard refinements, $r$")
-    axs.set_ylabel("$\\left\\| X_r - X_{8}\\right\\|_2$")
-    fig.subplots_adjust(left=0.15, bottom=0.1, top=0.98, right=0.98)
-    file_saving = os.path.join(PROJECT_ROOT, "latex", os.path.basename(file)[:-4] + "-velocities.png") 
-    fig.savefig(file_saving)
+    if fig is not None:
+        axs.annotate("$\\left(U_g, U_l\\right)\\in \\mathcal{V}_{%i}^{\\mathsf{P_w,P_{out}}}\\times \\mathcal{V}_{%i}^1$" % (k, k),
+                     xy=(0.4, 0.85), xycoords='axes fraction',
+                     color='black', fontsize=12)
+        axs.set_xlabel("Number of standard refinements, $r$")
+        axs.set_ylabel("$\\left\\| X_r - X_{8}\\right\\|_2$")
+        fig.subplots_adjust(left=0.15, bottom=0.1, top=0.98, right=0.98)
+        file_saving = os.path.join(PROJECT_ROOT, "latex", os.path.basename(file)[:-4] + "-velocities.png") 
+        fig.savefig(file_saving)
 
 
 def main(file: str):
@@ -270,11 +365,32 @@ if __name__ == "__main__":
 
     for k in [1, 2, 3, 4]:
         file = os.path.join(BASE_DIR, f"output-flowcell-phi=0.10-k={k}-unstructured.csv")
-        main_fig1(file, k)
+        fig, axs = plt.subplots(figsize=(5.0, 5.0), nrows=2, ncols=2, sharex=True)
+        main_fig1(file, k, axs=axs[0, 0])
         # main_fignodal(file, k)
         # main_fig2(file, k)
         # main_fig3(file, k)
-        main_figvelocities(file, k)
-        main_figgradients(file, k)
-        main_figdvelocities(file, k)
+        main_figvelocities(file, k, axs=axs[1, 0])
+        main_figgradients(file, k, axs=axs[0, 1])
+        main_figdvelocities(file, k, axs=axs[1, 1])
+
+        axs[1, 0].set_xlabel("Num. std. refinements, $r$")
+        axs[1, 1].set_xlabel("Num. std. refinements, $r$")
+        axs[0, 0].set_ylabel("$\\left\\| X_r - X_{8}\\right\\|_2$")
+        axs[1, 0].set_ylabel("$\\left\\| X_r - X_{8}\\right\\|_2$")
+        fig.subplots_adjust(wspace=0.3, hspace=0.1, right=0.98, top=0.97, left=0.14)
+
+        for ax in axs.flat:
+            ylabels = ax.get_yticks()
+            y_lim = ax.get_ylim()
+            y_ticks = [2**i for i in range(
+                int(np.log2(y_lim[0])), int(np.log2(y_lim[1])) + 1, 2)]
+            ax.set_yticks(y_ticks)
+            ax.grid()
+            xlims = ax.get_xlim()
+            ax.set_xticks(list(range(int(xlims[0])+1, int(xlims[-1])+1, 2)))
+
+        output_file = os.path.join(PROJECT_ROOT, "latex", f"convergence-flow-cell-varphi0.10-k={k}-all.png")
+        fig.savefig(output_file, dpi=300, transparent=True)
+
         main_mbe(file, k)

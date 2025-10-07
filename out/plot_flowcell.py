@@ -21,8 +21,8 @@ def main_fig1(file: str, k: int, axs=None, fig=None):
     df = pd.read_csv(file)
     if axs is None:
         fig, axs = plt.subplots(figsize=(5.0, 5.0))
-    x, P, s = df['Nv'], df['P'], df['s']
-    x = np.log((x - 1)/8)/np.log(2)
+    P, s = df['P'], df['s']
+    x = num_refinements[:]
     slp, err = compute_rate_and_plot(
         x, P, symbol='o', color='C0', label="$P_r$",
         f_plot=axs.plot)
@@ -70,8 +70,8 @@ def main_fig1(file: str, k: int, axs=None, fig=None):
 def main_fignodal(file: str, k: int):
     df = pd.read_csv(file)
     fig, axs = plt.subplots(figsize=(5.0, 5.0))
-    x, P, s = df['Nv'], df['Pgnodal'], df['snodal']
-    x = np.log((x - 1)/8)/np.log(2)
+    P, s = df['Pgnodal'], df['snodal']
+    x = num_refinements[:]
     slp, err = compute_rate_and_plot(
         x, P, symbol='o', color='C0', label="$P_r$",
         f_plot=axs.plot)
@@ -101,9 +101,8 @@ def main_mbe(file: str, k: int):
     fig, axs = plt.subplots(figsize=(5.0, 5.0))
     E_G = df['E_MBG']
     E_L = df['E_MBL']
-    x = df['Nv']
+    x = num_refinements[:]
     U_gbot = df['E_Ugbot']
-    x = np.log((x - 1)/8)/np.log(2)
     slp, err = compute_rate_and_plot(
         x, E_G, symbol='o', color='C0', label="$\\mathcal{E}_\\mathrm{g,r}^\\mathrm{N}$ - bottom velocity",
         f_plot=axs.plot)
@@ -130,8 +129,8 @@ def main_figgradients(file: str, k: int, axs=None, fig=None):
     df = pd.read_csv(file)
     if axs is None:
         fig, axs = plt.subplots(figsize=(5.0, 5.0))
-    x, Vg, Vs = df['Nv'], df['Vg'], df['Vs']
-    x = np.log((x - 1)/8)/np.log(2)
+    Vg, Vs = df['Vg'], df['Vs']
+    x = num_refinements[:]
     slp, err = compute_rate_and_plot(
         x, Vg, symbol='o', color='C0', label="$V_g$",
         f_plot=axs.plot)
@@ -181,8 +180,8 @@ def main_figdvelocities(file: str, k: int, axs=None, fig=None):
     df = pd.read_csv(file)
     if axs is None:
         fig, axs = plt.subplots(figsize=(5.0, 5.0))
-    x, dUg, dUl = df['Nv'], df['dUg'], df['dUl']
-    x = np.log((x - 1)/8)/np.log(2)
+    dUg, dUl = df['dUg'], df['dUl']
+    x = num_refinements[:]
     slp, err = compute_rate_and_plot(
         x, dUg, symbol='o', color='C0', label="$U_g^\\prime$",
         f_plot=axs.plot)
@@ -228,8 +227,8 @@ def main_figvelocities(file: str, k: int, axs=None, fig=None):
     df = pd.read_csv(file)
     if axs is None:
         fig, axs = plt.subplots(figsize=(5.0, 5.0))
-    x, Ug, Ul = df['Nv'], df['Ug'], df['Ul']
-    x = np.log((x - 1)/8)/np.log(2)
+    Ug, Ul = df['Ug'], df['Ul']
+    x = num_refinements[:]
     slp, err = compute_rate_and_plot(
         x, Ug, symbol='o', color='C0', label="$U_g$",
         f_plot=axs.plot)
@@ -358,6 +357,9 @@ def main_velocities(file: str):
         transparent=True)
 
 
+num_refinements = np.array(list(range(3, 10)))
+
+
 if __name__ == "__main__":
     # file = os.path.join(BASE_DIR, "output-flowcell-phi=0.10-k=1.csv")
     # main(file)
@@ -376,8 +378,8 @@ if __name__ == "__main__":
 
         axs[1, 0].set_xlabel("Num. std. refinements, $r$")
         axs[1, 1].set_xlabel("Num. std. refinements, $r$")
-        axs[0, 0].set_ylabel("$\\left\\| X_r - X_{8}\\right\\|_2$")
-        axs[1, 0].set_ylabel("$\\left\\| X_r - X_{8}\\right\\|_2$")
+        axs[0, 0].set_ylabel("$\\left\\| X_r - X_{10}\\right\\|_{L^2}$")
+        axs[1, 0].set_ylabel("$\\left\\| X_r - X_{10}\\right\\|_{L^2}$")
         fig.subplots_adjust(wspace=0.3, hspace=0.1, right=0.98, top=0.97, left=0.14)
 
         for ax in axs.flat:

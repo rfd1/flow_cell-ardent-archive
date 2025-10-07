@@ -1430,18 +1430,19 @@ Substituting and rearranging, this requirement can be simplified to
     respectively.
 
     To assess the accuracy of the numerical solution,
-    we performed a mesh refinement analysis
-    and investigated the dependence of a variety of
-    quantities of interest on the amount of mesh refinement.
+    we performed a mesh-refinement analysis
+    and investigated the dependence of the numerical solution
+    on the amount of mesh refinement.
     The initial mesh was constructed as above
-    with $N=4$ and was refined a total of 8 times.
-    Each mesh was refined by bisecting each line segment
-    in half. The values of parameters chosen for the
-    mesh refinement analysis are depicted in Table~\ref{tbl:1}.
+    with $N=8$ and was refined a total of 3 to 10 times.
+    Each mesh was generated with the standard refinement; i.e.,
+    by bisecting each line segment in half.
+    The values of parameters chosen for the
+    mesh-refinement analysis are depicted in Table~\ref{tbl:1}.
 
     \begin{table}
         \centering
-        \caption{Values of parameters used in the mesh refinement analysis.}
+        \caption{Values of parameters used in the mesh-refinement analysis.}
         \begin{tabular}{c|c}
             Parameter & Value \\
             \hline
@@ -1469,39 +1470,74 @@ Substituting and rearranging, this requirement can be simplified to
     % obtained on the mesh refined $r$
     % times, and $S_8$ and $P_8$ are the numerical solutions
     % obtained on the mesh refined 8 times.
+    To investigate the dependence of the numerical solution on the
+    amount of refinement, we estimated the error in
+    the $L^2$ norm as a function of number of refinements $r=1, 2, \ldots, 10$,
+    via
+    \[
+        \|X_r - X_{10}\|_{L^2\left(0, 1\right)},
+    \]
+    for each $X \in \{P, S, V_g, V_s, U_L, U_g, U_L^\prime, U_g^\prime\}$,
+    where $X_r$ is the numerical solution
+    obtained on the mesh refined $r$
+    times, and $X_{10}$ is the numerical solution
+    obtained on the mesh refined 10 times.
 
-    % \begin{figure}[h]
-    %     \centering
-    %     \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=1-unstructured.png}
-    %     \label{fig:1}
-    %     \caption{
-    %         Estimated $L^2$ error as a function of number of standard refinements.
-    %         Note that the number of vertexes of line segments doubles
-    %         each refinement.
-    %     }
-    % \end{figure}
-    % The results from finite element degree $k=1$ are shown in Figure~\ref{fig:1}.
-    % The figure illustrates that the estimated error in the $L^2$ norm,
-    % $E_2$, can be expressed as
-    % \[
-    %     \log_2\left(E_2\right) \approx -sr + b,
-    % \]
-    % for some slope $-s$ and intercept $b$.
-    % Since the number of vertices $N_v = N2^{r+1} + 1$,
-    % it follows that
-    % \[
-    %     E_2 \approx \frac{C}{\left(N_v - 1\right)^s} \eqqcolon C h^{-s},
-    % \]
-    % for some constant $C$ independent of $N_v$.
-    % Here $h$ is the length of the line segment that
-    % would occur if the nodes were equally spaced.
 
-    % \textbf{
-    %     TODO: look up the interpolation theorem
-    %     for polynomials. If I just interpolate
-    %     a function in a certain space with a polynomial
-    %     what is the estimated convergence rate?
-    % }
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=1-all.png}
+        \label{fig:k1}
+        \caption{
+            Estimated $L^2$ error as a function of number of standard refinements.
+            Note that the number of vertexes of line segments doubles
+            each refinement.
+        }
+    \end{figure}
+
+
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=2-all.png}
+        \label{fig:k2}
+        \caption{
+            As Figure~\ref{fig:k1} for finite element degree $k=2$.
+        }
+    \end{figure}
+
+
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=3-all.png}
+        \label{fig:k3}
+        \caption{
+            As Figure~\ref{fig:k1} for finite element degree $k=3$.
+        }
+    \end{figure}
+
+    The results for finite element degrees $k=1$, 2, and 3
+    are shown in Figures~\ref{fig:k1},~\ref{fig:k2}, and~\ref{fig:k3}, respectively.
+    The figures illustrate that the estimated error in the $L^2$ norm,
+    $E_2$, can be expressed as
+    \[
+        \log_2\left(E_2\right) \approx -sr + b,
+    \]
+    for some slope $s$ and intercept $b$.
+    Since the number of vertices $N_v = N2^{r+1} + 1$,
+    it follows that
+    \[
+        E_2 \approx C h^{-s},
+    \]
+    where $h\coloneqq 1/(N_v - 1)$ is average length of
+    the line segments, and $C = 2^{b+1} N^s$
+    is independent of $N_v$.
+
+    \textbf{
+        TODO: look up the interpolation theorem
+        for polynomials. If I just interpolate
+        a function in a certain space with a polynomial
+        what is the estimated convergence rate?
+    }
     % The estimated rate at which the error $E_2$
     % goes to zero, $s$, is slightly less than 2.
     % This is attributed to result from the many

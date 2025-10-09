@@ -388,6 +388,48 @@ def get_August_Mench_data(num=1):
     )
 
 
+def get_August_MenchOct9_transverse_a():
+    """
+
+    against water channels
+
+    """
+    Pw = np.array([10., 20., 30., 40.])
+    Pf = 160.*np.ones_like(Pw)
+    t = np.array([60.28, 60.25, 60.41, 60.31])
+    m = np.array([29., 61.1, 90.1, 119.9])
+
+    return Data(
+        indices=np.array(list(range(1, 5)), dtype=int),
+        Pwins=Pw,
+        ts=t,
+        mtots=m,
+        Pfins=Pf,
+        m_vial=0.,
+    )
+
+
+def get_August_MenchOct9_transverse_b():
+    """
+
+    against water channels
+
+    """
+    Pw = np.array([10., 20., 30., 40.])
+    Pf = 120.*np.ones_like(Pw)
+    t = np.array([60.47, 60.28, 60.34, 60.16])
+    m = np.array([37.8, 69.5, 100.1, 126.2])
+
+    return Data(
+        indices=np.array(list(range(1, 5)), dtype=int),
+        Pwins=Pw,
+        ts=t,
+        mtots=m,
+        Pfins=Pf,
+        m_vial=0.,
+    )
+
+
 def plot_december():
     fig, ax = plt.subplots(figsize=(5., 5.), dpi=300)
 
@@ -540,6 +582,32 @@ def plot_aging_assessment_along_channels_final():
     fig.savefig("water-aging-along-straight-channels.png", dpi=600)
 
 
+def plot_straight_vs_transverse():
+    fig, ax = plt.subplots(figsize=(5., 5.), dpi=300)
+
+    data = get_July_17b_2025()
+    data.calculate()
+    data.plot(ax, label="157.5, along", color='C0', symbol='o', ls='-')
+
+    data = get_July_17c_2025()
+    data.calculate()
+    data.plot(ax, label="188, along", color='C0', symbol='s', ls='-')
+
+    data = get_August_MenchOct9_transverse_a()
+    data.calculate()
+    data.plot(ax, label="160, trans", color='C1', symbol='o', ls='-')
+
+    data = get_August_MenchOct9_transverse_b()
+    data.calculate()
+    data.plot(ax, label="120, trans", color='C1', symbol='s', ls='-')
+
+    ax.legend(ncol=1, fontsize=9)
+    ax.grid()
+    fig.subplots_adjust(right=0.99, top=0.99, left=0.15)
+    fig.savefig("water-straight-vs-transverse.png", dpi=600)
+
+
 if __name__ == '__main__':
     # plot_december()
-    plot_aging_assessment_along_channels_final()
+    # plot_aging_assessment_along_channels_final()
+    plot_straight_vs_transverse()

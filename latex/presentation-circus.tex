@@ -1,0 +1,376 @@
+\documentclass[12pt]{beamer}
+
+% ****************
+% ***** INFO *****
+% ****************
+\usepackage[english]{babel}
+\usepackage{mathtools}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\newtheorem{assumption}{Assumption}
+\newtheorem{remark}{Remark}
+
+
+
+% \newtheorem{lemma}{Lemma}
+% \newtheorem{theorem}{Theorem}
+
+\title{Modeling and Simulation of Two-Phase Flow through Porous Media
+Coupled with Mass Transfer through Membrane}
+% \subtitle{Assets for \LaTeX}
+\author{Robert DeJaco}
+\institute{Ardent Process Technologies, New Castle, DE}
+\date{\today} % or \today
+
+% *******************
+% ***** PROJECT *****
+% *******************
+% white = "#FFFFF"
+% off_white = "#F0F0F0"
+% black = "#1F2820"
+% yellow = "#DBFF00"
+% red = "#FF4C14"
+% light_blue = "#0188AA"
+% dark_blue = "#037BA2"
+% light_grey = "#EFE2FE"
+% dark_grey = "#CAD1EB"
+\definecolor{main}{HTML}{0188AA}
+\definecolor{background}{HTML}{F0F0F0}
+
+\setbeamercolor{palette primary}{bg=background,fg=main}
+\setbeamercolor{palette secondary}{bg=background,fg=main}
+\setbeamercolor{palette tertiary}{bg=background,fg=main}
+\setbeamercolor{palette quaternary}{bg=background,fg=main}
+\setbeamercolor{structure}{fg=main, bg=background}
+\setbeamercolor{background canvas}{bg=background}
+\setbeamercolor{section in toc}{fg=main} % TOC sections
+
+% Override palette coloring with secondary
+\setbeamercolor{subsection in head/foot}{bg=background,fg=white}
+\setbeamertemplate{navigation symbols}{}
+\logo{\includegraphics[width=.15\textwidth]{logo}}
+
+% \setbeamertemplate{headline}{\hfill\includegraphics[width=1.5cm]{logo}\hspace{0.2cm}\vspace{-1cm}}
+\addtobeamertemplate{navigation symbols}{}{%
+    \usebeamerfont{footline}%
+    \usebeamercolor[fg]{footline}%
+    \hspace{1em}%
+    Confidential RCA-24-010
+    \insertframenumber/\inserttotalframenumber
+}
+\usefonttheme{serif}
+
+
+\newcommand{\vect}[1]{\boldsymbol{#1}}
+\newcommand{\mat}[1]{\boldsymbol{#1}}
+\newcommand{\ucolor}[1]{\textcolor{blue}{#1}}
+\newcommand{\dvg}{\text{div}}
+
+
+% *****************
+% ***** THEME *****
+% *****************
+\usetheme{default}
+% \usepackage{helvet}
+% \renewcommand{\familydefault}{\sfdefault}
+% \setbeamertemplate{frametitle continuation}{\gdef\beamer@frametitle{}}
+% \setbeamertemplate{footline}{}
+
+\AtBeginSection[]
+{
+    \begin{frame}
+        \frametitle{Table of Contents}
+        \tableofcontents[currentsection]
+    \end{frame}
+}
+
+% *****************
+% ***** UTILS *****
+% *****************
+\usepackage{xcolor}
+
+% ********************
+% ***** DOCUMENT *****
+% ********************
+\begin{document}
+
+% **********************
+% ***** TITLEPAGE ******
+% **********************
+\begin{frame}{}
+
+\vspace{\fill}
+
+\Large
+\color{main}
+\inserttitle
+\medskip
+\large
+\color{black}
+\insertsubtitle
+
+
+\vspace{\fill}
+
+\footnotesize
+\begin{center}
+\insertauthor
+\end{center}
+\vspace{\fill}
+\begin{center}
+\insertinstitute.
+\hspace{5pt}
+\insertdate
+\end{center}
+
+\end{frame}
+
+\begin{frame}{About Ardent and Me (Engineer)}
+    \begin{itemize}
+        \item Commercializing membrane for OP Separation
+        \item Membrane modeling and simulation: accurate cost estimate, next generation product design
+        \item Often involves designing experiments that isolate phenomena
+        for parameter identification with numerical simulations of PDE model
+        \item PDE models always nonlinear and coupled, usually highly nonlinear
+        \item Interested in deepening understanding of finite element methods
+    \end{itemize}
+\end{frame}
+
+% *****************
+% ***** START *****
+% *****************
+\begin{frame}
+    \frametitle{This Presentation}
+    % \tableofcontents
+    \begin{itemize}
+        \item PDE Model: nonlinear, coupled, approach degeneracy as approach boundary condition
+        \item Reduction of 2D to 1D problem
+        \item Expanded Mixed Variational Form, Discretization
+        \item Convergence results and Visualization
+    \end{itemize}
+\end{frame}
+
+\section{PDE Model}
+
+\begin{frame}
+    \begin{columns}
+        \begin{column}{0.4\textwidth}
+            \begin{center}
+                \includegraphics[width=\textwidth]{domain1}
+            \end{center}
+        \end{column}
+        \begin{column}{0.6\textwidth}
+            In $\Omega := \left(0, \beta\right) \times \left(0, 1\right)$,
+            \begin{equation}
+                \left\{
+                    \begin{aligned}
+                    U_l =& \nu K \left[
+                        \lambda_L\left(S\right)V_g
+                        + D\left(S\right)V_s
+                    \right], \\
+                    U_g =& P\lambda_g\left(S\right)K V_g, 
+                    \end{aligned}
+                \right.
+            \end{equation}
+            \begin{equation}
+                \left\{
+                    \begin{aligned}
+                    \nabla \cdot U_l =& -\mathbf{1}_A P_g^\text{w}F\left(P\right),  \\
+                    \nabla \cdot U_g =& \mathbf{1}_A P F\left(P\right), 
+                    \end{aligned}
+                \right.
+            \end{equation}
+            \begin{equation}
+                V_g = -\nabla P, \quad V_s = - \nabla S
+            \end{equation}
+            \[
+                \text{On }\Gamma_L\times \Gamma_R: \nabla S\cdot n = \nabla P\cdot n = 0,
+            \]
+            \[
+                \text{On }\Gamma_B: P=\mathsf{P_{in}}, \quad S = 1,
+            \]
+            \[
+                \text{On }\Gamma_T: P=\mathsf{P_{out}}, \quad \nabla S \cdot n = 0.
+            \]
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}
+    \begin{columns}
+        \begin{column}{0.4\textwidth}
+            \[
+            \left\{
+                \begin{aligned}
+                M_g < \lambda_g^\prime\left(S\right) < 0,\\
+                \lambda_g\left(1\right) = 0, \quad \lambda_g\left(0\right) = 1,
+                \end{aligned}
+            \right.
+            \]
+            \[
+            \left\{
+                \begin{aligned}
+                0< \lambda_L^\prime\left(S\right) < M_L,\\
+                \lambda_L\left(0\right) = 0, \quad \lambda_L\left(1\right) = 1,
+                \end{aligned}
+            \right.
+            \]
+            \[
+                 0 < D^\prime\left(S\right), D\left(S\right) < M_D,
+            \]
+            \[
+                F\left(P\right) = \frac{1}{P - P_g^\text{w}} - 1> 0.
+            \]
+        \end{column}
+        \begin{column}{0.6\textwidth}
+            In $\Omega := \left(0, \beta\right) \times \left(0, 1\right)$,
+            \begin{equation}
+                \left\{
+                    \begin{aligned}
+                    U_l =& \nu K \left[
+                        \lambda_L\left(S\right)V_g
+                        + D\left(S\right)V_s
+                    \right], \\
+                    U_g =& P\lambda_g\left(S\right)K V_g, 
+                    \end{aligned}
+                \right.
+            \end{equation}
+            \begin{equation}
+                \left\{
+                    \begin{aligned}
+                    \nabla \cdot U_l =& -\mathbf{1}_A P_g^\text{w}F\left(P\right),  \\
+                    \nabla \cdot U_g =& \mathbf{1}_A P F\left(P\right), 
+                    \end{aligned}
+                \right.
+            \end{equation}
+            \begin{equation}
+                V_g = -\nabla P, \quad V_s = - \nabla S
+            \end{equation}
+            \[
+                \text{On }\Gamma_L\times \Gamma_R: \nabla S\cdot n = \nabla P\cdot n = 0,
+            \]
+            \[
+                \text{On }\Gamma_B: P=\mathsf{P_{in}}, \quad S = 1,
+            \]
+            \[
+                \text{On }\Gamma_T: P=\mathsf{P_{out}}, \quad \nabla S \cdot n = 0.
+            \]
+        \end{column}
+    \end{columns}
+\end{frame}
+
+
+\begin{frame}{Variational Form}
+    \[
+        \text{Define } \quad
+        W = \left[H^1\left(\Omega\right)\right]^2,
+        \quad
+        Q = \left[L^2\left(\Omega\right)\right]^2\times W \times L^2\left(\Gamma_T\right).
+    \]
+    Find $\left(\left(P, S, V_g, V_s, T\right), \left(U_g, U_L\right)\right)\in Q\times W$ such that
+    \begin{subequations}
+        \begin{align*}
+            \left(\nabla \cdot U_g, \hat{p}\right) =& \left(\mathbf{1}_A P F\left(P\right), \hat{p}\right), \\
+            \left(\nabla \cdot U_l, \hat{s}\right) =& \left(-\mathbf{1}_A P_g^\text{w} F\left(P\right), \hat{s}\right), \\
+            \left(U_g, \hat{v}_g\right) =& \left(P\lambda_g\left(S\right)K V_g, \hat{v}_g\right), \\
+            \left(U_l, \hat{v}_l\right) =& \left(\nu K \left[
+                \lambda_L\left(S\right)V_g
+                + D\left(S\right)V_s
+            \right], \hat{v}_l\right), \\
+            \left(V_g, \hat{u}_g\right) =& \left(P, \nabla \cdot \hat{u}_g\right) - \int_{\Gamma_b\cup\Gamma_t}P \hat{u}_g\cdot n, \\
+            \left(V_s, \hat{u}_L\right) =& \left(S, \nabla \cdot \hat{u}_L\right)
+            - \int_{\Gamma_b} \hat{u}_L\cdot n - \int_{\Gamma_T} T \hat{u}_L\cdot n, \\
+            \left<\hat{\mu}, U_L\cdot n\right>_{\Gamma_T} =& 
+            \left<\hat{\mu}, \nu K \lambda_L\left(T\right)V_g\cdot n\right>_{\Gamma_T},
+        \end{align*}
+    \end{subequations}
+    for all $\left(\left(\hat{p}, \hat{s}, \hat{v}_g, \hat{v}_s, \hat{\mu}\right),
+    \left(\hat{u}_g, \hat{u}_L\right)\right)\in Q\times W$.
+\end{frame}
+
+\begin{frame}{Exact Reduction to 1D}
+    \begin{lemma}
+        Assume that the solution is unique.
+        For any fixed $Y\in [0, 1]$, $i > 0$ and $0 \le j \le 2^i - 1$, the solution
+        consists of functions of $X$ that are either
+        symmetric ($P$, $S$, $T$, $U_L\cdot n_Y$, $U_g\cdot n_Y$, $V_g\cdot n_Y$, $V_s\cdot n_Y$) 
+        or antisymmetric ($V_g\cdot n_X$, $V_s\cdot n_X$, $U_g\cdot n_X$, $U_L\cdot n_X$)
+        about the center of
+        \[
+            \left[\frac{\beta j}{2^i}, \frac{\beta (j + 1)}{2^i}\right].
+        \]
+    \end{lemma}
+    \begin{block}{Sketch}
+        For $i=0$, define
+        \[
+            \hat{X}^{(i)} = \begin{cases}
+                \frac{\beta}{2^i} - X, & X \in \left[0, \frac{\beta}{2^i}\right], \\
+                X & \text{otherwise}.
+            \end{cases},
+            \qquad
+            \hat{Y}^{(i)} = Y,
+        \]
+        and for each symmetric variable $f$ and antisymmetric variable $g$ define
+        \[
+            \hat{f}^{(i)} = f\left(\hat{X}^{(i)}, \hat{Y}^{(i)}\right), \quad
+            \hat{g}^{(i)} = -g\left(\hat{X}^{(i)}, \hat{Y}^{(i)}\right).
+        \]
+        \begin{itemize}
+            \item Get same problem as before
+            \item Continue with increased $i$ and use induction 
+        \end{itemize}
+    \end{block}
+
+\end{frame}
+
+\begin{frame}{Exact Reduction to 1D}
+    \begin{block}{Sketch}
+        For $i=0$, define
+        \[
+            \hat{X}^{(i)} = \begin{cases}
+                \frac{\beta}{2^i} - X, & X \in \left[0, \frac{\beta}{2^i}\right], \\
+                X & \text{otherwise}.
+            \end{cases},
+            \qquad
+            \hat{Y}^{(i)} = Y,
+        \]
+        and for each symmetric variable $f$ and antisymmetric variable $g$ define
+        \[
+            \hat{f}^{(i)} = f\left(\hat{X}^{(i)}, \hat{Y}^{(i)}\right), \quad
+            \hat{g}^{(i)} = -g\left(\hat{X}^{(i)}, \hat{Y}^{(i)}\right).
+        \]
+        \begin{itemize}
+            \item Get same problem as before
+            \item Continue with increased $i$ and use induction 
+        \end{itemize}
+    \end{block}
+
+\end{frame}
+
+\begin{frame}{Exact Reduction to 1D}
+    \begin{lemma}
+        Assume that the solution is unique.
+        For any fixed $Y\in [0, 1]$, $i > 0$ and $0 \le j \le 2^i - 1$, the solution
+        consists of functions of $X$ that are either
+        symmetric ($P$, $S$, $T$, $U_L\cdot n_Y$, $U_g\cdot n_Y$, $V_g\cdot n_Y$, $V_s\cdot n_Y$) 
+        or antisymmetric ($V_g\cdot n_X$, $V_s\cdot n_X$, $U_g\cdot n_X$, $U_L\cdot n_X$)
+        about the center of
+        \[
+            \left[\frac{\beta j}{2^i}, \frac{\beta (j + 1)}{2^i}\right].
+        \]
+    \end{lemma}
+    \begin{block}{Reduction to 1D}
+        \begin{itemize}
+            \item By expanding symmetric functions in Haar basis, constant
+            \item Since integral over any subinterval of antisymmetric function is zero,
+            Lebesgue differentiation theorem implies antisymmetric functions are zero.
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+
+% ***************
+% ***** END *****
+% ***************
+
+\end{document}

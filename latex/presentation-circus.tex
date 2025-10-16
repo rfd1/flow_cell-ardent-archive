@@ -263,7 +263,7 @@ Coupled with Mass Transfer through Membrane}
 \begin{frame}{Variational Form}
     \[
         \text{Define } \quad
-        W = \left[H^1\left(\Omega\right)\right]^2,
+        W = \left[H\left(\text{div}; \Omega\right)\right]^2,
         \quad
         Q = \left[L^2\left(\Omega\right)\right]^2\times W \times L^2\left(\Gamma_T\right).
     \]
@@ -368,6 +368,35 @@ Coupled with Mass Transfer through Membrane}
     \end{block}
 \end{frame}
 
+
+\begin{frame}{Variational Form in 1D}
+    \[
+        \text{Define } \quad
+        W_Y = \left[H^1\left(0, 1\right)\right]^2,
+        \quad
+        Q_Y = \left[L^2\left(0, 1\right)\right]^2\times W_Y \times\mathbb{R}.
+    \]
+    Find $\left(\left(P, S, V_g, V_s, T\right), \left(U_g, U_L\right)\right)\in Q_Y\times W_Y$ such that
+    \begin{subequations}
+        \begin{align*}
+            \left(U_{g,y}^\prime, \hat{p}\right) =& \left(\mathbf{1}_A P F\left(P\right), \hat{p}\right), \\
+            \left(U_{l,y}^\prime, \hat{s}\right) =& \left(-\mathbf{1}_A P_g^\text{w} F\left(P\right), \hat{s}\right), \\
+            \left(U_{g,y}, \hat{v}_{g, y}\right) =& \left(P\lambda_g\left(S\right)K_{yy} V_{g, y}, \hat{v}_{g,y}\right), \\
+            \left(U_{l,y}, \hat{v}_{l, y}\right) =& \left(\nu K_{yy} \left[
+                \lambda_L\left(S\right)V_{g, y}
+                + D\left(S\right)V_{s, y}
+            \right], \hat{v}_{l,y}\right), \\
+            \left(V_{g, y}, \hat{u}_{g, y}\right) =& \left(P, \hat{u}_{g, y}^\prime\right) 
+            - \mathsf{P_{out}}\hat{u}_{g, y}\left(1\right) + \mathsf{P_{in}}\hat{u}_{g, y}\left(0\right), \\
+            \left(V_{s, y}, \hat{u}_{L, y}\right) =& \left(S, \hat{u}_{L, y}^\prime\right)
+            +\hat{u}_{L, y}(0) - T \hat{u}_{L, y}(1), \\
+            \hat{\mu}U_{L, y}\left(1\right) =&
+            \hat{\mu}\nu K_{yy} \lambda_L\left(T\right)V_{g, y}\left(1\right),
+        \end{align*}
+    \end{subequations}
+    for all $\left(\left(\hat{p}, \hat{s}, \hat{v}_{g, y}, \hat{v}_{s, y}, \hat{\mu}\right),
+    \left(\hat{u}_{g, y}, \hat{u}_{L, y}\right)\right)\in Q_Y\times W_Y$.
+\end{frame}
 
 % ***************
 % ***** END *****

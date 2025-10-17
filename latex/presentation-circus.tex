@@ -25,7 +25,7 @@ Coupled with Mass Transfer through Membrane}
         Anthony Kearsley$^{2}$}
 \institute{
     [1] Ardent Process Technologies, New Castle, DE. \hspace{80pt}
-    [2] National Institute of Standards and Technology, MD}
+    [2] National Institute of Standards and Technology, MD\hspace{80pt}}
 \date{\today} % or \today
 
 % *******************
@@ -124,23 +124,11 @@ Coupled with Mass Transfer through Membrane}
 \end{center}
 \vspace{\fill}
 \begin{center}
-\insertinstitute.
-\hspace{5pt}
+\insertinstitute
 \insertdate
 \end{center}
 
 \end{frame}
-
-% \begin{frame}{About Ardent and Me (Engineer)}
-%     \begin{itemize}
-%         \item Commercializing membrane for OP Separation
-%         \item Membrane modeling and simulation: accurate cost estimate, next generation product design
-%         \item Often involves designing experiments that isolate phenomena
-%         for parameter identification with numerical simulations of PDE model
-%         \item PDE models always nonlinear and coupled, usually highly nonlinear
-%         \item Interested in deepening understanding of finite element methods
-%     \end{itemize}
-% \end{frame}
 
 % *****************
 % ***** START *****
@@ -154,121 +142,156 @@ Coupled with Mass Transfer through Membrane}
 \end{frame}
 
 \begin{frame}{This Presentation: focus on numerics}
-    % \tableofcontents
+    \begin{columns}
+        \begin{column}{0.4\textwidth}
+            \begin{center}
+                \includegraphics[width=\textwidth]{domain1}
+            \end{center}
+            \[
+                \Omega \coloneqq \left(0, \beta\right)\times \left(0, 1\right)
+            \]
+        \end{column}
+        \begin{column}{0.6\textwidth}
     \begin{itemize}
         \item PDE Model: nonlinear, coupled, approach degeneracy as approach boundary condition
         \item Reduction of 2D to 1D problem with minimal assumptions
         \item Expanded Mixed Variational Form, Discretization
         \item Convergence results and Visualization
     \end{itemize}
-\end{frame}
-
-
-\begin{frame}
-    \begin{columns}
-        \begin{column}{0.4\textwidth}
-            \begin{center}
-                \includegraphics[width=\textwidth]{domain1}
-            \end{center}
-        \end{column}
-        \begin{column}{0.6\textwidth}
-            In $\Omega := \left(0, \beta\right) \times \left(0, 1\right)$,
-            \begin{equation}
-                \left\{
-                    \begin{aligned}
-                    U_l =& \nu K \left[
-                        \lambda_L\left(S\right)V_g
-                        + D\left(S\right)V_s
-                    \right], \\
-                    U_g =& P\lambda_g\left(S\right)K V_g, 
-                    \end{aligned}
-                \right.
-            \end{equation}
-            \begin{equation}
-                \left\{
-                    \begin{aligned}
-                    \nabla \cdot U_l =& -\mathbf{1}_A P_g^\text{w}F\left(P\right),  \\
-                    \nabla \cdot U_g =& \mathbf{1}_A P F\left(P\right), 
-                    \end{aligned}
-                \right.
-            \end{equation}
-            \begin{equation}
-                V_g = -\nabla P, \quad V_s = - \nabla S
-            \end{equation}
-            \[
-                \text{On }\Gamma_L\times \Gamma_R: \nabla S\cdot n = \nabla P\cdot n = 0,
-            \]
-            \[
-                \text{On }\Gamma_B: P=\mathsf{P_{in}}, \quad S = 1,
-            \]
-            \[
-                \text{On }\Gamma_T: P=\mathsf{P_{out}}, \quad \nabla S \cdot n = 0.
-            \]
         \end{column}
     \end{columns}
 \end{frame}
 
-\begin{frame}
-    \begin{columns}
-        \begin{column}{0.4\textwidth}
-            \[
-            \left\{
-                \begin{aligned}
-                M_g < \lambda_g^\prime\left(S\right) < 0,\\
-                \lambda_g\left(1\right) = 0, \quad \lambda_g\left(0\right) = 1,
-                \end{aligned}
-            \right.
-            \]
-            \[
-            \left\{
-                \begin{aligned}
-                0< \lambda_L^\prime\left(S\right) < M_L,\\
-                \lambda_L\left(0\right) = 0, \quad \lambda_L\left(1\right) = 1,
-                \end{aligned}
-            \right.
-            \]
-            \[
-                 0 < D^\prime\left(S\right), D\left(S\right) < M_D,
-            \]
-            \[
-                F\left(P\right) = \frac{1}{P - P_g^\text{w}} - 1> 0.
-            \]
-        \end{column}
-        \begin{column}{0.6\textwidth}
-            In $\Omega := \left(0, \beta\right) \times \left(0, 1\right)$,
+
+\begin{frame}{Math Model}
             \begin{equation}
+                \text{Mass balance: }
                 \left\{
                     \begin{aligned}
-                    U_l =& \nu K \left[
-                        \lambda_L\left(S\right)V_g
-                        + D\left(S\right)V_s
-                    \right], \\
-                    U_g =& P\lambda_g\left(S\right)K V_g, 
-                    \end{aligned}
-                \right.
-            \end{equation}
-            \begin{equation}
-                \left\{
-                    \begin{aligned}
-                    \nabla \cdot U_l =& -\mathbf{1}_A P_g^\text{w}F\left(P\right),  \\
+                    \nabla \cdot U_L =& -\mathbf{1}_A P_g^\text{w}F\left(P\right),  \\
                     \nabla \cdot U_g =& \mathbf{1}_A P F\left(P\right), 
                     \end{aligned}
                 \right.
+                \tag{1}
+            \end{equation}
+            \begin{itemize}
+                \item $U_L$: liquid velocity, $U_g$: gas velocity
+                \item $P$: gas pressure, $\mathbf{1}_A$: indicator function of membrane area
+                \item $P_g^\text{w}$: gas partial pressure in liquid phase (constant)
+                \item $F\left(P\right) = \frac{1}{P - P_g^\text{w}} - 1 > 0$: permeation function
+            \end{itemize}
+\end{frame}
+
+\begin{frame}{Math Model}
+            \begin{equation}
+                \text{Mass balance: }
+                \left\{
+                    \begin{aligned}
+                    \nabla \cdot U_L =& -\mathbf{1}_A P_g^\text{w}F\left(P\right),  \\
+                    \nabla \cdot U_g =& \mathbf{1}_A P F\left(P\right), 
+                    \end{aligned}
+                \right.
+                \tag{1}
             \end{equation}
             \begin{equation}
-                V_g = -\nabla P, \quad V_s = - \nabla S
+                \text{Darcy's Law: }
+                \left\{
+                    \begin{aligned}
+                    U_L =& \nu K \left[
+                        \lambda_L\left(S\right)V_g
+                        + D\left(S\right)V_s
+                    \right],\\
+                    U_g =& P\lambda_g\left(S\right)K V_g,
+                    \end{aligned}
+                \right.
+                \tag{2}
             \end{equation}
-            \[
-                \text{On }\Gamma_L\times \Gamma_R: \nabla S\cdot n = \nabla P\cdot n = 0,
-            \]
-            \[
-                \text{On }\Gamma_B: P=\mathsf{P_{in}}, \quad S = 1,
-            \]
-            \[
-                \text{On }\Gamma_T: P=\mathsf{P_{out}}, \quad \nabla S \cdot n = 0.
-            \]
-        \end{column}
-    \end{columns}
+            \begin{itemize}
+                \item $0 <S < 1$: liquid saturation (volume fraction liquid phase)
+                \item $V_g$: gas pressure gradient, $V_s$: saturation gradient
+                \item $K$: permeability tensor, $\nu$: viscosity ratio
+            \end{itemize}
+\end{frame}
+
+
+\begin{frame}{Math Model}
+            \begin{equation}
+                \text{Mass balance: }
+                \left\{
+                    \begin{aligned}
+                    \nabla \cdot U_L =& -\mathbf{1}_A P_g^\text{w}F\left(P\right),  \\
+                    \nabla \cdot U_g =& \mathbf{1}_A P F\left(P\right), 
+                    \end{aligned}
+                \right.
+                \tag{1}
+            \end{equation}
+            \begin{equation}
+                \text{Darcy's Law: }
+                \left\{
+                    \begin{aligned}
+                    U_L =& \nu K \left[
+                        \lambda_L\left(S\right)V_g
+                        + D\left(S\right)V_s
+                    \right],\\
+                    U_g =& P\lambda_g\left(S\right)K V_g,
+                    \end{aligned}
+                \right.
+                \tag{2}
+            \end{equation}
+            \begin{itemize}
+                \item $\lambda_L\left(S\right)$, $\lambda_g\left(S\right)$, $D\left(S\right)$
+                are positive, twice-continuously differentiable functions on $(0, 1)$
+                \item $\lambda_L\left(S\right)$, $D\left(S\right)\to 0$ as $S\to 0$
+                \item $\lambda_g\left(S\right)\to 0$ as $S\to 1$
+            \end{itemize}
+\end{frame}
+
+
+\begin{frame}{Math Model}
+            \begin{equation}
+                \text{Mass balance: }
+                \left\{
+                    \begin{aligned}
+                    \nabla \cdot U_L =& -\mathbf{1}_A P_g^\text{w}F\left(P\right),  \\
+                    \nabla \cdot U_g =& \mathbf{1}_A P F\left(P\right), 
+                    \end{aligned}
+                \right.
+                \tag{1}
+            \end{equation}
+            \begin{equation}
+                \text{Darcy's Law: }
+                \left\{
+                    \begin{aligned}
+                    U_L =& \nu K \left[
+                        \lambda_L\left(S\right)V_g
+                        + D\left(S\right)V_s
+                    \right],\\
+                    U_g =& P\lambda_g\left(S\right)K V_g,
+                    \end{aligned}
+                \right.
+                \tag{2}
+            \end{equation}
+            \begin{equation}
+                \text{Expansion variables: }
+                \left\{
+                    \begin{aligned}
+                    V_g =& -\nabla P,\\
+                    \quad V_s =& - \nabla S
+                    \end{aligned}
+                \right.
+                \tag{3}
+            \end{equation}
+        \begin{equation}
+            \text{BC: }
+            \left\{
+            \begin{aligned}
+                \nabla S \cdot n =& 0, \quad \nabla P\cdot n = 0, \quad \text{on }\Gamma_L\times \Gamma_R,\\
+                P =& \mathsf{P_{in}}, \quad S = 1, \quad \text{on }\Gamma_B,\\
+                P =& \mathsf{P_{out}}, \quad \nabla S \cdot n = 0, \quad \text{on }\Gamma_T.
+            \end{aligned}
+            \right.
+            \tag{4}
+        \end{equation}
 \end{frame}
 
 
@@ -280,29 +303,34 @@ Coupled with Mass Transfer through Membrane}
         Q = \left[L^2\left(\Omega\right)\right]^2\times W \times L^2\left(\Gamma_T\right).
     \]
     Find $\left(\left(P, S, V_g, V_s, T\right), \left(U_g, U_L\right)\right)\in Q\times W$ such that
-    \begin{subequations}
-        \begin{align*}
+    \begin{equation}
+        \tag{5}
+        \left.
+        \begin{aligned}
             \left(\nabla \cdot U_g, \hat{p}\right) =& \left(\mathbf{1}_A P F\left(P\right), \hat{p}\right), \\
-            \left(\nabla \cdot U_l, \hat{s}\right) =& \left(-\mathbf{1}_A P_g^\text{w} F\left(P\right), \hat{s}\right), \\
+            \left(\nabla \cdot U_L, \hat{s}\right) =& \left(-\mathbf{1}_A P_g^\text{w} F\left(P\right), \hat{s}\right), \\
             \left(U_g, \hat{v}_g\right) =& \left(P\lambda_g\left(S\right)K V_g, \hat{v}_g\right), \\
-            \left(U_l, \hat{v}_l\right) =& \left(\nu K \left[
+            \left(U_L, \hat{v}_l\right) =& \left(\nu K \left[
                 \lambda_L\left(S\right)V_g
                 + D\left(S\right)V_s
             \right], \hat{v}_l\right), \\
-            \left(V_g, \hat{u}_g\right) =& \left(P, \nabla \cdot \hat{u}_g\right) - \int_{\Gamma_b\cup\Gamma_t}P \hat{u}_g\cdot n, \\
-            \left(V_s, \hat{u}_L\right) =& \left(S, \nabla \cdot \hat{u}_L\right)
-            - \int_{\Gamma_b} \hat{u}_L\cdot n - \int_{\Gamma_T} T \hat{u}_L\cdot n, \\
+            \left(V_g, \hat{u}_g\right) =& \left(P, \nabla \cdot \hat{u}_g\right) - 
+        \left<P, \hat{u}_g\cdot n\right>_{\Gamma_b\cup\Gamma_t}, \\
+            \left(V_s, \hat{u}_L\right) =& \left(S, \nabla \cdot \hat{u}_L\right) 
+            - \left<1, \hat{u}_L\cdot n\right>_{\Gamma_b}   \\
+            & \qquad - \left<T, \hat{u}_L\cdot n\right>_{\Gamma_T}, \\
             \left<\hat{\mu}, U_L\cdot n\right>_{\Gamma_T} =& 
             \left<\hat{\mu}, \nu K \lambda_L\left(T\right)V_g\cdot n\right>_{\Gamma_T},
-        \end{align*}
-    \end{subequations}
+        \end{aligned}
+        \right\}
+    \end{equation}
     for all $\left(\left(\hat{p}, \hat{s}, \hat{v}_g, \hat{v}_s, \hat{\mu}\right),
     \left(\hat{u}_g, \hat{u}_L\right)\right)\in Q\times W$.
 \end{frame}
 
 \begin{frame}{Exact Reduction to 1D}
     \begin{lemma}
-        Assume that the solution is unique.
+        Assume a unique solution to (5).
         For any fixed $Y\in [0, 1]$, $i > 0$ and $0 \le j \le 2^i - 1$, the solution
         consists of functions of $X$ that are either
         symmetric ($P$, $S$, $T$, $U_L\cdot n_Y$, $U_g\cdot n_Y$, $V_g\cdot n_Y$, $V_s\cdot n_Y$) 
@@ -371,8 +399,10 @@ Coupled with Mass Transfer through Membrane}
         Q_Y = \left[L^2\left(0, 1\right)\right]^2\times W_Y \times\mathbb{R}.
     \]
     Find $\left(\left(P, S, V_g, V_s, T\right), \left(U_g, U_L\right)\right)\in Q_Y\times W_Y$ such that
-    \begin{subequations}
-        \begin{align*}
+    \begin{equation}
+        \tag{6}
+        \left.
+        \begin{aligned}
             \left(U_{g,y}^\prime, \hat{p}\right) =& \left(\mathbf{1}_A P F\left(P\right), \hat{p}\right), \\
             \left(U_{l,y}^\prime, \hat{s}\right) =& \left(-\mathbf{1}_A P_g^\text{w} F\left(P\right), \hat{s}\right), \\
             \left(U_{g,y}, \hat{v}_{g, y}\right) =& \left(P\lambda_g\left(S\right)K_{yy} V_{g, y}, \hat{v}_{g,y}\right), \\
@@ -386,8 +416,9 @@ Coupled with Mass Transfer through Membrane}
             +\hat{u}_{L, y}(0) - T \hat{u}_{L, y}(1), \\
             \hat{\mu}U_{L, y}\left(1\right) =&
             \hat{\mu}\nu K_{yy} \lambda_L\left(T\right)V_{g, y}\left(1\right),
-        \end{align*}
-    \end{subequations}
+        \end{aligned}
+        \right\}
+    \end{equation}
     for all $\left(\left(\hat{p}, \hat{s}, \hat{v}_{g, y}, \hat{v}_{s, y}, \hat{\mu}\right),
     \left(\hat{u}_{g, y}, \hat{u}_{L, y}\right)\right)\in Q_Y\times W_Y$.
 \end{frame}
@@ -544,7 +575,7 @@ coercive on the kernel of $b$.
 \begin{frame}{Estimated $L^2$ error vs std. refinement, $k=3$}
     \begin{figure}[h!]
         \centering
-        \includegraphics[width=0.7\textwidth]{convergence-flow-cell-varphi0.10-k=2-all.png}
+        \includegraphics[width=0.7\textwidth]{convergence-flow-cell-varphi0.10-k=3-all.png}
     \end{figure}
 \end{frame}
 
@@ -565,22 +596,22 @@ coercive on the kernel of $b$.
     \end{columns}
 \end{frame}
 
-\begin{frame}{Visualization of $V_g$, $V_S$}
-    \begin{columns}
-        \begin{column}{0.5\textwidth}
-            \begin{figure}[h!]
-                \centering
-                \includegraphics[width=\textwidth]{solution-Gas Gradient.png}
-            \end{figure}
-        \end{column}
-        \begin{column}{0.5\textwidth}
-            \begin{figure}[h!]
-                \centering
-                \includegraphics[width=\textwidth]{solution-Saturation Gradient.png}
-            \end{figure}
-        \end{column}
-    \end{columns}
-\end{frame}
+% \begin{frame}{Visualization of $V_g$, $V_S$}
+%     \begin{columns}
+%         \begin{column}{0.5\textwidth}
+%             \begin{figure}[h!]
+%                 \centering
+%                 \includegraphics[width=\textwidth]{solution-Gas Gradient.png}
+%             \end{figure}
+%         \end{column}
+%         \begin{column}{0.5\textwidth}
+%             \begin{figure}[h!]
+%                 \centering
+%                 \includegraphics[width=\textwidth]{solution-Saturation Gradient.png}
+%             \end{figure}
+%         \end{column}
+%     \end{columns}
+% \end{frame}
 
 
 \begin{frame}{Visualization of $U_g$, $U_L$}
@@ -602,11 +633,19 @@ coercive on the kernel of $b$.
 
 \begin{frame}{Summary}
     \begin{itemize}
+        \item Chemical engineering application: two-phase flow through porous media coupled with mass transfer through membrane
         \item PDE Model: nonlinear, coupled, approach degeneracy as approach boundary condition
         \item Reduction of 2D to 1D problem with minimal assumptions
         \item Expanded Mixed Variational Form, Discretization
         \item Convergence results and Visualization
     \end{itemize}
+    \begin{block}{Contact}
+        \begin{itemize}
+            \item rdejaco@ardenttechnologies.com
+            \item linkedin.com/in/robert-dejaco/
+            \item Hiring \textit{CFD Specialist}, post job next week
+        \end{itemize}
+    \end{block}
 \end{frame}
 % ***************
 % ***** END *****

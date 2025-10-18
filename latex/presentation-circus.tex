@@ -18,14 +18,8 @@
 \title{Modeling and Simulation of Two-Phase Flow through Porous Media
 Coupled with Mass Transfer through Membrane}
 % \subtitle{Assets for \LaTeX}
-\author{Robert DeJaco$^{1}$,
-        \and
-        Ryan Evans$^{2}$,
-        \and
-        Anthony Kearsley$^{2}$}
-\institute{
-    [1] Ardent Process Technologies, New Castle, DE. \hspace{80pt}
-    [2] National Institute of Standards and Technology, MD\hspace{80pt}}
+\author{Robert DeJaco}
+\institute{Ardent Process Technologies, New Castle, DE. \hspace{80pt}}
 \date{\today} % or \today
 
 % *******************
@@ -242,7 +236,7 @@ Coupled with Mass Transfer through Membrane}
                 \item $\lambda_L\left(S\right)$, $\lambda_g\left(S\right)$, $D\left(S\right)$
                 are positive, twice-continuously differentiable functions on $(0, 1)$
                 \item $\lambda_L\left(S\right)$, $D\left(S\right)\to 0$ as $S\to 0$
-                \item $\lambda_g\left(S\right)\to 0$ as $S\to 1$
+                \item \textcolor{red}{$\lambda_g\left(S\right)\to 0$ as $S\to 1$}
             \end{itemize}
 \end{frame}
 
@@ -286,7 +280,7 @@ Coupled with Mass Transfer through Membrane}
             \left\{
             \begin{aligned}
                 \nabla S \cdot n =& 0, \quad \nabla P\cdot n = 0, \quad \text{on }\Gamma_L\times \Gamma_R,\\
-                P =& \mathsf{P_{in}}, \quad S = 1, \quad \text{on }\Gamma_B,\\
+                P =& \mathsf{P_{in}}, \quad \textcolor{red}{S = 1}, \quad \text{on }\Gamma_B,\\
                 P =& \mathsf{P_{out}}, \quad \nabla S \cdot n = 0, \quad \text{on }\Gamma_T.
             \end{aligned}
             \right.
@@ -629,6 +623,15 @@ coercive on the kernel of $b$.
             \end{figure}
         \end{column}
     \end{columns}
+\end{frame}
+
+\begin{frame}
+    \begin{block}{Future Work}
+    \begin{itemize}
+        \item Compare coercivity condition to numerical results
+        \item Compare convergence rates to theoretical
+    \end{itemize}
+    \end{block}
 \end{frame}
 
 \begin{frame}{Summary}

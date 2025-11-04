@@ -18,7 +18,7 @@
 \title{Modeling and Simulation of Two-Phase Flow through Porous Media
 Arising in Gas-Separation Membranes}
 % \subtitle{Assets for \LaTeX}
-\author{Robert DeJaco$^1$ \and Ryan Evans$^2$ \and Anthony Kearsley$^2$}
+\author{Robert DeJaco,$^1$ \and Ryan Evans,$^2$ \and Anthony Kearsley$^2$}
 \institute{
     [1] Ardent Process Technologies, New Castle, DE. \hspace{80pt} 
     [2] Applied and Computational Mathematics Division, \hspace{80pt}
@@ -566,6 +566,17 @@ Arising in Gas-Separation Membranes}
     \[
         q \coloneqq \left(P, S, V_g, V_s, T\right), \quad w \coloneqq \left(U_g, U_L\right).
     \]
+    \[
+        \|q\|_{Q_h}^2 \coloneqq \|P\|_{L^2}^2
+        + \|S\|_{L^2}^2
+        + \|V_g\|_{L^2}^2
+        + \|V_s\|_{L^2}^2
+        + |T|^2,
+    \]
+    \[
+        \|w\|_{W_h}^2 \coloneqq \|U_g\|_{H^1}^2
+        + \|U_L\|_{H^1}^2.
+    \]
     Add first, second equations minus the third, fourth, seventh equations in (7)
     to obtain one equation. Subtract others to form second equation.
 
@@ -603,13 +614,15 @@ Arising in Gas-Separation Membranes}
         \[
             \inf_{q\in Q_h} \sup_{w\in W_h}
             \frac{b\left(q, w\right)}{\|q\|_{Q}\|w\|_{W}} \ge \textcolor{red}{\beta > 0},
+            \qquad \text{(inf-sup condition)}
         \]
         and there exists a constant $\textcolor{red}{\alpha > 0}$ such that
         \[
-            a\left(q, q\right) \ge \alpha \|q\|_{Q}^2, \quad \forall \hat{q}\in \text{ker}\left(B\right),
+            a\left(q, q\right) \ge \alpha \|q\|_{Q}^2, \quad \forall q\in Z,
+            \qquad \text{(coercivity on the kernel)},
         \]
         \[
-        \text{where}\quad    \text{ker}\left(B\right) \coloneqq \left\{q\in Q_h: b\left(q, w\right) = 0, \forall w\in W_h\right\},
+        \text{where}\quad    Z \coloneqq \left\{q\in Q_h: b\left(q, w\right) = 0, \forall w\in W_h\right\},
         \]
     \end{theorem}
     {
@@ -619,11 +632,8 @@ Arising in Gas-Separation Membranes}
 \end{frame}
 
 \begin{frame}{Well-posedness of (7)}
-
     \begin{lemma}
-        $\beta = 1$ is the inf-sup constant for $b\left(\cdot, \cdot\right)$.
-
-        If
+        $\beta = 1$ is the inf-sup constant for $b\left(\cdot, \cdot\right)$. Additionally, if
         \begin{enumerate} 
             \item $F\left(P\right) > 0 \implies P^k > P_\text{g}^\text{w}$,
             \item $S^k\left(Y\right), T^k\left(Y\right) \in \left(0, 1\right)$ for a.e. $Y \in \left(0, 1\right)$,
@@ -757,8 +767,10 @@ Arising in Gas-Separation Membranes}
 \begin{frame}
     \begin{block}{Future Work}
     \begin{itemize}
-        \item Assess validity of coercivity condition (8) as iterations proceed
-        \item Compare convergence rates to theoretical
+        \item Assess validity of coercivity condition (8) for both Newton iterates
+        and mesh refinement, structured meshes
+        \item Newton-Kantorovich convergence analysis
+        \item Compare refinement convergence rates to theoretical
     \end{itemize}
     \end{block}
 \end{frame}

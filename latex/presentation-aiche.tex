@@ -463,19 +463,19 @@ Arising in Gas-Separation Membranes}
     \begin{itemize}
         \item Mesh $\mathcal{L}_h$ of $2N$ line segments geometrically increasing
         with $Y$, except vertex at $Y=\varphi$ and equivalent length of left and right of $\varphi$.
-        \item Finite-dimensional function spaces for integer $k \ge 1$
+        \item Finite-dimensional function spaces for integer $d \ge 1$
         \[
             \left\{
                 \begin{aligned}
-                    H_k =& \left\{v \in H^1\left(0, 1\right): v|_L\in \mathbb{P}_k, \forall L \in \mathcal{L}_h\right\}, \\
-                    X_k =& \left\{v \in L^2\left(0, 1\right): v|_L\in \mathbb{P}_k, \forall L \in \mathcal{L}_h\right\}, 
+                    H_d =& \left\{v \in H^1\left(0, 1\right): v|_L\in \mathbb{P}_d, \forall L \in \mathcal{L}_h\right\}, \\
+                    X_d =& \left\{v \in L^2\left(0, 1\right): v|_L\in \mathbb{P}_d, \forall L \in \mathcal{L}_h\right\}, 
                 \end{aligned}
             \right.
         \]
         \item Define
         \[
-                W_h = H_k^2, \qquad
-                Q_h = X_{k-1}^2 \times W_h \times \mathbb{R}.
+                W_h = H_d^2, \qquad
+                Q_h = X_{d-1}^2 \times W_h \times \mathbb{R}.
         \]
     \end{itemize}
     \textbf{Discrete variational problem: }
@@ -606,7 +606,7 @@ Arising in Gas-Separation Membranes}
         \]
         and there exists a constant $\textcolor{red}{\alpha > 0}$ such that
         \[
-            a\left(q, q\right) \ge \alpha \|q\|_{Q}, \quad \forall \hat{q}\in \text{ker}\left(B\right),
+            a\left(q, q\right) \ge \alpha \|q\|_{Q}^2, \quad \forall \hat{q}\in \text{ker}\left(B\right),
         \]
         \[
         \text{where}\quad    \text{ker}\left(B\right) \coloneqq \left\{q\in Q_h: b\left(q, w\right) = 0, \forall w\in W_h\right\},
@@ -632,10 +632,12 @@ Arising in Gas-Separation Membranes}
         and
         \begin{equation}
             \tag{8}
+            \left.
             \begin{aligned}
                 \int_0^\varphi \alpha_6^k PS + \int_0^1 \alpha_8^k S V_s \ge& 0, \\
                 \left(\alpha_3^k P + \alpha_4^k S + \alpha_7^k V_s, V_g\right) \ge& 0,
             \end{aligned}
+            \right\}
         \end{equation}
         then there exists an $\alpha > 0$.
     \end{lemma}
@@ -661,8 +663,6 @@ Arising in Gas-Separation Membranes}
         \end{tabular}
         \label{tbl:1}
     \end{table}
-    Use backtracing line search
-    with Newton's method.
         \end{column}
         \begin{column}{0.6\textwidth}
             \begin{figure}
@@ -673,21 +673,29 @@ Arising in Gas-Separation Membranes}
     \end{columns}
 \end{frame}
 
-\begin{frame}{Estimated $L^2$ error vs std. refinement, $k=1$}
+\begin{frame}{Iterative Solution}
+    \begin{itemize}
+        \item Backtracing linesearch with Newton's method
+        \item Newton's method converges in 5-15 iterations
+        \item (8) holds for all refinements and polynomial degrees $d$ when assume $q^k = q$.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Estimated $L^2$ error vs std. refinement, $d=1$}
     \begin{figure}[h!]
         \centering
         \includegraphics[width=0.7\textwidth]{convergence-flow-cell-varphi0.10-k=1-all.png}
     \end{figure}
 \end{frame}
 
-\begin{frame}{Estimated $L^2$ error vs std. refinement, $k=2$}
+\begin{frame}{Estimated $L^2$ error vs std. refinement, $d=2$}
     \begin{figure}[h!]
         \centering
         \includegraphics[width=0.7\textwidth]{convergence-flow-cell-varphi0.10-k=2-all.png}
     \end{figure}
 \end{frame}
 
-\begin{frame}{Estimated $L^2$ error vs std. refinement, $k=3$}
+\begin{frame}{Estimated $L^2$ error vs std. refinement, $d=3$}
     \begin{figure}[h!]
         \centering
         \includegraphics[width=0.7\textwidth]{convergence-flow-cell-varphi0.10-k=3-all.png}
@@ -749,7 +757,7 @@ Arising in Gas-Separation Membranes}
 \begin{frame}
     \begin{block}{Future Work}
     \begin{itemize}
-        \item Compare coercivity condition to numerical results
+        \item Assess validity of coercivity condition (8) as iterations proceed
         \item Compare convergence rates to theoretical
     \end{itemize}
     \end{block}
@@ -757,17 +765,16 @@ Arising in Gas-Separation Membranes}
 
 \begin{frame}{Summary}
     \begin{itemize}
-        \item Chemical engineering application: two-phase flow through porous media coupled with mass transfer through membrane
         \item PDE Model: nonlinear, coupled, approach degeneracy as approach boundary condition
         \item Reduction of 2D to 1D problem with minimal assumptions
         \item Expanded Mixed Variational Form, Discretization
+        \item Linearization and Well-posedness analysis
         \item Convergence results and Visualization
     \end{itemize}
     \begin{block}{Contact}
         \begin{itemize}
             \item rdejaco@ardenttechnologies.com
-            \item linkedin.com/in/robert-dejaco/
-            \item Hiring \textit{CFD Specialist}, post job next week
+            \item linkedin.com/in/robert-dejaco/, hiring \textit{CFD Engineer}
         \end{itemize}
     \end{block}
 \end{frame}

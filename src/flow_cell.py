@@ -387,6 +387,53 @@ class FlowCell:
         )
         self.problem.solver.setConvergenceHistory()
 
+    def assess_well_posedness(self, s, P, Vs, Vg, s_k=None, P_k=None, Vg_k=None):
+        # Check if the problem is well-posed (e.g., unique solution exists)
+        # This could involve checking the coercivity of the bilinear form, etc.
+        # Note: if *_k are not provided, we set current values to them *
+        if s_k is None:
+            s_k = s
+        if P_k is None:
+            P_k = P
+        if Vg_k is None:
+            Vg_k = Vg
+        lm_l__bar, _ = self.get_lmlbar_and_D(s_k)
+
+        lambda_g = self.get_lmgbar(s_k)
+        lambda_g_prime = ufl.diff(lambda_g, s_k)
+
+        alpha7k = self.v*self.K_yy*lm_l__bar
+        alpha4k = self.K_yy*P_k*Vg_k*lambda_g_prime
+        alpha3k = self.K_yy*lambda_g*Vg_k
+
+        result = assemble_scalar(form(
+            (alpha3k*P*Vg + alpha4k*s*Vg + alpha7k*Vs*Vg)*self.dx
+        ))
+        return result
+
+    def assess_well_posedness2(self, s, P, Vs, Vg_k, s_k=None, P_k=None, Vs_k=None):
+        # Check if the problem is well-posed (e.g., unique solution exists)
+        # This could involve checking the coercivity of the bilinear form, etc.
+        # Note: if *_k are not provided, we set current values to them *
+
+        if s_k is None:
+            s_k = s
+        if P_k is None:
+            P_k = P
+        if Vs_k is None:
+            Vs_k = Vs
+
+        lm_l__bar, Dbar = self.get_lmlbar_and_D(s_k)
+        alpha_8k = self.v*self.K_yy*(
+            ufl.diff(lm_l__bar, s_k)*Vg_k + ufl.diff(Dbar, s_k)*Vs_k
+        )
+        alpha_6k = -self.P_gw/(P_k - self.P_gw)/(P_k - self.P_gw)
+
+        result = assemble_scalar(form(
+            (alpha_6k*P + alpha_8k*Vs)*self.dx_active
+        ))
+        return result
+
     def compute_stream_info(self, s, Pg, k_yy,
                             h, p_f, d_f, mu_g):
         lm_l__bar, Dbar = self.get_lmlbar_and_D(s)

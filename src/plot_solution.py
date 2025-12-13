@@ -23,18 +23,18 @@ def main(P, Vg, Ug, s, Vs, Ul):
 
         V = var.function_space
         coords = V.tabulate_dof_coordinates()
-        fig, ax = plt.subplots()
+        fig, ax = plt.subplots(figsize=(5., 5.))
 
         ax.plot(coords[:, 1], var.x.array, '-')
         ax.grid()
         fig.suptitle(name)
-        fig.savefig(os.path.join(PROJECT_DIR, "out", f"solution-{name}.png"))
+        fig.savefig(os.path.join(PROJECT_DIR, "out", f"solution-{name}.png"), dpi=300)
         plt.close(fig)
 
     V = s.function_space
     coords = V.tabulate_dof_coordinates()
 
-    fig, ax = plt.subplots()
+    fig, ax = plt.subplots(figsize=(5., 5.))
     ax.plot(coords[:, 1], 1. - s.x.array, 'o--', label='Saturation asymptotics')
     ax.set_xlim(0, 0.1)
     ax.grid()

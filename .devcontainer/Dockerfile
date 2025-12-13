@@ -1,4 +1,4 @@
-FROM dolfinx/dolfinx:nightly
+FROM dolfinx/dolfinx:v0.10.0-r1
 
 USER root
 # install stuff for plotting and other

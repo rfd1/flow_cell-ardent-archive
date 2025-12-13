@@ -1,4 +1,5 @@
 from src.flow_cell import FlowCell, Parameters
+import time
 import src.plot_solution as plot_solution
 import pytest
 import matplotlib.pyplot as plt
@@ -56,6 +57,12 @@ def make_errors_unstructured(**kwargs):
         kls = FlowCell(num_refinements=i, **kwargs)
         kls.assemble()
         P, Vg, Ug, s, Vs, Ul, Lr = kls.solve_iteratively()
+        result = kls.assess_well_posedness(s, P, Vs, Vg)
+        print("Refinement %i: Well-posedness result: %s" % (i, result))
+        time.sleep(2.)
+        result = kls.assess_well_posedness2(s, P, Vs, Vg)
+        print("Refinement %i: Well-posedness2 result: %s" % (i, result))
+
         # kls.get_mass_balance_error(s, Pg)
         # E_N[i] = kls.E_N
         # E_W[i] = kls.E_W
@@ -80,7 +87,7 @@ def make_errors_unstructured(**kwargs):
             E_MBG, E_MBL, E_Ugbot)
 
 
-def test_unstructured(varphi=1./10., k=1):
+def test_unstructured(varphi=0.1, k=1):
     params = Parameters()
     params.scale()
     kwargs = dict(k=k, varphi=varphi, structured=False, **params.make_kwargs())

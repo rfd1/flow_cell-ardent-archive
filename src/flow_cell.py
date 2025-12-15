@@ -1,4 +1,5 @@
 import numpy as np
+import dolfinx
 from dolfinx.fem import (Function, functionspace, Expression,
                          dirichletbc, locate_dofs_geometrical,
                          Constant, assemble_scalar, form,
@@ -387,6 +388,121 @@ class FlowCell:
         )
         self.problem.solver.setConvergenceHistory()
 
+    def assemble_linearized(self):
+        """Assemble Entire Problem"""
+        (P, Vg, Ug, s, Vs, Ul, L) = (
+            Function(self.V_P),
+            Function(self.V_Vg),
+            Function(self.V_Ug),
+            Function(self.V_s),
+            Function(self.V_Vs),
+            Function(self.V_Ul),
+            Function(self.V_R)
+        )
+        (self.P_k, self.Vg_k, self.s_k, self.Vs_k, self.T_k) = (
+            Function(self.V_P),
+            Function(self.V_Vg),
+            Function(self.V_s),
+            Function(self.V_Vs),
+            Function(self.V_R)
+        )
+        (
+            vg, tg, lmd_g, vl, tl, lmd_l, M
+        ) = (
+            TestFunction(self.V_P),
+            TestFunction(self.V_Vg),
+            TestFunction(self.V_Ug),
+            TestFunction(self.V_s),
+            TestFunction(self.V_Vs),
+            TestFunction(self.V_Ul),
+            TestFunction(self.V_R)
+        )
+
+        lm_l__bar, Dbar = self.get_lmlbar_and_D(s)
+        lm_l__bar_T, Dbar_T = self.get_lmlbar_and_D(L)
+
+        lambda_g = self.get_lmgbar(s)
+
+        F = [
+            ufl.dot(ufl.grad(Ug), self.n_y)*vg*self.dx
+            -  P*(self.one/(P - self.P_gw) - self.one)*vg*self.dx_active,
+
+            Ug*tg*self.dx - P*lambda_g*self.K_yy*Vg*tg*self.dx,
+
+            Vg*lmd_g*self.dx
+            - P*ufl.dot(ufl.grad(lmd_g), self.n_y)*self.dx
+            + self.P_atm*lmd_g*self.dGt
+            - self.P_w*lmd_g*self.dGb,
+
+            ufl.dot(ufl.grad(Ul), self.n_y)*vl*self.dx
+            +  (self.P_gw/(P - self.P_gw) - self.P_gw)*vl*self.dx_active,
+
+            Ul*tl*self.dx - self.v*self.K_yy*(lm_l__bar*Vg + Dbar*Vs)*tl*self.dx,
+
+            Vs*lmd_l*self.dx
+            - s*ufl.dot(ufl.grad(lmd_l), self.n_y)*self.dx
+            + L*lmd_l*self.dGt
+            - lmd_l*self.dGb,
+
+            M*(Ul - self.v*self.K_yy*lm_l__bar_T*Vg)*self.dGt
+        ]
+
+        petsc_options = {
+            "ksp_type": "preonly",
+            "pc_type": "lu",
+            # "pc_factor_mat_solver_type": "mumps",
+            "ksp_error_if_not_converged": True,
+        }
+        self.u = (P, Vg, Ug, s, Vs, Ul, L)
+        self.residual = dolfinx.fem.form(F)
+        J = dolfinx.fem.forms.derivative_block(F, self.u)
+        self.jacobian = dolfinx.fem.form(J)
+
+        kind='mpi'
+        self.A = multiphenicsx.fem.petsc.create_matrix(self.jacobian, kind=kind,
+                                restriction=(self.restrictions, self.restrictions))
+        function_spaces: list[dolfinx.fem.FunctionSpace] = dolfinx.fem.extract_function_spaces(self.residual)  # type: ignore
+        self.b = multiphenicsx.fem.petsc.create_vector(function_spaces, kind=kind, restriction=self.restrictions)
+        self.x = multiphenicsx.fem.petsc.create_vector(function_spaces, kind=kind, restriction=self.restrictions)
+
+        self.ksp_solver = PETSc.KSP().create(self.A.comm)
+        self.ksp_solver.setOperators(self.A)
+        if petsc_options is not None:
+            opts = PETSc.Options()
+            opts.prefixPush("flow_cell_")
+            for key, value in petsc_options.items():
+                opts[key] = value
+            self.ksp_solver.setFromOptions()
+            for k in petsc_options.keys():
+                del opts[k]
+            opts.prefixPop()
+
+        # petsc_options = {
+        #     "ksp_type": "preonly",
+        #     "pc_type": "lu",
+        #     "pc_factor_mat_solver_type": "mumps",
+        #     "ksp_error_if_not_converged": True,
+        #     "snes_monitor": None,
+        #     "snes_error_if_not_converged": True,
+        #     "snes_max_it": 100,
+        #     "snes_rtol": 1e-10,
+        #     "snes_atol": 1e-8,
+        #     "snes_stol": 1e-10,
+        #     # "snes_converged_reason": None,
+        #     "snes_linesearch_monitor": None,
+        #     "snes_linesearch_type": "bt",
+        #     "snes_linesearch_order": 3,
+        #     "snes_type": "newtonls"
+        # }
+        # self.problem = multiphenicsx.fem.petsc.NonlinearProblem(
+        #     F, [P, Vg, Ug, s, Vs, Ul, L],
+        #     restriction=self.restrictions,
+        #     petsc_options=petsc_options,
+        #     kind='mpi',
+        #     petsc_options_prefix="flow_cell_"
+        # )
+        # self.problem.solver.setConvergenceHistory()
+
     def assess_well_posedness(self, s, P, Vs, Vg, s_k=None, P_k=None, Vg_k=None):
         # Check if the problem is well-posed (e.g., unique solution exists)
         # This could involve checking the coercivity of the bilinear form, etc.
@@ -450,20 +566,23 @@ class FlowCell:
         self.s_out = assemble_scalar(form(s*self.dGt))
 
     def solve_iteratively_new(self):
+        """Solve equations iteratively
+
+        Parameters
+        ----------
+        tol : float, optional
+            tolerance for error, by default 1e-8
+
+        Returns
+        -------
+        s, Pg
+            saturation, pressure
+        """
         # self.s_guess.interpolate(lambda x: 0.99 - x[1]*0.3)
         # self.P_guess.interpolate(lambda x: self.P_w - x[1]*(self.P_w - self.P_atm))
         # u = self.problem.solve()
-        # self.s_k.interpolate(lambda x: 0.99 - x[1]*0.3)
-        # self.P_k.interpolate(lambda x: self.P_w - x[1]*(self.P_w - self.P_atm))
-        # self.Vg_k.interpolate(lambda x: np.ones_like(x[1])*0.1)
-        # self.T_k.x.array[:] = 0.99 - 0.3
 
-        # if self.nonlinear_liquid_problem:
-        #     s, Vs, Ul, L = self.liquid_problem.u
-        #     s.interpolate(lambda x: 0.99 - x[1]*0.3)
-        #     Ul.interpolate(lambda x: np.ones_like(x[1])*10.)
-        #     L.x.array[:] = 0.99 - 0.3
-        P, Vg, Ug, s, Vs, Ul, L = self.problem.u
+        P, Vg, Ug, s, Vs, Ul, L = self.u
         s.interpolate(lambda x: 0.99 - x[1]*0.3)
         P.interpolate(lambda x: self.P_w - x[1]*(self.P_w - self.P_atm))
         Ul.interpolate(lambda x: np.ones_like(x[1])*10.)
@@ -472,36 +591,55 @@ class FlowCell:
         # Vs.interpolate(lambda x: np.ones_like(x[1])*0.01)
         L.x.array[:] = 0.99 - 0.3
 
-        error = 1000
-        alpha = 1.0
-        while error > 1e-6:
-            self.problem.solve()
-            P, Vg, Ug, s, Vs, Ul, L = self.problem.u
-            # update P_k, s_k, Vg_k, Vs_k, T_k for next iteration while calculating error
-            error_P = np.linalg.norm(P.x.array - self.P_k.x.array, np.inf)
-            error_Vg = np.linalg.norm(Vg.x.array - self.Vg_k.x.array, np.inf)
-            print(f"Iteration errors: ", end="")
-            print(f"error_P = {error_P:.3e}, ", end="")
-            error_s = np.linalg.norm(s.x.array - self.s_k.x.array, np.inf)
-            error_Vs = np.linalg.norm(Vs.x.array - self.Vs_k.x.array, np.inf)
-            error_T = np.linalg.norm(L.x.array - self.T_k.x.array, np.inf)
-            print(f"error_s = {error_s:.3e}, ", end="")
-            print(f"error_Vs = {error_Vs:.3e}, ", end="")
-            print(f"error_T = {error_T:.3e}")
-            error = max(error_P, error_s, error_Vg, error_Vs, error_T)
-            print(f"error_Vg = {error_Vg:.3e}, ",)
-            print(f"Iterative solve error = {error:.3e}")
+        max_iterations = 25
+        i = 0
+        while i < max_iterations:
+            self.A.zeroEntries()
+            multiphenicsx.fem.petsc.assemble_matrix(
+                self.A, self.jacobian,
+                restriction=(self.restrictions, self.restrictions)
+            )
+            self.A.assemble()
 
-            self.P_k.x.array[:] = P.x.array
-            self.Vg_k.x.array[:] = Vg.x.array
-            self.s_k.x.array[:] = s.x.array
+            diagonal = self.A.getDiagonal()
+            print(diagonal.array)
 
-            self.s_k.x.array[:] = np.clip(self.s_k.x.array, 0.001, 1.-0.001)
-            print(f"sk min = {np.min(self.s_k.x.array)}", end=", ")
-            print(f"sk max = {np.max(self.s_k.x.array)}", end=", ")
-            print("-----")
+            zero_rows = self.A.findZeroRows()
+            diagonal.array[zero_rows.array] = np.zeros(
+                len(zero_rows.array), dtype=PETSc.ScalarType
+            )
 
-        return self.P_k, self.Vg_k, Ug, self.s_k, self.Vs_k, Ul, self.T_k
+            self.A.setDiagonal(diagonal, PETSc.InsertMode.INSERT_VALUES)
+
+
+            dolfinx.la.petsc._zero_vector(self.b)
+            multiphenicsx.fem.petsc.assemble_vector(
+                self.b, self.residual,
+                restriction=self.restrictions
+            )
+            self.b.ghostUpdate(
+                addv=PETSc.InsertMode.ADD_VALUES,
+                mode=PETSc.ScatterMode.REVERSE)
+            print(self.b.view())
+
+            self.b.scale(-1)
+            self.b.ghostUpdate(
+                addv=PETSc.InsertMode.INSERT_VALUES,
+                mode=PETSc.ScatterMode.FORWARD)
+            
+            dolfinx.la.petsc._zero_vector(self.x)
+
+            self.ksp_solver.solve(self.b, self.x)
+            self.x.scatter_forward()
+
+            i += 1
+            # Compute norm of update
+            correction_norm = self.x.norm(0)
+            print(f"Iteration {i}: Correction norm {correction_norm}")
+            if correction_norm < 1e-10:
+                break
+        assert i < max_iterations, "Did not converge within the maximum number of iterations"
+        return self.problem.u
 
     def solve_iteratively(self):
         """Solve equations iteratively

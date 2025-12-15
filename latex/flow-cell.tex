@@ -52,10 +52,9 @@
     To obtain a quantitative description of the underlying flow,
     we utilize mathematical modeling, numerical simulation,
     and experiment to study flow through a flat test cell.
-    We develop a mathematical model of the measurement
-    and (assuming a sufficiently smooth solution exists) find that
-    the solution of the two-dimensional problem is identical
-    to a continuum of identical one-dimensional problems.
+    We develop a mathematical model of the measurement in two dimensions
+    and find that, if a solution is unique and sufficiently smooth,
+    the solution depends only on one dimension.
     Using the analytical simplification, we develop
     numerical methods for the one-dimensional problem.
     Being interested in the local flow rates of each phase,
@@ -76,8 +75,8 @@
     \begin{figure}[h]
         \centering
         \includegraphics[width=0.5\textwidth]{flow-cell-sketch.png}
-        \label{fig:flow-cell}
         \caption{Sketch of the flow cell used in the experiments.}
+        \label{fig:flow-cell}
     \end{figure}
     To develop a quantitative understanding of two-phase flow
     through a spacer-filled permeation channel
@@ -135,7 +134,8 @@
     respectively.
     In~\eqref{eq:1} and~\eqref{eq:2}, $\lambda_\text{g}\left(s\right)$
     and $\lambda_\text{l}\left(s\right)$ provide the \textit{relative mobility}
-    of the gas and liquid, respectively.
+    of the gas and liquid, respectively,
+    at saturation $s$.
     The permeability of the fluid through the spacer
     is expressed as $\mat{k}$, a constant
     diagonal matrix with entries that need to be determined
@@ -174,17 +174,26 @@
     determined by Gostick et al.~\cite{Gostick2006b}
     for an E-TEK Cloth `A' material (E-TEK Inc., Somerset, NJ).
     This material is similar to the porous spacer employed in this work.
-    Due to numerical challenges associated with a single-phase boundary
-    condition and a lack of experimental data, we express the relative
-    mobility of the gas as
+    To assess the impact of the form of $\lambda_\text{g}$
+    on the accuracy of numerical approximations (in particular
+    the behavior of $\lambda_\text{g}$ as $s\to 1^{-}$),
+    as well as its impact on the agreement with experiment,
+    we parameterize the relative mobility of the gas
+    in terms of $b > -1$ as
     \begin{equation}
         \label{eq:6}
         \lambda_\text{g}\left(s\right)
         = \frac{\left(1 - s\right)\left(1 + b\right)}{1 + \left(1 - s\right)b}.
     \end{equation}
-    Here, $b$ dictates the sign of $\lambda_\text{g}^{\prime\prime}$
-    and, perhaps most importantly,
-    the behavior of $\lambda_\text{g}$ as $s$ is near 1.
+    Note that
+    \[
+        \lambda_\text{g}^\prime\left(s\right) = \frac{-\left(1 + b\right)}{\left[1 + \left(1 - s\right)b\right]^2},
+        \qquad
+        \lambda_\text{g}^{\prime\prime}\left(s\right) = \frac{2b \lambda_\text{g}^\prime\left(s\right)}{1 + \left(1 - s\right)b},
+    \]
+    so that $\lambda_\text{g}^\prime\left(1\right) = - \left(1 + b\right)$
+    and $\mathrm{sgn}\left(\lambda_\text{g}^{\prime\prime}\left(s\right)\right) = \mathrm{sgn}\left(b\right)$,
+    where $\mathrm{sgn}\left(x\right)$ is positive if $x > 0$, zero if $x= 0$, and negative otherwise.
 
     The density of the gas $d_\text{g}$ is taken from the ideal gas law,
     \[
@@ -225,13 +234,15 @@
     through which gas permeates.
     In~\eqref{eq:8}, there are two unknown constants including
     $h$, the height of the spacer-filled channel, and $\pi$,
-    the permeance of nitrogen through the membrane.
+    the permeance of nitrogen through the membrane
+    (not to be confused with $k$, the permeability
+    through the porous spacer).
     Similarly, the flow of water in the liquid
     and the gas is expressed as
     \begin{equation}
         \label{eq:9}
-        \widetilde{\nabla}\cdot\left(
-            c_\text{g}^\text{w}d_\text{g}h\vect{u}_\text{g} + h d_\text{l}\vect{u}_\text{l}
+        h\widetilde{\nabla}\cdot\left(
+            c_\text{g}^\text{w}d_\text{g}\vect{u}_\text{g} + d_\text{l}\vect{u}_\text{l}
             \right) = 0,
     \end{equation}
     for all $\left(x, y\right) \in \widetilde{\Omega}$,
@@ -298,12 +309,12 @@
     \end{equation}
 
     At the inlet to the cell, or the bottom $\widetilde{\Gamma}_\text{b}=[0,\ell_x]\times\{0\}$,
-    the fluid is liquid water and the liquid pressure is $\mathsf{p_w}$, so
+    the fluid is liquid water and the liquid pressure is $\mathsf{p_{in}}$, so
     \begin{subequations}
         \label{eqs:14}
         \begin{align}
             s=& 1, &\text{ on }& \widetilde{\Gamma}_\text{b}, \label{eq:14a} \\
-            p_\text{l}\left(p_\text{g}, s\right) =& \mathsf{p_w}, &\text{ on }& \widetilde{\Gamma}_\text{b}. \label{eq:14b}
+            p_\text{l}\left(p_\text{g}, s\right) =& \mathsf{p_{in}}, &\text{ on }& \widetilde{\Gamma}_\text{b}. \label{eq:14b}
         \end{align}
     \end{subequations}
     Using~\eqref{eq:3},~\eqref{eq:14a},
@@ -312,13 +323,13 @@
     can be rewritten as
     \begin{equation}
         \label{eq:15}
-        p_\text{g} = \mathsf{p_w}, \qquad \text{ on } \widetilde{\Gamma}_\text{b}.
+        p_\text{g} = \mathsf{p_{in}}, \qquad \text{ on } \widetilde{\Gamma}_\text{b}.
     \end{equation}
     At the exit of the cell, or the top $\widetilde{\Gamma}_\text{t}=[0,\ell_x]\times\{\ell_y\}$,
-    the pressure of the gas is held at atmospheric pressure, or $\mathsf{p_{atm}}$, so that
+    the pressure of the gas is held at atmospheric pressure, or $\mathsf{p_{out}}$, so that
     \begin{equation}
         \label{eq:16}
-        p_\text{g} = \mathsf{p_{atm}} < \mathsf{p_w}, \qquad \text{ on } \widetilde{\Gamma}_\text{t}.
+        p_\text{g} = \mathsf{p_{out}} < \mathsf{p_{in}}, \qquad \text{ on } \widetilde{\Gamma}_\text{t}.
     \end{equation}
     Finally, we assume that the impermeable region of the cell is long enough
     such that the gradient of the saturation is zero at the top, or
@@ -326,9 +337,9 @@
         \label{eq:17}
         \widetilde{\nabla} s \cdot\vect{n} = 0, \qquad \text{ on } \widetilde{\Gamma}_\text{t}.
     \end{equation}
-    This is similar in philosophy to the Danckwarts
-    boundary condition for the mole fraction of a component
-    at an outlet boundary.
+    % This is similar in philosophy to the Danckwarts
+    % boundary condition for the mole fraction of a component
+    % at an outlet boundary.
 
     In summary, the mathematical model utilized in this work
     consists of equations~\eqref{eq:11} and~\eqref{eq:12}
@@ -373,7 +384,7 @@
 
     It is worth noting the challenging aspects of this mathematical model
     and comparing the approach to other models of two-phase flow in porous media.
-    The equations are presented in the pressure{--}saturation form,
+    The equations~\eqref{eq:11} and~\eqref{eq:12} are presented in the pressure{--}saturation form,
     with the unknowns being the gas pressure and the saturation,
     and the fluids are partially miscible (water is present in the gas phase).
     The term on the right-hand-side (RHS) of~\eqref{eq:11}
@@ -382,7 +393,9 @@
     is what is commonly referred to as a `source' term.
     However, unlike most models encountered in the two-phase
     flow through porous media literature,
-    the source term is nonlinearly dependent on the gas pressure.
+    the source term is dependent on the gas pressure
+    in a nonlinear fashio
+    in a nonlinear fashionn.
     Due to the nonlinear source term and
     the vaporization of water, conventional techniques to
     reduce the coupling of the equations by reformulation
@@ -395,12 +408,18 @@
         \lim_{s\to 1^-} \lambda_\text{l}^\prime\left(s\right) =
         \lim_{s\to 1^-} D\left(s\right) = \lim_{s\to 1^{-}} D^\prime\left(s\right)=\infty,
     \]
+    and
+    \[
+        \lim_{s\to 1^-} \lambda_\text{g}\left(s\right) = \lim_{s\to1^{-}} \vect{u}_\text{g}\left(s, p_\text{g}\right) = 0
+    \]
     where $D$ is the `water--spacer diffusivity' defined as
     \[
         D\left(s\right) = - \lambda_\text{l}\left(s\right)\frac{p_\text{c}^\prime\left(s\right)}{p_\text{f}}.
     \]
-    To avoid this challenge, we replace $\lambda_\text{l}$, $D$, and $\lambda_\text{g}$
-    with $\overline{\lambda}_\text{l}$, $\overline{D}$, and $\overline{\lambda}_\text{g}$,
+    To make $\lambda_\text{l}^\prime$ and $D^\prime$
+    bounded, we replace 
+    $\lambda_\text{l}$ and $D$
+    with $\overline{\lambda}_\text{l}$ and $\overline{D}$,
     respectively, where
     \[
     \begin{aligned}
@@ -416,7 +435,7 @@
         \end{cases}
     \end{aligned}
     \]
-    where $s_\star$ is a constant slightly less than 1,
+    and $s_\star$ is a constant slightly less than 1,
     typically $s_\star = 0.995$.
     The values of the coefficients $\{p_i\}_{i=0}^4$ and $\{q_i\}_{i=0}^3$
     are chosen so that $\overline{\lambda}_\text{l}$ and $\overline{D}$
@@ -430,13 +449,14 @@
     \]
     where $M_1$ and $M_2$ are constants typically chosen
     to be $5\times 10^3$ and $10^4$, respectively.
-
-
+    For the second challenge, that the gas velocity
+    vanishes near the boundary, this behavior,
+    unlike the former, is observed experimentally.
 
     % DIMENSIONLESS MODEL
     \section{Scaling and Simplification}
-    In this section, we scale the mathematical model
-    and present a useful analytical simplification
+    After presenting the mathematical model, we scale
+    it and present a useful analytical simplification
     of the problem.
 
     We define the dimensionless domain $\Omega = \left(0, \beta\right)\times \left(0, 1\right)$,
@@ -455,43 +475,53 @@
     \]
     for each $\left(X, Y\right) \in \Omega$.
 
-    Upon defining
+    Upon defining the parameters
     \[
         P_\text{g}^\text{w} = \frac{p_\text{g}^\text{w}}{p_\text{f}},
         \qquad
         \mat{K} = \left(\frac{p_\text{f}}{\mathcal{R}T\mu_\text{g}}\right)\frac{h}{\ell_\text{y}^2 \pi}\mat{k},
     \]
-    Equation~\eqref{eq:11} becomes
-    \begin{equation}
-        \label{eq:20}
-        - \nabla \cdot \left[
-            P\overline{\lambda}_\text{g}\left(S\right)\mat{K}\nabla P
-        \right]
-        = \begin{cases}
-            \dfrac{P}{P - P_\text{g}^\text{w}} - P, & \text{if } Y \le \varphi, \\
-            0, & \text{otherwise},
-        \end{cases}
-    \end{equation}
-    for each $\left(X, Y\right) \in \Omega$.
+    Equation~\eqref{eq:11} can be expressed as
+    \begin{subequations}
+        \begin{align}
+            \nabla \cdot\vect{U}_\text{g} =&
+            \mathbf{1}_{\{Y \le \varphi\}}
+            P F\left(P\right), \\
+            \vect{U}_\text{g} =& P \lambda_\text{g}\left(S\right)\mat{K}\vect{V}_\text{g}, \\
+            \vect{V}_\text{g} =& - \nabla P,
+        \end{align}
+    \end{subequations}
+    for each $\left(X, Y\right) \in \Omega$,
+    where the additional unknowns $\vect{U}_\text{g}$
+    and $\vect{V}_\text{g}$ 
+    represent the molar flow rate of gas and negative
+    pressure gradient, respectively.
+    Here, $F\left(P\right)$ is defined as
+    \[
+        F\left(P\right) = \frac{1}{P - P_\text{g}^\text{w}} - 1 > 0,
+    \]
+    and $\mathbf{1}_{\{Y \le \varphi\}}$ is the indicator function
+    that is equal to 1 if $Y \le \varphi$ and 0 otherwise.
+
     If we let the ratio of kinematic viscosity of gas and liquid
     be defined as
     \[
         \nu = \frac{\mu_\text{g}/\left(p_\text{f}/\left(\mathcal{R}T\right)\right)}{\mu_\text{l}/d_\text{l}}.
     \]
-    Equation~\eqref{eq:12} becomes
-    \begin{equation}
-        \label{eq:21}
-        - \nu \nabla \cdot \left[
-            \mat{K}\left(
-                \overline{\lambda}_\text{l} \nabla P + \overline{D} \nabla S
-                \right)
-        \right]
-        = \begin{cases}
-            - P_\text{g}^\text{w}\left(\dfrac{1}{P - P_\text{g}^\text{w}} - 1\right), & \text{if } Y\le \varphi, \\
-            0, & \text{otherwise},
-        \end{cases}
-    \end{equation}
+    Equation~\eqref{eq:12} can similarly be written as 
+    \begin{subequations}
+        \begin{align}
+            \nabla \cdot \vect{U}_\text{l} =&
+            - \mathbf{1}_{\{Y \le \varphi\}} P_\text{g}^\text{w} F\left(P\right), \\
+            \vect{U}_\text{l} =& \nu \mat{K}\left[
+                \lambda_\text{l}\left(S\right)\vect{V}_\text{g}
+                + D\left(S\right)\vect{V}_\text{s}
+            \right], \\
+            \vect{V}_\text{s} =& - \nabla S,
+        \end{align}
+    \end{subequations}
     for each $\left(X, Y\right) \in \Omega$.
+    \textbf{TODO: stopped}
     The boundary conditions~\eqref{eq:13},~\eqref{eq:14a},~\eqref{eq:15},~\eqref{eq:16},
     and~\eqref{eq:17} become
     \begin{equation}

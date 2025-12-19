@@ -521,7 +521,6 @@
         \end{align}
     \end{subequations}
     for each $\left(X, Y\right) \in \Omega$.
-    \textbf{TODO: stopped}
     The boundary conditions~\eqref{eq:13},~\eqref{eq:14a},~\eqref{eq:15},~\eqref{eq:16},
     and~\eqref{eq:17} become
     \begin{equation}
@@ -537,8 +536,8 @@
     \begin{subequations}
         \label{eqs:23}
         \begin{align}
-            S\left(X, 0\right) =& 1, & P\left(X, 0\right) =& P_\text{l} \coloneqq \dfrac{p_\text{w}}{p_\text{f}}, \label{eq:23a}\\
-            P\left(X, 1\right) =& P_\text{atm} \coloneqq \dfrac{p_\text{atm}}{p_\text{f}}, & \frac{\partial S\left(X, 1\right)}{\partial Y} =& 0,\label{eq:23b}
+            S\left(X, 0\right) =& 1, & P\left(X, 0\right) =& P_\text{in} \coloneqq \dfrac{p_\text{in}}{p_\text{f}}, \label{eq:23a}\\
+            P\left(X, 1\right) =& P_\text{out} \coloneqq \dfrac{p_\text{out}}{p_\text{f}}, & \frac{\partial S\left(X, 1\right)}{\partial Y} =& 0,\label{eq:23b}
         \end{align}
     \end{subequations}
     for $0 \le X \le \beta$.
@@ -547,17 +546,14 @@
     become
     \begin{equation}
         \label{eq:24}
-        {V}_\text{g} = -\kappa \int_{0}^\beta
-        P\left(X, 1\right) \overline{\lambda}_\text{g}\left(S\left(X, 1\right)\right)
-        \frac{\partial P}{\partial Y}\left(X, 1\right)\, dX,
+        {V}_\text{g} = \frac{\kappa}{K_{yy}} \int_{0}^\beta \vect{U}_\text{g}\left(X, 1\right)\cdot\vect{n}\, dX,
     \end{equation}
     and
     \begin{equation}
         \label{eq:25}
-        {V}_\text{l} = -\kappa\nu
+        {V}_\text{l} = \frac{\kappa}{K_{yy}}
         \int_{0}^\beta
-        \overline{\lambda}_\text{l}\left(S\left(X, 1\right)\right)
-        \frac{\partial P}{\partial Y}\left(X, 1\right)\, dX,
+        \vect{U}_\text{l}\left(X, 1\right)\cdot\vect{n}, dX,
     \end{equation}
     respectively.
     Here,
@@ -572,85 +568,86 @@
 
     The mathematical problem, Equations~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22}, and~\eqref{eqs:23},
     has underlying symmetry in the $X$-direction that can be exploited.
-    This originates in part from~\eqref{eq:22}, which in turn results
-    from the assumption that neither phase can flow through the walls
-    above the groove in the bottom sheet of aluminum.
     The significance of this symmetry is captured in the following lemma.
 
     \begin{lemma}
         \label{lem:symmetry}
-        Assume a solution exists to the mathematical problem defined by Equations~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22}, and~\eqref{eqs:23},
+        Assume the solution to the mathematical problem defined by Equations~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22}, and~\eqref{eqs:23},
         and define
         \[
             \mathcal{Q}_k
             = \left\{\frac{\beta j}{2^{k+1}}\; :\; j = 0, 1, \ldots, 2^{k+1}\right\}
         \]
+        (the set of $2^{k+1}+1$ equally-spaced points in $[0, \beta]$.)
         for some non-negative integer $k$.
         Then,
         \begin{equation}
             \label{eq:26}
-            \frac{\partial P}{\partial X}\left(X, Y\right) = \frac{\partial S}{\partial X}\left(X, Y\right) = 0
+            \vect{U}_\alpha\cdot \vect{n}_X
+            = \vect{V}_\alpha\cdot\vect{n}_X =\frac{\partial P}{\partial X}\left(X, Y\right) = \frac{\partial S}{\partial X}\left(X, Y\right) = 0
         \end{equation}
         for all $\left(X, Y\right) \in \mathcal{Q}_k\times(0, 1)$.
     \end{lemma}
-    Note that $\mathcal{Q}_k$ is a set of $2^{k+1}+1$ equally-spaced points
-    in the interval $[0, \beta]$.
 
     To prove this result, we perform the transformation
     \begin{equation}
         \label{eq:27}
-        \widehat{X}^{(i)} = 
+        \widehat{X}^{(i,j)} = 
             \begin{cases}
-                \dfrac{\beta}{2^i} - X, & 0 \le X \le \dfrac{\beta}{2^i}, \\
+                \dfrac{\beta}{2^i} - X, & 
+                \frac{\beta j}{2^i} \le X \le \frac{\beta \left(j + 1\right)}{2^i}, \\
                 X, & \text{otherwise},
             \end{cases}
         \qquad
-        \widehat{Y}^{(i)} = Y,
+        \widehat{Y}^{(i,j)} = Y,
     \end{equation}
     for $i=0$
     and recast the problem in terms of
     \begin{equation}
         \label{eq:28}
-        \widehat{P}^{(i)}\left(\widehat{X}^{(i)}, \widehat{Y}^{(i)}\right) \coloneqq P\left(X, Y\right),
+        \widehat{P}^{(i,j)}\left(\widehat{X}^{(i,j)}, \widehat{Y}^{(i,j)}\right) \coloneqq P\left(X, Y\right),
         \qquad
-        \widehat{S}^{(i)}\left(\widehat{X}^{(i)}, \widehat{Y}^{(i)}\right) \coloneqq S\left(X, Y\right).
+        \widehat{S}^{(i,j)}\left(\widehat{X}^{(i,j)}, \widehat{Y}^{(i,j)}\right) \coloneqq S\left(X, Y\right),
     \end{equation}
+    and
+    \begin{equation}
+        \widehat{\vect{U}}_\alpha^{(i,j)}
+        = 
+            \begin{cases}
+                \begin{pmatrix}
+                    -1 & 0 \\ 0 & 1
+                \end{pmatrix}\vect{U}_\alpha, & 
+                \frac{\beta j}{2^i} \le X \le \frac{\beta \left(j + 1\right)}{2^i}, \\
+                \vect{U}_\alpha, & \text{otherwise},
+            \end{cases},
+    \end{equation}
+    \begin{equation}
+        \widehat{\vect{V}}_\alpha^{(i,j)}
+        = 
+            \begin{cases}
+                \begin{pmatrix}
+                    -1 & 0 \\ 0 & 1
+                \end{pmatrix}\vect{V}_\alpha, & 
+                \frac{\beta j}{2^i} \le X \le \frac{\beta \left(j + 1\right)}{2^i}, \\
+                \vect{V}_\alpha, & \text{otherwise},
+            \end{cases},
+    \end{equation}
+    for $\alpha = \text{g}, \text{l}$.
     We then use the results from this transformation
-    and repeat with increased $i$ and use induction.
-    Since only second derivatives with respect to $X$
-    appear in~\eqref{eq:20} and~\eqref{eq:21} and the
-    first derivative in~\eqref{eq:22} is zero,
-    the mathematical problem in terms of $\widehat{P}^{(0)}$ and $\widehat{S}^{(0)}$
-    is the same as the original problem.
+    and repeat with increased $i$, using induction.
+    For $i=0$, substitution of~(??) and (??) into (??)
+    yields the same problem as before.
 
     Since the mathematical problem is the same in the two coordinate systems,
-    it follows that
-    \begin{equation}
-        \label{eq:29}
-        \left\{
-            \begin{aligned}
-        P\left(X, Y\right) &= 
-        P\left(\frac{\beta}{2^i} - X, Y\right),
-        &
-        S\left(X, Y\right) =&
-        S\left(\frac{\beta}{2^i} - X, Y\right), \\
-        \frac{\partial P}{\partial X}\left(X, Y\right) &= 
-        -\frac{\partial P}{\partial X}\left(\frac{\beta}{2^i} - X, Y\right),
-        &\frac{\partial S}{\partial X}\left(X, Y\right) =&
-        -\frac{\partial S}{\partial X}\left(\frac{\beta}{2^i} - X, Y\right),
-            \end{aligned}
-        \right.
-            \quad 0 \le X \le \frac{\beta}{2^i},\quad 0 < Y < 1,
-    \end{equation}
-    for $i=0$, where the condition on the derivatives
-    follows from the chain rule.
-    At the point where $X=\dfrac{\beta}{2^i} - X$, 
-    the derivative can only be equal to its value multiplied by $-1$ if
-    it is zero, so
+    it follows that $P$, $S$, and each component of 
+    $\vect{U}_\alpha$, $\vect{V}_\alpha$ for $\alpha=\text{g}, \text{l}$
+    are symmetric on $\left[\dfrac{\beta j}{2^i}, \dfrac{\beta (j+1)}{2^i}\right]$
+    with respect to the mid point $\dfrac{\beta (2j+1)}{2^{i+1}}$,
+    where
     \begin{equation}
         \label{eq:30}
-        \frac{\partial P}{\partial X}\left(\frac{\beta}{2^{i+1}}, Y\right) = 
-        \frac{\partial S}{\partial X}\left(\frac{\beta}{2^{i+1}}, Y\right) = 0,
+        \vect{U}_\alpha\cdot\vect{n}_X\left(\frac{\beta\left(2j + 1\right)}{2^{i+1}}, Y\right) = 
+        \vect{V}_\alpha\cdot\vect{n}_X\left(\frac{\beta\left(2j + 1\right)}{2^{i+1}}, Y\right) = 0,
         \quad 0 < Y < 1.
     \end{equation}
     for $i=0$.
@@ -659,57 +656,47 @@
 
     The fact that~\eqref{eq:26} holds for any non-negative integer $k$
     follows from induction.
-    Assume that~\eqref{eq:29} and~\eqref{eq:30}
-    hold for some $i=k-1$, $k \ge 1$.
+    Assume that~\eqref{eq:26}
+    holds for some $i=k-1$, $k \ge 1$.
     After applying the transformation~\eqref{eq:27} with~\eqref{eq:28}
     for $i=k$ to~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22}, and~\eqref{eqs:23} with~\eqref{eq:30}
-    for $i=k-1$, we again obtain the same
-    mathematical problem as before because~\eqref{eq:30} for $i=k-1$
+    for $i=k-1$ and $j=0$, we again obtain the same
+    mathematical problem as before because~\eqref{eq:30} for $i=k-1$ and $j=0$
     becomes the first of~\eqref{eq:22} (and vice versa).
-    We therefore have~\eqref{eq:29} and~\eqref{eq:30}
-    for $i=k$ by the same arguments as before.
-    By induction, it follows that~\eqref{eq:29} and~\eqref{eq:30}
-    hold for any non-negative integer $i$.
-    Combining~\eqref{eq:29} for all $i=0$ to $k-1$
-    with~\eqref{eq:30} for all $i=0$ to $k-1$
-    and the second of~\eqref{eq:22},~\eqref{eq:26} follows for $i=k$.
+    For $j=2^i-1$ and $i=k$, we also get the same
+    problem as before because~\eqref{eq:30} for $i=k-1$ and $j=2^{k-1}-1$
+    becomes the second of~\eqref{eq:22} (and vice versa).
+    This implies~\eqref{eq:30} for $i=k$ and $j=2^k - 1$.
+    When $i=k$ and $0 < j < 2^i - 1$, we also get the
+    same problem as before. Equation~\eqref{eq:30}
+    with~\eqref{eq:26} for $i=k-1$ implies~\eqref{eq:26} for $i=k$.
     This completes the proof of Lemma~\ref{lem:symmetry}.
 
     As shown in the Appendix, $\mathcal{Q}_\infty$ is a dense subset of $\left[0, \beta\right]$.
-    Assuming $\dfrac{\partial P}{\partial X}\left(X, Y\right)$ and $\dfrac{\partial S}{\partial X}\left(X, Y\right)$
+    Assuming $\dfrac{\partial P}{\partial X}\left(X, Y\right)$, $\dfrac{\partial S}{\partial X}\left(X, Y\right)$,
+    $\vect{U}_\alpha$, $\vect{V}_\alpha$
     are continuous functions of $X$, it follows that~\eqref{eq:26} holds for all $X\in[0, \beta]$
-    and (see below) the problem can be reduced to only depend on one dimension.
-
-    As a result of~\eqref{eq:26} for all $X\in [0, \beta]$, Equations~\eqref{eq:20}
-    and~\eqref{eq:21} can be expressed as
+    and Equations~\eqref{eq:20} and~\eqref{eq:21} can be expressed as
     \begin{subequations}
         \label{eqs:31}
         \begin{align}
-            \frac{d U_\text{g}}{d Y} =& \mathbf{1}_{Y\le \varphi}PF\left(P\right), \label{eq:31a}\\
-            U_\text{g} =& - P\overline{\lambda}_\text{g}\left(S\right)K_{yy}\frac{d P}{d Y},\label{eq:31b}
+            \frac{d U_\text{g,y}}{d Y} =& \mathbf{1}_{Y\le \varphi}PF\left(P\right), \label{eq:31a}\\
+            U_\text{g,y} =& P{\lambda}_\text{g}\left(S\right)K_{yy}V_\text{g, y},\label{eq:31b} \\
+            V_{\text{g, y}}=& - \frac{d P}{d Y}, \label{eq:31c}
         \end{align}
     \end{subequations}
     and
     \begin{subequations}
         \label{eqs:32}
         \begin{align}
-            \frac{d U_\text{l}}{d Y} =& -\mathbf{1}_{Y\le \varphi}P^\text{w}F\left(P\right), \label{eq:32a}\\
-            U_\text{l} =& - \nu K_\text{yy}\left(
-                \overline{\lambda}_\text{l} \dfrac{d P}{d Y} + \overline{D} \dfrac{d S}{d Y}
-            \right), \label{eq:32b}
+            \frac{d U_\text{l,y}}{d Y} =& -\mathbf{1}_{Y\le \varphi}P^\text{w}F\left(P\right), \label{eq:32a}\\
+            U_\text{l,y} =& \nu K_\text{yy}\left(
+                \overline{\lambda}_\text{l} V_\text{g, y} + \overline{D} V_\text{s, y}
+            \right), \label{eq:32b} \\
+            V_{\text{s, y}}=& - \frac{d S}{d Y}, \label{eq:32c}
         \end{align}
     \end{subequations}
     respectively.
-    Here, $U_\text{g}$ represents the flow-rate of gas in the
-    $Y$-direction, $F\left(P\right)$ is defined as
-    \[
-        F\left(P\right) = 
-        \frac{1}{P - P^\text{w}} - 1,
-    \]
-    $K_{yy}$ is the $yy$-the component of $\mat{K}$,
-    $\mathbf{1}_A$ is a characteristic function
-    for the set $A$, and $U_\text{l}$
-    represents the flow-rate of liquid water in the $Y$-direction.
     Equations~\eqref{eqs:31} and~\eqref{eqs:32} with
     boundary conditions~\eqref{eqs:23}
     are independent of $X$ and thus entail only a one-dimensional problem.
@@ -724,7 +711,7 @@
         \label{eq:33}
         U_\text{g}
         = \int_{0}^{Y} \mathbf{1}_{Y\le \varphi}
-        \left(\dfrac{P\left(y\right)}{P\left(y\right) - P_\text{g}^\text{w}} - P\left(y\right)\right)\, dy.
+        P\left(y\right)F\left(P\left(y\right)\right)\, dy.
     \end{equation}
     Since gas goes through the membrane, $F\left(P\right) > 0$
     and $U_\text{g}$ is positive and increasing with $Y$.
@@ -736,7 +723,8 @@
     \begin{equation}
         U_\text{l}\left(Y\right)
         = U_\text{l}\left(0\right)
-        - P_\text{g}^\text{w}\int_{0}^{Y} \mathbf{1}_{Y \le \varphi}\left(\dfrac{1}{P\left(y\right) - P_\text{g}^\text{w}} - 1\right)\, dy.
+        - P_\text{g}^\text{w}\int_{0}^{Y} \mathbf{1}_{Y \le \varphi}
+        F\left(P\left(y\right)\right)\, dy.
     \end{equation}
     In order for liquid water to exit the cell
     (which is desired in industrial applications),

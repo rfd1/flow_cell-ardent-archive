@@ -751,48 +751,29 @@
     fields of gas and liquid water, and we used the mixed-expanded
     method in particular because its suggested superior
     behavior in the presence of nonlinearities.
-    To this end, the system of equations~\eqref{eqs:31} and~\eqref{eqs:32}
-    is expanded by defining
-    \begin{equation}
-        \label{eq:36}
-        V_\text{g}= - \frac{dP}{d Y},
-        \qquad
-        V_\text{s} = - \frac{dS}{d Y},
-    \end{equation}
-    so that~\eqref{eq:31b} and~\eqref{eq:32b} can be expressed as
-    \begin{equation}
-        \label{eq:37}
-        U_\text{g} = P\overline{\lambda}_\text{g}\left(S\right)K_{yy}V_\text{g},
-    \end{equation}
-    and
-    \begin{equation}
-        \label{eq:38}
-        U_\text{l} = \nu K_{yy}\left(
-            \overline{\lambda}_\text{l}\left(S\right)V_\text{g} + \overline{D}\left(S\right)V_\text{s}
-        \right),
-    \end{equation}
-    respectively.
+
     We define the function spaces
     \[
-        \begin{aligned}
-            Q =& L^2\left(0, 1\right)\times L^2\left(0, 1\right)\times H^1\left(0, 1\right)\times L^2\left(0, 1\right)\times \mathbb{R},  \\
-            W =& \left[H^1\left(0, 1\right)\right]^2.
-        \end{aligned}
+        W = \left[H^1\left(0, 1\right)\right]^2,
+        \qquad
+        Q = \left[L^2\left(0, 1\right)\right]^2\times W\times \mathbb{R}.
     \]
-    After multiplying by test functions and integrating by parts,
-    the variational form of the problem is the following:
+    After dropping the subscript $y$,
+    multiplying by test functions, integrating,
+    and integrating (??) by parts,
+    the variational form of the problem becomes the following:
     find $\left(\left(P, S, V_g, V_s, T\right), \left(U_g, U_L\right)\right) \in Q\times W$
     such that
     \begin{subequations}
         \label{eqs:39}
         \begin{align}
             \left(U_g^\prime, \hat{p}\right) =& \int_0^\varphi PF\left(P\right)\hat{p}\, dy, \label{eq:39a} \\
-            \left(U_g, \hat{v}_g\right) =& \left(P\overline{\lambda}_\text{g}\left(S\right)K_{yy}V_g, \hat{v}_g\right), \label{eq:39b}\\
-            \left(V_g, \hat{u}_g\right) - \left(P, \hat{u}_g^\prime\right) =& P_\text{w}\hat{u}_g\left(0\right) - P_\text{atm}\hat{u}_\text{g}\left(1\right), \label{eq:39c}\\
+            \left(U_g, \hat{v}_g\right) =& \left(P {\lambda}_\text{g}\left(S\right)KV_g, \hat{v}_g\right), \label{eq:39b}\\
+            \left(V_g, \hat{u}_g\right) - \left(P, \hat{u}_g^\prime\right) =& P_\text{in}\hat{u}_g\left(0\right) - P_\text{out}\hat{u}_\text{g}\left(1\right), \label{eq:39c}\\
             \left(U_l^\prime, \hat{s}\right) =& - P_\text{w}^\text{g}\int_0^\varphi F\left(P\right)\hat{s}\, dy, \label{eq:39d}\\
-            \left(U_l, \hat{v}_s\right) =& \left(\nu K_{yy}\left(\overline{\lambda}_l\left(S\right)V_g + \overline{D}\left(S\right)V_s\right), \hat{v}_s\right), \label{eq:39e}\\
+            \left(U_l, \hat{v}_s\right) =& \left(\nu K\left(\overline{\lambda}_l\left(S\right)V_g + \overline{D}\left(S\right)V_s\right), \hat{v}_s\right), \label{eq:39e}\\
             \left(V_s, \hat{u}_L\right) - \left(S, \hat{u}_L^\prime\right) + T \hat{u}_L\left(1\right)=& \hat{u}_L\left(0\right), \label{eq:39f}\\
-            \hat{t}\left(U_L\left(1\right) - \nu K_{yy}\overline{\lambda}_l\left(T\right) V_g\left(1\right)\right) =& 0, \label{eq:39g}
+            \hat{t}\left(U_L\left(1\right) - \nu K\overline{\lambda}_l\left(T\right) V_g\left(1\right)\right) =& 0, \label{eq:39g}
         \end{align}
     \end{subequations}
     for all 
@@ -802,14 +783,16 @@
         \left(f, g\right) \coloneqq \int_0^1 f\left(y\right)g\left(y\right)\, dy.
     \]
     Note that~\eqref{eq:39g} with the unknown $T$ in~\eqref{eq:39f}
-    accounts for the second of~\eqref{eq:23b}, while the other
-    boundary conditions arise after integration by parts.
+    implements the second of~\eqref{eq:23b}
+    as a Lagrange multiplier boundary condition, while the other
+    boundary conditions arise naturally
+    through integration by parts.
     Additionally, the space $H^1\left(0, 1\right)$ is 
     used for $V_g$ so that $V_g\left(1\right)$ is well-defined in~\eqref{eq:39g}.
     Upon introducing the notation $q=\left(P, S, V_g, V_s, T\right)$,
     $w=\left(U_g, U_L\right)$, $\hat{q} = \left(\hat{p}, \hat{s}, \hat{v}_g, \hat{v}_s, \hat{t}\right)$,
     and $\hat{w}= \left(\hat{u}_g, \hat{u}_L\right)$,~\eqref{eqs:39}
-    can be expressed in the standard form:
+    can be expressed in the form:
     find $\left(q, w\right)\in Q\times W$ such that
     \begin{subequations}
         \begin{align}
@@ -825,11 +808,11 @@
     \begin{equation}
         \begin{aligned}
         a\left(q; \hat{q}\right)
-        =& \left(PK_{yy}\overline{\lambda}_\text{g}V_g, \hat{v}_g\right)
+        =& \left(PK{\lambda}_\text{g}V_g, \hat{v}_g\right)
         - \int_0^\varphi PF\left(P\right)\hat{p}\, dy, \\
-        &+ \left(\nu K_{yy}\left(\overline{\lambda}_l\left(S\right)V_g + \overline{D}\left(S\right)V_s\right), \hat{v}_s\right)
+        &+ \left(\nu K\left(\overline{\lambda}_l\left(S\right)V_g + \overline{D}\left(S\right)V_s\right), \hat{v}_s\right)
         + \int_0^\varphi P_\text{g}^\text{w}F\left(P\right)\hat{s}\, dy, \\
-        &+ \hat{t}\nu K_{yy}\overline{\lambda}_l\left(T\right) V_g\left(1\right),
+        &+ \hat{t}\nu K\overline{\lambda}_l\left(T\right) V_g\left(1\right),
         \end{aligned}
     \end{equation}
     $b\left(\cdot, \cdot\right)$ is the bilinear functional

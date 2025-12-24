@@ -1,4 +1,5 @@
 import numpy as np
+import time
 import dolfinx
 from dolfinx.fem import (Function, functionspace, Expression,
                          dirichletbc, locate_dofs_geometrical,
@@ -368,8 +369,8 @@ class FlowCell:
             "pc_factor_mat_solver_type": "mumps",
             "ksp_error_if_not_converged": True,
             "snes_monitor": None,
-            "snes_error_if_not_converged": True,
-            "snes_max_it": 100,
+            "snes_error_if_not_converged": False,
+            "snes_max_it": 1,
             "snes_rtol": 1e-10,
             "snes_atol": 1e-8,
             "snes_stol": 1e-10,
@@ -667,7 +668,21 @@ class FlowCell:
         # Vs.interpolate(lambda x: np.ones_like(x[1])*0.01)
         L.x.array[:] = 0.99 - 0.3
 
-        self.problem.solve()
+        i = 0
+        while (self.problem._snes.getConvergedReason() is None or \
+                self.problem._snes.getConvergedReason() <= 0) and (i < 100):
+            self.problem.solve()
+            i += 1
+            P, Vg, Ug, s, Vs, Ul, L = self.problem.u
+
+            result = self.assess_well_posedness(
+                self.problem.u[3], self.problem.u[0], self.problem.u[4], self.problem.u[1])
+            print("Well-posedness result: %s" % result)
+            result = self.assess_well_posedness2(self.problem.u[3], self.problem.u[0],
+                                               self.problem.u[4], self.problem.u[1])
+            print("Well-posedness2 result: %s" % result)
+            time.sleep(1.)
+
         # print(f"START: skp1(max) = {np.max(u.x.array[subset_s])}", end=", ")
         # print(f"skp1(min) = {np.min(u.x.array[subset_s])}", end=", ")
         # print(f"Pg(min) = {np.min(P.x.array[subset_g])}", end=", ")

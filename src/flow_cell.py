@@ -137,7 +137,7 @@ class FlowCell:
         else:
             (self.mesh, self.ct,
              self.ft, self.markers, self.h) = make_gmsh_unstructured(
-                 N, varphi, r=1.3, num_refinements=num_refinements)
+                 N, varphi, num_refinements=num_refinements)
         assert self.ct is not None, "Mesh creation failed"
         assert self.ft is not None, "Mesh creation failed"
         self.dx = Measure("dx", domain=self.mesh, subdomain_data=self.ct)

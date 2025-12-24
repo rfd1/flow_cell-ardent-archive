@@ -4,11 +4,12 @@ from dolfinx.io import XDMFFile, gmsh as gmshio
 import gmsh
 
 
-def make_gmsh_unstructured(N, phi, r=1.2, num_refinements=0, N2=None):
+def make_gmsh_unstructured(N, phi, num_refinements=0):
     # N is the number of elements in the active layer along the y-direction
     # N2 is the number of elements in the inactive layer along the y-direction
-    if N2 is None:
-        N2 = N
+    assert 0.0 < phi < 0.5, "phi must be in (0, 0.5)"
+    r = ((1.0 - phi) / phi) ** (1.0 / N)
+
     gmsh.initialize()
     gdim = 2
     mesh_comm = MPI.COMM_WORLD
@@ -23,36 +24,14 @@ def make_gmsh_unstructured(N, phi, r=1.2, num_refinements=0, N2=None):
     # first define top fluid
     factory = gmsh.model.geo
     bottom_point = factory.addPoint(0., 0., z, tag=1)
-    top_point = factory.addPoint(0., phi, z, tag=2)
+    interface_point = factory.addPoint(0., phi, z, tag=2)
 
     bottom_line = factory.addLine(1, 2)
-    if phi < 0.999:
-        top_point = factory.addPoint(0., 1., z, tag=3)
-
     markers['active'] = bottom_line
 
-    # length of last element in y-direction
-    h_inf = phi*(1. - r)/(1. - r**N)*r**(N-1)
-
-    def fun(x):
-        return (h_inf - (1-phi)*(1. - x)/(1 - x**N2))**2
-
-    if phi < 0.999:
-        from scipy.optimize import minimize_scalar
-        res = minimize_scalar(fun, bounds=(1.+1e-6, 3.), method='bounded')
-        assert res.success, "Unsuccessful minimum"
-        print("Optimal r2:", res.x)
-        print(res)
-        assert res.fun < 1e-8, f"Minimum {res.fun} not close to zero"
-
-        top_line = factory.addLine(2, 3)
-        markers['inactive'] = top_line
-
-        r2 = res.x
-
-        curve = factory.addCurveLoop([bottom_line, top_line])
-    else:
-        curve = factory.addCurveLoop([bottom_line])
+    top_point = factory.addPoint(0., 1., z, tag=3)
+    top_line = factory.addLine(2, 3)
+    markers['inactive'] = top_line
 
     factory.synchronize()
 
@@ -65,8 +44,7 @@ def make_gmsh_unstructured(N, phi, r=1.2, num_refinements=0, N2=None):
     gmsh.model.setPhysicalName(0, bottom_point, "bottom")
     gmsh.model.setPhysicalName(0, top_point, "top")
 
-    if phi < 0.999:
-        gmsh.model.mesh.setTransfiniteCurve(top_line, N2 + 1, "Progression", r2)
+    gmsh.model.mesh.setTransfiniteCurve(top_line, N + 1, "Progression", r)
 
     gmsh.model.mesh.setTransfiniteCurve(bottom_line, N + 1, "Progression", r)
 
@@ -88,7 +66,6 @@ def make_gmsh_unstructured(N, phi, r=1.2, num_refinements=0, N2=None):
         smallest_diameter, t = min(zip(qual, tag))
         if smallest_diameter < h:
             h = smallest_diameter
-    print(h, phi*(1. - r)/(1. - r**N)/2**num_refinements)
 
     partitioner = create_cell_partitioner(GhostMode.shared_facet)
     mesh_data = gmshio.model_to_mesh(

@@ -789,112 +789,223 @@
     through integration by parts.
     Additionally, the space $H^1\left(0, 1\right)$ is 
     used for $V_g$ so that $V_g\left(1\right)$ is well-defined in~\eqref{eq:39g}.
-    Upon introducing the notation $q=\left(P, S, V_g, V_s, T\right)$,
-    $w=\left(U_g, U_L\right)$, $\hat{q} = \left(\hat{p}, \hat{s}, \hat{v}_g, \hat{v}_s, \hat{t}\right)$,
-    and $\hat{w}= \left(\hat{u}_g, \hat{u}_L\right)$,~\eqref{eqs:39}
-    can be expressed in the form:
-    find $\left(q, w\right)\in Q\times W$ such that
+
+    After linearizing about $\left(P^k, S^k, V_\text{g}^k, T^k\right)$
+    in the direction $\left(\delta P, \delta S, \delta V_\text{g}, \delta T\right),$
     \begin{subequations}
         \begin{align}
-            a\left(q; \hat{q}\right)
+            PF\left(P\right) \approx& \alpha_1^k P + \alpha_2^k, \\
+            KP\lambda_\text{g}\left(S\right) V_\text{g}
+            \approx& \alpha_3^k P + \alpha_4^k\delta S + \alpha_5^k \delta V_\text{g}, \\
+            F\left(P\right) \approx& F\left(P^k\right) + F^\prime\left(P^k\right)\delta P, \\
+            \nu K \left(\overline{\lambda}_\text{l}\left(S\right)V_\text{g}
+            + \overline{D}\left(S\right) V_\text{s}\right) \approx& 
+            \alpha_7^k V_\text{g} + \alpha_8^k \delta S + \alpha_9^k V_\text{s}, \\
+            \nu K \overline{\lambda}_\text{l}\left(T\right) V_\text{g}\left(1\right)
+            \approx& \alpha_{10}^k V_\text{g}\left(1\right)
+            + \alpha_{11}^k \delta T,
+        \end{align}
+    \end{subequations}
+    where
+    \begin{subequations}
+        \begin{align}
+            \alpha_1^k \coloneqq& F\left(P^k\right) + P^k F^\prime\left(P^k\right), \\
+            \alpha_2^k \coloneqq& - P^k F^\prime\left(P^k\right) P^k, \\
+            \alpha_3^k \coloneqq& K \lambda_\text{g}\left(S^k\right)V_\text{g}^k, \\
+            \alpha_4^k \coloneqq& K P^k V_\text{g}^k \lambda_\text{g}^\prime\left(S^k\right), \\
+            \alpha_5^k \coloneqq& K P^k \lambda_\text{g}\left(S^k\right), \\
+            \alpha_6^k \coloneqq& P_\text{g}^\text{w}F^\prime\left(P^k\right), \\
+            \alpha_7^k \coloneqq& \nu K \overline{\lambda}_\text{l}\left(S^k\right), \\
+            \alpha_8^k \coloneqq& \nu K \left(\overline{\lambda}_\text{l}^\prime\left(S\right)V_\text{g}^k
+                 + \overline{D}^\prime\left(S\right)V_\text{s}^k\right), \\
+            \alpha_9^k \coloneqq& \nu K \overline{D}\left(S^k\right), \\
+            \alpha_{10}^k \coloneqq& \nu K \overline{\lambda}_\text{l}^\prime\left(T^k\right), \\
+            \alpha_{11}^k \coloneqq& \nu K \overline{\lambda}_\text{l}^\prime\left(T^k\right)V_\text{g}^k\left(1\right),
+        \end{align}
+    \end{subequations}
+    Equations~\eqref{eqs:39} can be expressed as 
+    \begin{subequations}
+        \label{eqs:39-linearized}
+        \begin{align}
+            \left(U_g^\prime, \hat{p}\right)
+            - \int_0^\varphi \alpha_1^k P \hat{p}\, dy
+             =& \int_0^\varphi \alpha_2^k \hat{p}\, dy, \label{eq:lin-1} \\
+            \left(U_g, \hat{v}_g\right)
+            - \left(\alpha_3^k P + \alpha_4^k S + \alpha_5^k V_g, \hat{v}_g\right)
+             =& - \left(\alpha_4^k S^k + \alpha_5^k V_g^k, \hat{v}_g\right) \label{eq:lin-2}\\
+            \left(V_g, \hat{u}_g\right) - \left(P, \hat{u}_g^\prime\right) =& P_\text{in}\hat{u}_g\left(0\right) - P_\text{out}\hat{u}_\text{g}\left(1\right), \label{eq:lin-3}\\
+            \left(U_l^\prime, \hat{s}\right)
+            + \int_0^\varphi \alpha_6^k P\hat{s}\, dy
+            =& - \int_0^\varphi \left(
+                P_\text{g}^\text{w}F\left(P^k\right)
+                - \alpha_6^k P^k
+            \right)\hat{s}\, dy, \label{eq:lin-4}\\
+            \left(U_l, \hat{v}_s\right)
+            - \left(\alpha_7^k V_\text{g} + \alpha_8^k S + \alpha_9^k V_\text{s}, \hat{v}_s\right)
+            =& - \left(\alpha_8^k S^k, \hat{v}_s\right), \label{eq:lin-5}\\
+            \left(V_s, \hat{u}_L\right) - \left(S, \hat{u}_L^\prime\right) + T \hat{u}_L\left(1\right)=& \hat{u}_L\left(0\right), \label{eq:lin-6}\\
+            \hat{t}\left(U_L\left(1\right) 
+            - \alpha_{10}^k V_\text{g}\left(1\right)
+            - \alpha_{11}^k T\right) =& - \alpha_{11}^k \hat{t} T^k, \label{eq:lin-7}
+        \end{align}
+    \end{subequations}
+
+    Upon summing~\eqref{eq:lin-1},~\eqref{eq:lin-4},
+    and subtracting~\eqref{eq:lin-2},~\eqref{eq:lin-5},~\eqref{eq:lin-7}
+    into one equation, negating the sum of~\eqref{eq:lin-3}
+    and~\eqref{eq:lin-6} into another, 
+    and introducing the notation
+    $q=\left(P, S, V_g, V_s, T\right)$,
+    $w=\left(U_g, U_L\right)$,
+    $\hat{q} = \left(\hat{p}, \hat{s}, \hat{v}_g, \hat{v}_s, \hat{t}\right)$,
+    and $\hat{w}= \left(\hat{u}_g, \hat{u}_L\right)$,
+    the linearized variational problem becomes:
+    given $q^k \in Q$,
+    find $\left(q, w\right) \in Q\times W$ such that
+    \begin{subequations}
+        \label{eqs:star}
+        \begin{align}
+            a_k\left(q, \hat{q}\right)
             + b\left(\hat{q}, w\right)
-            =& 0, \\
+            =& \ell_k\left(\hat{q}\right), \\
             b\left(q, \hat{w}\right)
             =& g\left(\hat{w}\right),
         \end{align}
     \end{subequations}
     for all $\left(\hat{q}, \hat{w}\right) \in Q\times W$,
-    where $a\left(\cdot; \cdot\right)$ is the nonlinear functional
+    where $a_k\left(\cdot; \cdot\right): Q\times Q \to \mathbb{R}$ is the bilinear functional
     \begin{equation}
+        \label{eq:a-k-definition}
         \begin{aligned}
-        a\left(q; \hat{q}\right)
-        =& \left(PK{\lambda}_\text{g}V_g, \hat{v}_g\right)
-        - \int_0^\varphi PF\left(P\right)\hat{p}\, dy, \\
-        &+ \left(\nu K\left(\overline{\lambda}_l\left(S\right)V_g + \overline{D}\left(S\right)V_s\right), \hat{v}_s\right)
-        + \int_0^\varphi P_\text{g}^\text{w}F\left(P\right)\hat{s}\, dy, \\
-        &+ \hat{t}\nu K\overline{\lambda}_l\left(T\right) V_g\left(1\right),
+        a_k\left(q, \hat{q}\right)
+        =& - \int_0^\varphi \alpha_1^k P \hat{p}\, dy
+        + \left(\alpha_3^k P + \alpha_4^k S + \alpha_5^k V_g, \hat{v}_g\right) \\
+        &+ \int_0^\varphi \alpha_6^k P\hat{s}\, dy
+        + \left(\alpha_7^k V_\text{g} + \alpha_8^k S + \alpha_9^k V_\text{s}, \hat{v}_s\right) \\
+        &+ \hat{t}\left(
+            \alpha_{10}^k V_\text{g}\left(1\right)
+            + \alpha_{11}^k T
+        \right),
         \end{aligned}
     \end{equation}
-    $b\left(\cdot, \cdot\right)$ is the bilinear functional
+    $b\left(\cdot, \cdot\right): Q\times W \to \mathbb{R}$ is the bilinear functional
     \begin{equation}
+        \label{eq:b-definition}
         b\left(q, \hat{w}\right)
         = - \left(V_s, \hat{u}_L\right) + \left(S, \hat{u}_L^\prime\right) - T \hat{u}_L\left(1\right)
         - \left(V_g, \hat{u}_g\right) + \left(P, \hat{u}_g^\prime\right),
     \end{equation}
-    and $g\left(\cdot\right)$ is the linear functional
+    and $g: W \to \mathbb{R}, \ell_k: Q \to \mathbb{R}$ are the linear functionals
     \[
         g\left(\hat{w}\right)
-        \coloneqq -P_\text{w}\hat{u}_g\left(0\right) 
-        + P_\text{atm}\hat{u}_g\left(1\right)
-        - \hat{u}_L\left(0\right).
+        \coloneqq -P_\text{in}\hat{u}_g\left(0\right) 
+        + P_\text{out}\hat{u}_g\left(1\right)
+        - \hat{u}_L\left(0\right),
     \]
+    and
+    \[
+        \ell_k\left(\hat{q}\right)
+        \coloneqq \int_0^\varphi \alpha_2^k \hat{p}\, dy
+        + \left(\alpha_4^k S^k + \alpha_5^k V_g^k, \hat{v}_g\right)
+        - \int_0^\varphi \left(
+            P_\text{g}^\text{w}F\left(P^k\right)
+            - \alpha_6^k P^k
+        \right)\hat{s}\, dy
+        + \left(\alpha_8^k S^k, \hat{v}_s\right)
+        + \alpha_{11}^k \hat{t} T^k,
+    \]
+    respectively.
 
-    Continuity of $b\left(\cdot, \cdot\right)$ follows from
-    the following trace inequality:
-    \begin{lemma}
-        \label{lem:trace}
-        There exists some constant $C_{tr} > 0$ such that
-        \begin{equation}
-            \label{eq:43}
-            |u\left(1\right)| \le C_{tr} \|u\|_{H^1\left(0, 1\right)}
-            \quad u \in H^1\left(0, 1\right).
-        \end{equation}
-    \end{lemma}
-    \begin{proof}
-        Pick $u\in H^1\left(0, 1\right)$.
-        From the identity
-        \[
-            \int_0^1 u\left(x\right)\, dx
-            = \left[u x\right]_0^1 - \int_0^1 x u^\prime\left(x\right)\, dx,
-        \]
-        rearranging yields
-        \[
-            u\left(1\right)
-            = \int_0^1 u\left(x\right)\, dx + \int_0^1 x u^\prime\left(x\right)\, dx.
-        \]
-        The result follows with $C_{tr}=1+1/\sqrt{3}$ from the triangle
-        inequality and Cauchy{--}Schwarz:
-        \[
-            |u\left(1\right)|
-            \le \|u\|_{L^2\left(0, 1\right)} + \|x\|_{L^2\left(0, 1\right)}\|u^\prime\|_{L^2\left(0, 1\right)}
-            = \|u\|_{L^2\left(0, 1\right)} + \frac{1}{\sqrt{3}}\|u^\prime\|_{L^2\left(0, 1\right)}.
-        \]
-    \end{proof}
-    From Cauchy-Schwarz, it follows that
-    \[
-        |b\left(q, \hat{w}\right)|\le \vect{a}\cdot\vect{b}
-        \le \|\vect{a}\|_{\ell^2}\|\vect{b}\|_{\ell^2}
-    \]
-    where the vectors $\vect{a}$ and $\vect{b}$ are defined as
-    \[
-        \vect{a} = \left(\|P\|_{L^2}, \|S\|_{L^2}, \|V_g\|_{L^2}, \|V_s\|_{L^2}, |T|\right),
-        \quad
-        \vect{b} = \left(\|\hat{u}_g^\prime\|_{L^2}, \|\hat{u}_L^\prime\|_{L^2}, \|\hat{u}_g\|_{L^2}, \|\hat{u}_L\|_{L^2}, |\hat{u}_L\left(1\right)|\right).
-    \]
-    Clearly, $\|\vect{a}\|_{\ell^2} = \|q\|_Q$.
-    From Lemma~\ref{lem:trace}, it follows that
-    \[
-        \|\vect{b}\|_{\ell^2}
-        \le\sqrt{\|\hat{u}_g\|_{H^1}^2 + \left(1 + C_{tr}^2\right)\|\hat{u}_L\|_{H^1}^2} 
-        \le \sqrt{1 + C_{tr}^2}\|\hat{w}\|_W,
-    \]
-    Thus,
+    It is well-known that~\eqref{eqs:star}
+    has a unique, stable, solution for every $\left(\ell_k, g\right) \in Q^\prime\times W^\prime$
+    if and only if $a_k$ is elliptic on the kernel
+    of $B$, $B$ being the linear continuous operator
+    associated with $b$,
+    and there exists $\beta > 0$ such that
     \begin{equation}
-        \label{eq:44}
-        |b\left(q, \hat{w}\right)|
-        \le \sqrt{1 + C_{tr}^2}\|q\|_Q \|\hat{w}\|_W.
-    \end{equation}
-
-    It is also relatively-straightforward to show that $b\left(\cdot, \cdot\right)$
-    obeys the Ladyzhenskaya{--}Babu\'{s}ka{--}Brezzi (LBB) condition,
-    or that there exists some $\beta > 0$ such that
-    \[
+        \label{eq:inf-sup-condition}
         \inf_{\substack{\hat{w}\in W\\\hat{w}\ne 0}}
         \sup_{\substack{q\in Q\\ q\ne 0}}
         \frac{b\left(q, \hat{w}\right)}{\|q\|_Q \|\hat{w}\|_W}
         \ge \beta.
+    \end{equation}
+
+    To show that $a_k$ and $b$
+    are continuous, we use the triangle
+    and Cauchy{--}Schwarz inequalities.
+    From~\eqref{eq:b-definition},
+    in particular, it follows that
+    \[
+        \left|b\left(q, \hat{w}\right)\right|
+        \le \vect{u}\cdot\vect{v}
+        \le \|\vect{u}\|_{\ell^2}\|\vect{v}\|_{\ell^2},
     \]
-    For each fixed $\hat{w}\in W$, the map
+    where
+    \[
+        \begin{aligned}
+        \vect{u} =& \left(\|P\|_{L^2}, \|S\|_{L^2}, \|V_g\|_{L^2}, \|V_s\|_{L^2}, |T|\right), \\
+        \vect{v} =& \left(\|\hat{u}_g^\prime\|_{L^2}, \|\hat{u}_L^\prime\|_{L^2}, \|\hat{u}_g\|_{L^2}, \|\hat{u}_L\|_{L^2}, |\hat{u}_L\left(1\right)|\right).
+        \end{aligned}
+    \]
+    Since $\|u\|_{L^2} \le \|u\|_{H^1}$ for all $u \in H^1\left(0, 1\right)$,
+    $\|u\|_{\ell^2} \le \|q \|_Q$. From the trace inequality,
+    Lemma~\ref{lem:trace}, it follows that
+    \[
+        \begin{aligned}
+            \|b\|_{\ell^2}
+            \le& \sqrt{\|\hat{u}_g\|_{H^1}^2 + \left(1 + C_{tr}^2\right)\|\hat{u}_L\|_{H^1}^2} \\
+            \le & \sqrt{1 + C_{tr}^2}\|\hat{w}\|_W.
+        \end{aligned}
+    \]
+    Thus, $\lvert b\left(q, \hat{w}\right)\rvert \le \sqrt{1 + C_{tr}^2}\|q\|_Q \|\hat{w}\|_W$.
+    
+    For continuity of $a_k$ we can show that
+    \[
+        \lvert a_k\left(q, \hat{q}\right)\rvert
+        \le \vect{u}_a \cdot \vect{v}_a
+        \le \|\vect{u}_a\|_{\ell^2}\|\vect{v}_a\|_{\ell^2},
+    \]
+    where
+    \[
+        \vect{u}_a = \left(C_1 \|P\|_{L^2}, 
+        C_2 \sqrt{\|P\|_{L^2}^2 + \|S\|_{L^2}^2 + \|V_g\|_{L^2}^2},
+        C_3 \sqrt{\|V_g\|_{L^2}^2 + \|S\|_{L^2}^2  + \|V_s\|_{L^2}^2},
+        C_4 \sqrt{\|V_g\|_{H^1}^2 + |T|^2}\right)
+    \]
+    where $C_1 \coloneqq \sqrt{\|\alpha_1^k\|_{\infty, (0, \varphi)}^2 + \|\alpha_6^k\|_{\infty, (0, \varphi)}^2}$,
+    $C_2 \coloneqq \sqrt{\|\alpha_3^k\|_{\infty}^2 + \|\alpha_4^k\|_{\infty}^2 + \|\alpha_5^k\|_{\infty}^2}$,
+    $C_3 \coloneqq \sqrt{\|\alpha_7^k\|_{\infty}^2 + \|\alpha_8^k\|_{\infty}^2 + \|\alpha_9^k\|_{\infty}^2}$,
+    $C_4 \coloneqq \sqrt{\left(\alpha_{10}^k C_{tr}\right)^2 + \left(\alpha_{11}^k\right)^2}$,
+    and
+    \[
+        \vect{v}_a = \left(
+            \sqrt{\|\hat{p}\|_{L^2}^2 + \|\hat{s}\|_{L^2}^2},
+            \|\hat{v}_g\|_{L^2},
+            \|\hat{v}_s\|_{L^2},
+            |\hat{t}|
+        \right).
+    \]
+    Similarly, it follows that
+    \[
+        a_k\left(q, \hat{q}\right) \le C_u \|q\|_Q \|\hat{q}\|_Q,
+    \]
+    where $C_u = \max\{C_1, C_2, C_3, C_4\}$.
+    To show that $\ell_k \in Q^\prime$ and $g \in W^\prime$,
+    we can find constants $C_{\ell_k}, C_g > 0$ such that
+    \[
+        |\ell_k\left(\hat{q}\right)| \le C_{\ell_k} \|\hat{q}\|_Q,
+        \quad
+        |g\left(\hat{w}\right)| \le C_g \|\hat{w}\|_W.
+    \]
+    $C_{\ell_k}$ is found by assuming boundedness
+    of $\alpha_i^k$, $i=2,4,5,8, 11$,
+    as well as $P_g^wF\left(P^k\right) - \alpha_6^k P^k$,
+    and $C_g$ arises from the trace inequality,
+    Lemmae~\ref{lem:trace} and~\ref{lem:trace2}.
+
+
+    To find $\beta > 0$, note that,
+    for each fixed $\hat{w}\in W$, the map
     $L_{\hat{w}}: Q \to \mathbb{R}$ defined as
     $L_{\hat{w}}\left(q\right) = b\left(q, \hat{w}\right)$
     is a bounded linear functional on $Q$.
@@ -937,74 +1048,9 @@
         = 1.
     \end{equation}
 
-    \subsection*{Newton linearization of $a$ and coercivity on $\ker b$}
-
-We recall
-\[
-\begin{aligned}
-a(q;\hat q)
-&= \big(P K_{yy}\,\overline{\lambda}_g(S)\,V_g,\,\hat v_g\big)
- + \big(\nu K_{yy}\,[\,\overline{\lambda}_\ell(S)\,V_g + \overline{D}(S)\,V_s\,],\,\hat v_s\big) \\
-&\quad - \int_0^1 P\,F(P)\,\hat p\,dy
- + \int_0^1 P_{\mathrm{w}}^{\mathrm{g}}\,F(P)\,\hat s\,dy
- + \hat t\,\nu K_{yy}\,\overline{\lambda}_\ell(T)\,V_g(1).
-\end{aligned}
-\]
-Let $q^k=(P^k,S^k,V_g^k,V_s^k,T^k)$ be the current Newton iterate and let the increment be
-$\delta q=(\delta P,\delta S,\delta V_g,\delta V_s,\delta T)\in Q$. The G\^ateaux derivative
-$D_q a(q^k;\hat q)[\delta q]$ is computed termwise:
-
-\paragraph{Derivative $D_q a(q^k;\hat q)[\delta q]$.}
-\[
-\boxed{
-\begin{aligned}
-D_q a(q^k;\hat q)[\delta q]
-&=\Big(\alpha_1^k \delta P,\,\hat v_g\Big)
- +\Big(\alpha_2^k \delta V_g,\,\hat v_g\Big) \\
-&\quad +\Big(\alpha_3^k\delta S,\,\hat v_g\Big) \\[2mm]
-&\quad +\Big(\alpha_4^k\,\delta V_g, \hat{v}_s\Big) + \Big(\alpha_6^k\,\delta V_s\,, \hat{v}_s\Big) \\
-&\quad +\Big(\alpha_5^k \, \delta S, \, \hat{v}_s\Big) \\[2mm]
-&\quad - \left(\alpha_7^k \, \delta P, \hat p\right)
-+ \left(\alpha_8^k \delta P, \hat{s}\right) \\
-&\quad +\; \hat t\,\nu K_{yy}\Big(\overline{\lambda}_\ell'(T^k)\,\delta T\,V_g^k(1)
- + \overline{\lambda}_\ell(T^k)\,\delta V_g(1)\Big).
-\end{aligned}}
-\]
-where
-\[
-    \begin{aligned}
-        \alpha_1^k \coloneqq& K_{yy}\,\overline{\lambda}_g(S^k)V_g^k, \\
-        \alpha_2^k \coloneqq& P^k K_{yy}\,\overline{\lambda}_g(S^k), \\
-        \alpha_3^k \coloneqq& P^k K_{yy}\,\overline{\lambda}_g'(S^k)\,\,V_g^k, \\
-        \alpha_4^k \coloneqq& \nu K_{yy}\,\overline{\lambda}_\ell(S^k), \\
-        \alpha_5^k \coloneqq& \nu K_{yy}\,\left[\overline{\lambda}_\ell^\prime\left(S^k \right)V_g^k
-        + \overline{D}^\prime\left(S^k\right)V_s^k\right], \\
-        \alpha_6^k \coloneqq& \nu K_{yy}\,\overline{D}(S^k), \\
-        \alpha_7^k \coloneqq& \mathbf{1}_{Y\le \varphi}\left[F\left(P^k\right) + P^k F^\prime\left(P^k\right)\right], \\
-        \alpha_8^k \coloneqq& \mathbf{1}_{Y\le \varphi}P_g^wF^\prime\left(P^k\right), \\
-    \end{aligned}
-\]
-
-\paragraph{Newton step.}
-The Newton update seeks $(\delta q,\delta w)\in Q\times W$ such that, for all test
-$(\hat q,\hat w)\in Q\times W$,
-\begin{equation}
-    \label{eq:46}
-\begin{aligned}
-\mathcal{A}_k\left(\delta q, \hat{q}\right) + b(\hat q, \delta w)
-=& - a\left(q^k; \hat q\right) - b(\hat q, w^k), \\
-b(\delta q, \hat w)
-=& g(\hat w) - b(q^k, \hat w),
-\end{aligned}
-\end{equation}
-where $\mathcal{A}_k\left(\delta q, q\right) \coloneqq D_q a(q^k; q)[\delta q]$.    
-Setting $q^{k+1}=q^k+\delta q$, $w^{k+1}=w^k+\delta w$ gives the usual Newton iteration.
-
-\medskip
-
-\subsubsection*{Coercivity of the Newton derivative on the constraint kernel}
-
-We first identify the kernel of $b$.
+    For coercivity of $a_k$ on the kernel of $B$,
+    we first need to characterize the kernel.
+    This is illustrated in the following lemma.
 
 \begin{lemma}[Characterization of $\ker b$]\label{lem:ker-b}
 Let
@@ -1056,60 +1102,161 @@ Then $q\in\ker b$ if and only if
     and integrating by parts shows that $S\left(0\right) = 0$, $T=S\left(1\right)$.
 \end{proof}
 
-We now want to show that the Newton derivative $\mathcal{A}_k$ is coercive on $\ker b$,
-or that~\cite[Thm.~4.2.2, Eqs. (4.2.26,4.2.27)]{BoffiBrezziFortin2013}
+We want to show that there exists $\alpha > 0$ such that
 \begin{equation}
-    \inf_{\substack{\delta q \in \ker b,\\\delta q\ne 0}}
-    \sup_{\substack{\hat{q}\in Q,\\\hat{q}\ne 0}}
-    \frac{\mathcal{A}_k(\delta q,\hat{q})}{\|\delta q\|_Q^2 \|\hat{q}\|_Q^2}
-    \ge \alpha > 0,
-    \quad\forall \delta q\in\ker b
+    \label{eq:star}
+    a_k\left(q, q\right) \ge \alpha \|q\|_Q^2,
+    \quad \forall q\in \ker b,
 \end{equation}
-for some $\alpha>0$ independent of $q^k$ within bounded sets.
-We begin by defining a bounded linear map $\Pi : Q \to Q$ where
+where $\|q\|_Q$ is defined as
 \[
-    \Pi q = \left(P, S, V_g, V_s, 0\right),
+    \|q\|_Q^2
+    = \|P\|_{L^2}^2 + \|S\|_{L^2}^2
+    + \|V_g\|_{L^2}^2 + \|V_s\|_{L^2}^2 + |T|^2.
 \]
-i.e., $\Pi$ sets the last component $T$ to zero.
-Since 
+Since $-S^\prime = V_s$ and $-P^\prime = V_g$ in $L^2$ if $q\in \ker b$ from Lemma~\ref{lem:ker-b},
 \[
-    \sup_{\substack{\hat{q}\in \ker b,\\\hat{q}\ne 0}}
-    \frac{\mathcal{A}_k(\delta q,\hat{q})}{\|\hat{q}\|_Q^2}
-    \ge 
-    \frac{\mathcal{A}_k(\delta q,\Pi\delta q)}{\|\Pi\delta q\|_Q^2},
+\begin{aligned}
+    \|S\|_{L^2}^2 \le& C_p^2 \|S^\prime\|_{L^2}^2 = C_p^2 \|V_s\|_{L^2}^2, \\
+    \|P\|_{L^2}^2 \le& C_p^2 \|P^\prime\|_{L^2}^2 = C_p^2 \|V_g\|_{L^2}^2, 
+\end{aligned}
 \]
-if
+where $C_p$ is the Poincar\'{e} constant from Lemma~\ref{lem:poincare}
+and therefore
 \[
-    \tilde{\alpha} := \inf_{\substack{\delta q \in \ker b,\\\delta q\ne 0}} 
-    \frac{\mathcal{A}_k(\delta q,\Pi\delta q)}{\|\Pi\delta q\|_Q^2 \|\delta q\|_Q^2} > 0,
+\begin{aligned}
+    \|q\|_Q^2
+    \le (1 + C_p^2)\left(\|V_g\|_{L^2}^2 + \|V_s\|_{L^2}^2\right) + |T|^2.
+    \le \left(1 + C_p^2\right)\|q\|_\triangle^2,
+\end{aligned}
 \]
-then the desired coercivity follows with $\alpha=\tilde{\alpha}$.
-
-We now state the positivity assumptions used for coercivity.
-\begin{assumption}\label{ass:coeffs}
-    We assume that
-    $V_g^k, V_s^k, P^k \ge 0$, $0 < S^k < 1$.
-    and
-    $V_g, V_s, P \ge 0$, $0 < S < 1$,
-\end{assumption}
-As a result of the first of Assumption~\ref{ass:coeffs}, it follows that
-$\alpha_1^k \ge 0$, $\alpha_4^k \ge 0$, $\alpha_5^k \ge 0$,
-$\alpha_7^k < 0$. With the second of Assumption~\ref{ass:coeffs},
-it further follows that $\left(\alpha_1^k P, V_g\right)$
-$\left(\alpha_4^k V_g, V_s\right)$, 
-$\left(\alpha_5^k S, V_s\right)$,
-and $-\left(\alpha_7^k P, P\right)$
-are all non-negative.
-
-Therefore, 
+where $\|q\|_\triangle^2\coloneqq \|V_g\|_{L^2}^2 + \|V_s\|_{L^2}^2 + |T|^2$.
+Thus, if
 \begin{equation}
-    \label{eq:49}
-    \mathcal{A}_k\left(q, q\right)
-    \ge \left(\alpha_2^k V_g, V_g\right)
-    + \left(\alpha_3^k S, V_g\right)
-    + \left(\alpha_6^k V_s, V_s\right)
-    + \left(\alpha_8^k P, S\right).
+    \label{eq:star-triangle}
+    a_k\left(q, q\right) \ge \alpha_\triangle \|q\|_\triangle^2,
+    \quad \forall q\in \ker b,
 \end{equation}
+then~\eqref{eq:star} holds with $\alpha = \alpha_\triangle / \left(1 + C_p^2\right)$.
+Finally, if
+\begin{equation}
+    \label{eq:simplified-triangle}
+    a_k\left(q, q\right) \ge \alpha_1\|V_g\|_{L^2}^2 
+    + \alpha_2 \|V_s\|_{L^2}^2
+    + \alpha_3 |T|^2 + C_1,
+\end{equation}
+and $\alpha_i > 0$, $i=1,2,3$,
+$C_1 \ge 0$, it follows that~\eqref{eq:star-triangle} holds
+with $\alpha_\triangle = \min{\left(\alpha_1, \alpha_2, \alpha_3\right)}$.
+Below, we will complete the proof of coercivity by finding
+$\alpha_1, \alpha_2, \alpha_3 > 0$ and $C_1 \ge 0$
+that are positive, under certain assumptions.
+
+For ease in the following, we rewrite $a_k\left(q, q\right)$ as
+\begin{equation}
+    \label{eq:ak-qq}
+    \begin{aligned}
+        a_k\left(q, q\right)
+        =& - \int_0^\varphi \alpha_1^k P^2\, dy + \int_0^\varphi \alpha_6^k P s\, dy \\
+        &+ \left(\alpha_3^k P + \alpha_4^k S + \alpha_5^k V_g, V_g\right)  \\
+        &+ \left(\alpha_7^k V_\text{g} + \alpha_8^k S + \alpha_9^k V_\text{s}, V_s\right) \\
+        &+ \left(\alpha_{10}^k V_\text{g}\left(1\right)
+        + \alpha_{11}^k T\right)T.
+    \end{aligned}
+\end{equation}
+Since $F\left(P\right) > 0,$
+which implies that $P^k > P_g^w$,
+it follows that
+\begin{equation}
+    \label{eq:a7}
+    \alpha_1^k < 0.
+\end{equation}
+If we assume that
+\begin{equation}
+    \label{eq:two-phases}
+    0 < S < 1,
+\end{equation}
+for almost every $Y\in (0,1)$,
+it follows that 
+\begin{equation}
+    \label{eq:a3-4}
+    \alpha_5^k > 0, \quad\alpha_9^k > 0.
+\end{equation}
+If we further assume that
+\begin{equation}
+    \label{eq:temp-assumption}
+    0 < T^k < 1,
+\end{equation}
+and
+\begin{equation}
+    \label{eq:vg-outlet}
+    V_g^k\left(1\right), V_g\left(1\right) > 0.
+\end{equation}
+The former assumption is along the same lines of~\eqref{eq:two-phases}
+and the latter is physically reasonable
+since gas velocity at the outlet should be positive.
+
+With assumptions $F > 0$,~\eqref{eq:two-phases},~\eqref{eq:temp-assumption},
+and~\eqref{eq:vg-outlet},
+it follows that
+\begin{equation}
+    \label{eq:ak1}
+    \begin{aligned}
+        a_k\left(q, q\right)
+        \ge& \left(\alpha_5^k V_g, V_g\right) + \left(\alpha_9^k V_s, V_s\right) + \alpha_{11}^k T^2 \\
+        & +\int_0^\varphi \alpha_6^k P S\, dy + \left(\alpha_8^k V_s, S\right) \\
+        &+ \left(\alpha_3^k P + \alpha_4^k S + \alpha_7^k V_s, V_g\right).
+    \end{aligned}
+\end{equation}
+Clearly, if
+\begin{subequations}
+    \begin{align}
+        \int_0^\varphi \alpha_6^k P S\, dy + \left(\alpha_8^k V_s, S\right)\ge& 0 \label{eq:cond1}\\
+        \left(\alpha_3^k P + \alpha_4^k S + \alpha_7^k V_s, V_g\right)\ge& 0, \label{eq:cond2}
+    \end{align}
+\end{subequations}
+then we have~\eqref{eq:simplified-triangle}.
+In practice, $P_g^w$ is very small and $V_g^k, V_s^k, V_s \ge 0$,
+so the~\eqref{eq:cond1} is usually positive.
+The second term~\eqref{eq:cond2} is also usually
+positive because $V_g^k, V_s^k, V_s, V_g \ge 0$.
+
+The advantage of the approach above is that it is relatively simple to follow.
+The disadvantage is that it requires the solution to
+satisfy a complicated inequality that is
+not straightforward to pick apart.
+
+Alternatively, if we assume that
+\[
+    V_g^k, V_s^k, V_s, V_g \ge 0,
+\]
+then~\eqref{eq:ak1} can be bounded below as
+\begin{equation}
+    \label{eq:ak2}
+    \begin{aligned}
+        a_k\left(q, q\right)
+        \ge& \left(\alpha_5^k V_g, V_g\right) + \left(\alpha_9^k V_s, V_s\right) + \alpha_{11}^k T^2 \\
+        & +\int_0^\varphi \alpha_6^k P S\, dy + \left(\alpha_4^k S, V_g\right).
+    \end{aligned}
+\end{equation}
+The latter two terms on the RHS are negative, because
+$\lambda_g^\prime\left(S^k\right)$ and $F^\prime\left(P^k\right)$
+are negative.
+The standard approach to prove coercivity
+in this case is to use Cauchy{--}Schwarz and Young's inequalities
+to bound the negative terms by positive ones
+and use lower bounds on $\alpha_5^k$
+and $\alpha_9^k$ to bound the positive term.
+However, using such lower bounds
+does not readily apply to~\eqref{eq:ak2}
+because $\alpha_5^k$ becomes arbitrarily small (albeit
+positive) as $Y \to 0$ where $S = 1$.
+Similarly, $\alpha_9^k$ becomes arbitrarily small
+as $S$ approaches 0.
+Instead of using lower bounds on $\alpha_5^k$ and $\alpha_9^k$,
+we use the bounds enabled by
+Lemmae~\ref{lem:HP} and~\ref{lem:Poincare} below
+(proofs can be found in the Appendix).
 
 \begin{lemma}[Hardy-Poincar\'{e} Lower Bound]
     \label{lem:HP}
@@ -1128,44 +1275,6 @@ Therefore,
         \ge \frac{1}{H}\int_0^1 \lvert u\left(y\right)\rvert^2\, dy.
     \end{equation}
 \end{lemma}
-\begin{proof}
-    For $y\in [0, 1]$, since $u\left(0\right) = 0$,
-    \[
-        u\left(y\right) = \int_0^y u^\prime\left(x\right)\, dx
-        = \int_0^y \frac{u^\prime\left(x\right)}{\sqrt{a\left(x\right)}} \sqrt{a\left(x\right)}\, dx,
-    \]
-    and therefore
-    \[
-        \lvert u\left(y\right)\rvert^2
-        \le \int_0^y a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
-        \int_0^y \frac{1}{a\left(x\right)}\, dx.
-    \]
-    Since $u\left(1\right) = 0$, similarly,
-    \[
-        \lvert u\left(y\right)\rvert^2
-        \le \int_y^1 a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
-        \int_y^1 \frac{1}{a\left(x\right)}\, dx.
-    \]
-    Putting the inequalities together, we have,
-    \[
-        \lvert u\left(y\right)\rvert^2
-        \le \int_0^1 a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
-        \min{\left(\int_0^y a\left(x\right)^{-1}\, dx, \int_y^1 a\left(x\right)^{-1}\, dx\right)}.
-    \]
-    Integrating over $y$ and rearranging yields~\eqref{eq:50}.
-\end{proof}
-
-From Lemma~\ref{lem:HP} and the kernel relation~\eqref{eq:47a}, it follows that
-\begin{equation}
-    \label{eq:51}
-    \left(\alpha_2^k V_g, V_g\right)
-    \ge \frac{1}{H_{V_g}}\|P\|_{L^2}^2,
-    \quad
-    H_{V_g} = \int_0^1 \min{\left(
-        \int_0^y \frac{1}{\alpha_2^k\left(x\right)}\, dx,
-        \int_y^1 \frac{1}{\alpha_2^k\left(x\right)}\, dx
-    \right)}\, dy.
-\end{equation}
 
 \begin{lemma}
     \label{lem:Poincare}
@@ -1180,58 +1289,37 @@ From Lemma~\ref{lem:HP} and the kernel relation~\eqref{eq:47a}, it follows that
         H_L \coloneqq \int_{0}^1 \left(1 - x\right)a\left(x\right)^{-1}\, dx.
     \]
 \end{lemma}
-\begin{proof}
-    As in the proof of Lemma~\ref{lem:HP}, we obtain
-    \[
-        \lvert u\left(y\right)\rvert^2
-        \le \int_0^y a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
-        \int_0^y \frac{1}{a\left(x\right)}\, dx.
-    \]
-    Integrating over $y$ yields
-    \[
-        \|u\|_{L^2}^2
-        \le \int_0^1 \left\{\int_0^y a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
-        \int_0^y \frac{1}{a\left(x\right)}\, dx\right\}\, dy
-        = \int_0^1 a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, K\left(x\right) dx
-    \]
-    using the Fubini-Tonelli theorem, where
-    \[
-        K\left(x\right) = \int_x^1 \int_0^y \frac{1}{a\left(z\right)}\, dz\, dy.
-    \]
-    Using another swap and simplification,
-    \[
-    \begin{aligned}
-        K\left(x\right) 
-        =& \int_0^1 a\left(z\right)^{-1}\, \int_s^1\mathbf{1}_{z\le y} \, dy \, dz, \\
-        =& \int_0^s a\left(z\right)^{-1}\, \int_s^1\mathbf{1}_{z\le y} \, dy \, dz + 
-                \int_s^1 a\left(z\right)^{-1}\, \int_s^1\mathbf{1}_{z\le y} \, dy \, dz, \\
-        =& \int_0^s a\left(z\right)^{-1}\, (1 - s)\, dz + 
-                \int_s^1 a\left(z\right)^{-1}\, (1 - z)\, dz, \\
-        \le& \int_0^s a\left(z\right)^{-1}\, (1 - z)\, dz + 
-                \int_s^1 a\left(z\right)^{-1}\, (1 - z)\, dz = H_L.
-    \end{aligned}
-    \]
-    Rearranging yields the result~\eqref{eq:52}.
-\end{proof}
+
+From Lemma~\ref{lem:HP} and the kernel relation~\eqref{eq:47a}, it follows that
+\begin{equation}
+    \label{eq:51}
+    \left(\alpha_5^k V_g, V_g\right)
+    \ge \alpha_{V_g}^k \|P\|_{L^2}^2,
+    \quad
+    \frac{1}{\alpha_{V_g}^k} = \int_0^1 \min{\left(
+        \int_0^y \frac{1}{\alpha_5^k\left(x\right)}\, dx,
+        \int_y^1 \frac{1}{\alpha_5^k\left(x\right)}\, dx
+    \right)}\, dy.
+\end{equation}
 
 From Lemma~\ref{lem:Poincare} and the kernel relation~\eqref{eq:47b}, it follows that
 \begin{equation}
     \label{eq:53}
-    \left(\alpha_6^k V_s, V_s\right)
-    \ge \frac{1}{H_{V_s}}\|S\|_{L^2}^2,
+    \left(\alpha_9^k V_s, V_s\right)
+    \ge {\alpha_{V_s}^k}\|S\|_{L^2}^2,
     \quad
-    H_{V_s} = \int_0^1 \frac{1 - x}{\alpha_6^k\left(x\right)}\, dx.
+    \frac{1}{\alpha_{V_s}^k} = \int_0^1 \frac{1 - x}{\alpha_9^k\left(x\right)}\, dx.
 \end{equation}
 
-The terms involving $\alpha_3^k$ and $\alpha_8^k$ in~\eqref{eq:49} are
+The terms involving $\alpha_4^k$ and $\alpha_6^k$ in~\eqref{eq:49} are
 bound with Cauchy-Schwarz, the kernel relation~\eqref{eq:47a}, and Young's inequality:
 \[
 \begin{aligned}
-\lvert\left(\alpha_3^k S, V_g\right)\rvert
-&= \lvert-\left(\alpha_3^k S, P'\right)\rvert
-\le \frac{\varepsilon_1\|S\|^2}{2} + \frac{\|\alpha_3^k\|_{L^\infty}^2\|P^\prime\|^2}{2\varepsilon_1} \\
-\lvert \left(\alpha_8^k P, S\right)\rvert
-&\le \frac{\varepsilon_2\|P\|^2}{2} + \frac{\|\alpha_8^k\|_{L^\infty}^2\|S\|^2}{2\varepsilon_2},
+\lvert\left(\alpha_4^k S, V_g\right)\rvert
+&= \lvert-\left(\alpha_4^k S, P'\right)\rvert
+\le \frac{\varepsilon_1\|S\|^2}{2} + \frac{\|\alpha_4^k\|_{L^\infty}^2\|P^\prime\|^2}{2\varepsilon_1} \\
+\lvert \left(\alpha_6^k P, S\right)_\varphi\rvert
+&\le \frac{\varepsilon_2\|P\|_\varphi^2}{2} + \frac{\|\alpha_6^k\|_{L^\infty,\varphi}^2\|S\|_\varphi^2}{2\varepsilon_2},
 \end{aligned}
 \]
 for any $\varepsilon_1,\varepsilon_2>0$.
@@ -1241,37 +1329,38 @@ and Poincar\'{e} (for $P\in H_0^1\left(0, 1\right)$,
 Equation~\eqref{eq:49} becomes
 \begin{equation}
     \label{eq:54}
-    \mathcal{A}_k\left(q, q\right)
+    a_k\left(q, q\right)
     \ge \left(
-        \frac{1}{H_{V_g}} - \frac{\|\alpha_3^k\|_{L^\infty}^2}{2\varepsilon_1C_P^2} - \frac{\varepsilon_2}{2}
+        \alpha_{V_g}^k - \frac{\|\alpha_4^k\|_{L^\infty}^2}{2\varepsilon_1C_P^2} - \frac{\varepsilon_2}{2}
     \right)\|P\|_{L^2}^2
     + \left(
-        \frac{1}{H_{V_s}}
-        - \frac{\varepsilon_1}{2} - \frac{\|\alpha_8^k\|_{L^\infty}^2}{2\varepsilon_2}
-    \right)\|S\|_{L^2}^2,
+        \alpha_{V_s}^k
+        - \frac{\varepsilon_1}{2} - \frac{\|\alpha_6^k\|_{L^\infty}^2}{2\varepsilon_2}
+    \right)\|S\|_{L^2}^2 + \alpha_3^k T^2,
 \end{equation}
 for any $\varepsilon_1,\varepsilon_2>0$.
-Choosing $\varepsilon_1 = \|\alpha_3^k\|_{L^\infty}/C_P$
-and $\varepsilon_2 = \|\alpha_8^k\|_{L^\infty}$
+Choosing $\varepsilon_1 = \|\alpha_4^k\|_{L^\infty}/C_P$
+and $\varepsilon_2 = \|\alpha_6^k\|_{L^\infty}$
 gives
 \[
-    \mathcal{A}_k\left(q, q\right)
+    a_k\left(q, q\right)
     \ge \frac{1}{2}\left(
-        \frac{1}{H_{V_g}} - \frac{\|\alpha_3^k\|_{L^\infty}}{2C_P}
-        - \frac{\|\alpha_8^k\|_{L^\infty}}{2}
+        \alpha_{V_g}^k - \frac{\|\alpha_4^k\|_{L^\infty}}{2C_P}
+        - \frac{\|\alpha_6^k\|_{L^\infty}}{2}
     \right)\|P\|_{L^2}^2
     + \frac{1}{2}\left(
-        \frac{1}{H_{V_s}} - \frac{\|\alpha_3^k\|_{L^\infty}}{2C_P}
-        - \frac{\|\alpha_8^k\|_{L^\infty}}{2}
-    \right)\|S\|_{L^2}^2.
+        \alpha_{V_s}^k - \frac{\|\alpha_4^k\|_{L^\infty}}{2C_P}
+        - \frac{\|\alpha_6^k\|_{L^\infty}}{2}
+    \right)\|S\|_{L^2}^2 + \alpha_3^k T^2.
 \]
 Thus, if
 \begin{equation}
     \label{eq:55}
-    \min{\left(\frac{1}{H_{V_g}},\frac{1}{H_{V_s}}\right)} > \frac{1}{2}\left(\frac{\|\alpha_3^k\|_{L^\infty}}{C_P} + \|\alpha_8^k\|_{L^\infty}\right),
+    \min{\left(\alpha_{V_g}^k, \alpha_{V_s}^k\right)} > \frac{1}{2}\left(\frac{\|\alpha_4^k\|_{L^\infty}}{C_P} + \|\alpha_6^k\|_{L^\infty}\right),
 \end{equation}
-then $\mathcal{A}_k$ is coercive on $\ker b$.
+then $a_k$ is coercive on $\ker b$.
 Substituting and rearranging, this requirement can be simplified to
+\textbf{TODO: check this below carefully}
 \begin{equation}
     \label{eq:56}
     \begin{aligned}
@@ -1292,55 +1381,37 @@ Substituting and rearranging, this requirement can be simplified to
 
 \section{Mixed Finite Element Method}
     We consider an unstructured mesh $\mathcal{L}_h$ of $2N$ line segments in $\left[0, 1\right]$,
-    where $N$ is an integer greater than 1.
-    For $0 \le Y \le \varphi$, a total of $N+1$ vertexes are used,
-    and the segments connecting the vertexes are numbered 
-    with increasing $Y$-coordinate from $1$ to $N$.
-    The length of each segment $i=1$ to $N$ is
-    \[
-        \varphi \left(\frac{1 - r_1}{1 - r_1^N}\right)r_1^{i-1},
-    \]
-    where $r_1$ is a constant chosen so that $r_1 > 1$
-    (the length of the line segments increase by a multiplicative factor of $r_1$ with $i$) and 
+    and assume that $0 < \varphi < 1/2$.
+    We choose the length $\ell_i$ of each line segment so that
+    \begin{subequations}
+        \begin{align}
+            \ell_i =& \ell_{i-1}r, \quad i = 2, \ldots, 2N, \label{eq:A}\\
+            \sum_{i=1}^N \ell_i =& \varphi, \label{eq:B} \\
+            \sum_{i=1}^{2N} \ell_i =& 1, \label{eq:C}
+        \end{align}
+    \end{subequations}
+    for some $r > 1$.
+    Substituting~\eqref{eq:A} into~\eqref{eq:B} and~\eqref{eq:C}
+    and simplifying the geometric series, it follows that
+    \begin{subequations}
+        \label{eqs:DE}
+        \begin{align}
+            \ell_1 =& \varphi \frac{r - 1}{r^N - 1}, \label{eq:D} \\
+            \ell_1 =& \frac{r - 1}{r^{2N} - 1}, \label{eq:E}
+        \end{align}
+    \end{subequations}
+    Together,~\eqref{eqs:DE} form a quadratic equation in $r^N$,
+    whose solution implies that (if $0 < \varphi < 1/2$),
     \begin{equation}
-        \label{eq:57}
-        \frac{1 - \varphi}{N}\ge \varphi \left(\frac{1 - r_1}{1 - r_1^N}\right)r_1^{N-1}.
+        \label{eq:r}
+        r = \left(\frac{1 - \varphi}{\varphi}\right)^{1/N}.
     \end{equation}
-    For $\varphi < Y \le 1$, a total of $N + 1$ vertexes are used,
-    and the lengths of each segment $i=N+1$ to $2N$ are
-    \[
-        \left(1 - \varphi\right) \left(\frac{1 - r_2}{1 - r_2^N}\right)r_2^{i-N-1},
-    \]
-    where $r_2 \ge 1$ is chosen so that the length of segment
-    $N$ is equal to the length of segment $N+1$.
-    Numerically, $r_2$ is determined by the argument of
-    \[
-        \min_{x \ge 1 + \varepsilon}
-        \left[
-            \left(1 - \varphi\right) \left(\frac{1 - x}{1 - x^N}\right)
-            - \varphi \left(\frac{1 - r_1}{1 - r_1^N}\right)r_1^{N-1}
-        \right]^2,
-    \]
-    where $\varepsilon$ is a small positive number, typically $10^{-6}$.
-    Since
-    \[
-        \lim_{x\to 1^+} \frac{1 - x}{1 - x^N} = \frac{1}{N},
-        \qquad
-        \lim_{x\to\infty} \frac{1 - x}{1 - x^N} = 0,
-    \]
-    it follows that a unique $r_2$ exists if~\eqref{eq:57} is satisfied and
-    \[
-        \frac{d }{d x} \left(\frac{1 - x}{1 - x^N}\right)
-        = - \frac{g\left(x\right)}{\left(1 - x^N\right)^2} < 0 \text{ for } x > 1,
-    \]
-    where $g\left(x\right)$ is defined as
-    \[
-        g\left(x\right) = \left(N - 1\right)x^N - Nx^{N-1} + 1.
-    \]
-    Since $r_1$ was chosen for~\eqref{eq:57} to hold,
-    it follows that $r_2$ is uniquely determined if $g\left(x\right) \ge 0$ for $x > 1$
-    This follows from the fact that $g\left(1\right) = 0$
-    and $g^\prime\left(x\right) =  N\left(N-1\right)\left(x^{N-1} - x^{N-2}\right) > 0$ for $x > 1$. 
+    Given $0 < \varphi < 1/2$ and a positive $N$,
+    $r > 1$ is uniquely determined from~\eqref{eq:r},
+    and $\ell_1$ is then found from~\eqref{eq:D}.
+    The mesh $\mathcal{L}_h$ is then constructed
+    using~\eqref{eq:A}.
+
 
     We consider the following finite-dimensional function spaces,
     \[
@@ -1360,57 +1431,54 @@ Substituting and rearranging, this requirement can be simplified to
     where $\mathbb{P}_k$ is the space of polynomials
     of degree at most $k$.
 
-    The discrete variational form of~\eqref{eq:46} is:
-    find $\left(\delta q_h, \delta w_h\right) \in Q_h \times W_h$ such that
+    The discrete variational form of~\eqref{eq:star} is:
+    find $\left(q_h, w_h\right) \in Q_h \times W_h$ such that
     \begin{equation}
         \label{eq:58}
     \begin{aligned}
-    \mathcal{A}_k\left(\delta q_h, \hat{q}_h\right) + b(\hat q_h, \delta w_h)
-    =& - a\left(q^k; \hat q_h\right) - b(\hat q_h, w^k  ), \\
-    b(\delta q_h, \hat w_h)
-    =& g(\hat w_h) - b(q^k, \hat w_h),
+    a_k\left(q_h, \hat{q}_h\right) + b(\hat q_h, w_h)
+    =& \ell_k\left(\hat{q}_h\right), \\
+    b(q_h, \hat w_h)
+    =& g(\hat w_h),
     \end{aligned}
     \end{equation}
     for all $\left(\hat{q}_h, \hat{w}_h\right) \in Q_h \times W_h$.
     If 
     \[
-        Q_h = \mathcal{X}_{k-1}^2 \times \mathcal{H}_k^2 \times \mathbb{R},
-        \quad
         W_h = \mathcal{H}_k^2,
+        \quad
+        Q_h = \mathcal{X}_{k-1}^2 \times W_h \times \mathbb{R},
     \]
     for some $k\ge 1$, it can be shown that
     \[
         \inf_{\substack{w_h\in W_h,\\w_h\ne 0}}
         \sup_{\substack{q_h\in Q_h,\\q_h\ne 0}}
-        \frac{b(q_h,w_h)}{\|q_h\|_Q \|w_h\|_W} \ge \beta_h
+        \frac{b(q_h,w_h)}{\|q_h\|_Q \|w_h\|_W} \ge 1.
     \]
     Here, we use the same product norms as above:
     \[
         \|q_h\|_Q^2 = \|P_h\|_{L^2}^2 + \|S_h\|_{L^2}^2
-        + \|V_{g,h}\|_{H^1}^2 + \|V_{s,h}\|_{L^2}^2 + |T_h|^2,
+        + \|V_{g,h}\|_{L^2}^2 + \|V_{s,h}\|_{L^2}^2 + |T_h|^2,
         \quad
         \|w_h\|_W^2 = \|\hat{u}_{g,h}\|_{H^1}^2 + \|\hat{u}_{L,h}\|_{H^1}^2.
     \]
-    For some $\beta_h>0$ independent of $h$.
     To see this, we note that for any $w_h = \left(\hat{u}_{g,h}, \hat{u}_{L,h}\right) \in W_h$,
     we can choose $q_h = \left(P_h, S_h, V_{g,h}, V_{s,h}, T_h\right) \in Q_h$ such that
     \[
         q_h\left(\hat{w}_h\right) = \left(
             \hat{u}_{g,h}^\prime, \hat{u}_{L,h}^\prime,
             -\hat{u}_{g,h}, -\hat{u}_{L,h}, 0
-        \right).
+        \right),
     \]
-    Since
+    implying that $b\left(q_h\left(\hat{w}_h\right), \hat{w}_h\right) = \|q_h\left(\hat{w}_h\right)\|_Q^2$.
+    The result follows from the fact that
     \[
         \sup_{\substack{q_h\in Q_h,\\q_h\ne 0}}
         \frac{b(q_h,\hat{w}_h)}{\|q_h\|_Q} 
         \ge \frac{b(q_h\left(\hat{w}_h\right),\hat{w}_h)}{\|q_h\left(\hat{w}_h\right)\|_Q}
-        = \frac{\|\hat{w}_h\|_W^2}{\left(
-            \|\hat{w}_h\|_W^2 + \|\hat{u}_{g,h}^\prime\|_{L^2}^2
-        \right)^{1/2}}
-        \ge \frac{1}{\sqrt{2}}\|\hat{w}_h\|_W,
+        = \|\hat{w}_h\|_W.
     \]
-    it follows that $\beta_h \ge 1/\sqrt{2}$.
+    \textbf{TODO: there is something wrong here.}
 
     The discrete variational form~\eqref{eq:58} is solved using
     Newton's method with a back-tracing line search.
@@ -1792,5 +1860,124 @@ Substituting and rearranging, this requirement can be simplified to
 
     \bibliographystyle{unsrt}
     \bibliography{references}
+
+    \section{Appendix}
+    \begin{lemma}
+        \label{lem:trace}
+        There exists some constant $C_{tr} > 0$ such that
+        \begin{equation}
+            \label{eq:43}
+            |u\left(1\right)| \le C_{tr} \|u\|_{H^1\left(0, 1\right)}
+            \quad u \in H^1\left(0, 1\right).
+        \end{equation}
+    \end{lemma}
+    \begin{proof}[Proof of Lemma~\ref{lem:trace}]
+        Pick $u\in H^1\left(0, 1\right)$.
+        From the identity
+        \[
+            \int_0^1 u\left(x\right)\, dx
+            = \left[u x\right]_0^1 - \int_0^1 x u^\prime\left(x\right)\, dx,
+        \]
+        rearranging yields
+        \[
+            u\left(1\right)
+            = \int_0^1 u\left(x\right)\, dx + \int_0^1 x u^\prime\left(x\right)\, dx.
+        \]
+        The result follows with $C_{tr}=1+1/\sqrt{3}$ from the triangle
+        inequality and Cauchy{--}Schwarz:
+        \[
+            |u\left(1\right)|
+            \le \|u\|_{L^2\left(0, 1\right)} + \|x\|_{L^2\left(0, 1\right)}\|u^\prime\|_{L^2\left(0, 1\right)}
+            = \|u\|_{L^2\left(0, 1\right)} + \frac{1}{\sqrt{3}}\|u^\prime\|_{L^2\left(0, 1\right)}.
+        \]
+    \end{proof}
+    \begin{lemma}
+        \label{lem:trace2}
+        \begin{equation}
+            |u\left(0\right)| \le \|u\|_{H^1\left(0, 1\right)}
+            \quad u \in H^1\left(0, 1\right).
+        \end{equation}
+    \end{lemma}
+    \begin{proof}[Proof of Lemma~\ref{lem:trace2}]
+        Consider the identity
+        \[
+            \int_0^1 u\left(x\right)\, dx
+            = -\left[u\left(1 - x\right)\right]_0^1 + \int_0^1 \left(1 - x\right) u^\prime\left(x\right)\, dx.
+        \]
+        Rearranging yields
+        \[
+            -u\left(0\right) = - \int_0^1 u\left(x\right)\, dx + \int_0^1 \left(1 - x\right) u^\prime\left(x\right)\, dx.
+        \]
+        From the triangle inequality and Cauchy{--}Schwarz, it follows that
+        \[
+        \begin{aligned}
+            \lvert u\left(0\right) \rvert
+            \le & \|u\|_{L^2\left(0, 1\right)} + \|1 - x\|_{L^2\left(0, 1\right)} \|u^\prime\|_{L^2\left(0, 1\right)} \\
+            = & \|u\|_{L^2\left(0, 1\right)} + \frac{1}{\sqrt{3}} \|u^\prime\|_{L^2\left(0, 1\right)} \\
+            \le & \|u\|_{L^2\left(0, 1\right)} + \|u^\prime\|_{L^2\left(0, 1\right)} \\
+            = & \|u\|_{H^1\left(0, 1\right)}.
+        \end{aligned}
+        \]
+    \end{proof}
+
+\begin{proof}[Proof of Lemma~\ref{lem:HP}]
+    For $y\in [0, 1]$, since $u\left(0\right) = 0$,
+    \[
+        u\left(y\right) = \int_0^y u^\prime\left(x\right)\, dx
+        = \int_0^y \frac{u^\prime\left(x\right)}{\sqrt{a\left(x\right)}} \sqrt{a\left(x\right)}\, dx,
+    \]
+    and therefore
+    \[
+        \lvert u\left(y\right)\rvert^2
+        \le \int_0^y a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
+        \int_0^y \frac{1}{a\left(x\right)}\, dx.
+    \]
+    Since $u\left(1\right) = 0$, similarly,
+    \[
+        \lvert u\left(y\right)\rvert^2
+        \le \int_y^1 a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
+        \int_y^1 \frac{1}{a\left(x\right)}\, dx.
+    \]
+    Putting the inequalities together, we have,
+    \[
+        \lvert u\left(y\right)\rvert^2
+        \le \int_0^1 a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
+        \min{\left(\int_0^y a\left(x\right)^{-1}\, dx, \int_y^1 a\left(x\right)^{-1}\, dx\right)}.
+    \]
+    Integrating over $y$ and rearranging yields~\eqref{eq:50}.
+\end{proof}
+\begin{proof}[Proof of Lemma~\ref{lem:Poincare}]
+    As in the proof of Lemma~\ref{lem:HP}, we obtain
+    \[
+        \lvert u\left(y\right)\rvert^2
+        \le \int_0^y a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
+        \int_0^y \frac{1}{a\left(x\right)}\, dx.
+    \]
+    Integrating over $y$ yields
+    \[
+        \|u\|_{L^2}^2
+        \le \int_0^1 \left\{\int_0^y a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
+        \int_0^y \frac{1}{a\left(x\right)}\, dx\right\}\, dy
+        = \int_0^1 a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, K\left(x\right) dx
+    \]
+    using the Fubini-Tonelli theorem, where
+    \[
+        K\left(x\right) = \int_x^1 \int_0^y \frac{1}{a\left(z\right)}\, dz\, dy.
+    \]
+    Using another swap and simplification,
+    \[
+    \begin{aligned}
+        K\left(x\right) 
+        =& \int_0^1 a\left(z\right)^{-1}\, \int_s^1\mathbf{1}_{z\le y} \, dy \, dz, \\
+        =& \int_0^s a\left(z\right)^{-1}\, \int_s^1\mathbf{1}_{z\le y} \, dy \, dz + 
+                \int_s^1 a\left(z\right)^{-1}\, \int_s^1\mathbf{1}_{z\le y} \, dy \, dz, \\
+        =& \int_0^s a\left(z\right)^{-1}\, (1 - s)\, dz + 
+                \int_s^1 a\left(z\right)^{-1}\, (1 - z)\, dz, \\
+        \le& \int_0^s a\left(z\right)^{-1}\, (1 - z)\, dz + 
+                \int_s^1 a\left(z\right)^{-1}\, (1 - z)\, dz = H_L.
+    \end{aligned}
+    \]
+    Rearranging yields the result~\eqref{eq:52}.
+\end{proof}
 
 \end{document}

@@ -1211,8 +1211,8 @@ it follows that
 Clearly, if
 \begin{subequations}
     \begin{align}
-        \int_0^\varphi \alpha_6^k P S\, dy + \left(\alpha_8^k V_s, S\right)\ge& 0 \label{eq:cond1}\\
-        \left(\alpha_3^k P + \alpha_4^k S + \alpha_7^k V_s, V_g\right)\ge& 0, \label{eq:cond2}
+        t_1^k\left(P, S, V_s\right)\coloneqq \int_0^\varphi \alpha_6^k P S\, dy + \left(\alpha_8^k V_s, S\right)\ge& 0 \label{eq:cond1}\\
+        t_2^k\left(P, S, V_s, V_g\right)\coloneqq \left(\alpha_3^k P + \alpha_4^k S + \alpha_7^k V_s, V_g\right)\ge& 0, \label{eq:cond2}
     \end{align}
 \end{subequations}
 then we have~\eqref{eq:simplified-triangle}.
@@ -1498,21 +1498,17 @@ Substituting and rearranging, this requirement can be simplified to
     \end{equation}
     respectively.
 
-    \section{Numerical Results}
-    To assess the accuracy of the numerical solution,
-    we performed a mesh-refinement analysis
-    and investigated the dependence of the numerical solution
-    on the amount of mesh refinement.
-    The initial mesh was constructed as above
-    with $N=8$ and was refined a total of 3 to 10 times.
-    Each mesh was generated with the standard refinement; i.e.,
-    by bisecting each line segment in half.
-    The values of parameters chosen for the
-    mesh-refinement analysis are depicted in Table~\ref{tbl:1}.
+    \section{Numerical Experiments}
+    A variety of numerical experiments
+    were performed to assess the accuracy
+    and convergence of the mixed finite element method
+    described above.
+    The numerical experiments were performed
+    using the parameters depicted in the table below.
 
     \begin{table}
         \centering
-        \caption{Values of parameters used in the mesh-refinement analysis.}
+        \caption{Values of parameters used in the numerical experiments.}
         \begin{tabular}{c|c}
             Parameter & Value \\
             \hline
@@ -1529,6 +1525,16 @@ Substituting and rearranging, this requirement can be simplified to
         \label{tbl:1}
     \end{table}
 
+    To assess the accuracy of the numerical solution,
+    we performed a mesh-refinement analysis
+    and investigated the dependence of the numerical solution
+    on the amount of mesh refinement.
+    The initial mesh was constructed as above
+    with $N=10$ and was refined a total of 3 to 10 times.
+    Each mesh was generated with the standard refinement; i.e.,
+    by bisecting each line segment in half.
+    The values of parameters chosen for the
+    numerical experiments are depicted in Table~\ref{tbl:1}.
     % The first quantities we investigated were
     % \[
     %     \|S_r - S_8\|_{L^2\left(\Omega\right)},

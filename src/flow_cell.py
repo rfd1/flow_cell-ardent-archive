@@ -311,7 +311,7 @@ class FlowCell:
         self.Vg_kp1 = Function(self.V_Vg)
         self.P_kp1 = Function(self.V_P)
 
-    def assemble(self):
+    def express_in_variational_form(self):
         """Assemble Entire Problem"""
         (P, Vg, Ug, s, Vs, Ul, L) = (
             Function(self.V_P),
@@ -362,7 +362,10 @@ class FlowCell:
 
             M*(Ul - self.v*self.K_yy*lm_l__bar_T*Vg)*self.dGt
         ]
+        return F, (P, Vg, Ug, s, Vs, Ul, L)
 
+    def assemble(self):
+        F, u = self.express_in_variational_form()
         petsc_options = {
             "ksp_type": "preonly",
             "pc_type": "lu",
@@ -381,13 +384,41 @@ class FlowCell:
             "snes_type": "newtonls"
         }
         self.problem = multiphenicsx.fem.petsc.NonlinearProblem(
-            F, [P, Vg, Ug, s, Vs, Ul, L],
+            F, u,
             restriction=self.restrictions,
             petsc_options=petsc_options,
             kind='mpi',
             petsc_options_prefix="flow_cell_"
         )
         self.problem.solver.setConvergenceHistory()
+        self.assemble_full_step()
+
+    def assemble_full_step(self):
+        F, u = self.express_in_variational_form()
+        petsc_options = {
+            "ksp_type": "preonly",
+            "pc_type": "lu",
+            "pc_factor_mat_solver_type": "mumps",
+            "ksp_error_if_not_converged": True,
+            "snes_monitor": None,
+            "snes_error_if_not_converged": False,
+            "snes_max_it": 1,
+            "snes_rtol": 1e-10,
+            "snes_atol": 1e-8,
+            "snes_stol": 1e-10,
+            # "snes_converged_reason": None,
+            "snes_linesearch_monitor": None,
+            "snes_linesearch_type": "basic",
+            "snes_type": "newtonls"
+        }
+        self.problem_newton = multiphenicsx.fem.petsc.NonlinearProblem(
+            F, u,
+            restriction=self.restrictions,
+            petsc_options=petsc_options,
+            kind='mpi',
+            petsc_options_prefix="flow_cell_"
+        )
+        self.problem_newton.solver.setConvergenceHistory()
 
     def assemble_linearized(self):
         """Assemble Entire Problem"""
@@ -504,7 +535,90 @@ class FlowCell:
         # )
         # self.problem.solver.setConvergenceHistory()
 
-    def assess_well_posedness(self, s, P, Vs, Vg, s_k=None, P_k=None, Vg_k=None):
+    def assemble_alpha_Vg(self, old_values):
+        s_k = old_values[3]
+        P_k = old_values[0]
+        alpha_5k_inv = self.one / (self.K_yy * P_k * self.get_lmgbar(s_k))
+
+        self.indicator_0toy = Function(functionspace(self.mesh, ("DG", 0)))
+
+        self.bottom_integral_a5ki = form(alpha_5k_inv*self.indicator_0toy*self.dx)
+        self.top_integral_a5ki = form(alpha_5k_inv*(self.one - self.indicator_0toy)*self.dx)
+
+    def eval_alpha_Vg(self):
+        # evaluate alpha_5k
+        tdim = self.mesh.topology.dim
+        coords = self.V_Ug.tabulate_dof_coordinates()
+        integral = 0.
+        for j, y_j in enumerate(coords[:, 1]):
+            if (j == 0):
+                continue
+
+            cells_bottom = locate_entities(self.mesh, tdim, lambda x: x[1] <= y_j)
+            cells_top = locate_entities(self.mesh, tdim, lambda x: x[1] >= y_j)
+            self.indicator_0toy.x.array[cells_bottom] = np.full_like(
+                cells_bottom, 1.0, dtype=default_scalar_type
+            )
+            self.indicator_0toy.x.array[cells_top] = np.full_like(
+                cells_top, 0.0, dtype=default_scalar_type
+            )
+            integrand = min(
+                assemble_scalar(self.bottom_integral_a5ki),
+                assemble_scalar(self.top_integral_a5ki)
+            )
+            dy = coords[j, 1] - coords[j-1, 1]
+            integral += integrand*dy
+
+        return integral
+
+    def eval_alpha_Vs(self, s_k):
+        lm_l__bar, Dbar = self.get_lmlbar_and_D(s_k)
+
+        # form alpha_k^9
+        alpha_9k = self.v*self.K_yy*Dbar
+        
+        one_minus_x = Function(functionspace(self.mesh, ("CG", self.k + 3)))
+        one_minus_x.interpolate(lambda x: 1. - x[1])
+
+        alpha_Vs_inv = assemble_scalar(
+            form(
+                one_minus_x/alpha_9k * self.dx
+            )
+        )
+        return 1./alpha_Vs_inv
+
+    def eval_coeffs(self, s_k, P_k, Vg_k, alpha_Vgk, alpha_Vsk, C_p=1./np.pi):
+        lm_l__bar, _ = self.get_lmlbar_and_D(s_k)
+
+        # lambda_g = self.get_lmgbar(s_k)
+        # lambda_g_prime = ufl.diff(lambda_g, s_k)
+        # oms = self.one - s
+        b = -0.1
+        # return (1. + b)*oms/(1. + b*oms)
+        denominator = 1. + (1. - s_k.x.array)*b
+        lambda_g_prime = - (1. + b)/denominator/denominator
+        P_klmgprime = P_k.x.array*lambda_g_prime
+
+        # alpha4k = self.K_yy*P_k*Vg_k*lambda_g_prime
+        # alpha6k = -self.P_gw/(P_k - self.P_gw)/(P_k - self.P_gw)
+        P_gw = self.P_gw.value
+        P_atm = self.P_atm.value
+        alpha6k_Linfty = P_gw/(P_atm - P_gw)/(P_atm - P_gw)
+        Vg_dg = Function(self.V_P)
+        Vg_dg.interpolate(Vg_k)
+        alpha4k_Linfty = self.K_yy.value * np.max(
+            np.abs(
+                Vg_dg.x.array*P_klmgprime
+            )
+        )
+
+        coeffs = [
+            0.5*(alpha_Vgk - alpha4k_Linfty/2./C_p - alpha6k_Linfty/2.),
+            0.5*(alpha_Vsk - alpha4k_Linfty/2./C_p - alpha6k_Linfty/2.),
+        ]
+        return coeffs
+
+    def assess_wp_t2k(self, s, P, Vs, Vg, s_k=None, P_k=None, Vg_k=None):
         # Check if the problem is well-posed (e.g., unique solution exists)
         # This could involve checking the coercivity of the bilinear form, etc.
         # Note: if *_k are not provided, we set current values to them *
@@ -528,7 +642,7 @@ class FlowCell:
         ))
         return result
 
-    def assess_well_posedness2(self, s, P, Vs, Vg_k, s_k=None, P_k=None, Vs_k=None):
+    def assess_wp_t1k(self, s, P, Vs, Vg_k, s_k=None, P_k=None, Vs_k=None):
         # Check if the problem is well-posed (e.g., unique solution exists)
         # This could involve checking the coercivity of the bilinear form, etc.
         # Note: if *_k are not provided, we set current values to them *
@@ -547,8 +661,10 @@ class FlowCell:
         alpha_6k = -self.P_gw/(P_k - self.P_gw)/(P_k - self.P_gw)
 
         result = assemble_scalar(form(
-            (alpha_6k*P + alpha_8k*Vs)*self.dx_active
+            alpha_6k*P*s*self.dx_active
+            + alpha_8k*Vs*s*self.dx
         ))
+
         return result
 
     def compute_stream_info(self, s, Pg, k_yy,
@@ -658,6 +774,16 @@ class FlowCell:
         # self.s_guess.interpolate(lambda x: 0.99 - x[1]*0.3)
         # self.P_guess.interpolate(lambda x: self.P_w - x[1]*(self.P_w - self.P_atm))
         # u = self.problem.solve()
+        self.old_values = (
+            Function(self.V_P),
+            Function(self.V_Vg),
+            Function(self.V_Ug),
+            Function(self.V_s),
+            Function(self.V_Vs),
+            Function(self.V_Ul),
+            Function(self.V_R)
+        )
+        self.assemble_alpha_Vg(self.old_values)
 
         P, Vg, Ug, s, Vs, Ul, L = self.problem.u
         s.interpolate(lambda x: 0.99 - x[1]*0.3)
@@ -668,20 +794,42 @@ class FlowCell:
         # Vs.interpolate(lambda x: np.ones_like(x[1])*0.01)
         L.x.array[:] = 0.99 - 0.3
 
-        i = 0
+        count = 0
         while (self.problem._snes.getConvergedReason() is None or \
-                self.problem._snes.getConvergedReason() <= 0) and (i < 100):
-            self.problem.solve()
-            i += 1
-            P, Vg, Ug, s, Vs, Ul, L = self.problem.u
+                self.problem._snes.getConvergedReason() <= 0) and (count < 100):
+            for i in range(len(self.problem.u)):
+                self.problem_newton.u[i].x.array[:] = self.problem.u[i].x.array[:]
+                self.old_values[i].x.array[:] = self.problem.u[i].x.array[:]
 
-            result = self.assess_well_posedness(
-                self.problem.u[3], self.problem.u[0], self.problem.u[4], self.problem.u[1])
-            print("Well-posedness result: %s" % result)
-            result = self.assess_well_posedness2(self.problem.u[3], self.problem.u[0],
-                                               self.problem.u[4], self.problem.u[1])
-            print("Well-posedness2 result: %s" % result)
-            time.sleep(1.)
+            alpha_Vs = self.eval_alpha_Vs(self.old_values[3])
+            alpha_Vg = self.eval_alpha_Vg()
+            print("k = %i, alpha_Vsk: %7.5f, alpha_Vgk: %7.5f" % (count, alpha_Vs, alpha_Vg))
+            coeffs = self.eval_coeffs(self.old_values[3], self.old_values[0],
+                                      self.old_values[1], alpha_Vg, alpha_Vs)
+            print("k = %i, coeffs: %7.5f, %7.5f" % (count, coeffs[0], coeffs[1]))
+
+            self.problem.solve()
+            P, Vg, Ug, s, Vs, Ul, L = self.problem.u
+            # time.sleep(1.)
+
+            # time.sleep(1.)
+            self.problem_newton.solve()
+
+            t2k = self.assess_wp_t2k(
+                self.problem_newton.u[3], self.problem_newton.u[0],
+                self.problem_newton.u[4], self.problem_newton.u[1],
+                s_k=self.old_values[3], P_k=self.old_values[0],
+                Vg_k=self.old_values[1]
+            )
+            t1k = self.assess_wp_t1k(
+                self.problem_newton.u[3], self.problem_newton.u[0],
+                self.problem_newton.u[4], self.problem_newton.u[1],
+                s_k=self.old_values[3], P_k=self.old_values[0],
+                Vs_k=self.old_values[4]
+            )
+
+            print("k = %i, t1k: %7.5f, t2k: %7.5f" % (count, t1k, t2k))
+            count += 1
 
         # print(f"START: skp1(max) = {np.max(u.x.array[subset_s])}", end=", ")
         # print(f"skp1(min) = {np.min(u.x.array[subset_s])}", end=", ")

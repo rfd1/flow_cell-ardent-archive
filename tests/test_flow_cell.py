@@ -57,10 +57,10 @@ def make_errors_unstructured(**kwargs):
         kls = FlowCell(num_refinements=i, **kwargs)
         kls.assemble()
         P, Vg, Ug, s, Vs, Ul, Lr = kls.solve_iteratively()
-        result = kls.assess_well_posedness(s, P, Vs, Vg)
+        result = kls.assess_wp_t2k(s, P, Vs, Vg)
         print("Refinement %i: Well-posedness result: %s" % (i, result))
         time.sleep(2.)
-        result = kls.assess_well_posedness2(s, P, Vs, Vg)
+        result = kls.assess_wp_t1k(s, P, Vs, Vg)
         print("Refinement %i: Well-posedness2 result: %s" % (i, result))
 
         # kls.get_mass_balance_error(s, Pg)

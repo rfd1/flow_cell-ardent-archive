@@ -15,14 +15,38 @@ def file_to_tjks(filename: str, dataset: int = 1) -> list[float]:
                 t2k = float(parts[2].split(": ")[1])
                 t1ks.append(t1k)
                 t2ks.append(t2k)
-    
+
     print(f"t1k = {t1ks}")
     print(f"t2k = {t2ks}")
     return t1ks, t2ks
 
 
+def file_to_coeffs(filename: str, dataset: int = 1) -> list[float]:
+    coeffs1 = []
+    coeffs2 = []
+    j = 0
+    with open(filename, "r") as f:
+        for line in f:
+            if line.startswith("k = ") and 'coeffs' in line:
+                parts = line.split(", ")
+                i_k = int(parts[0].split(" = ")[1])
+                if (i_k == 0):
+                    j += 1
+                if (j != dataset):
+                    continue
+                coeff1 = float(parts[1].split(": ")[1])
+                coeff2 = float(parts[2])
+                coeffs1.append(coeff1)
+                coeffs2.append(coeff2)
+
+    print(f"coeffs1 = {coeffs1}")
+    print(f"coeffs2 = {coeffs2}")
+    return coeffs1, coeffs2
+
+
 def file_to_SNES_function_norms(filename: str, dataset: int = 1) -> list[float]:
     j = 0
+    lambdas = []
     snes_previous_value = None
     snes_linesearch_value = None
     with open(filename, "r") as f:
@@ -54,48 +78,57 @@ def file_to_SNES_function_norms(filename: str, dataset: int = 1) -> list[float]:
                     linesearch_norms.append(norm)
                 elif i_j == 1:
                     full_step_norms.append(norm)
-            
+
+            if ('Line search' in line) and ('lambda' in line):
+                lambda_value = float(line.split("lambda=")[1])
+                lambdas.append(lambda_value)
+            elif 'Line search: Using full step:' in line:
+                lambdas.append(1.0)
+
+
             # if snes_full_step_value is not None:
             #     print(f"SNES Function norms at k={i_k} : previous={snes_previous_value}, linesearch={snes_linesearch_value}, full_step={snes_full_step_value}")
-    
+
     for i in range(len(linesearch_norms)):
-        print(f"k={i}: linesearch norm={linesearch_norms[i]}, full step norm={full_step_norms[i]}") 
+        if i == 0:
+            print(f"k={i}: linesearch norm={linesearch_norms[i]}, full step norm={full_step_norms[i]}")
+        else:
+            print(f"k={i}: linesearch norm={linesearch_norms[i]}, lambda={lambdas[i-1]}, full step norm={full_step_norms[i]}")
     # print(f"SNES Function norms = {norms}")
-    # return norms
+    return linesearch_norms, full_step_norms, lambdas 
 
 
 if __name__ == "__main__":
-    # file_to_tjks("test-results-k1.txt")
-    file_to_SNES_function_norms("test-results-k1.txt")
+    t1ks, t2ks = file_to_tjks("test-results-k1.txt")
+    linesearch_norms, full_step_norms, lambdas = file_to_SNES_function_norms("test-results-k1.txt")
+    coeffs_Vg, coeffs_Vs = file_to_coeffs("test-results-k1.txt")
 
-# t1k = [
-#     -57.69,
-#     -17.902,
-#     -8.695,
-#     -3.63776,
-#     -0.39206,
-#     1.8765,
-#     3.56319,
-#     5.49882,
-#     7.900,
-#     10.93842,
-#     16.72281,
-#     16.45605,
-# ]
-# t2k = [
-#     -7.035,
-#     -2.9045,
-#     -1.6733,
-#     -0.9982,
-#     -0.5875,
-#     -0.32327,
-#     -0.14670,
-#     0.02678,
-#     0.18145,
-#     0.28801,
-# ]
-# k = 7, t1k: 5.49882, t2k: 0.02678
-# k = 8, t1k: 7.90011, t2k: 0.18145
-# k = 9, t1k: 10.93556, t2k: 0.27316
-# k = 10, t1k: 16.72206, t2k: 0.29800
-# k = 11, t1k: 16.45541, t2k: 0.28783
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots(3, 1, figsize=(8, 12), sharex=True)
+
+    ax[0].plot(range(len(t1ks)), t1ks, marker='o', label='$t_1^k$')
+    ax[0].plot(range(len(t2ks)), t2ks, marker='s', label='$t_2^k$')
+    ax[0].plot(range(len(coeffs_Vg)), coeffs_Vg, marker='v', label='$V_g$ Coefficients')
+    ax[0].plot(range(len(coeffs_Vs)), coeffs_Vs, marker='^', label='$V_s$ Coefficients')
+    ax[0].axhline(0, color='gray', linestyle='--')
+    ax[0].set_xlabel('Step k')
+    ax[0].set_ylabel('t values')
+    ax[0].legend()
+    ax[0].grid()
+
+    ax[1].plot(range(len(linesearch_norms)), linesearch_norms, marker='o', label='Line Search Step')
+    ax[1].plot(range(len(full_step_norms)), full_step_norms, marker='s', label='Full Step')
+    ax[1].set_yscale('log')
+    ax[1].set_xlabel('Step k')
+    ax[1].set_ylabel('SNES Function Norm')
+    ax[1].legend()
+    ax[1].grid()
+
+    ax[2].plot(range(1, len(lambdas)+1), lambdas, marker='o', label='Line Search Lambda')
+    ax[2].set_xlabel('Step k')
+    ax[2].set_ylabel('Lambda')
+    ax[2].legend()
+    ax[2].grid()
+    
+    plt.tight_layout()
+    plt.savefig("test_results_plot.png")

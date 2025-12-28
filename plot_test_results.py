@@ -1,3 +1,7 @@
+import matplotlib.pyplot as plt
+import os
+
+
 def file_to_tjks(filename: str, dataset: int = 1) -> list[float]:
     t1ks = []
     t2ks = []
@@ -16,8 +20,8 @@ def file_to_tjks(filename: str, dataset: int = 1) -> list[float]:
                 t1ks.append(t1k)
                 t2ks.append(t2k)
 
-    print(f"t1k = {t1ks}")
-    print(f"t2k = {t2ks}")
+    # print(f"t1k = {t1ks}")
+    # print(f"t2k = {t2ks}")
     return t1ks, t2ks
 
 
@@ -39,8 +43,8 @@ def file_to_coeffs(filename: str, dataset: int = 1) -> list[float]:
                 coeffs1.append(coeff1)
                 coeffs2.append(coeff2)
 
-    print(f"coeffs1 = {coeffs1}")
-    print(f"coeffs2 = {coeffs2}")
+    # print(f"coeffs1 = {coeffs1}")
+    # print(f"coeffs2 = {coeffs2}")
     return coeffs1, coeffs2
 
 
@@ -58,14 +62,12 @@ def file_to_SNES_function_norms(filename: str, dataset: int = 1) -> list[float]:
                 if (i_k == 0):
                     j += 1
 
-            print("j = %i, dataset = %i" % (j, dataset))
             if (j < dataset):
                 continue
             if (j > dataset):
                 break
 
             if 'SNES Function norm' in line:
-                print(line)
                 parts = line.split(" ")
                 norm = float(parts[-1])
                 i_j = int(parts[2])
@@ -98,29 +100,27 @@ def file_to_SNES_function_norms(filename: str, dataset: int = 1) -> list[float]:
     return linesearch_norms, full_step_norms, lambdas 
 
 
-if __name__ == "__main__":
-    t1ks, t2ks = file_to_tjks("test-results-k1.txt")
-    linesearch_norms, full_step_norms, lambdas = file_to_SNES_function_norms("test-results-k1.txt")
-    coeffs_Vg, coeffs_Vs = file_to_coeffs("test-results-k1.txt")
+def main(filename: str, dataset=1):
+    t1ks, t2ks = file_to_tjks(filename, dataset)
+    linesearch_norms, full_step_norms, lambdas = file_to_SNES_function_norms(filename, dataset)
+    coeffs_Vg, coeffs_Vs = file_to_coeffs(filename, dataset)
 
-    import matplotlib.pyplot as plt
-    fig, ax = plt.subplots(3, 1, figsize=(8, 12), sharex=True)
+    fig, ax = plt.subplots(3, 1, figsize=(5, 7), sharex=True)
 
     ax[0].plot(range(len(t1ks)), t1ks, marker='o', label='$t_1^k$')
     ax[0].plot(range(len(t2ks)), t2ks, marker='s', label='$t_2^k$')
-    ax[0].plot(range(len(coeffs_Vg)), coeffs_Vg, marker='v', label='$V_g$ Coefficients')
-    ax[0].plot(range(len(coeffs_Vs)), coeffs_Vs, marker='^', label='$V_s$ Coefficients')
+    ax[0].plot(range(len(coeffs_Vg)), coeffs_Vg, marker='v', label='$t_3^k$')
+    ax[0].plot(range(len(coeffs_Vs)), coeffs_Vs, marker='^', label='$t_4^k$')
     ax[0].axhline(0, color='gray', linestyle='--')
-    ax[0].set_xlabel('Step k')
-    ax[0].set_ylabel('t values')
-    ax[0].legend()
+    # ax[0].set_ylabel('t values')
+    ax[0].legend(ncols=2)
+    ax[0].set_ylim([-5., 5.])
     ax[0].grid()
 
     ax[1].plot(range(len(linesearch_norms)), linesearch_norms, marker='o', label='Line Search Step')
     ax[1].plot(range(len(full_step_norms)), full_step_norms, marker='s', label='Full Step')
     ax[1].set_yscale('log')
-    ax[1].set_xlabel('Step k')
-    ax[1].set_ylabel('SNES Function Norm')
+    ax[1].set_ylabel('Residual L2-Norm')
     ax[1].legend()
     ax[1].grid()
 
@@ -129,6 +129,14 @@ if __name__ == "__main__":
     ax[2].set_ylabel('Lambda')
     ax[2].legend()
     ax[2].grid()
-    
-    plt.tight_layout()
-    plt.savefig("test_results_plot.png")
+
+    fig.tight_layout()
+    output_file = os.path.join("latex", filename.replace(".txt", "_plot.png"))
+    fig.savefig(output_file)
+
+
+if __name__ == "__main__":
+    main("test-results-k1.txt")
+    main("test-results-k2.txt")
+    main("test-results-k3.txt")
+    main("test-results-k4.txt")

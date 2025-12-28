@@ -1525,11 +1525,62 @@ Substituting and rearranging, this requirement can be simplified to
         \label{tbl:1}
     \end{table}
 
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[width=0.5\textwidth]{test-results-k1_plot.png}
+        \label{fig:iterate-k1}
+        \caption{
+            (top) Values of $t_1^k\left(P, S, V_s\right)$,
+            $t_2^k\left(P, S, V_s, V_g\right)$,
+            $t_3^k$, and $t_4^k$
+            as a function of Newton iteration
+            for finite element degree $d=1$.
+            (middle) Residual norm
+            as a function of Newton iteration
+            $k$, both for full Newton step
+            and back-tracing line search.
+            Here, the full Newton step
+            for each iteration is obtained
+            by using the solution from the line
+            search step at the previous iteration.
+            (bottom) Fractional step length
+            chosen by line search as a function
+            of Newton iteration.
+        }
+    \end{figure}
+
     We first assessed the validity of $t_1^k\left(P, S, V_s\right) \ge 0$
     and $t_2^k\left(P, S, V_s, V_g\right) \ge 0$
     from~\eqref{eq:cond1} and~\eqref{eq:cond2}, respectively,
-    as a function of step $k$ as well as the fractional
+    as a function of step $k$ as well as,
+    $t_3^k$, $t_4^k$, and the fractional
     step chosen by the linesearch.
+    The results for finite element degree $d=1$
+    and $N=10$ are shown in Figure~\ref{fig:iterate-k1}.
+    The results illustrate that,
+    while $t_1^k\left(P, S, V_s\right)$
+    and $t_2^k\left(P, S, V_s, V_g\right)$,
+    are not positive for all $k$,
+    they become positive after a few iterations
+    and remain positive thereafter
+    (especially for iterations
+    where the residual norm is small
+    and the linesearch step length is 1).
+    Similar results are observed
+    for $t_4^k$, which unlike $t_1^k$ and $t_2^k$,
+    does not depend on the solution at the previous iteration.
+    The term $t_3^k$, however,
+    is always negative.
+    This suggests that the bounds
+    developed in the analysis
+    for $t_3^k$ are too conservative.
+    Nevertheless, the fact that
+    $t_1^k\left(P, S, V_s\right)$
+    and $t_2^k\left(P, S, V_s, V_g\right)$
+    are positive for sufficiently large $k$
+    indicates that the coercivity
+    conditions developed above
+    are satisfied for the finite-dimensional problem.
 
     To assess the accuracy of the numerical solution,
     we performed a mesh-refinement analysis

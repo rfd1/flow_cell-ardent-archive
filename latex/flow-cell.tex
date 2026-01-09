@@ -1528,7 +1528,6 @@ Substituting and rearranging, this requirement can be simplified to
     \begin{figure}[h!]
         \centering
         \includegraphics[width=0.5\textwidth]{test-results-k1_plot.png}
-        \label{fig:iterate-k1}
         \caption{
             (top) Values of $t_1^k\left(P, S, V_s\right)$,
             $t_2^k\left(P, S, V_s, V_g\right)$,
@@ -1547,6 +1546,7 @@ Substituting and rearranging, this requirement can be simplified to
             chosen by line search as a function
             of Newton iteration.
         }
+        \label{fig:iterate-k1}
     \end{figure}
 
     We first assessed the validity of $t_1^k\left(P, S, V_s\right) \ge 0$
@@ -1605,7 +1605,7 @@ Substituting and rearranging, this requirement can be simplified to
     % obtained on the mesh refined 8 times.
     To investigate the dependence of the numerical solution on the
     amount of refinement, we estimated the error in
-    the $L^2$ norm as a function of number of refinements $r=1, 2, \ldots, 10$,
+    the $L^2$ norm as a function of number of refinements $r=3,\ldots, 10$,
     via
     \[
         \|X_r - X_{10}\|_{L^2\left(0, 1\right)},
@@ -1620,31 +1620,31 @@ Substituting and rearranging, this requirement can be simplified to
     \begin{figure}[h!]
         \centering
         \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=1-all.png}
-        \label{fig:k1}
         \caption{
             Estimated $L^2$ error as a function of number of standard refinements.
             Note that the number of vertexes of line segments doubles
             each refinement.
         }
+        \label{fig:k1}
     \end{figure}
 
     \begin{figure}[h!]
         \centering
         \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=2-all.png}
-        \label{fig:k2}
         \caption{
             As Figure~\ref{fig:k1} for finite element degree $k=2$.
         }
+        \label{fig:k2}
     \end{figure}
 
 
     \begin{figure}[h!]
         \centering
         \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=3-all.png}
-        \label{fig:k3}
         \caption{
             As Figure~\ref{fig:k1} for finite element degree $k=3$.
         }
+        \label{fig:k3}
     \end{figure}
 
     The results for finite element degrees $k=1$, 2, and 3
@@ -2041,6 +2041,130 @@ Substituting and rearranging, this requirement can be simplified to
     \end{aligned}
     \]
     Rearranging yields the result~\eqref{eq:52}.
+\end{proof}
+
+
+\begin{theorem}[Equivalence of the constraint equation and derivative identities]
+Let $W:=H^1(0,1)^2$ and
+\[
+Q := [L^2(0,1)]^2 \times W \times \mathbb{R}.
+\]
+Write $q=(P,S,V_g,V_s,T)\in Q$ and $w=(u_g,u_L)\in W$.
+Assume that $b:Q\times W\to \mathbb{R}$ and $g:W\to \mathbb{R}$ are given by
+\begin{align}
+b(q,\hat w)
+&= -(V_s,\hat u_L) + (S,\hat u_L') - T\,\hat u_L(1)
+   \;-\; (V_g,\hat u_g) + (P,\hat u_g'), \label{eq:bform}\\
+g(\hat w)
+&= -P_{\mathrm{in}}\,\hat u_g(0) + P_{\mathrm{out}}\,\hat u_g(1) - \hat u_L(0),
+\label{eq:gform}
+\end{align}
+for all $\hat w=(\hat u_g,\hat u_L)\in W$, where $(\cdot,\cdot)$ denotes the $L^2(0,1)$ inner product.
+
+Suppose $q\in Q$ satisfies the constraint equation
+\begin{equation}
+b(q,\hat w)=g(\hat w)\qquad \forall \hat w\in W. \label{eq:constraint}
+\end{equation}
+Then the following hold:
+
+\begin{enumerate}
+\item The scalar variables $P,S$ belong to $H^1(0,1)$ and satisfy, in the sense of
+distributions on $(0,1)$,
+\begin{equation}
+V_g = -P',\qquad V_s = -S'. \label{eq:Videntities}
+\end{equation}
+
+\item The trace variable $T$ coincides with the boundary trace of $S$ at $y=1$:
+\begin{equation}
+T = S(1). \label{eq:Ttrace}
+\end{equation}
+
+\item The boundary traces of $P$ at $0$ and $1$ and of $S$ at $0$ are fixed by $g$:
+\begin{equation}
+P(0)=P_{\mathrm{in}},\qquad P(1)=P_{\mathrm{out}},\qquad S(0)=1,
+\label{eq:boundarydata}
+\end{equation}
+in the trace sense.
+\end{enumerate}
+
+Conversely, if $P,S\in H^1(0,1)$ satisfy \eqref{eq:boundarydata} and one defines
+\[
+V_g:=-P',\qquad V_s:=-S',\qquad T:=S(1),
+\]
+then $q=(P,S,V_g,V_s,T)\in Q$ satisfies \eqref{eq:constraint}.
+\end{theorem}
+
+\begin{proof}
+\textbf{Step 1: Recover $P\in H^1$ and $V_g=-P'$.}
+Fix an arbitrary test function $\hat u_g\in H^1(0,1)$ and choose
+$\hat w=(\hat u_g,0)\in W$ in \eqref{eq:constraint}. Using \eqref{eq:bform}--\eqref{eq:gform},
+\begin{equation}
+-(V_g,\hat u_g) + (P,\hat u_g') = -P_{\mathrm{in}}\hat u_g(0) + P_{\mathrm{out}}\hat u_g(1)
+\qquad \forall \hat u_g\in H^1(0,1). \label{eq:Pweak}
+\end{equation}
+Restricting \eqref{eq:Pweak} to $\hat u_g\in H_0^1(0,1)$ yields
+\[
+(P,\hat u_g') = (V_g,\hat u_g)\qquad \forall \hat u_g\in H_0^1(0,1).
+\]
+By definition of the distributional derivative, this implies $P\in H^1(0,1)$ and
+$-P'=V_g$ in $\mathcal D'(0,1)$, hence \eqref{eq:Videntities}$_1$.
+
+Moreover, since $P\in H^1(0,1)$ has well-defined traces at $0$ and $1$, integration
+by parts in \eqref{eq:Pweak} gives
+\[
+-(V_g,\hat u_g) + (P,\hat u_g')
+= -(-P',\hat u_g) + (P,\hat u_g')
+= P(1)\hat u_g(1) - P(0)\hat u_g(0),
+\]
+and comparing with the right-hand side of \eqref{eq:Pweak} yields $P(0)=P_{\mathrm{in}}$ and
+$P(1)=P_{\mathrm{out}}$.
+
+\textbf{Step 2: Recover $S\in H^1$, $V_s=-S'$, and $T=S(1)$.}
+Fix an arbitrary test function $\hat u_L\in H^1(0,1)$ and choose $\hat w=(0,\hat u_L)\in W$
+in \eqref{eq:constraint}. Using \eqref{eq:bform}--\eqref{eq:gform},
+\begin{equation}
+-(V_s,\hat u_L) + (S,\hat u_L') - T\,\hat u_L(1) = -\hat u_L(0)
+\qquad \forall \hat u_L\in H^1(0,1). \label{eq:Sweak}
+\end{equation}
+Restricting \eqref{eq:Sweak} to $\hat u_L\in H_0^1(0,1)$ yields
+\[
+(S,\hat u_L') = (V_s,\hat u_L)\qquad \forall \hat u_L\in H_0^1(0,1),
+\]
+which implies $S\in H^1(0,1)$ and $-S'=V_s$ in $\mathcal D'(0,1)$, hence
+\eqref{eq:Videntities}$_2$.
+
+Now $S\in H^1(0,1)$ has well-defined traces. Integrating by parts in the left-hand side of
+\eqref{eq:Sweak} and using $V_s=-S'$ gives
+\[
+-(V_s,\hat u_L) + (S,\hat u_L')
+= -(-S',\hat u_L) + (S,\hat u_L')
+= S(1)\hat u_L(1) - S(0)\hat u_L(0).
+\]
+Substituting this into \eqref{eq:Sweak} yields
+\[
+\big(S(1)-T\big)\hat u_L(1) - S(0)\hat u_L(0) = -\hat u_L(0)
+\qquad \forall \hat u_L\in H^1(0,1).
+\]
+Choosing $\hat u_L$ with $\hat u_L(1)=0$ and $\hat u_L(0)\neq 0$ gives $S(0)=1$.
+Choosing $\hat u_L$ with $\hat u_L(0)=0$ and $\hat u_L(1)\neq 0$ gives $T=S(1)$.
+This proves \eqref{eq:Ttrace} and the remaining boundary condition in \eqref{eq:boundarydata}.
+
+\textbf{Step 3: Converse.}
+Assume $P,S\in H^1(0,1)$ satisfy \eqref{eq:boundarydata} and define
+$V_g=-P'$, $V_s=-S'$, and $T=S(1)$. Then for any $\hat w=(\hat u_g,\hat u_L)\in W$,
+integration by parts yields
+\[
+-(V_g,\hat u_g)+(P,\hat u_g')
+= P(1)\hat u_g(1)-P(0)\hat u_g(0)
+= -P_{\mathrm{in}}\hat u_g(0)+P_{\mathrm{out}}\hat u_g(1),
+\]
+and similarly
+\[
+-(V_s,\hat u_L)+(S,\hat u_L')-T\hat u_L(1)
+= -S(0)\hat u_L(0)
+= -\hat u_L(0),
+\]
+so $b(q,\hat w)=g(\hat w)$ for all $\hat w\in W$, i.e. \eqref{eq:constraint} holds.
 \end{proof}
 
 \end{document}

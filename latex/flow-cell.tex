@@ -1450,11 +1450,12 @@ Substituting and rearranging, this requirement can be simplified to
         Q_h = \mathcal{X}_{k-1}^2 \times W_h \times \mathbb{R},
     \]
     for some $k\ge 1$, it can be shown that
-    \[
+    \begin{equation}
+        \label{eq:inf-sup-discrete}
         \inf_{\substack{w_h\in W_h,\\w_h\ne 0}}
         \sup_{\substack{q_h\in Q_h,\\q_h\ne 0}}
         \frac{b(q_h,w_h)}{\|q_h\|_Q \|w_h\|_W} \ge 1.
-    \]
+    \end{equation}
     Here, we use the same product norms as above:
     \[
         \|q_h\|_Q^2 = \|P_h\|_{L^2}^2 + \|S_h\|_{L^2}^2
@@ -1664,12 +1665,110 @@ Substituting and rearranging, this requirement can be simplified to
     the line segments, and $C = 2^{b+1} N^s$
     is independent of $N_v$.
 
-    \textbf{
-        TODO: look up the interpolation theorem
-        for polynomials. If I just interpolate
-        a function in a certain space with a polynomial
-        what is the estimated convergence rate?
-    }
+    In interpreting the results in the figures,
+    it is useful to consider what $s$ would
+    be for a given degree polynomial
+    for the linearized problem~\eqref{eq:58}
+    if the analytical solution exists with certain
+    regularity. 
+    For iteration $k$, if~\eqref{eq:inf-sup-discrete} holds
+    and $a_k\left(q_h, q_h\right)\geq \alpha \|q_h\|^2$
+    for all $q_h \in \ker b$ and some $\alpha > 0$,
+    then standard mixed finite element theory
+    (e.g., \cite[Theorem 5.2.5]{BoffiBrezziFortin2013})
+    demonstrates that
+    \begin{equation}
+        \label{eq:quasi-optimality}
+        \|q^k - q_h^k\|_Q + \|w^k - w_h^k\|_W
+        \le C^k \left(
+            \inf_{\hat{q}_h^\star \in Q_h} \|q^k - \hat{q}_h^\star\|_Q
+            + \inf_{\hat{w}_h^\star \in W_h} \|w^k - \hat{w}_h^\star\|_W
+        \right),
+    \end{equation}
+    where $C^k$ is a constant depending on $k$ and $d$,
+    and $\left(q^k, w^k\right)\in Q\times W$ is the analytical
+    solution of the infinite-dimensional problem at iteration $k$.
+    The right-hand-side can be related to the polynomial degree
+    using results from interpolation.
+
+    Let $\Pi_d: L^2\left(0, 1\right) \to \mathcal{H}_d$ be the 
+    $L^2$-orthogonal projection,
+    \[
+        \int_0^1 \left(v - \Pi_d v\right) \hat{v}_h \, dy = 0,
+        \quad \forall \hat{v}_h \in \mathcal{H}_d,
+    \]
+    for any $v\in L^2\left(0, 1\right)$.
+    Standard interpolation theory yields
+    the following estimate
+    \begin{equation}
+        \label{eq:interpolation-estimate}
+        \|v - \Pi_d v\|_{L^2}
+        \le C h^{k+1} \|v\|_{H^{k+1}},
+    \end{equation}
+    for some constant $C$ independent of $h$ and $v$.
+
+    From~\eqref{eq:quasi-optimality} and~\eqref{eq:interpolation-estimate},
+    it follows that, if $P^k, S^k \in H^{d}\left(0, 1\right)$
+    and $V_g^k, V_s^k \in H^{d+1}\left(0, 1\right)$,
+    for some $d \ge 0$,
+    \begin{equation}
+        \inf_{\hat{q}_h^\star \in Q_h} \|q^k - \hat{q}_h^\star\|_Q
+        \le \|P^k - \Pi_{d-1} P^k\|_{L^2}
+        + \|S^k - \Pi_{d-1} S^k\|_{L^2}
+        + \|V_g^k - \Pi_d V_g^k\|_{L^2}
+        + \|V_s^k - \Pi_d V_s^k\|_{L^2},
+    \end{equation}
+    where the term $\|T^k - T_h^k\|$ is omitted since $T^k \in \mathbb{R}$.
+    Using~\eqref{eq:interpolation-estimate},
+    it follows that
+    \[
+        \inf_{\hat{q}_h^\star \in Q_h} \|q^k - \hat{q}_h^\star\|_Q
+        \le C_1^k h^{d} \left(
+            \|P^k\|_{H^{d}} + \|S^k\|_{H^{d}}
+        \right)
+        + C_2^k h^{d+1}\left(
+         \|V_g^k\|_{H^{d+1}} + \|V_s^k\|_{H^{d+1}}
+        \right),
+    \]
+    and, from~\eqref{eq:quasi-optimality},
+    that 
+    \begin{equation}
+        \label{eq:final-estimate-q}
+        \|P^k - P_h^k\|_{L^2}, \|S^k - S_h^k\|_{L^2}, 
+        \|V_g^k - V_{g,h}^k\|_{L^2}, \|V_s^k - V_{s,h}^k\|_{L^2}
+        = O\left(h^d\right).
+    \end{equation}
+
+    Next, let $I_d: H^{d+1}\left(0, 1\right) \to \mathcal{H}_d$
+    be the standard nodal interpolation operator.
+    Standard interpolation theory yields
+    the following estimate
+    \begin{equation}
+        \label{eq:interpolation-estimate-2}
+        \|v - I_d v\|_{H^1}
+        \le C h^{d} \|v\|_{H^{d+1}},
+    \end{equation}
+    if $u\in H^{d+1}\left(0, 1\right)$,
+    for some constant $C$ independent of $h$ and $v$.
+    In a similar manner as above, it follows that,
+    if $U_g^k, U_L^k \in H^{d+1}\left(0, 1\right)$,
+    \begin{equation}
+        \label{eq:final-estimate-w}
+        \|U_g^k - U_{g,h}^k\|_{H^1},
+        \|U_L^k - U_{L,h}^k\|_{H^1}
+        = O\left(h^d\right).
+    \end{equation}
+    From Lemma~\ref{lem:trace}, it also follows that
+    \begin{equation}
+        \label{eq:final-estimate-derivative}
+        \|U_g^{k}\left(1\right) - U_{g,h}^{k}\left(1\right)\|_{L^2},
+        \|U_L^{k}\left(1\right) - U_{L,h}^{k}\left(1\right)\|_{L^2}
+        = O\left(h^d\right).
+    \end{equation}
+    The latter is an important quantity since it
+    determines the outlet flow-rates of gas and liquid
+    that are used to compare to experiment.
+
     % The estimated rate at which the error $E_2$
     % goes to zero, $s$, is slightly less than 2.
     % This is attributed to result from the many

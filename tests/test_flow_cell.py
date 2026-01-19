@@ -12,6 +12,7 @@ from src.error import (error_L2_refined, error_H1_refined,
                        E_fluxonly_not_mixed_space,
                        error_L2nodal_refined)
 from src.plot_convergence import compute_rate_and_plot
+from dolfinx.fem import Function
 from petsc4py import PETSc
 import os
 params = Parameters()
@@ -35,6 +36,8 @@ def make_errors_unstructured(**kwargs):
     kls_refined.assemble()
     P_r, Vg_r, Ug_r, s_r, Vs_r, Ul_r, Lr = kls_refined.solve_iteratively()
     plot_solution.main(P_r, Vg_r, Ug_r, s_r, Vs_r, Ul_r)
+    zero_r = Function(kls_refined.V_Ug)
+    zero_r.x.array[:] = 0.0
 
     # kls = FlowCell(N=N_0, num_refinements=0, **kwargs)
     # kls.assemble()
@@ -43,6 +46,7 @@ def make_errors_unstructured(**kwargs):
                    dtype=default_scalar_type)
     E_Ug = E_P.copy()
     E_Ul = E_P.copy()
+    Ul_norm = E_P.copy()
     E_Vg = E_P.copy()
     E_Vs = E_P.copy()
     E_dUg = E_P.copy()
@@ -82,9 +86,10 @@ def make_errors_unstructured(**kwargs):
         hs[i-num_refinements_min] = kls.h
         imap = Ul.function_space.dofmap.index_map  # Index map
         num_nodes[i-num_refinements_min] = imap.size_global  # Number of global nodes
+        Ul_norm[i - num_refinements_min] = error_H1_refined(Ul, zero_r)
 
     return (E_P, E_Vg, E_Ug, E_dUg, E_s, E_Vs, E_Ul, E_dUl, hs, num_nodes,
-            E_MBG, E_MBL, E_Ugbot)
+            E_MBG, E_MBL, E_Ugbot, Ul_norm)
 
 
 def test_unstructured(varphi=0.1, k=1):
@@ -92,19 +97,19 @@ def test_unstructured(varphi=0.1, k=1):
     params.scale()
     kwargs = dict(k=k, varphi=varphi, structured=False, **params.make_kwargs())
     (E_P, E_Vg, E_Ug, E_dUg, E_s, E_Vs, E_Ul, E_dUl, hs, num_nodes,
-     E_MBG, E_MBL, E_Ugbot) = make_errors_unstructured(N=8, **kwargs)
+     E_MBG, E_MBL, E_Ugbot, Ul_norm) = make_errors_unstructured(N=8, **kwargs)
 
     file = os.path.join(
         PROJECT_ROOT, "out", "output-flowcell-phi=%3.2f-k=%i-unstructured.csv" % (varphi, k)
     )
     with open(file, "w") as f:
-        f.write("h-min,P,Vg,Ug,dUg,s,Vs,Ul,dUl,Nv,E_MBG,E_MBL,E_Ugbot\n")
+        f.write("h-min,P,Vg,Ug,dUg,s,Vs,Ul,dUl,Nv,E_MBG,E_MBL,E_Ugbot,Ul_norm\n")
         for i in range(len(hs)):
             f.write(
-                "%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e\n" % (
+                "%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e\n" % (
                     hs[i], E_P[i], E_Vg[i], E_Ug[i], E_dUg[i],
                     E_s[i], E_Vs[i], E_Ul[i], E_dUl[i],
-                    num_nodes[i], E_MBG[i], E_MBL[i], E_Ugbot[i]
+                    num_nodes[i], E_MBG[i], E_MBL[i], E_Ugbot[i], Ul_norm[i]
                 )
             )
 

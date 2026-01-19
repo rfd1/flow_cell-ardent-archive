@@ -682,81 +682,81 @@ class FlowCell:
 
         self.s_out = assemble_scalar(form(s*self.dGt))
 
-    def solve_iteratively_new(self):
-        """Solve equations iteratively
+    # def solve_iteratively_new(self):
+    #     """Solve equations iteratively
 
-        Parameters
-        ----------
-        tol : float, optional
-            tolerance for error, by default 1e-8
+    #     Parameters
+    #     ----------
+    #     tol : float, optional
+    #         tolerance for error, by default 1e-8
 
-        Returns
-        -------
-        s, Pg
-            saturation, pressure
-        """
-        # self.s_guess.interpolate(lambda x: 0.99 - x[1]*0.3)
-        # self.P_guess.interpolate(lambda x: self.P_w - x[1]*(self.P_w - self.P_atm))
-        # u = self.problem.solve()
+    #     Returns
+    #     -------
+    #     s, Pg
+    #         saturation, pressure
+    #     """
+    #     # self.s_guess.interpolate(lambda x: 0.99 - x[1]*0.3)
+    #     # self.P_guess.interpolate(lambda x: self.P_w - x[1]*(self.P_w - self.P_atm))
+    #     # u = self.problem.solve()
 
-        P, Vg, Ug, s, Vs, Ul, L = self.u
-        s.interpolate(lambda x: 0.99 - x[1]*0.3)
-        P.interpolate(lambda x: self.P_w - x[1]*(self.P_w - self.P_atm))
-        Ul.interpolate(lambda x: np.ones_like(x[1])*10.)
-        Vg.interpolate(lambda x: np.ones_like(x[1])*0.1)
-        # Ug.interpolate(lambda x: x[1]*0.1)
-        # Vs.interpolate(lambda x: np.ones_like(x[1])*0.01)
-        L.x.array[:] = 0.99 - 0.3
+    #     P, Vg, Ug, s, Vs, Ul, L = self.u
+    #     s.interpolate(lambda x: 0.99 - x[1]*0.3)
+    #     P.interpolate(lambda x: self.P_w - x[1]*(self.P_w - self.P_atm))
+    #     Ul.interpolate(lambda x: np.ones_like(x[1])*10.)
+    #     Vg.interpolate(lambda x: np.ones_like(x[1])*0.1)
+    #     # Ug.interpolate(lambda x: x[1]*0.1)
+    #     # Vs.interpolate(lambda x: np.ones_like(x[1])*0.01)
+    #     L.x.array[:] = 0.99 - 0.3
 
-        max_iterations = 25
-        i = 0
-        while i < max_iterations:
-            self.A.zeroEntries()
-            multiphenicsx.fem.petsc.assemble_matrix(
-                self.A, self.jacobian,
-                restriction=(self.restrictions, self.restrictions)
-            )
-            self.A.assemble()
+    #     max_iterations = 25
+    #     i = 0
+    #     while i < max_iterations:
+    #         self.A.zeroEntries()
+    #         multiphenicsx.fem.petsc.assemble_matrix(
+    #             self.A, self.jacobian,
+    #             restriction=(self.restrictions, self.restrictions)
+    #         )
+    #         self.A.assemble()
 
-            diagonal = self.A.getDiagonal()
-            print(diagonal.array)
+    #         diagonal = self.A.getDiagonal()
+    #         print(diagonal.array)
 
-            zero_rows = self.A.findZeroRows()
-            diagonal.array[zero_rows.array] = np.zeros(
-                len(zero_rows.array), dtype=PETSc.ScalarType
-            )
+    #         zero_rows = self.A.findZeroRows()
+    #         diagonal.array[zero_rows.array] = np.zeros(
+    #             len(zero_rows.array), dtype=PETSc.ScalarType
+    #         )
 
-            self.A.setDiagonal(diagonal, PETSc.InsertMode.INSERT_VALUES)
+    #         self.A.setDiagonal(diagonal, PETSc.InsertMode.INSERT_VALUES)
 
 
-            dolfinx.la.petsc._zero_vector(self.b)
-            multiphenicsx.fem.petsc.assemble_vector(
-                self.b, self.residual,
-                restriction=self.restrictions
-            )
-            self.b.ghostUpdate(
-                addv=PETSc.InsertMode.ADD_VALUES,
-                mode=PETSc.ScatterMode.REVERSE)
-            print(self.b.view())
+    #         dolfinx.la.petsc._zero_vector(self.b)
+    #         multiphenicsx.fem.petsc.assemble_vector(
+    #             self.b, self.residual,
+    #             restriction=self.restrictions
+    #         )
+    #         self.b.ghostUpdate(
+    #             addv=PETSc.InsertMode.ADD_VALUES,
+    #             mode=PETSc.ScatterMode.REVERSE)
+    #         print(self.b.view())
 
-            self.b.scale(-1)
-            self.b.ghostUpdate(
-                addv=PETSc.InsertMode.INSERT_VALUES,
-                mode=PETSc.ScatterMode.FORWARD)
+    #         self.b.scale(-1)
+    #         self.b.ghostUpdate(
+    #             addv=PETSc.InsertMode.INSERT_VALUES,
+    #             mode=PETSc.ScatterMode.FORWARD)
             
-            dolfinx.la.petsc._zero_vector(self.x)
+    #         dolfinx.la.petsc._zero_vector(self.x)
 
-            self.ksp_solver.solve(self.b, self.x)
-            self.x.scatter_forward()
+    #         self.ksp_solver.solve(self.b, self.x)
+    #         self.x.scatter_forward()
 
-            i += 1
-            # Compute norm of update
-            correction_norm = self.x.norm(0)
-            print(f"Iteration {i}: Correction norm {correction_norm}")
-            if correction_norm < 1e-10:
-                break
-        assert i < max_iterations, "Did not converge within the maximum number of iterations"
-        return self.problem.u
+    #         i += 1
+    #         # Compute norm of update
+    #         correction_norm = self.x.norm(0)
+    #         print(f"Iteration {i}: Correction norm {correction_norm}")
+    #         if correction_norm < 1e-10:
+    #             break
+    #     assert i < max_iterations, "Did not converge within the maximum number of iterations"
+    #     return self.problem.u
 
     def solve_iteratively(self):
         """Solve equations iteratively
@@ -871,7 +871,6 @@ class FlowCell:
             self.P_gw*(self.one/(Pg - self.P_gw) - self.one)*self.dx_active
         ))
         liquid_entering = assemble_scalar(form(Ul*self.dGb))
-        self.Eg_mixed_bot = assemble_scalar(form(
-            Ug*self.dGb))/gas_entering
+        self.Eg_mixed_bot = assemble_scalar(form(Ug*self.dGb))
         # liquid_exiting = assemble_scalar(form(ufl.dot(U_l, self.n_y)*self.dGt))
         self.El_mixed = (liquid_exiting + liquid_evaporating - liquid_entering) / liquid_entering

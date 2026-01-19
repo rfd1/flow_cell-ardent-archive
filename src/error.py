@@ -53,7 +53,7 @@ def error_L2nodal_refined_coarse(ucoarse, u1, u2, ord=None):
     # return np.linalg.norm(err, ord=np.inf)
 
 
-def error_L2_refined(uh, uh_refined, degree_raise=3):
+def error_L2_refined(uh, uh_refined, degree_raise=3, dx=None):
     """Evaluate L2 error
 
     Parameters
@@ -95,8 +95,11 @@ def error_L2_refined(uh, uh_refined, degree_raise=3):
     e_W = Function(W)
     e_W.x.array[:] = u_W.x.array - u_r_W.x.array
 
+    if dx is None:
+        dx = ufl.dx
+
     # Integrate the error
-    error = form(ufl.inner(e_W, e_W) * ufl.dx)
+    error = form(ufl.inner(e_W, e_W) * dx)
     error_local = assemble_scalar(error)
     error_global = mesh.comm.allreduce(error_local, op=MPI.SUM)
     return np.sqrt(error_global)

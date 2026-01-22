@@ -1,11 +1,14 @@
-import os
+import os, sys
 import matplotlib.pyplot as plt
 import pandas as pd
-from src.units import psig_to_Pa
 
 
 BASE_DIR = os.path.dirname(__file__)
+PROJECT_ROOT = os.path.dirname(BASE_DIR)
 
+sys.path.insert(0, PROJECT_ROOT)
+
+from src.units import psig_to_Pa
 
 if __name__ == '__main__':
     df = pd.read_csv(os.path.join(BASE_DIR, "data", "sept3.csv"))

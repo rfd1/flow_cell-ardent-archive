@@ -1,7 +1,5 @@
-from src.flow_cell import FlowCell, Parameters
-from src.units import psig_to_Pa
 import numpy as np
-import os
+import os, sys
 import pandas as pd
 from petsc4py import PETSc
 
@@ -13,44 +11,13 @@ BASE_DIR = os.path.dirname(__file__)
 PROJECT_ROOT = os.path.dirname(BASE_DIR)
 
 
-def evaluate_objective(x):
+sys.path.insert(0, PROJECT_ROOT)
 
-    df_exp = pd.read_csv(os.path.join(BASE_DIR, "data", "sept3.csv"))
-    d_gas = psig_to_Pa(0.)/8.314/298.*1e-6  # mol/mL
-    u_gas = df_exp["Vgas (mL)"] / df_exp["tgas (s)"] * d_gas
-    u_water = df_exp["Vwater (mL)"] / df_exp["twater (s)"] * 1. / 18.02
-    u_gas = u_gas.to_numpy()
-    u_water = u_water.to_numpy()
-
-    Pfin = df_exp['Pfin (psig)'][0]  # Assume all feed pressure same
-    Pws = df_exp['Pw (psig)'].to_numpy()
-    objective = 0.
-
-    params = Parameters(p_f__psig=Pfin, p_w__psig=Pws[0], r_bar=x[0], b=x[1])
-    kwargs = dict(k=1, varphi=1./10., **params.make_kwargs())
-    kls = FlowCell(N=4, num_refinements=1, structured=False, **kwargs)
-    kls.assemble()
-
-    for i in range(3):
-        print('Pws:', Pws[i*3:(i+1)*3])
-        Pw = np.mean(Pws[i*3:(i+1)*3])
-        u_g = np.mean(u_gas[i*3:(i+1)*3])
-        u_w = np.mean(u_water[i*3:(i+1)*3])
-
-        kls.P_w.value = Pw
-
-        s, Pg = kls.solve_iteratively()
-        Ug, Ul = kls.solve_mixed_iteratively(s, Pg)
-        kls.compute_stream_info_mixed(Ug, Ul, params.L, params.p_f,
-                                      params.l_x, params.pi)
-
-        objective += np.abs(kls.Vg_out - u_g)/u_g
-        objective += np.abs(kls.Vl_out - u_w)/u_w
-
-    return objective
+from src.flow_cell import FlowCell, Parameters
+from src.units import psig_to_Pa, R_SI_UNITS
 
 
-def main(file, num_points=10):
+def main(file, num_points=10, k=3, varphi=0.1, num_refinements=4):
     df = pd.read_csv(file)
     Pfin = df['Pfin (psig)'][0]  # Assume all feed pressure same
     Pws = df['Pw (psig)'].to_numpy()
@@ -72,32 +39,31 @@ def main(file, num_points=10):
     for i in range(len(Pws)):
         print("Pw = ", Pws[i])
         params = Parameters(p_f__psig=Pfin, p_w__psig=Pws[i])
-        params.pi = 0.7295*params.pi
-        params.k_l = 0.78625*params.k_l
-        params.k_g = 0.78625*params.k_l
+        params.k_yy = 1.1*params.k_yy
         params.scale()
-        # params.K_g = params.K_l*0.65854599
-        # params.K_l = params.K_l*0.65854599
-        kwargs = dict(k=1, varphi=1./10., **params.make_kwargs())
-        kls = FlowCell(N=4, num_refinements=2, structured=False, **kwargs)
+
+        kwargs = dict(k=k, varphi=varphi, **params.make_kwargs())
+        kls = FlowCell(num_refinements=num_refinements,
+                       structured=False, **kwargs)
         kls.assemble()
 
         try:
-            s, Pg = kls.solve_iteratively()
-            kls.compute_stream_info(s, Pg, params.k_l, params.k_g, params.L,
-                                    params.h, params.p_f, params.l_x,
-                                    params.mu_g, params.mu_l)
-            data["Vg out"][i] = kls.Vg_out
-            data["Vl out"][i] = kls.Vl_out
-            data["s out"][i] = kls.s_out
-            data["Vg bot"][i] = kls.Vg_bot
-            data["Vl bot"][i] = kls.Vl_bot
+            P, Vg, Ug, s, Vs, Ul, L = kls.solve_iteratively()
+            velocity_scale = params.p_f*params.p_f/(params.mu_g*R_SI_UNITS*params.T)*params.h*params.k_yy
 
-            Ug, Ul = kls.solve_mixed_iteratively(s, Pg)
-            kls.compute_stream_info_mixed(Ug, Ul, params.L, params.p_f,
-                                          params.l_x, params.pi)
-            data["Vg out mixed"][i] = kls.Vg_out
-            data["Vl out mixed"][i] = kls.Vl_out
+            kls.compute_dimensionless_outlet_velocities(Ug, Ul)
+            Ugas_sim_dimensional = params.beta/params.K_yy*kls.Ug_out*velocity_scale
+            Uwater_sim_dimensional = params.beta/params.K_yy*kls.Ul_out*velocity_scale
+            kls.compute_s_out(L)
+
+            data["Vg out"][i] = np.nan
+            data["Vl out"][i] = np.nan
+            data["s out"][i] = kls.s_out
+            data["Vg bot"][i] = np.nan
+            data["Vl bot"][i] = np.nan
+
+            data["Vg out mixed"][i] = Ugas_sim_dimensional
+            data["Vl out mixed"][i] = Uwater_sim_dimensional
         except AssertionError:
             data["Vg out"][i] = np.nan
             data["Vl out"][i] = np.nan

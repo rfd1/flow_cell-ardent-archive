@@ -58,11 +58,12 @@ def get_p_wg(T):
 class Parameters:
     def __init__(self, p_f__psig=140., p_w__psig=40.,
                  p_atm__psig=0., r_bar=0.0990, m=0.59,
-                 a=0.5, b=0.5):
+                 a=0.5, b=0.5,
+                 k_yy=1.04e-10):
         self.l_x = inches_to_meters(3.)
         self.l_y = inches_to_meters(30.)
         self.h = 2.*mil_to_meters(12.)  # NOTE: really decreases with inc. p_f
-        self.k_yy = 1.04e-10  # m2
+        self.k_yy = k_yy  # m2
         self.beta = self.l_x / self.l_y  # aspect ratio
         self.mu_l = 1e-3  # Pa * s
         self.mu_g = 1.81e-5  # Pa * s
@@ -666,6 +667,19 @@ class FlowCell:
         ))
 
         return result
+
+    def compute_dimensionless_outlet_velocities(self, Ug, Ul):
+        self.Ug_out = assemble_scalar(form(
+            Ug*self.dGt
+        ))
+        self.Ul_out = assemble_scalar(form(
+            Ul*self.dGt
+        ))
+
+    def compute_s_out(self, L):
+        self.s_out = assemble_scalar(form(
+            L*self.dGt
+        ))
 
     def compute_stream_info(self, s, Pg, k_yy,
                             h, p_f, d_f, mu_g):

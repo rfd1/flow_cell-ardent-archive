@@ -3,6 +3,7 @@ import os, sys
 import pandas as pd
 from petsc4py import PETSc
 
+
 # better error handling
 PETSc.Sys.pushErrorHandler('python')
 
@@ -17,11 +18,12 @@ from src.flow_cell import FlowCell, Parameters
 from src.units import psig_to_Pa, R_SI_UNITS
 
 
-def main(file, num_points=10, k=3, varphi=0.1, num_refinements=4):
+def main(file, num_points=10, k=3,
+         varphi=0.1, num_refinements=4):
     df = pd.read_csv(file)
     Pfin = df['Pfin (psig)'][0]  # Assume all feed pressure same
     Pws = df['Pw (psig)'].to_numpy()
-    Pws = np.linspace(Pws.min(), Pws.max(), num_points).tolist() + list(set(Pws))
+    Pws = np.linspace(20., Pws.max(), num_points).tolist()
     Pws = np.array(sorted(Pws))[::-1]
 
     print(Pws)
@@ -39,8 +41,10 @@ def main(file, num_points=10, k=3, varphi=0.1, num_refinements=4):
     for i in range(len(Pws)):
         print("Pw = ", Pws[i])
         params = Parameters(p_f__psig=Pfin, p_w__psig=Pws[i])
-        params.k_yy = 1.1*params.k_yy
         params.scale()
+        params.K_yy = 0.76262665*params.K_yy
+        pi = 0.76627054*params.pi
+        characteristic_flux_through_membrane = pi * params.p_f * params.l_x * params.l_y
 
         kwargs = dict(k=k, varphi=varphi, **params.make_kwargs())
         kls = FlowCell(num_refinements=num_refinements,
@@ -49,11 +53,10 @@ def main(file, num_points=10, k=3, varphi=0.1, num_refinements=4):
 
         try:
             P, Vg, Ug, s, Vs, Ul, L = kls.solve_iteratively()
-            velocity_scale = params.p_f*params.p_f/(params.mu_g*R_SI_UNITS*params.T)*params.h*params.k_yy
 
             kls.compute_dimensionless_outlet_velocities(Ug, Ul)
-            Ugas_sim_dimensional = params.beta/params.K_yy*kls.Ug_out*velocity_scale
-            Uwater_sim_dimensional = params.beta/params.K_yy*kls.Ul_out*velocity_scale
+            Ugas_sim_dimensional = kls.Ug_out*characteristic_flux_through_membrane
+            Uwater_sim_dimensional = kls.Ul_out*characteristic_flux_through_membrane
             kls.compute_s_out(L)
 
             data["Vg out"][i] = np.nan

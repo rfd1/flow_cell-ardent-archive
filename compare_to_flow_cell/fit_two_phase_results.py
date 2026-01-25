@@ -19,7 +19,8 @@ from src.flow_cell import Parameters, FlowCell
 
 
 def objective(x, k=3, varphi=0.1, num_refinements=4):
-    kappa = x
+    K_yy_scale = x[0]
+    pi_scale = x[1]
 
     df_exp = pd.read_csv(os.path.join(BASE_DIR, "data", "sept3.csv"))
     d_gas = psig_to_Pa(0.)/8.314/298.*1e-6  # mol/mL
@@ -30,8 +31,10 @@ def objective(x, k=3, varphi=0.1, num_refinements=4):
 
     Pfin = df_exp['Pfin (psig)'][0]  # Assume all feed pressure same
     Pws = df_exp['Pw (psig)'].to_numpy()
-    objective = 0.
+    # objective = 0.
 
+    max_err_gas = 0.
+    max_err_water = 0.
     for i in range(3):
         print('Pws:', Pws[i*3:(i+1)*3])
         Pw = np.mean(Pws[i*3:(i+1)*3])
@@ -39,30 +42,35 @@ def objective(x, k=3, varphi=0.1, num_refinements=4):
         u_w = np.mean(u_water[i*3:(i+1)*3])
 
         params = Parameters(p_f__psig=Pfin, p_w__psig=Pw)
-        params.k_yy = kappa*params.k_yy
         params.scale()
+        params.K_yy *= K_yy_scale
         kwargs = dict(k=k, varphi=varphi, **params.make_kwargs())
         kls = FlowCell(num_refinements=num_refinements, structured=False, **kwargs)
         kls.assemble()
 
         P, Vg, Ug, s, Vs, Ul, L = kls.solve_iteratively()
 
-        velocity_scale = params.p_f*params.p_f/(params.mu_g*R_SI_UNITS*params.T)*params.h*params.k_yy
-        Uwater_dimensionless = u_g / velocity_scale
-        Ugas_dimensionless = u_w / velocity_scale
+        pi = params.pi * pi_scale
+        characteristic_flux_through_membrane = pi * params.p_f * params.l_x * params.l_y
+        Uwater_dimensionless = u_w / characteristic_flux_through_membrane
+        Ugas_dimensionless = u_g / characteristic_flux_through_membrane
         kls.compute_dimensionless_outlet_velocities(Ug, Ul)
-        Ugas_sim = params.beta/params.K_yy*kls.Ug_out
-        Uwater_sim = params.beta/params.K_yy*kls.Ul_out
-        objective += np.abs(Ugas_sim - Ugas_dimensionless)
-        objective += np.abs(Uwater_sim - Uwater_dimensionless)
+        err_gas = Ugas_dimensionless - kls.Ug_out
+        err_water = Uwater_dimensionless - kls.Ul_out
+        max_err_gas = max(max_err_gas, np.abs(err_gas))
+        max_err_water = max(max_err_water, np.abs(err_water))
+        # objective += 10.*np.abs(Ugas_dimensionless - kls.Ug_out)
+        # objective += np.abs(Uwater_dimensionless - kls.Ul_out)
 
+    objective = max_err_gas + max_err_water
     print("Objective, x:", objective, x)
     return objective
 
 
 if __name__ == "__main__":
-    from scipy.optimize import minimize_scalar
-    res = minimize_scalar(objective, bounds=(1.1, 1.3), method='bounded')
+    from scipy.optimize import minimize
+    res = minimize(objective, [0.76159148, 0.76763021], method='Nelder-Mead',
+                   bounds=[(0.7, 0.8), (0.75, 0.9)],)
 
     print(res)
     print("Optimal kappa:", res.x)

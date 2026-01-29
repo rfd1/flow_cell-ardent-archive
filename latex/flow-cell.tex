@@ -481,6 +481,7 @@
         \qquad
         \mat{K} = \left(\frac{p_\text{f}}{\mathcal{R}T\mu_\text{g}}\right)\frac{h}{\ell_\text{y}^2 \pi}\mat{k},
     \]
+    \textbf{TODO: note that K is characteristic flow through porous medium scaled by characteristic flow through membrane}
     Equation~\eqref{eq:11} can be expressed as
     \begin{subequations}
         \begin{align}
@@ -1888,7 +1889,98 @@ Substituting and rearranging, this requirement can be simplified to
     of the solution as a result of the nonlinearities
     present in the problem and the degeneracy at $Y=0$.
 
+    \section{Parameter Identification}
+    Having observed numerical errors tending
+    to zero at reasonable rates,
+    we now use the numerical method
+    in combination with experimental data
+    and an optimization algorithm
+    to identify parameters in the model.
+    Parameter identification is particularly important
+    for models describing two-phase flow
+    through porous media,
+    as methods for estimating parameters
+    like the permeability can lead to 
+    uncertainties that range over multiple
+    orders of magnitude.
 
+    The dimensional unknowns are $h$,
+    the thickness of the channel;
+    $k_{yy}$, the $yy$-component of the permeability tensor;
+    and $\pi$, the permeance of $N_\mathrm{2}$ through the membrane.
+    This thickness of the channel $h$ is not known exactly
+    because the gas on the feed-side,
+    which is present at a much higher pressure,
+    compresses the spacer.
+    The permeability of the spacer, $k_{yy}$,
+    is not known accurately.
+    The permeance of the membrane material, $\pi$,
+    is challenging to measure independently due
+    to the fact that liquid water is following
+    through the permeate-side of the membrane.
+    For simplicity and limitations in experimental resources,
+    we assume that $m$, $r$, and $b$ in~\eqref{eqs:5}
+    and~\eqref{eq:6} are known.
+
+    In terms of dimensionless parameters, the unknowns
+    $h$, $k_{yy}$, and $\pi$
+    are encapsulated in $K_{yy}=: K$ through its definition.
+    To convert the outlet flowrates measured experimentally
+    in units of mol/s, $\widetilde{Q}_\alpha$ for each phase $\alpha=\text{l, g}$,
+    to dimensionless units, they must be divided by
+    $\Pi\coloneqq \pi p_\text{f}\ell_\text{x}\ell_\text{y}$,
+    which represents the flow of gas in mol/s that would go through
+    the membrane if the permeate pressure was 0 and $\varphi = 1$.
+    In this way, $\Pi$ and $K$ are determined through the argument of
+    \begin{equation}
+        \label{eq:60b}
+        \min_{K, \Pi} \left\{
+            \max_{i=1, \ldots, 3} \left| \frac{\widetilde{Q}_L\left(i\right)}{\Pi} - U_L\left(1\right)\left(K, i\right)\right|
+            + 10 \max_{i=1, \ldots, 3} \left| \frac{\widetilde{Q}_g\left(i\right)}{\Pi} - U_g\left(1\right)\left(K, i\right)\right|
+        \right\}.
+    \end{equation}
+    Here, the index $i$ runs over the total number of experiments.
+    The objective function is minimized with the Nelder-Mead algorithm.
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics{parameter-identification.png}
+        \caption{
+            Experimental (open blue circles)
+            and simulated (orange diamonds connected
+            with dashed lines) outlet flow-rates
+            in moles per second for gas (top)
+            and water (bottom) as a function
+            of pressure drop.
+        }
+        \label{fig:parameter-identification}
+    \end{figure}
+
+    The experimental outlet flowrates are compared to the simulated
+    outlet flow rates at the optimal point $\left(K, \Pi\right)$
+    in Figure~\ref{fig:parameter-identification}.
+    The simulated liquid outlet flowrates
+    are in great agreement with experiment, and, 
+    unlike single-phase flow, are a convex function
+    of pressure drop.
+    The absolute difference between the simulated
+    and experimental outlet gas flow rates
+    is also small (being less than 0.0017 mol/s).
+    However, since the gas flow-rate is approximately
+    an order-of-magnitude smaller than the liquid flow-rate,
+    this difference is significant relative to the
+    value of the flow-rate. However, the difference
+    is similar to the range in flow-rates observed from 3
+    experimental replicate measurements.
+    So it is not clear whether this difference is systematic
+    error in the model or random error in experiment.
+    The simulated outlet gas flow-rates decrease somewhat
+    linearly with increased pressure drop.
+    The decrease is likely due to an increase in the permeate-side
+    pressure, which causes less gas to go through
+    the membrane via the term $\pi \left(p_\text{f} - p_\text{g}\right)$.
+    At low pressure drops, the simulated gas flow-rates are nearly independent
+    of pressure drop.
     
 
     \bibliographystyle{unsrt}

@@ -40,7 +40,7 @@ if __name__ == '__main__':
     ax[0].legend(facecolor='None')
     ax[1].legend(facecolor='None')
     fig.subplots_adjust(left=0.18, right=0.98, top=0.98, hspace=0.04)
-    fig.savefig(os.path.join(BASE_DIR, "results.png"), transparent=True)
+    fig.savefig(os.path.join(PROJECT_ROOT, "latex", "parameter-identification.png"), transparent=True)
 
     fig2, ax2 = plt.subplots()
 
@@ -52,14 +52,19 @@ if __name__ == '__main__':
     mean_relative_error_gas_flow = 0.
     mean_relative_error_water_flow = 0.
 
+    max_error_gas_flow = 0.
     for i in range(3):
         Pw = dPs[i*3:(i+1)*3]
         u_g = u_gas[i*3:(i+1)*3]
         u_w = u_water[i*3:(i+1)*3]
 
+        err_gas_flow = (df2["Vg out mixed"][i] - u_g.mean())*60
+        if abs(err_gas_flow) > max_error_gas_flow:
+            max_error_gas_flow = abs(err_gas_flow)
         mean_relative_error_gas_flow += (df2["Vg out mixed"][i] - u_g.mean()) / u_g.mean()
         mean_relative_error_water_flow += (df2["Vl out mixed"][i] - u_w.mean()) / u_w.mean()
 
+    print("Max absolute error gas flow:", max_error_gas_flow)
     mean_relative_error_gas_flow /= 3.
     mean_relative_error_water_flow /= 3.
     print("Mean relative error gas flow:", mean_relative_error_gas_flow)

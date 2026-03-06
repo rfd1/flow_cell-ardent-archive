@@ -1193,8 +1193,8 @@ it follows that
     and define
     \begin{subequations}
         \begin{align}
-            t_1^k\left(P, S, V_s\right)= & \int_0^\varphi \alpha_6^k P S\, dy + \left(\alpha_8^k V_s, S\right), \\
-            t_2^k\left(P, S, V_s, V_g\right)= & \left(\alpha_3^k P + \alpha_4^k S + \alpha_7^k V_s, V_g\right).
+            t_1^k\left(P, S, V_s\right)= & \int_0^\varphi \alpha_6^k P S\, dy + \left(\alpha_8^k V_s, S\right), \label{eq:cond1}\\
+            t_2^k\left(P, S, V_s, V_g\right)= & \left(\alpha_3^k P + \alpha_4^k S + \alpha_7^k V_s, V_g\right). \label{eq:cond2}
         \end{align}
     \end{subequations}
     If 
@@ -1226,158 +1226,114 @@ it follows that
 \end{proof}
 
 
-\textbf{TODO: stopped}
-Alternatively, if we assume that
-\[
-    V_g^k, V_s^k, V_s, V_g \ge 0,
-\]
-then~\eqref{eq:ak1} can be bounded below as
-\begin{equation}
-    \label{eq:ak2}
-    \begin{aligned}
-        a_k\left(q, q\right)
-        \ge& \left(\alpha_5^k V_g, V_g\right) + \left(\alpha_9^k V_s, V_s\right) + \alpha_{11}^k T^2 \\
-        & +\int_0^\varphi \alpha_6^k P S\, dy + \left(\alpha_4^k S, V_g\right).
-    \end{aligned}
-\end{equation}
-The latter two terms on the RHS are negative, because
-$\lambda_g^\prime\left(S^k\right)$ and $F^\prime\left(P^k\right)$
-are negative.
-The standard approach to prove coercivity
-in this case is to use Cauchy{--}Schwarz and Young's inequalities
-to bound the negative terms by positive ones
-and use lower bounds on $\alpha_5^k$
-and $\alpha_9^k$ to bound the positive term.
-However, using such lower bounds
-does not readily apply to~\eqref{eq:ak2}
-because $\alpha_5^k$ becomes arbitrarily small (albeit
-positive) as $Y \to 0$ where $S = 1$.
-Similarly, $\alpha_9^k$ becomes arbitrarily small
-as $S$ approaches 0.
-Instead of using lower bounds on $\alpha_5^k$ and $\alpha_9^k$,
-we use the bounds enabled by
-Lemmae~\ref{lem:HP} and~\ref{lem:Poincare} below
-(proofs can be found in the Appendix).
-
-\begin{lemma}[Hardy-Poincar\'{e} Lower Bound]
-    \label{lem:HP}
-    Let $a\left(y\right) > 0$ a. e. on $(0, 1)$
-    and assume
-    \[
-        H \coloneqq \int_{0}^1 \min{\left(
-            \int_0^y a\left(x\right)^{-1}\, dx,
-            \int_y^1 a\left(x\right)^{-1}\, dx
-        \right)}\, dy
-    \]
-    Then, for any $u\in H_0^1\left(0, 1\right)$,
-    \begin{equation}
-        \label{eq:50}
-        \int_0^1 a\left(y\right)\lvert u^\prime\left(y\right)\rvert^2 \, dy
-        \ge \frac{1}{H}\int_0^1 \lvert u\left(y\right)\rvert^2\, dy.
-    \end{equation}
-\end{lemma}
+The advantage of the Lemma~\ref{lem:A} is that it is relatively simple to follow.
+The disadvantage is that it requires the solution to satisfy a complicated inequality
+that is not straightforward to pick apart, and it is a constraint on the solution.
 
 \begin{lemma}
-    \label{lem:Poincare}
-    For any $u\in H^1(0,1)$ with $u(0)=0$, $a\left(y\right) > 0$ a. e. on $(0, 1)$,
+    \label{lem:B}
+    Assume that
     \begin{equation}
-        \label{eq:52}
-        \int_0^1 a\left(y\right)\lvert u^\prime\left(y\right)\rvert^2 \, dy
-        \ge \frac{1}{H_L}\int_0^1 \lvert u\left(y\right)\rvert^2\, dy,
+        \label{eq:alternative-assumption}
+        V_g^k, V_s^k, V_s, V_g \ge 0.
     \end{equation}
-    where $H_L$ is defined as
-    \[
-        H_L \coloneqq \int_{0}^1 \left(1 - x\right)a\left(x\right)^{-1}\, dx.
-    \]
+    If 
+    \begin{equation}
+        \label{eq:xi}
+        ac > \frac{\left(\sqrt{b} + \sqrt{d}\right)^2}{2},
+    \end{equation}
+    where $a= \alpha_{V_g}^k$, $c=\alpha_{V_s}^k$,
+    $b=\|\alpha_4^k\|_{L^\infty}^2/(2C_p^2)$,
+    $d=\|\alpha_6^k\|_{L^\infty}^2/2$,
+    then~\eqref{eq:starnew} holds with $\alpha > 0$.
 \end{lemma}
-
-From Lemma~\ref{lem:HP} and the kernel relation~\eqref{eq:47a}, it follows that
-\begin{equation}
-    \label{eq:51}
-    \left(\alpha_5^k V_g, V_g\right)
-    \ge \alpha_{V_g}^k \|P\|_{L^2}^2,
-    \quad
-    \frac{1}{\alpha_{V_g}^k} = \int_0^1 \min{\left(
-        \int_0^y \frac{1}{\alpha_5^k\left(x\right)}\, dx,
-        \int_y^1 \frac{1}{\alpha_5^k\left(x\right)}\, dx
-    \right)}\, dy.
-\end{equation}
-
-From Lemma~\ref{lem:Poincare} and the kernel relation~\eqref{eq:47b}, it follows that
-\begin{equation}
-    \label{eq:53}
-    \left(\alpha_9^k V_s, V_s\right)
-    \ge {\alpha_{V_s}^k}\|S\|_{L^2}^2,
-    \quad
-    \frac{1}{\alpha_{V_s}^k} = \int_0^1 \frac{1 - x}{\alpha_9^k\left(x\right)}\, dx.
-\end{equation}
-
-The terms involving $\alpha_4^k$ and $\alpha_6^k$ in~\eqref{eq:49} are
-bound with Cauchy-Schwarz, the kernel relation~\eqref{eq:47a}, and Young's inequality:
-\[
-\begin{aligned}
-\lvert\left(\alpha_4^k S, V_g\right)\rvert
-&= \lvert-\left(\alpha_4^k S, P'\right)\rvert
-\le \frac{\varepsilon_1\|S\|^2}{2} + \frac{\|\alpha_4^k\|_{L^\infty}^2\|P^\prime\|^2}{2\varepsilon_1} \\
-\lvert \left(\alpha_6^k P, S\right)_\varphi\rvert
-&\le \frac{\varepsilon_2\|P\|_\varphi^2}{2} + \frac{\|\alpha_6^k\|_{L^\infty,\varphi}^2\|S\|_\varphi^2}{2\varepsilon_2},
-\end{aligned}
-\]
-for any $\varepsilon_1,\varepsilon_2>0$.
-Thus, combining with~\eqref{eq:51} and~\eqref{eq:53}
-and Poincar\'{e} (for $P\in H_0^1\left(0, 1\right)$,
- $\|P\|_{L^2}\le C_P\|P'\|_{L^2}$ with $C_P=1/\pi$), 
-Equation~\eqref{eq:49} becomes
-\begin{equation}
-    \label{eq:54}
-    a_k\left(q, q\right)
-    \ge \left(
-        \alpha_{V_g}^k - \frac{\|\alpha_4^k\|_{L^\infty}^2}{2\varepsilon_1C_P^2} - \frac{\varepsilon_2}{2}
-    \right)\|P\|_{L^2}^2
-    + \left(
-        \alpha_{V_s}^k
-        - \frac{\varepsilon_1}{2} - \frac{\|\alpha_6^k\|_{L^\infty}^2}{2\varepsilon_2}
-    \right)\|S\|_{L^2}^2 + \alpha_3^k T^2,
-\end{equation}
-for any $\varepsilon_1,\varepsilon_2>0$.
-Choosing $\varepsilon_1 = \|\alpha_4^k\|_{L^\infty}/C_P$
-and $\varepsilon_2 = \|\alpha_6^k\|_{L^\infty}$
-gives
-\[
-    a_k\left(q, q\right)
-    \ge \frac{1}{2}\left(
-        \alpha_{V_g}^k - \frac{\|\alpha_4^k\|_{L^\infty}}{2C_P}
-        - \frac{\|\alpha_6^k\|_{L^\infty}}{2}
-    \right)\|P\|_{L^2}^2
-    + \frac{1}{2}\left(
-        \alpha_{V_s}^k - \frac{\|\alpha_4^k\|_{L^\infty}}{2C_P}
-        - \frac{\|\alpha_6^k\|_{L^\infty}}{2}
-    \right)\|S\|_{L^2}^2 + \alpha_3^k T^2.
-\]
-Thus, if
-\begin{equation}
-    \label{eq:55}
-    \min{\left(\alpha_{V_g}^k, \alpha_{V_s}^k\right)} > \frac{1}{2}\left(\frac{\|\alpha_4^k\|_{L^\infty}}{C_P} + \|\alpha_6^k\|_{L^\infty}\right),
-\end{equation}
-then $a_k$ is coercive on $\ker b$.
-Substituting and rearranging, this requirement can be simplified to
-\textbf{TODO: check this below carefully}
-\begin{equation}
-    \label{eq:56}
-    \begin{aligned}
-    &\min{\left\{
-        \frac{1}{\displaystyle \int_0^1 \min{\left(
-            \int_0^y \frac{1}{P^k\left(x\right)\lambda_g\left(S^k\left(x\right)\right)}\, dx,
-            \int_y^1 \frac{1}{P^k\left(x\right)\lambda_g\left(S^k\left(x\right)\right)}\, dx
-        \right)}\, dy},
-        \frac{\nu}{\displaystyle \int_0^1 \frac{1 - x}{\overline{D}\left(S^k\left(x\right)\right)}\, dx}    
-    \right\}} \\
-    &\quad > \frac{1}{2}\left(
-        \frac{P^w \|\lambda_g^\prime\left(S^k\right) V_g^k\|_{L^\infty}}{C_P}
-        + \frac{\phi P_g^w}{K_{yy}\left(P_{atm} - P_g^w\right)^2}
-    \right).
-    \end{aligned}
-\end{equation}
+\begin{proof}
+    From~\eqref{eq:alternative-assumption},~\eqref{eq:ak1} can be bounded below as
+    \begin{equation}
+        \label{eq:ak2}
+        \begin{aligned}
+            a_k\left(q, q\right)
+            \ge& \left(\alpha_5^k V_g, V_g\right) + \left(\alpha_9^k V_s, V_s\right) + \alpha_{11}^k T^2 \\
+            & +\int_0^\varphi \alpha_6^k P S\, dy + \left(\alpha_4^k S, V_g\right).
+        \end{aligned}
+    \end{equation}
+    The latter two terms on the RHS are negative, because
+    $\left(\lambda_g^\prime\right)^k$ and $\left(F^\prime\right)^k$
+    are negative.
+    From Lemma~\ref{lem:HP} in the Appendix and the kernel relation~\eqref{eq:47a}, it follows that
+    \begin{equation}
+        \label{eq:51}
+        \left(\alpha_5^k V_g, V_g\right)
+        \ge \alpha_{V_g}^k \|P\|_{L^2}^2,
+        \quad
+        \frac{1}{\alpha_{V_g}^k} = \int_0^1 \min{\left(
+            \int_0^y \frac{1}{\alpha_5^k\left(x\right)}\, dx,
+            \int_y^1 \frac{1}{\alpha_5^k\left(x\right)}\, dx
+        \right)}\, dy.
+    \end{equation}
+    Similarly, through Lemma~\ref{lem:Poincare} in the Appendix and the kernel relation~\eqref{eq:47b},
+    \begin{equation}
+        \label{eq:53}
+        \left(\alpha_9^k V_s, V_s\right)
+        \ge {\alpha_{V_s}^k}\|S\|_{L^2}^2,
+        \quad
+        \frac{1}{\alpha_{V_s}^k} = \int_0^1 \frac{1 - x}{\alpha_9^k\left(x\right)}\, dx.
+    \end{equation}
+    The negative terms, those involving $\alpha_4^k$ and $\alpha_6^k$ in~\eqref{eq:ak2}
+    are bound with Cauchy-Schwarz, the kernel relation~\eqref{eq:47a}, and Young's inequality:
+    \[
+        \begin{aligned}
+            \lvert\left(\alpha_4^k S, V_g\right)\rvert
+            &= \lvert-\left(\alpha_4^k S, P'\right)\rvert
+            \le \frac{\varepsilon_1\|S\|^2}{2} + \frac{\|\alpha_4^k\|_{L^\infty}^2\|P^\prime\|^2}{2\varepsilon_1} \\
+            \lvert \left(\alpha_6^k P, S\right)_\varphi\rvert
+            &\le \frac{\varepsilon_2\|P\|_\varphi^2}{2} + \frac{\|\alpha_6^k\|_{L^\infty,\varphi}^2\|S\|_\varphi^2}{2\varepsilon_2},
+        \end{aligned}
+    \]
+    for any $\varepsilon_1,\varepsilon_2>0$.
+    Thus, combining with~\eqref{eq:51} and~\eqref{eq:53}
+    and Poincar\'{e} (for $P\in H_0^1\left(0, 1\right)$,
+     $\|P\|_{L^2}\le C_P\|P'\|_{L^2}$ with $C_P=1/\pi$), 
+    Equation~\eqref{eq:ak2} becomes
+    \begin{equation}
+        \label{eq:54}
+        a_k\left(q, q\right)
+        \ge \left(
+            \alpha_{V_g}^k - \frac{\|\alpha_4^k\|_{L^\infty}^2}{2\varepsilon_1C_P^2} - \frac{\varepsilon_2}{2}
+        \right)\|P\|_{L^2}^2
+        + \left(
+            \alpha_{V_s}^k
+            - \frac{\varepsilon_1}{2} - \frac{\|\alpha_6^k\|_{L^\infty}^2}{2\varepsilon_2}
+        \right)\|S\|_{L^2}^2 + \alpha_3^k T^2,
+    \end{equation}
+    for any $\varepsilon_1,\varepsilon_2>0$.
+    It remains to show that~\eqref{eq:xi} is a necessary and sufficient condition for
+    \begin{equation}
+        \label{eq:last-star}
+        a > \frac{b}{x} + \frac{y}{2}, \quad c > \frac{x}{2} + \frac{d}{y}
+    \end{equation}
+    with $x, y > 0$, where $a, b, c,$ and $d$ are defined in the statement of the Lemma.
+    For necessity, assume there exists $x, y > 0$ satisfying~\eqref{eq:last-star}.
+    Multiplying the inequalities in~\eqref{eq:last-star} leads to
+    \begin{equation}
+        \label{eq:last-dagger}
+        ac > \frac{b + d}{2} + h\left(xy\right),
+        \quad h\left(xy\right)  \coloneqq \frac{bd}{xy} + \frac{xy}{4}.
+    \end{equation}
+    Minimizing $h\left(t\right)$ over $t > 0$ demonstrates that $h(t) \ge h(2\sqrt{bd}) = \sqrt{bd}$,
+    and substitution into~\eqref{eq:last-dagger} demonstrates that~\eqref{eq:xi} holds.
+    For sufficiency, assume~\eqref{eq:xi}.
+    Since $h$ is continuous, there exists some $t > 0$ near $2\sqrt{bd}$
+    such that $ac > \frac{b + d}{2} + h(t)$.
+    For some $x > 0 $ define $y=t/x$, implying that
+    \[
+        ac > \left(\frac{b}{2} + \frac{y}{2}\right)\left(
+            \frac{x}{2} + \frac{d}{y}
+        \right).
+    \]
+    Then pick $x$ to satisfy the first inequality of~\eqref{eq:last-star},
+    and the second inequality is immediate.
+\end{proof}
 
 
 \section{Mixed Finite Element Method}
@@ -2378,5 +2334,37 @@ and similarly
 \]
 so $b(q,\hat w)=g(\hat w)$ for all $\hat w\in W$, i.e. \eqref{eq:constraint} holds.
 \end{proof}
+
+\begin{lemma}[Hardy-Poincar\'{e} Lower Bound]
+    \label{lem:HP}
+    Let $a\left(y\right) > 0$ a. e. on $(0, 1)$
+    and assume
+    \[
+        H \coloneqq \int_{0}^1 \min{\left(
+            \int_0^y a\left(x\right)^{-1}\, dx,
+            \int_y^1 a\left(x\right)^{-1}\, dx
+        \right)}\, dy
+    \]
+    Then, for any $u\in H_0^1\left(0, 1\right)$,
+    \begin{equation}
+        \label{eq:50}
+        \int_0^1 a\left(y\right)\lvert u^\prime\left(y\right)\rvert^2 \, dy
+        \ge \frac{1}{H}\int_0^1 \lvert u\left(y\right)\rvert^2\, dy.
+    \end{equation}
+\end{lemma}
+
+\begin{lemma}[P\'{o}incare]
+    \label{lem:Poincare}
+    For any $u\in H^1(0,1)$ with $u(0)=0$, $a\left(y\right) > 0$ a. e. on $(0, 1)$,
+    \begin{equation}
+        \label{eq:52}
+        \int_0^1 a\left(y\right)\lvert u^\prime\left(y\right)\rvert^2 \, dy
+        \ge \frac{1}{H_L}\int_0^1 \lvert u\left(y\right)\rvert^2\, dy,
+    \end{equation}
+    where $H_L$ is defined as
+    \[
+        H_L \coloneqq \int_{0}^1 \left(1 - x\right)a\left(x\right)^{-1}\, dx.
+    \]
+\end{lemma}
 
 \end{document}

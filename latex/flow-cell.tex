@@ -1080,28 +1080,53 @@ Then $q\in\ker b$ if and only if
     = - (V_g,\hat u_g) + (P,\hat u_g')
     = (P',\hat u_g) + (P,\hat u_g') =0.
     \]
-    For necessity, assume $b\left(q, \left(\hat u_g, 0\right)\right) = 0$
-    and define the distributional derivative $P'$ by
+    For necessity, pick $\hat{u}_g\in C_c^\infty(0, 1)$
+    and $\hat{u}_L=0$ and assume
+    $b\left(q, \left(\hat{u}_g, \hat{u}_L\right)\right) = 0$.
+    This implies that $\left(P, \hat{u}_g^\prime\right) = \left(V_g, \hat{u}_g\right)$.
+    The distributional derivative of $P$, $P^\prime\in H^{-1}\left(0, 1\right)$,
+    is defined as
+    \begin{equation}
+        \label{eq:dagger}
+        \left<P^\prime, \hat{u}_g\right> = - \left(P, \hat{u}_g^\prime\right), \quad \hat{u}_g^\prime\in C_c^\infty\left(0, 1\right).
+    \end{equation}
+    Substitution into the former expression
+    implies that
+    \begin{equation}
+        \label{eq:yes}
+        - \left<P^\prime, \hat{u}_g\right>
+        = \left(V_g, \hat{u}_g\right).
+    \end{equation}
+    Since $P^\prime$ is unique and $V_g\in L^2\left(0, 1\right)$,
+    it follows that $P^\prime \in L^2\left(0, 1\right)$
+    and $V_g = - P^\prime$ in $L^2\left(0, 1\right)$.
+    Integrating the left-hand-side of~\eqref{eq:dagger}
+    by parts illustrates that $P^\prime$
+    is the weak derivative of $P$ and thus $P\in H^1\left(0, 1\right)$.
+    Now, pick $\hat{u}_g\in H^1\left(0, 1\right)$.
+    Since $b\left(q, \left(\hat{u}_g, \hat{u}_L\right)\right) = 0$,
     \[
-        \left<P',\phi\right> = - \left(P, \phi\right)
-        \quad\forall \phi\in C_c^\infty(0,1).
+        \left(P, \hat{u}_g^\prime\right) = \left(V_g, \hat{u}_g\right),
+        \forall \hat{u}_g \in H^1\left(0, 1\right).
     \]
-    Then $P'\in H^{-1}(0,1)$ and since $b\left(q, \left(\hat u_g, 0\right)\right) = 0$
-    implies that $\left(V_g,\hat u_g\right) = \left(P,\hat u_g'\right)$,
-    we have that
-    \[
-        -\left<P',\hat u_g\right> = \left(V_g,\hat u_g\right) 
-        \quad\forall \hat u_g\in C_c^\infty(0,1)\subset H^1\left(0, 1\right).
-    \]
-    Since this is true for all $V_g\in L^2\left(0, 1\right)$,
-    it must be true that $P^\prime \in L^2\left(0, 1\right)$,
-    so $V_g = - P'$ in $L^2$. Substitution of this result into $b\left(q, \left(\hat u_g, 0\right)\right) = 0$
-    and integration by parts shows that $P\in H_0^1(0,1)$.
+    Integrating the left-hand-side by parts 
+    and substituting~\eqref{eq:yes} demonstrates
+    that $P\left(1\right)\hat{u}_g\left(1\right) = P\left(0\right)\hat{u}_g\left(0\right).$
+    Picking $\hat{u}_g\in H^1\left(0, 1\right)$
+    such that $\hat{u}_g\left(1\right) = 0$ and
+    then $\hat{u}_g\left(0\right) = 0$
+    demonstrates that $P\left(0\right)=0$
+    and $P\left(1\right)=0$, respectively,
+    so $P\in H_0^1\left(0, 1\right)$.
+
     The proof for~\eqref{eq:47b} is similar 
     picking $\hat{u}_g = 0$
     $\hat{u}_L\in C_c^\infty\left(0, 1\right)$
     or $\hat{u}_L\in H^1\left(0, 1\right)$.
 \end{proof}
+
+Having characterized $\ker b$, we can use it
+to simplify the inequality,
 
 We want to show that there exists $\alpha > 0$ such that
 \begin{equation}
@@ -1109,96 +1134,47 @@ We want to show that there exists $\alpha > 0$ such that
     a_k\left(q, q\right) \ge \alpha \|q\|_Q^2,
     \quad \forall q\in \ker b,
 \end{equation}
-where $\|q\|_Q$ is defined as
-\[
-    \|q\|_Q^2
-    = \|P\|_{L^2}^2 + \|S\|_{L^2}^2
-    + \|V_g\|_{L^2}^2 + \|V_s\|_{L^2}^2 + |T|^2.
-\]
-Since $-S^\prime = V_s$ and $-P^\prime = V_g$ in $L^2$ if $q\in \ker b$ from Lemma~\ref{lem:ker-b},
-\[
-\begin{aligned}
-    \|S\|_{L^2}^2 \le& C_p^2 \|S^\prime\|_{L^2}^2 = C_p^2 \|V_s\|_{L^2}^2, \\
-    \|P\|_{L^2}^2 \le& C_p^2 \|P^\prime\|_{L^2}^2 = C_p^2 \|V_g\|_{L^2}^2, 
-\end{aligned}
-\]
-where $C_p$ is the Poincar\'{e} constant from Lemma~\ref{lem:poincare}
-and therefore
-\[
-\begin{aligned}
-    \|q\|_Q^2
-    \le (1 + C_p^2)\left(\|V_g\|_{L^2}^2 + \|V_s\|_{L^2}^2\right) + |T|^2.
-    \le \left(1 + C_p^2\right)\|q\|_\triangle^2,
-\end{aligned}
-\]
-where $\|q\|_\triangle^2\coloneqq \|V_g\|_{L^2}^2 + \|V_s\|_{L^2}^2 + |T|^2$.
-Thus, if
+our goal being to show there exists $\alpha > 0$
+such that the inequality is true.
+We introduce a small flux-regularization
+that allows for us to prove conditions
+under which coercivity is present in
+the form
 \begin{equation}
-    \label{eq:star-triangle}
-    a_k\left(q, q\right) \ge \alpha_\triangle \|q\|_\triangle^2,
-    \quad \forall q\in \ker b,
+    \label{eq:trianglenew}
+    a_k^\varepsilon\left(q, \widetilde{q}\right)
+    = a_k\left(q, \widetilde{q}\right)
+    + \varepsilon \left(V_g^\prime, \widetilde{V}_g^\prime\right)
+    + \varepsilon \left(V_s^\prime, \widetilde{V}_s^\prime\right).
 \end{equation}
-then~\eqref{eq:starr} holds with $\alpha = \alpha_\triangle / \left(1 + C_p^2\right)$.
-Finally, if
+To show that 
 \begin{equation}
-    \label{eq:simplified-triangle}
-    a_k\left(q, q\right) \ge \alpha_1\|V_g\|_{L^2}^2 
-    + \alpha_2 \|V_s\|_{L^2}^2
-    + \alpha_3 |T|^2 + C_1,
+    \label{eq:starnew}
+    a_k^\varepsilon\left(q, q\right)
+    \ge \alpha \|q\|_Q, \quad \forall q\in \ker b,
 \end{equation}
-and $\alpha_i > 0$, $i=1,2,3$,
-$C_1 \ge 0$, it follows that~\eqref{eq:star-triangle} holds
-with $\alpha_\triangle = \min{\left(\alpha_1, \alpha_2, \alpha_3\right)}$.
-Below, we will complete the proof of coercivity by finding
-$\alpha_1, \alpha_2, \alpha_3 > 0$ and $C_1 \ge 0$
-that are positive, under certain assumptions.
+we will assume that we have two phases almost
+everywhere and at the outlet;
+that is, 
+\begin{equation}
+    \label{eq:ass1new}
+    \left\{
+        \begin{aligned}
+            0 < S &< 1 \text{ a.e. } Y \in \left(0, 1\right), \\
+            0 < T^k < 1,
+        \end{aligned}
+    \right.
+\end{equation}
+and that the velocity of gas exiting is positive, implying that
+\begin{equation}
+    \label{eq:ass2new}
+    V_g\left(1\right), V_g^k\left(1\right) > 0.
+\end{equation}
+These are both reasonable assumptions because the
+fluid exiting experimental measurements consists of two-phases.
 
-For ease in the following, we rewrite $a_k\left(q, q\right)$ as
-\begin{equation}
-    \label{eq:ak-qq}
-    \begin{aligned}
-        a_k\left(q, q\right)
-        =& - \int_0^\varphi \alpha_1^k P^2\, dy + \int_0^\varphi \alpha_6^k P s\, dy \\
-        &+ \left(\alpha_3^k P + \alpha_4^k S + \alpha_5^k V_g, V_g\right)  \\
-        &+ \left(\alpha_7^k V_\text{G} + \alpha_8^k S + \alpha_9^k V_\text{s}, V_s\right) \\
-        &+ \left(\alpha_{10}^k V_\text{G}\left(1\right)
-        + \alpha_{11}^k T\right)T.
-    \end{aligned}
-\end{equation}
-Since $F\left(P\right) > 0,$
-which implies that $P^k > P_g^w$,
-it follows that
-\begin{equation}
-    \label{eq:a7}
-    \alpha_1^k < 0.
-\end{equation}
-If we assume that
-\begin{equation}
-    \label{eq:two-phases}
-    0 < S < 1,
-\end{equation}
-for almost every $Y\in (0,1)$,
-it follows that 
-\begin{equation}
-    \label{eq:a3-4}
-    \alpha_5^k > 0, \quad\alpha_9^k > 0.
-\end{equation}
-If we further assume that
-\begin{equation}
-    \label{eq:temp-assumption}
-    0 < T^k < 1,
-\end{equation}
-and
-\begin{equation}
-    \label{eq:vg-outlet}
-    V_g^k\left(1\right), V_g\left(1\right) > 0.
-\end{equation}
-The former assumption is along the same lines of~\eqref{eq:two-phases}
-and the latter is physically reasonable
-since gas velocity at the outlet should be positive.
-
-With assumptions $F > 0$,~\eqref{eq:two-phases},~\eqref{eq:temp-assumption},
-and~\eqref{eq:vg-outlet},
+With~\eqref{eq:ass1new} and~\eqref{eq:ass2new} and the fact that
+$F > 0$, it follows that
 it follows that
 \begin{equation}
     \label{eq:ak1}
@@ -1209,24 +1185,48 @@ it follows that
         &+ \left(\alpha_3^k P + \alpha_4^k S + \alpha_7^k V_s, V_g\right).
     \end{aligned}
 \end{equation}
-Clearly, if
-\begin{subequations}
-    \begin{align}
-        t_1^k\left(P, S, V_s\right)\coloneqq \int_0^\varphi \alpha_6^k P S\, dy + \left(\alpha_8^k V_s, S\right)\ge& 0 \label{eq:cond1}\\
-        t_2^k\left(P, S, V_s, V_g\right)\coloneqq \left(\alpha_3^k P + \alpha_4^k S + \alpha_7^k V_s, V_g\right)\ge& 0, \label{eq:cond2}
-    \end{align}
-\end{subequations}
-then we have~\eqref{eq:simplified-triangle}.
-In practice, $P_g^w$ is very small and $V_g^k, V_s^k, V_s \ge 0$,
-so the~\eqref{eq:cond1} is usually positive.
-The second term~\eqref{eq:cond2} is also usually
-positive because $V_g^k, V_s^k, V_s, V_g \ge 0$.
 
-The advantage of the approach above is that it is relatively simple to follow.
-The disadvantage is that it requires the solution to
-satisfy a complicated inequality that is
-not straightforward to pick apart.
+\begin{lemma}
+    \label{lem:A}
+    Let $a_k$ be defined as in~\eqref{eq:a-k-definition},
+    $a_k^\varepsilon$ defined as in~\eqref{eq:trianglenew},
+    and define
+    \begin{subequations}
+        \begin{align}
+            t_1^k\left(P, S, V_s\right)= & \int_0^\varphi \alpha_6^k P S\, dy + \left(\alpha_8^k V_s, S\right), \\
+            t_2^k\left(P, S, V_s, V_g\right)= & \left(\alpha_3^k P + \alpha_4^k S + \alpha_7^k V_s, V_g\right).
+        \end{align}
+    \end{subequations}
+    If 
+    \begin{equation}
+        \label{eq:cond12}
+        t_1^k + t_2^k \ge 0,
+    \end{equation}
+    then~\eqref{eq:starnew} holds with $\alpha > 0$.
+\end{lemma}
+\begin{proof}
+    Since $q\in \ker b$ from Lemma~\ref{lem:ker-b},
+    \[
+        \begin{aligned}
+            \|S\|_{L^2}^2 \le & C_p^2 \|S^\prime\|_{L^2} = C_p^2 \|V_s\|_{L^2}^2, \\
+            \|P\|_{L^2}^2 \le & C_p^2 \|P^\prime\|_{L^2} = C_p^2 \|V_g\|_{L^2}^2,
+        \end{aligned}
+    \]
+    we have $\|q\|_Q^2 \le \left(\|V_g\|_{H^1}^2 + \|V_s\|_{H^1}^2 + T^2\right)\left(1 + C_p^2\right)$.
+    Thus if
+    \begin{equation}
+        \label{eq:A-newnew}
+        a_k^\varepsilon\left(q, q\right) \ge \widetilde{\alpha}\left(
+            \|V_g\|_{H^1}^2 + \|V_s\|_{H^1}^2 + T^2
+        \right),
+    \end{equation}
+    then~\eqref{eq:starnew} holdswith $\alpha = \widetilde{\alpha}/\left(1 + C_p^2\right)$.
+    If~\eqref{eq:cond12}, it follows from~\eqref{eq:ak1} that~\eqref{eq:A-newnew}
+    holds with $\widetilde{\alpha} = \min{\{\alpha_5^k, \alpha_9^k, \alpha_{11}^k, \varepsilon\}}$.
+\end{proof}
 
+
+\textbf{TODO: stopped}
 Alternatively, if we assume that
 \[
     V_g^k, V_s^k, V_s, V_g \ge 0,

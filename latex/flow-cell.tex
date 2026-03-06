@@ -810,6 +810,19 @@
         \qquad
         Q = \left[L^2\left(0, 1\right)\right]^2\times W\times \mathbb{R}.
     \]
+    with norms 
+    \[
+        \begin{aligned}
+        \|w\|_W^2 =& \|u_1\|_{H^1}^2 + \|u_2\|_{H_1}^2, 
+        \quad w = \left(u_1, u_2\right) \in W,\\
+        \|q\|_Q^2 =& \|P\|_{L^2} + \|S\|_{L^2}
+        + \|V_{\text{g}}\|_{H^1}
+        + \|V_{\text{s}}\|_{H^1}
+        + T^2,
+        \quad
+        q = \left(P, S, V_\text{g}, V_\text{s}, T\right) \in Q,
+        \end{aligned}
+    \]
     After dropping the subscript $y$,
     multiplying by test functions, integrating,
     and integrating~\eqref{eq:31c} and~\eqref{eq:32c} by parts,
@@ -856,7 +869,7 @@
             PF\left(P\right) \approx& \alpha_1^k P + \alpha_2^k, \\
             KP\lambda_\text{G}\left(S\right) V_\text{G}
             \approx& \alpha_3^k P + \alpha_4^k\delta S + \alpha_5^k \delta V_\text{G}, \\
-            F\left(P\right) \approx& F\left(P^k\right) + F^\prime\left(P^k\right)\delta P, \\
+            F\left(P\right) \approx& F^k + \left(F^{\prime}\right)^k\delta P, \\
             \nu K \left(\overline{\lambda}_\text{L}\left(S\right)V_\text{G}
             + \overline{D}\left(S\right) V_\text{s}\right) \approx& 
             \alpha_7^k V_\text{G} + \alpha_8^k \delta S + \alpha_9^k V_\text{s}, \\
@@ -865,23 +878,31 @@
             + \alpha_{11}^k \delta T,
         \end{align}
     \end{subequations}
-    where
+    where $F^k\coloneqq F\left(P^k\right)$,
+    $\left(F^{\prime}\right)^k\coloneqq F^\prime\left(P^k\right)$, and
     \begin{subequations}
         \begin{align}
-            \alpha_1^k \coloneqq& F\left(P^k\right) + P^k F^\prime\left(P^k\right), \\
-            \alpha_2^k \coloneqq& - P^k F^\prime\left(P^k\right) P^k, \\
-            \alpha_3^k \coloneqq& K \lambda_\text{G}\left(S^k\right)V_\text{G}^k, \\
-            \alpha_4^k \coloneqq& K P^k V_\text{G}^k \lambda_\text{G}^\prime\left(S^k\right), \\
-            \alpha_5^k \coloneqq& K P^k \lambda_\text{G}\left(S^k\right), \\
-            \alpha_6^k \coloneqq& P_\text{G}^\text{w}F^\prime\left(P^k\right), \\
-            \alpha_7^k \coloneqq& \nu K \overline{\lambda}_\text{L}\left(S^k\right), \\
-            \alpha_8^k \coloneqq& \nu K \left(\overline{\lambda}_\text{L}^\prime\left(S\right)V_\text{G}^k
-                 + \overline{D}^\prime\left(S\right)V_\text{s}^k\right), \\
-            \alpha_9^k \coloneqq& \nu K \overline{D}\left(S^k\right), \\
+            \alpha_1^k \coloneqq& F^k + P^k \left(F^{\prime}\right), \\
+            \alpha_2^k \coloneqq& - \left(P^k\right)^2 \left(F^{\prime}\right)^k, \\
+            \alpha_3^k \coloneqq& K \left(\lambda_\text{G}^\prime\right)^kV_\text{G}^k, \\
+            \alpha_4^k \coloneqq& K P^k V_\text{G}^k \left(\lambda_\text{G}^\prime\right), \\
+            \alpha_5^k \coloneqq& K P^k \lambda_\text{G}^k, \\
+            \alpha_6^k \coloneqq& P_\text{G}^\text{w}\left(F^\prime\right)^k, \\
+            \alpha_7^k \coloneqq& \nu K \overline{\lambda}_\text{L}^k, \\
+            \alpha_8^k \coloneqq& \nu K \left[\left(\overline{\lambda}_\text{L}^\prime\right)^kV_\text{G}^k
+                 + \left(\overline{D}^\prime\right)^k V_\text{s}^k\right], \\
+            \alpha_9^k \coloneqq& \nu K \overline{D}^k, \\
             \alpha_{10}^k \coloneqq& \nu K \overline{\lambda}_\text{L}\left(T^k\right), \\
             \alpha_{11}^k \coloneqq& \nu K \overline{\lambda}_\text{L}^\prime\left(T^k\right)V_\text{G}^k\left(1\right),
         \end{align}
     \end{subequations}
+    where
+    $\left(\lambda_{\text{G}}^\prime\right)^k \coloneqq \lambda_\text{G}^\prime\left(S^k\right)$,
+    $\left(\overline{\lambda}_{\text{L}}^\prime\right)^k \coloneqq \lambda_\text{L}^\prime\left(S^k\right)$,
+    $\lambda_{\text{G}}^k \coloneqq \lambda_\text{G}\left(S^k\right)$,
+    $\overline{\lambda}_{\text{L}}^k \coloneqq \lambda_\text{L}\left(S^k\right)$,
+    $\left(D^\prime\right)^k \coloneqq D^\prime\left(S^k\right)$,
+    and $D^k \coloneqq D\left(S^k\right)$,
     Equations~\eqref{eqs:39} can be expressed as 
     \begin{subequations}
         \label{eqs:39-linearized}
@@ -894,9 +915,8 @@
              =& - \left(\alpha_4^k S^k + \alpha_5^k V_g^k, \hat{v}_g\right) \label{eq:lin-2}\\
             \left(U_l^\prime, \hat{s}\right)
             + \int_0^\varphi \alpha_6^k P\hat{s}\, dy
-            =& - \int_0^\varphi \left(
-                P_\text{G}^\text{w}F\left(P^k\right)
-                - \alpha_6^k P^k
+            =& - P_\text{G}^\text{w}\int_0^\varphi \left(
+                F^k - \left(F^\prime\right)^kP^k
             \right)\hat{s}\, dy, \label{eq:lin-4}\\
             \left(U_l, \hat{v}_s\right)
             - \left(\alpha_7^k V_\text{G} + \alpha_8^k S + \alpha_9^k V_\text{s}, \hat{v}_s\right)
@@ -907,19 +927,10 @@
         \end{align}
     \end{subequations}
 
-    \textbf{TODO: stopped here}
-    Upon summing~\eqref{eq:lin-1},~\eqref{eq:lin-4},
-    and subtracting~\eqref{eq:lin-2},~\eqref{eq:lin-5},~\eqref{eq:lin-7}
-    into one equation, negating the sum of~\eqref{eq:lin-3}
-    and~\eqref{eq:lin-6} into another, 
-    and introducing the notation
-    $q=\left(P, S, V_g, V_s, T\right)$,
-    $w=\left(U_g, U_L\right)$,
-    $\hat{q} = \left(\hat{p}, \hat{s}, \hat{v}_g, \hat{v}_s, \hat{t}\right)$,
-    and $\hat{w}= \left(\hat{u}_g, \hat{u}_L\right)$,
+    Upon adding and subtracting~\eqref{eqs:39-linearized} and~\eqref{eqs:linear},
     the linearized variational problem becomes:
-    given $q^k \in Q$,
-    find $\left(q, w\right) \in Q\times W$ such that
+    given $q^k = \left(P^k, S^k, V_\text{G}^k, V_\text{s}^k, T^k\right) \in Q$,
+    find $\left(\left(P, S, V_\text{G}, V_\text{s}, T\right), \left(U_L, U_G\right)\right) \eqqcolon \left(q, w\right) \in Q\times W$ such that
     \begin{subequations}
         \label{eqs:star}
         \begin{align}
@@ -953,7 +964,7 @@
         = - \left(V_s, \hat{u}_L\right) + \left(S, \hat{u}_L^\prime\right) - T \hat{u}_L\left(1\right)
         - \left(V_g, \hat{u}_g\right) + \left(P, \hat{u}_g^\prime\right),
     \end{equation}
-    and $g: W \to \mathbb{R}, \ell_k: Q \to \mathbb{R}$ are the linear functionals
+    and $g: W \to \mathbb{R}$ and $\ell_k: Q \to \mathbb{R}$ are the linear functionals
     \[
         g\left(\hat{w}\right)
         \coloneqq -P_\text{in}\hat{u}_g\left(0\right) 
@@ -974,6 +985,7 @@
     \]
     respectively.
 
+
     It is well-known that~\eqref{eqs:star}
     has a unique, stable, solution for every $\left(\ell_k, g\right) \in Q^\prime\times W^\prime$
     if and only if $a_k$ is elliptic on the kernel
@@ -987,86 +999,22 @@
         \frac{b\left(q, \hat{w}\right)}{\|q\|_Q \|\hat{w}\|_W}
         \ge \beta.
     \end{equation}
-
-    To show that $a_k$ and $b$
-    are continuous, we use the triangle
-    and Cauchy{--}Schwarz inequalities.
-    From~\eqref{eq:b-definition},
-    in particular, it follows that
-    \[
-        \left|b\left(q, \hat{w}\right)\right|
-        \le \vect{u}\cdot\vect{v}
-        \le \|\vect{u}\|_{\ell^2}\|\vect{v}\|_{\ell^2},
-    \]
-    where
-    \[
-        \begin{aligned}
-        \vect{u} =& \left(\|P\|_{L^2}, \|S\|_{L^2}, \|V_g\|_{L^2}, \|V_s\|_{L^2}, |T|\right), \\
-        \vect{v} =& \left(\|\hat{u}_g^\prime\|_{L^2}, \|\hat{u}_L^\prime\|_{L^2}, \|\hat{u}_g\|_{L^2}, \|\hat{u}_L\|_{L^2}, |\hat{u}_L\left(1\right)|\right).
-        \end{aligned}
-    \]
-    Since $\|u\|_{L^2} \le \|u\|_{H^1}$ for all $u \in H^1\left(0, 1\right)$,
-    $\|u\|_{\ell^2} \le \|q \|_Q$. From the trace inequality,
-    Lemma~\ref{lem:trace}, it follows that
-    \[
-        \begin{aligned}
-            \|b\|_{\ell^2}
-            \le& \sqrt{\|\hat{u}_g\|_{H^1}^2 + \left(1 + C_{tr}^2\right)\|\hat{u}_L\|_{H^1}^2} \\
-            \le & \sqrt{1 + C_{tr}^2}\|\hat{w}\|_W.
-        \end{aligned}
-    \]
-    Thus, $\lvert b\left(q, \hat{w}\right)\rvert \le \sqrt{1 + C_{tr}^2}\|q\|_Q \|\hat{w}\|_W$.
-    
-    For continuity of $a_k$ we can show that
-    \[
-        \lvert a_k\left(q, \hat{q}\right)\rvert
-        \le \vect{u}_a \cdot \vect{v}_a
-        \le \|\vect{u}_a\|_{\ell^2}\|\vect{v}_a\|_{\ell^2},
-    \]
-    where
-    \[
-        \vect{u}_a = \left(C_1 \|P\|_{L^2}, 
-        C_2 \sqrt{\|P\|_{L^2}^2 + \|S\|_{L^2}^2 + \|V_g\|_{L^2}^2},
-        C_3 \sqrt{\|V_g\|_{L^2}^2 + \|S\|_{L^2}^2  + \|V_s\|_{L^2}^2},
-        C_4 \sqrt{\|V_g\|_{H^1}^2 + |T|^2}\right)
-    \]
-    where $C_1 \coloneqq \sqrt{\|\alpha_1^k\|_{\infty, (0, \varphi)}^2 + \|\alpha_6^k\|_{\infty, (0, \varphi)}^2}$,
-    $C_2 \coloneqq \sqrt{\|\alpha_3^k\|_{\infty}^2 + \|\alpha_4^k\|_{\infty}^2 + \|\alpha_5^k\|_{\infty}^2}$,
-    $C_3 \coloneqq \sqrt{\|\alpha_7^k\|_{\infty}^2 + \|\alpha_8^k\|_{\infty}^2 + \|\alpha_9^k\|_{\infty}^2}$,
-    $C_4 \coloneqq \sqrt{\left(\alpha_{10}^k C_{tr}\right)^2 + \left(\alpha_{11}^k\right)^2}$,
-    and
-    \[
-        \vect{v}_a = \left(
-            \sqrt{\|\hat{p}\|_{L^2}^2 + \|\hat{s}\|_{L^2}^2},
-            \|\hat{v}_g\|_{L^2},
-            \|\hat{v}_s\|_{L^2},
-            |\hat{t}|
-        \right).
-    \]
-    Similarly, it follows that
-    \[
-        a_k\left(q, \hat{q}\right) \le C_u \|q\|_Q \|\hat{q}\|_Q,
-    \]
-    where $C_u = \max\{C_1, C_2, C_3, C_4\}$.
-    To show that $\ell_k \in Q^\prime$ and $g \in W^\prime$,
-    we can find constants $C_{\ell_k}, C_g > 0$ such that
-    \[
-        |\ell_k\left(\hat{q}\right)| \le C_{\ell_k} \|\hat{q}\|_Q,
-        \quad
-        |g\left(\hat{w}\right)| \le C_g \|\hat{w}\|_W.
-    \]
-    $C_{\ell_k}$ is found by assuming boundedness
-    of $\alpha_i^k$, $i=2,4,5,8, 11$,
-    as well as $P_g^wF\left(P^k\right) - \alpha_6^k P^k$,
-    and $C_g$ arises from the trace inequality,
-    Lemmae~\ref{lem:trace} and~\ref{lem:trace2}.
+    The continuity of $b$ follows from the
+    triangle and Cauchy{--}Schwarz inequalities,
+    as illustrated in~\ref{prf:cnt-b}.
+    Continuity of $a_k$ follows similarly if
+    $\alpha_j^k$ is bounded for $j=1, 3, 4,\ldots,9$.
+    Additionally $g\in W^\prime$
+    and $\ell_k\in Q^\prime$
+    if $\alpha_j^k$ is bounded for $j=2, 4, 5, 8$.
 
 
     To find $\beta > 0$, note that,
     for each fixed $\hat{w}\in W$, the map
     $L_{\hat{w}}: Q \to \mathbb{R}$ defined as
     $L_{\hat{w}}\left(q\right) = b\left(q, \hat{w}\right)$
-    is a bounded linear functional on $Q$.
+    is a bounded linear functional on $\left(Q, \|\cdot\|_Q\right),$
+    so $L_{\hat{w}}\in Q^\prime$.
     By the Riesz Representation Theorem, there exists a unique
     element $B^\ast \hat{w}\in Q$ such that
     \[
@@ -1076,23 +1024,26 @@
     From the definition of 
     \[
         b\left(q, \hat{w}\right)
-        = \left(P, \hat{u}_g^\prime\right)
-        + \left(S, \hat{u}_L^\prime\right)
-        - \left(V_g, \hat{u}_g\right)
-        - \left(V_s, \hat{u}_L\right)
+        = \left(P, \hat{u}_g^\prime\right)_{L^2}
+        + \left(S, \hat{u}_L^\prime\right)_{L^2}
+        - \left(V_g, \hat{u}_g\right)_{L^2}
+        - \left(V_s, \hat{u}_L\right)_{L^2}
         - T \hat{u}_L\left(1\right),
     \]
     it follows that
     \[
         B^\ast \hat{w}
-        = \left(\hat{u}_g^\prime, \hat{u}_L^\prime, -\hat{u}_g, -\hat{u}_L, -\hat{u}_L\left(1\right)\right).
+        = \left(\hat{u}_g^\prime, \hat{u}_L^\prime, a_3, a_4, -\hat{u}_L\left(1\right)\right) \in Q
     \]
     Thus, 
     \[
-        \sup_{q\ne 0} \frac{b\left(q, \hat{w}\right)}{\|q\|_Q}
-        =\sup_{q\ne 0} \frac{\left(q, B^\ast \hat{w}\right)}{\|q\|_Q} 
+        \sup_{\substack{q\ne 0\\ q\in Q}} \frac{b\left(q, \hat{w}\right)}{\|q\|_Q}
+        =\sup_{\substack{q\ne 0\\ q\in Q}} \frac{\left(q, B^\ast \hat{w}\right)}{\|q\|_Q} 
         = \|B^\ast \hat{w}\|_Q.
     \]
+    where $a_3$ and $a_4$ uniquely solve $\left(-V_g, \hat{u}_g\right)_{L^2} = \left(V_g, a_3\right)_{H^1}$
+    and $-\left(V_s, \hat{u}_L\right)_{L^2} = \left(V_s, a_4\right)_{H^1}$, respectively.
+    Therefore $\|B^\ast \hat{w}\|_Q \ge \|\hat{w}\|_W$ and together
     Consequently, 
     \begin{equation}
         \label{eq:45}
@@ -1101,22 +1052,18 @@
         \frac{| b\left(q, \hat{w}\right)|}{\|q\|_Q \|\hat{w}\|_W}
         = \inf_{\substack{\hat{w}\in W\\\hat{w}\ne 0}}
         \frac{\|B^\ast \hat{w}\|_Q}{\|\hat{w}\|_W}
-        \ge \inf_{\substack{\hat{w}\in W\\\hat{w}\ne 0}}
-        \frac{\sqrt{\|\hat{u}_g\|_{H^1}^2 + \|\hat{u}_L\|_{H^1}^2}}{\sqrt{\|\hat{u}_g\|_{H^1}^2 + \|\hat{u}_L\|_{H^1}^2}}
         = 1.
     \end{equation}
 
-    For coercivity of $a_k$ on the kernel of $B$,
-    we first need to characterize the kernel.
-    This is illustrated in the following lemma.
+    To determine whether~\eqref{eqs:star}
+    has a unique, stable, solution, it remains
+    to show that $a_k$ is coercive on the kernel of $B$.
+    To this end, we first characterize the kernel
+    in the following Lemma.
 
 \begin{lemma}[Characterization of $\ker b$]\label{lem:ker-b}
-Let
-\[
-b(q,\hat w)= - (V_s,\hat u_L) + (S,\hat u_L') - T\,\hat u_L(1)
-             - (V_g,\hat u_g) + (P,\hat u_g'),
-\quad \hat w=(\hat u_g,\hat u_L)\in W.
-\]
+Let $b$ be the bilinear
+form defined in~\eqref{eq:b-definition}.
 Then $q\in\ker b$ if and only if
 \begin{subequations}
     \begin{align}
@@ -1136,33 +1083,29 @@ Then $q\in\ker b$ if and only if
     For necessity, assume $b\left(q, \left(\hat u_g, 0\right)\right) = 0$
     and define the distributional derivative $P'$ by
     \[
-        \left<P',\hat u_g\right> = - \left(P,\hat u_g'\right)
-        \quad\forall \hat u_g\in C_c^\infty(0,1).
+        \left<P',\phi\right> = - \left(P, \phi\right)
+        \quad\forall \phi\in C_c^\infty(0,1).
     \]
     Then $P'\in H^{-1}(0,1)$ and since $b\left(q, \left(\hat u_g, 0\right)\right) = 0$
     implies that $\left(V_g,\hat u_g\right) = \left(P,\hat u_g'\right)$,
     we have that
     \[
-        -\left<P',\hat u_g\right> = \left<V_g,\hat u_g\right> 
+        -\left<P',\hat u_g\right> = \left(V_g,\hat u_g\right) 
         \quad\forall \hat u_g\in C_c^\infty(0,1)\subset H^1\left(0, 1\right).
     \]
     Since this is true for all $V_g\in L^2\left(0, 1\right)$,
     it must be true that $P^\prime \in L^2\left(0, 1\right)$,
     so $V_g = - P'$ in $L^2$. Substitution of this result into $b\left(q, \left(\hat u_g, 0\right)\right) = 0$
     and integration by parts shows that $P\in H_0^1(0,1)$.
-
-    For~\eqref{eq:47b}, we assume it holds, integrate by parts,
-    and find that $b\left(q, (0,\hat u_L)\right) = 0$.
-    Conversely, assume $b\left(q, (0,\hat u_L)\right) = 0$
-    for all $u_L \in H^1(0,1)$. Since this is true for all
-    $u_L \in C_c^\infty(0,1)$, the same argument as above shows that
-    $V_s = - S'$ in $L^2$. Using this result
-    and integrating by parts shows that $S\left(0\right) = 0$, $T=S\left(1\right)$.
+    The proof for~\eqref{eq:47b} is similar 
+    picking $\hat{u}_g = 0$
+    $\hat{u}_L\in C_c^\infty\left(0, 1\right)$
+    or $\hat{u}_L\in H^1\left(0, 1\right)$.
 \end{proof}
 
 We want to show that there exists $\alpha > 0$ such that
 \begin{equation}
-    \label{eq:star}
+    \label{eq:starr}
     a_k\left(q, q\right) \ge \alpha \|q\|_Q^2,
     \quad \forall q\in \ker b,
 \end{equation}
@@ -1195,7 +1138,7 @@ Thus, if
     a_k\left(q, q\right) \ge \alpha_\triangle \|q\|_\triangle^2,
     \quad \forall q\in \ker b,
 \end{equation}
-then~\eqref{eq:star} holds with $\alpha = \alpha_\triangle / \left(1 + C_p^2\right)$.
+then~\eqref{eq:starr} holds with $\alpha = \alpha_\triangle / \left(1 + C_p^2\right)$.
 Finally, if
 \begin{equation}
     \label{eq:simplified-triangle}
@@ -1490,7 +1433,7 @@ Substituting and rearranging, this requirement can be simplified to
     where $\mathbb{P}_k$ is the space of polynomials
     of degree at most $k$.
 
-    The discrete variational form of~\eqref{eq:star} is:
+    The discrete variational form of~\eqref{eqs:star} is:
     find $\left(q_h, w_h\right) \in Q_h \times W_h$ such that
     \begin{equation}
         \label{eq:58}
@@ -2233,6 +2176,84 @@ Substituting and rearranging, this requirement can be simplified to
     \]
     Rearranging yields the result~\eqref{eq:52}.
 \end{proof}
+    \begin{proof}[Continuity of $b$]
+        \label{prf:cnt-b}
+        Use the triangle and Cauchy{--}Schwarz inequalities.
+    From~\eqref{eq:b-definition},
+    in particular, it follows that
+    \[
+        \left|b\left(q, \hat{w}\right)\right|
+        \le \vect{u}\cdot\vect{v}
+        \le \|\vect{u}\|_{\ell^2}\|\vect{v}\|_{\ell^2},
+    \]
+    where
+    \[
+        \begin{aligned}
+        \vect{u} =& \left(\|P\|_{L^2}, \|S\|_{L^2}, \|V_g\|_{L^2}, \|V_s\|_{L^2}, |T|\right), \\
+        \vect{v} =& \left(\|\hat{u}_g^\prime\|_{L^2}, \|\hat{u}_L^\prime\|_{L^2}, \|\hat{u}_g\|_{L^2}, \|\hat{u}_L\|_{L^2}, |\hat{u}_L\left(1\right)|\right).
+        \end{aligned}
+    \]
+    Since $\|u\|_{L^2} \le \|u\|_{H^1}$ for all $u \in H^1\left(0, 1\right)$,
+    $\|u\|_{\ell^2} \le \|q \|_Q$. From the trace inequality,
+    Lemma~\ref{lem:trace}, it follows that
+    \[
+        \begin{aligned}
+            \|b\|_{\ell^2}
+            \le& \sqrt{\|\hat{u}_g\|_{H^1}^2 + \left(1 + C_{tr}^2\right)\|\hat{u}_L\|_{H^1}^2} \\
+            \le & \sqrt{1 + C_{tr}^2}\|\hat{w}\|_W.
+        \end{aligned}
+    \]
+    Thus, $\lvert b\left(q, \hat{w}\right)\rvert \le \sqrt{1 + C_{tr}^2}\|q\|_Q \|\hat{w}\|_W$.
+    \end{proof}
+    
+    \begin{proof}[Continuity of $a_k$]
+        \label{prf:cnt-ak}
+    For continuity of $a_k$ we follow a procedure
+    similar to~\ref{prf:cnt-b}. We can show that
+    \[
+        \lvert a_k\left(q, \hat{q}\right)\rvert
+        \le \vect{u}_a \cdot \vect{v}_a
+        \le \|\vect{u}_a\|_{\ell^2}\|\vect{v}_a\|_{\ell^2},
+    \]
+    where
+    \[
+        \vect{u}_a = \left(C_1 \|P\|_{L^2}, 
+        C_2 \sqrt{\|P\|_{L^2}^2 + \|S\|_{L^2}^2 + \|V_g\|_{L^2}^2},
+        C_3 \sqrt{\|V_g\|_{L^2}^2 + \|S\|_{L^2}^2  + \|V_s\|_{L^2}^2},
+        C_4 \sqrt{\|V_g\|_{H^1}^2 + |T|^2}\right)
+    \]
+    where $C_1 \coloneqq \sqrt{\|\alpha_1^k\|_{\infty, (0, \varphi)}^2 + \|\alpha_6^k\|_{\infty, (0, \varphi)}^2}$,
+    $C_2 \coloneqq \sqrt{\|\alpha_3^k\|_{\infty}^2 + \|\alpha_4^k\|_{\infty}^2 + \|\alpha_5^k\|_{\infty}^2}$,
+    $C_3 \coloneqq \sqrt{\|\alpha_7^k\|_{\infty}^2 + \|\alpha_8^k\|_{\infty}^2 + \|\alpha_9^k\|_{\infty}^2}$,
+    $C_4 \coloneqq \sqrt{\left(\alpha_{10}^k C_{tr}\right)^2 + \left(\alpha_{11}^k\right)^2}$,
+    and
+    \[
+        \vect{v}_a = \left(
+            \sqrt{\|\hat{p}\|_{L^2}^2 + \|\hat{s}\|_{L^2}^2},
+            \|\hat{v}_g\|_{L^2},
+            \|\hat{v}_s\|_{L^2},
+            |\hat{t}|
+        \right).
+    \]
+    Similarly, it follows that
+    \[
+        a_k\left(q, \hat{q}\right) \le C_u \|q\|_Q \|\hat{q}\|_Q,
+    \]
+    where $C_u = \max\{C_1, C_2, C_3, C_4\}$.
+    To show that $\ell_k \in Q^\prime$ and $g \in W^\prime$,
+    we can find constants $C_{\ell_k}, C_g > 0$ such that
+    \[
+        |\ell_k\left(\hat{q}\right)| \le C_{\ell_k} \|\hat{q}\|_Q,
+        \quad
+        |g\left(\hat{w}\right)| \le C_g \|\hat{w}\|_W.
+    \]
+    $C_{\ell_k}$ is found by assuming boundedness
+    of $\alpha_i^k$, $i=2,4,5,8, 11$,
+    as well as $P_g^wF\left(P^k\right) - \alpha_6^k P^k$,
+    and $C_g$ arises from the trace inequality,
+    Lemmae~\ref{lem:trace} and~\ref{lem:trace2}.
+    \end{proof}
+
 
 
 \begin{theorem}[Equivalence of the constraint equation and derivative identities]

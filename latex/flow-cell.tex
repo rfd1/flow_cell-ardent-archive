@@ -751,6 +751,13 @@
     boundary conditions~\eqref{eqs:23}
     are independent of $X$ and thus entail only a one-dimensional problem.
 
+    The outlet flow-rates,~\eqref{eq:24} and~\eqref{eq:25}, can then be expressed as
+    \begin{equation}
+        \label{eq:2425-prime}
+        {V}_\alpha = \beta U_{\alpha\text{, y}}\left(1\right), 
+    \end{equation}
+    for $\alpha=\text{G}$ and $\text{L}$, respectively.
+
     % Since gas flows through the membrane,~\eqref{eq:33a} with
     % the first of~\eqref{eq:23a} and~\eqref{eq:73} illustrates that the gas flow-rate $U_\text{G}$
     % increases from 0
@@ -813,11 +820,11 @@
     with norms 
     \[
         \begin{aligned}
-        \|w\|_W^2 =& \|u_1\|_{H^1}^2 + \|u_2\|_{H_1}^2, 
+        \|w\|_W^2 =& \|u_1\|_{H^1}^2 + \|u_2\|_{H^1}^2, 
         \quad w = \left(u_1, u_2\right) \in W,\\
-        \|q\|_Q^2 =& \|P\|_{L^2} + \|S\|_{L^2}
-        + \|V_{\text{g}}\|_{H^1}
-        + \|V_{\text{s}}\|_{H^1}
+        \|q\|_Q^2 =& \|P\|_{L^2}^2 + \|S\|_{L^2}^2
+        + \|V_{\text{g}}\|_{H^1}^2
+        + \|V_{\text{s}}\|_{H^1}^2
         + T^2,
         \quad
         q = \left(P, S, V_\text{g}, V_\text{s}, T\right) \in Q,
@@ -1041,9 +1048,55 @@
         =\sup_{\substack{q\ne 0\\ q\in Q}} \frac{\left(q, B^\ast \hat{w}\right)}{\|q\|_Q} 
         = \|B^\ast \hat{w}\|_Q.
     \]
-    where $a_3$ and $a_4$ uniquely solve $\left(-V_g, \hat{u}_g\right)_{L^2} = \left(V_g, a_3\right)_{H^1}$
-    and $-\left(V_s, \hat{u}_L\right)_{L^2} = \left(V_s, a_4\right)_{H^1}$, respectively.
-    Therefore $\|B^\ast \hat{w}\|_Q \ge \|\hat{w}\|_W$ and together
+    where $a_3$ and $a_4$ are the unique $H^1$-Riesz representatives of the
+    functionals $V_g \mapsto - \left(V_g, \hat{u}_g\right)_{L^2}$ and
+    $V_s \mapsto - \left(V_s, \hat{u}_L\right)_{L^2}$, respectively; that is,
+    \[
+        \left(V_g, a_3\right)_{H^1}
+        = - \left(V_g, \hat{u}_g\right)_{L^2},
+        \quad \forall V_g \in H^1\left(0, 1\right),
+    \]
+    and
+    \[
+        \left(V_s, a_4\right)_{H^1}
+        = - \left(V_s, \hat{u}_L\right)_{L^2},
+        \quad \forall V_s \in H^1\left(0, 1\right).
+    \]
+    If $\hat{u}_g = 0$ or $\hat{u}_L = 0$, 
+    we get the trivial case where $\|a_3\| = 0$ or $\|a_4\|=0$, respectively.
+    Testing these identities with $V_g = \hat{u}_g\ne 0$ and $V_s = \hat{u}_L\ne 0$ gives
+    \[
+        \|a_3\|_{H^1}\|\hat{u}_g\|_{H^1}
+        \ge \|\hat{u}_g\|_{L^2}^2,
+        \quad
+        \|a_4\|_{H^1}\|\hat{u}_L\|_{H^1}
+        \ge \|\hat{u}_L\|_{L^2}^2.
+    \]
+    Consequently,
+    \[
+        \begin{aligned}
+            \|B^\ast \hat{w}\|_Q^2
+            \ge&
+            \|\hat{u}_g^\prime\|_{L^2}^2
+            + \frac{\|\hat{u}_g\|_{L^2}^4}{\|\hat{u}_g\|_{H^1}^2}
+            + \|\hat{u}_L^\prime\|_{L^2}^2
+            + \frac{\|\hat{u}_L\|_{L^2}^4}{\|\hat{u}_L\|_{H^1}^2}
+            + \left|\hat{u}_L\left(1\right)\right|^2,
+            \quad, \hat{u}_g \neq 0, \; \hat{u}_L \neq 0.
+        \end{aligned}
+    \]
+    Writing $a = \|u\|_{L^2}^2$ and $b = \|u^\prime\|_{L^2}^2$,
+    we have
+    \[
+        b + \frac{a^2}{a+b}
+        = a + b - \frac{ab}{a+b}
+        \ge \frac{3}{4}\left(a+b\right),
+    \]
+    since $ab \le (a+b)^2/4$.
+    Applying this estimate to $\hat{u}_g$ and $\hat{u}_L$ yields
+    \[
+        \|B^\ast \hat{w}\|_Q^2 \ge \frac{3}{4}\|\hat{w}\|_W^2.
+    \]
     Consequently, 
     \begin{equation}
         \label{eq:44}
@@ -1052,7 +1105,7 @@
         \frac{| b\left(q, \hat{w}\right)|}{\|q\|_Q \|\hat{w}\|_W}
         = \inf_{\substack{\hat{w}\in W\\\hat{w}\ne 0}}
         \frac{\|B^\ast \hat{w}\|_Q}{\|\hat{w}\|_W}
-        = 1.
+        \ge \frac{\sqrt{3}}{2}.
     \end{equation}
 
     To determine whether~\eqref{eqs:40}
@@ -1161,7 +1214,7 @@ that is,
     \left\{
         \begin{aligned}
             0 < S &< 1 \text{ a.e. } Y \in \left(0, 1\right), \\
-            0 < T^k < 1,
+            0 < T^k &< 1,
         \end{aligned}
     \right.
 \end{equation}
@@ -1354,7 +1407,7 @@ that is not straightforward to pick apart, and it is a constraint on the solutio
     \begin{subequations}
         \label{eqs:66}
         \begin{align}
-            \ell_1 =& \varphi \frac{r - 1}{r^N - 1}, \label{eq:66a} \\
+            \ell_1 =& \varphi \left(\frac{r - 1}{r^N - 1}\right), \label{eq:66a} \\
             \ell_1 =& \frac{r - 1}{r^{2N} - 1}, \label{eq:66b}
         \end{align}
     \end{subequations}
@@ -1362,100 +1415,90 @@ that is not straightforward to pick apart, and it is a constraint on the solutio
     whose solution implies that (if $0 < \varphi < 1/2$),
     \begin{equation}
         \label{eq:67}
-        r = \left(\frac{1 - \varphi}{\varphi}\right)^{1/N}.
+        r = \left(\frac{1 - \varphi}{\varphi}\right)^{1/N},
     \end{equation}
-    Given $0 < \varphi < 1/2$ and a positive $N$,
-    $r > 1$ is uniquely determined from~\eqref{eq:67},
-    and $\ell_1$ is then found from~\eqref{eq:66a}.
-    The mesh $\mathcal{L}_h$ is then constructed
-    using~\eqref{eq:65a}.
+    enabling $r>1$ to be determined from~\eqref{eq:67}
+    and $\ell_1$ from~\eqref{eq:66a}.
 
 
     We consider the following finite-dimensional function spaces,
     \[
     \left\{
         \begin{aligned}
-        \mathcal{H}_k =& \left\{
+        \mathcal{H}_d =& \left\{
             v\in H^1\left(0, 1\right):
-            \; v|_L \in \mathbb{P}_k, \;\forall L \in \mathcal{L}_h
+            \; v|_L \in \mathbb{P}_d, \;\forall L \in \mathcal{L}_h
         \right\}, \\
-        \mathcal{X}_k =& \left\{
+        \mathcal{X}_d =& \left\{
             v\in L^2\left(0, 1\right):
-            \; v|_L \in \mathbb{P}_k, \;\forall L \in \mathcal{L}_h
+            \; v|_L \in \mathbb{P}_d, \;\forall L \in \mathcal{L}_h
         \right\}, 
         \end{aligned}
     \right.
     \]
-    where $\mathbb{P}_k$ is the space of polynomials
-    of degree at most $k$.
+    where $\mathbb{P}_d$ is the space of polynomials
+    of degree at most $d$.
 
     The discrete variational form of~\eqref{eqs:40} is:
     find $\left(q_h, w_h\right) \in Q_h \times W_h$ such that
     \begin{equation}
         \label{eq:68}
-    \begin{aligned}
-    a_k\left(q_h, \hat{q}_h\right) + b(\hat q_h, w_h)
-    =& \ell_k\left(\hat{q}_h\right), \\
-    b(q_h, \hat w_h)
-    =& g(\hat w_h),
-    \end{aligned}
+        \begin{aligned}
+            a_k\left(q_h, \hat{q}_h\right) + b(\hat q_h, w_h)
+                =& \ell_k\left(\hat{q}_h\right), \\
+            b(q_h, \hat w_h)
+                =& g(\hat w_h),
+        \end{aligned}
     \end{equation}
     for all $\left(\hat{q}_h, \hat{w}_h\right) \in Q_h \times W_h$.
     If 
     \[
-        W_h = \mathcal{H}_k^2,
+        W_h = \mathcal{H}_d^2,
         \quad
-        Q_h = \mathcal{X}_{k-1}^2 \times W_h \times \mathbb{R},
+        Q_h = \mathcal{X}_{d-1}^2 \times W_h \times \mathbb{R},
     \]
-    for some $k\ge 1$, it can be shown that
+    for some $d\ge 1$, it can be shown that
     \begin{equation}
         \label{eq:69}
         \inf_{\substack{w_h\in W_h,\\w_h\ne 0}}
         \sup_{\substack{q_h\in Q_h,\\q_h\ne 0}}
-        \frac{b(q_h,w_h)}{\|q_h\|_Q \|w_h\|_W} \ge 1.
+        \frac{b(q_h,w_h)}{\|q_h\|_Q \|w_h\|_W} \ge \frac{\sqrt{3}}{2}.
     \end{equation}
-    Here, we use the same product norms as above:
+    This follows from a similar argument as the
+    formulation in infinite-dimensional function spaces,
+    and using the fact that 
+    $u_{g,h}^\prime, u_{L,h}^\prime \in \mathcal{X}_{d-1}$
+    since $u_{g,h}, u_{L,h}\in \mathcal{H}_d$ for $d\ge 1$.
+
+    The nonlinear discrete problem is solved by Newton iteration, while
+    \eqref{eq:68} is the linearized subproblem solved at each iteration.
+    For $k=0$, we initialize the discrete fields by
+    $S_h^0\left(y\right)=0.99-0.3y$ and
+    $P_h^0\left(y\right)=P_\text{in}-y\left(P_\text{in}-P_\text{out}\right)$,
+    set $T_h^0=S_h^0\left(1\right)$, take
+    $V_{g,h}^0\left(y\right)=0.1$ and $U_{L,h}^0\left(y\right)=10$,
+    and set the remaining fields to zero.
+    Given the current iterate $\left(q_h^k, w_h^k\right)$, we solve
+    \eqref{eq:68} with coefficients evaluated at $q_h^k$ to obtain the
+    full Newton trial state
+    $\left(\widetilde{q}_h^{k+1}, \widetilde{w}_h^{k+1}\right)$.
+    The next iterate $\left(q_h^{k+1}, w_h^{k+1}\right)$
+    is then obtained through
     \[
-        \|q_h\|_Q^2 = \|P_h\|_{L^2}^2 + \|S_h\|_{L^2}^2
-        + \|V_{g,h}\|_{L^2}^2 + \|V_{s,h}\|_{L^2}^2 + |T_h|^2,
-        \quad
-        \|w_h\|_W^2 = \|\hat{u}_{g,h}\|_{H^1}^2 + \|\hat{u}_{L,h}\|_{H^1}^2.
-    \]
-    To see this, we note that for any $w_h = \left(\hat{u}_{g,h}, \hat{u}_{L,h}\right) \in W_h$,
-    we can choose $q_h = \left(P_h, S_h, V_{g,h}, V_{s,h}, T_h\right) \in Q_h$ such that
-    \[
-        q_h\left(\hat{w}_h\right) = \left(
-            \hat{u}_{g,h}^\prime, \hat{u}_{L,h}^\prime,
-            -\hat{u}_{g,h}, -\hat{u}_{L,h}, 0
+        \left(q_h^{k+1}, w_h^{k+1}\right)
+        = \left(1-\lambda_k\right)\left(q_h^k, w_h^k\right)
+        + \lambda_k\left(
+            \widetilde{q}_h^{k+1}, \widetilde{w}_h^{k+1}
         \right),
     \]
-    implying that $b\left(q_h\left(\hat{w}_h\right), \hat{w}_h\right) = \|q_h\left(\hat{w}_h\right)\|_Q^2$.
-    The result follows from the fact that
-    \[
-        \sup_{\substack{q_h\in Q_h,\\q_h\ne 0}}
-        \frac{b(q_h,\hat{w}_h)}{\|q_h\|_Q} 
-        \ge \frac{b(q_h\left(\hat{w}_h\right),\hat{w}_h)}{\|q_h\left(\hat{w}_h\right)\|_Q}
-        = \|\hat{w}_h\|_W.
-    \]
-    \textbf{TODO: there is something wrong here.}
-
-    The discrete variational form~\eqref{eq:68} is solved using
-    Newton's method with a back-tracing line search.
+    where $\lambda_k\in\left(0,1\right]$ is the step length returned by the
+    backtracking line search.
 
     Using the numerical solution $\left(q_h^\star, w_h^\star\right) \in Q_h \times W_h$,
     with $q_h ^\star= \left(P_h^\star, S_h^\star, V_{g,h}^\star, V_{s,h}^\star, T_h^\star\right)$,
     and $w_h^\star = \left(U_{g,h}^\star, U_{L,h}^\star\right)$,
     the outlet flow-rates of gas and liquid can be computed as
-    \begin{equation}
-        \label{eq:70}
-        {V}_\text{G} = \frac{\kappa \beta}{K_{yy}} U_g\left(1\right),
-    \end{equation}
-    and
-    \begin{equation}
-        \label{eq:71}
-        {V}_\text{L} = \frac{\kappa\beta}{K_{yy}} U_L\left(1\right),
-    \end{equation}
-    respectively.
+    the discrete form of~\eqref{eq:2425-prime}.
 
     \section{Numerical Experiments}
     A variety of numerical experiments
@@ -1463,7 +1506,7 @@ that is not straightforward to pick apart, and it is a constraint on the solutio
     and convergence of the mixed finite element method
     described above.
     The numerical experiments were performed
-    using the parameters depicted in the table below.
+    using the parameters depicted in Table~\ref{tbl:1}.
 
     \begin{table}
         \centering
@@ -1471,7 +1514,7 @@ that is not straightforward to pick apart, and it is a constraint on the solutio
         \begin{tabular}{c|c}
             Parameter & Value \\
             \hline
-            $K_{yy}$ & 60.0175 \\
+            $K$ & 60.0175 \\
             $\mathsf{P_w}$ & 0.3406 \\
             $\mathsf{P_{atm}}$ & 0.0950 \\
             $P_\text{G}^\text{w}$ & 0.0033 \\
@@ -1534,7 +1577,7 @@ that is not straightforward to pick apart, and it is a constraint on the solutio
             (middle) Residual norm
             as a function of Newton iteration
             $k$, both for full Newton step
-            and back-tracing line search.
+            and backtracking line search.
             Here, the full Newton step
             for each iteration is obtained
             by using the solution from the line

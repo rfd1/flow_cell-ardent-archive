@@ -2,6 +2,14 @@ import matplotlib.pyplot as plt
 import os
 
 
+def file_to_flux_regularization_eps(filename: str) -> float | None:
+    with open(filename, "r") as f:
+        for line in f:
+            if line.startswith("flux_regularization_eps:"):
+                return float(line.split(":")[1].strip())
+    return None
+
+
 def file_to_tjks(filename: str, dataset: int = 1) -> list[float]:
     t1ks = []
     t2ks = []
@@ -51,16 +59,43 @@ def file_to_coeffs(filename: str, dataset: int = 1) -> list[float]:
 def file_to_SNES_function_norms(filename: str, dataset: int = 1) -> list[float]:
     j = 0
     lambdas = []
-    snes_previous_value = None
-    snes_linesearch_value = None
+    linesearch_norms = []
+    full_step_norms = []
+    initial_norm = None
+    current_iteration = None
+    stage1_norms = []
+    current_lambda = None
+
+    def flush_iteration() -> None:
+        nonlocal initial_norm, stage1_norms, current_lambda
+        if current_iteration is None:
+            return
+        if initial_norm is None and stage1_norms:
+            # The first 0-norm recorded for the dataset is the shared baseline.
+            initial_norm = stage1_norms[0]
+            linesearch_norms.append(initial_norm)
+            full_step_norms.append(initial_norm)
+        if stage1_norms:
+            linesearch_norms.append(stage1_norms[0])
+            if len(stage1_norms) > 1:
+                full_step_norms.append(stage1_norms[1])
+            else:
+                full_step_norms.append(float("nan"))
+            lambdas.append(float("nan") if current_lambda is None else current_lambda)
+        stage1_norms = []
+        current_lambda = None
+
     with open(filename, "r") as f:
         for line in f:
             if line.startswith("k = ") and 'alpha' in line:
                 i_k = int(line.split(', ')[0].split(" = ")[1])
-                snes_previous_value = None
-                snes_linesearch_value = None
                 if (i_k == 0):
+                    if j == dataset and current_iteration is not None:
+                        flush_iteration()
                     j += 1
+                if j == dataset and current_iteration is not None:
+                    flush_iteration()
+                current_iteration = i_k
 
             if (j < dataset):
                 continue
@@ -71,41 +106,41 @@ def file_to_SNES_function_norms(filename: str, dataset: int = 1) -> list[float]:
                 parts = line.split(" ")
                 norm = float(parts[-1])
                 i_j = int(parts[2])
-                if snes_previous_value is None and i_k == 0:
-                    snes_previous_value = norm
-                    linesearch_norms = [norm]
-                    full_step_norms = [norm]
-                elif snes_linesearch_value is None and i_j == 1:
-                    snes_linesearch_value = norm
+                if i_j == 0 and initial_norm is None:
+                    initial_norm = norm
                     linesearch_norms.append(norm)
-                elif i_j == 1:
                     full_step_norms.append(norm)
+                elif i_j == 1:
+                    stage1_norms.append(norm)
 
             if ('Line search' in line) and ('lambda' in line):
-                lambda_value = float(line.split("lambda=")[1])
-                lambdas.append(lambda_value)
+                current_lambda = float(line.split("lambda=")[1])
             elif 'Line search: Using full step:' in line:
-                lambdas.append(1.0)
+                current_lambda = 1.0
 
-
-            # if snes_full_step_value is not None:
-            #     print(f"SNES Function norms at k={i_k} : previous={snes_previous_value}, linesearch={snes_linesearch_value}, full_step={snes_full_step_value}")
+    flush_iteration()
 
     for i in range(len(linesearch_norms)):
         if i == 0:
             print(f"k={i}: linesearch norm={linesearch_norms[i]}, full step norm={full_step_norms[i]}")
         else:
-            print(f"k={i}: linesearch norm={linesearch_norms[i]}, lambda={lambdas[i-1]}, full step norm={full_step_norms[i]}")
-    # print(f"SNES Function norms = {norms}")
+            lambda_value = lambdas[i-1] if i - 1 < len(lambdas) else float("nan")
+            print(
+                f"k={i}: linesearch norm={linesearch_norms[i]}, "
+                f"lambda={lambda_value}, full step norm={full_step_norms[i]}"
+            )
     return linesearch_norms, full_step_norms, lambdas 
 
 
 def main(filename: str, dataset=1):
+    flux_regularization_eps = file_to_flux_regularization_eps(filename)
     t1ks, t2ks = file_to_tjks(filename, dataset)
     linesearch_norms, full_step_norms, lambdas = file_to_SNES_function_norms(filename, dataset)
     coeffs_Vg, coeffs_Vs = file_to_coeffs(filename, dataset)
 
     fig, ax = plt.subplots(3, 1, figsize=(5, 7), sharex=True)
+    if flux_regularization_eps is not None:
+        fig.suptitle(rf"FlowCell Diagnostics ($\varepsilon={flux_regularization_eps:.1e}$)")
 
     ax[0].plot(range(len(t1ks)), t1ks, marker='o', label='$t_1^k$')
     ax[0].plot(range(len(t2ks)), t2ks, marker='s', label='$t_2^k$')
@@ -130,7 +165,10 @@ def main(filename: str, dataset=1):
     ax[2].legend()
     ax[2].grid()
 
-    fig.tight_layout()
+    if flux_regularization_eps is not None:
+        fig.tight_layout(rect=(0., 0., 1., 0.97))
+    else:
+        fig.tight_layout()
     output_file = os.path.join("latex", filename.replace(".txt", "_plot.png"))
     fig.savefig(output_file)
 

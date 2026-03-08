@@ -1,4 +1,6 @@
-source /dolfinx-env/bin/activate
+#!/usr/bin/env sh
+
+. /dolfinx-env/bin/activate
 
 for i in 1 2 3 4
 do

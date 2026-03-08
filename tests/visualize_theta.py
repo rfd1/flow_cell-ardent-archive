@@ -1,4 +1,8 @@
-from src.flow_cell import FlowCell, Parameters
+from src.flow_cell import (
+    DEFAULT_FLUX_REGULARIZATION_EPS,
+    FlowCell,
+    Parameters,
+)
 import src.plot_solution as plot_solution
 import pytest
 import matplotlib.pyplot as plt
@@ -12,7 +16,13 @@ import os
 if __name__ == '__main__':
     params = Parameters()
     params.scale()
-    kwargs = dict(k=1, varphi=0.1, structured=True, **params.make_kwargs())
+    kwargs = dict(
+        k=1,
+        varphi=0.1,
+        structured=True,
+        flux_regularization_eps=DEFAULT_FLUX_REGULARIZATION_EPS,
+        **params.make_kwargs(),
+    )
     kls = FlowCell(num_refinements=3, **kwargs)
     kls.assemble()
     P, Vg, Ug, s, Vs, Ul, Lr = kls.solve_iteratively()

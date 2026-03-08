@@ -3,6 +3,7 @@ P_w = 0.35357078673648007, P_atm = 0.0949991014310721, P_gw = 0.0032859124384474
 R = 0.009281923223098126, m = 0.59
 sc = 0.995
 varphi = 0.1
+flux_regularization_eps: 0.00000e+00
 k = 0, alpha_Vsk: 2.08401, alpha_Vgk: 0.21044
 k = 0, coeffs: -1.49543, -0.55865
   0 SNES Function norm 8.505959539171e+00
@@ -108,6 +109,7 @@ k = 11, coeffs: -2.64206, 2.04520
   0 SNES Function norm 4.701531763754e-03
   1 SNES Function norm 5.311684243418e-09
 k = 11, t1k: 16.45605, t2k: 0.28801
+flux_regularization_eps: 0.00000e+00
 k = 0, alpha_Vsk: 2.08346, alpha_Vgk: 0.20684
 k = 0, coeffs: -1.49698, -0.55867
   0 SNES Function norm 8.554919306755e+00
@@ -223,6 +225,7 @@ k = 12, coeffs: -2.79220, 2.04390
 k = 12, t1k: 16.35240, t2k: 0.26541
 Refinement 3: Well-posedness result: 0.26542521459937013
 Refinement 3: Well-posedness2 result: 16.351285166671786
+flux_regularization_eps: 0.00000e+00
 k = 0, alpha_Vsk: 2.08387, alpha_Vgk: 0.20866
 k = 0, coeffs: -1.49619, -0.55859
   0 SNES Function norm 8.530543333190e+00
@@ -338,6 +341,7 @@ k = 12, coeffs: -2.76385, 2.04456
 k = 12, t1k: 16.40569, t2k: 0.27680
 Refinement 4: Well-posedness result: 0.2768070168790641
 Refinement 4: Well-posedness2 result: 16.405022594786423
+flux_regularization_eps: 0.00000e+00
 k = 0, alpha_Vsk: 2.08397, alpha_Vgk: 0.20957
 k = 0, coeffs: -1.49581, -0.55860
   0 SNES Function norm 8.518129561010e+00
@@ -453,6 +457,7 @@ k = 12, coeffs: -2.73897, 2.04475
 k = 12, t1k: 16.43179, t2k: 0.28249
 Refinement 5: Well-posedness result: 0.2824931936932347
 Refinement 5: Well-posedness2 result: 16.43142476873479
+flux_regularization_eps: 0.00000e+00
 k = 0, alpha_Vsk: 2.08400, alpha_Vgk: 0.21002
 k = 0, coeffs: -1.49561, -0.55862
   0 SNES Function norm 8.511866006508e+00
@@ -568,6 +573,7 @@ k = 12, coeffs: -2.71648, 2.04482
 k = 12, t1k: 16.44465, t2k: 0.28533
 Refinement 6: Well-posedness result: 0.28533579266563874
 Refinement 6: Well-posedness2 result: 16.44446369767264
+flux_regularization_eps: 0.00000e+00
 k = 0, alpha_Vsk: 2.08400, alpha_Vgk: 0.21024
 k = 0, coeffs: -1.49552, -0.55863
   0 SNES Function norm 8.508720034948e+00
@@ -683,6 +689,7 @@ k = 12, coeffs: -2.69582, 2.04484
 k = 12, t1k: 16.45103, t2k: 0.28676
 Refinement 7: Well-posedness result: 0.28675719616411405
 Refinement 7: Well-posedness2 result: 16.450931913041696
+flux_regularization_eps: 0.00000e+00
 k = 0, alpha_Vsk: 2.08400, alpha_Vgk: 0.21035
 k = 0, coeffs: -1.49547, -0.55864
   0 SNES Function norm 8.507143497224e+00
@@ -790,6 +797,7 @@ k = 11, coeffs: -2.67860, 2.04509
 k = 11, t1k: 16.45411, t2k: 0.28747
 Refinement 8: Well-posedness result: 0.28746820937199663
 Refinement 8: Well-posedness2 result: 16.454301554416368
+flux_regularization_eps: 0.00000e+00
 k = 0, alpha_Vsk: 2.08401, alpha_Vgk: 0.21041
 k = 0, coeffs: -1.49544, -0.55864
   0 SNES Function norm 8.506354339957e+00

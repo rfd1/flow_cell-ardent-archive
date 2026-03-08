@@ -31,8 +31,9 @@
 \newtheorem{lemma}{Lemma}
 \newtheorem{theorem}{Theorem}
 
-\title{Modeling and Simulation of Two-Phase Flow
-    through Porous Media Arising in Gas Separation Membranes}
+\title{
+    A Mixed Finite Element Method for Partially Miscible Two-Phase Flow in Porous Media: Application to Gas-Separation Membranes
+}
 \author{Rob}
 
 \begin{document}
@@ -147,10 +148,11 @@
     (i.e., it is one-dimensional).
     We then present a mixed-expanded variational form
     of the problem and derive conditions under which
-    the linearized problem is well-posed.
+    the unregularized discrete linearized problem is well-posed.
     After performing numerical experiments investigating
-    the discreete iterative solution using Newton's method with
-    a line search, as well as evaluating the well-posedness conditions
+    the discrete iterative solution using Newton's method with
+    a line search, as well as evaluating the discrete
+    well-posedness conditions
     \textit{a posteriori}, we perform a mesh-refinement analysis
     and observe convergence rates that are nearly optimal,
     with a slight decrease in rate attributed to approaching
@@ -992,20 +994,6 @@
     \]
     respectively.
 
-
-    It is well-known that~\eqref{eqs:40}
-    has a unique, stable, solution for every $\left(\ell_k, g\right) \in Q^\prime\times W^\prime$
-    if and only if $a_k$ is elliptic on the kernel
-    of $B$, $B$ being the linear continuous operator
-    associated with $b$,
-    and there exists $\beta > 0$ such that
-    \begin{equation}
-        \label{eq:43}
-        \inf_{\substack{\hat{w}\in W\\\hat{w}\ne 0}}
-        \sup_{\substack{q\in Q\\ q\ne 0}}
-        \frac{b\left(q, \hat{w}\right)}{\|q\|_Q \|\hat{w}\|_W}
-        \ge \beta.
-    \end{equation}
     The continuity of $b$ follows from the
     triangle and Cauchy{--}Schwarz inequalities,
     as illustrated in~\ref{prf:cnt-b}.
@@ -1014,8 +1002,14 @@
     Additionally $g\in W^\prime$
     and $\ell_k\in Q^\prime$
     if $\alpha_j^k$ is bounded for $j=2, 4, 5, 8$.
-
-
+    We will also use the inf-sup estimate
+    \begin{equation}
+        \label{eq:43}
+        \inf_{\substack{\hat{w}\in W\\\hat{w}\ne 0}}
+        \sup_{\substack{q\in Q\\ q\ne 0}}
+        \frac{b\left(q, \hat{w}\right)}{\|q\|_Q \|\hat{w}\|_W}
+        \ge \beta.
+    \end{equation}
     To find $\beta > 0$, note that,
     for each fixed $\hat{w}\in W$, the map
     $L_{\hat{w}}: Q \to \mathbb{R}$ defined as
@@ -1108,11 +1102,17 @@
         \ge \frac{\sqrt{3}}{2}.
     \end{equation}
 
-    To determine whether~\eqref{eqs:40}
-    has a unique, stable, solution, it remains
-    to show that $a_k$ is coercive on the kernel of $B$.
-    To this end, we first characterize the kernel
-    in the following Lemma.
+    The estimate~\eqref{eq:44} is not enough by itself to prove
+    well-posedness of the unregularized continuous problem in the norm
+    $\|\cdot\|_Q$, because $a_k$ contains no terms controlling
+    $V_g^\prime$ or $V_s^\prime$.
+    We therefore prove coercivity only for the finite-dimensional
+    problem in Section~\ref{sec:fem}, where inverse inequalities recover
+    the missing $H^1$ control.
+    For completeness, an auxiliary regularized continuous argument is
+    recorded in Appendix~\ref{sec:appendix-regularized}.
+    To prepare for the discrete analysis, we first characterize the
+    continuous kernel in the following lemma.
 
 \begin{lemma}[Characterization of $\ker b$]\label{lem:ker-b}
 Let $b$ be the bilinear
@@ -1178,35 +1178,18 @@ Then $q\in\ker b$ if and only if
     or $\hat{u}_L\in H^1\left(0, 1\right)$.
 \end{proof}
 
-Having characterized $\ker b$, we can use it
-to simplify the inequality,
-
-We want to show that there exists $\alpha > 0$ such that
-\begin{equation}
-    \label{eq:48}
+Having characterized $\ker b$, we can simplify the lower bound for
+$a_k$ on the kernel. The formal continuous coercivity target
+\[
     a_k\left(q, q\right) \ge \alpha \|q\|_Q^2,
     \quad \forall q\in \ker b,
-\end{equation}
-our goal being to show there exists $\alpha > 0$
-such that the inequality is true.
-We introduce a small flux-regularization
-that allows for us to prove conditions
-under which coercivity is present in
-the form
-\begin{equation}
-    \label{eq:49}
-    a_k^\varepsilon\left(q, \widetilde{q}\right)
-    = a_k\left(q, \widetilde{q}\right)
-    + \varepsilon \left(V_g^\prime, \widetilde{V}_g^\prime\right)
-    + \varepsilon \left(V_s^\prime, \widetilde{V}_s^\prime\right).
-\end{equation}
-To show that 
-\begin{equation}
-    \label{eq:50}
-    a_k^\varepsilon\left(q, q\right)
-    \ge \alpha \|q\|_Q, \quad \forall q\in \ker b,
-\end{equation}
-we will assume that we have two phases almost
+\]
+cannot hold in the present norm $\|\cdot\|_Q$, because the form
+$a_k$ does not contain the seminorms
+$\|V_g^\prime\|_{L^2}$ or $\|V_s^\prime\|_{L^2}$.
+Nevertheless, the decomposition below isolates the terms that must be
+controlled in the discrete proof.
+We will assume that we have two phases almost
 everywhere and at the outlet;
 that is, 
 \begin{equation}
@@ -1228,7 +1211,6 @@ fluid exiting experimental measurements consists of two-phases.
 
 With~\eqref{eq:51} and~\eqref{eq:52} and the fact that
 $F > 0$, it follows that
-it follows that
 \begin{equation}
     \label{eq:53}
     \begin{aligned}
@@ -1240,9 +1222,8 @@ it follows that
 \end{equation}
 
 \begin{lemma}
-    \label{lem:A}
+    \label{lem:kernel-decomposition}
     Let $a_k$ be defined as in~\eqref{eq:41},
-    $a_k^\varepsilon$ defined as in~\eqref{eq:49},
     and define
     \begin{subequations}
         \begin{align}
@@ -1250,143 +1231,28 @@ it follows that
             t_2^k\left(P, S, V_s, V_g\right)= & \left(\alpha_3^k P + \alpha_4^k S + \alpha_7^k V_s, V_g\right). \label{eq:54b}
         \end{align}
     \end{subequations}
-    If 
-    \begin{equation}
-        \label{eq:55}
-        t_1^k + t_2^k \ge 0,
-    \end{equation}
-    then~\eqref{eq:50} holds with $\alpha > 0$.
-\end{lemma}
-\begin{proof}
-    Since $q\in \ker b$ from Lemma~\ref{lem:ker-b},
+    If~\eqref{eq:51} and~\eqref{eq:52} hold, then
     \[
-        \begin{aligned}
-            \|S\|_{L^2}^2 \le & C_p^2 \|S^\prime\|_{L^2} = C_p^2 \|V_s\|_{L^2}^2, \\
-            \|P\|_{L^2}^2 \le & C_p^2 \|P^\prime\|_{L^2} = C_p^2 \|V_g\|_{L^2}^2,
-        \end{aligned}
-    \]
-    we have $\|q\|_Q^2 \le \left(\|V_g\|_{H^1}^2 + \|V_s\|_{H^1}^2 + T^2\right)\left(1 + C_p^2\right)$.
-    Thus if
-    \begin{equation}
-        \label{eq:56}
-        a_k^\varepsilon\left(q, q\right) \ge \widetilde{\alpha}\left(
-            \|V_g\|_{H^1}^2 + \|V_s\|_{H^1}^2 + T^2
-        \right),
-    \end{equation}
-    then~\eqref{eq:50} holdswith $\alpha = \widetilde{\alpha}/\left(1 + C_p^2\right)$.
-    If~\eqref{eq:55}, it follows from~\eqref{eq:53} that~\eqref{eq:56}
-    holds with $\widetilde{\alpha} = \min{\{\alpha_5^k, \alpha_9^k, \alpha_{11}^k, \varepsilon\}}$.
-\end{proof}
-
-
-The advantage of the Lemma~\ref{lem:A} is that it is relatively simple to follow.
-The disadvantage is that it requires the solution to satisfy a complicated inequality
-that is not straightforward to pick apart, and it is a constraint on the solution.
-
-\begin{lemma}
-    \label{lem:B}
-    Assume that
-    \begin{equation}
-        \label{eq:57}
-        V_g^k, V_s^k, V_s, V_g \ge 0.
-    \end{equation}
-    If 
-    \begin{equation}
-        \label{eq:58}
-        ac > \frac{\left(\sqrt{b} + \sqrt{d}\right)^2}{2},
-    \end{equation}
-    where $a= \alpha_{V_g}^k$, $c=\alpha_{V_s}^k$,
-    $b=\|\alpha_4^k\|_{L^\infty}^2/(2C_p^2)$,
-    $d=\|\alpha_6^k\|_{L^\infty}^2/2$,
-    then~\eqref{eq:50} holds with $\alpha > 0$.
-\end{lemma}
-\begin{proof}
-    From~\eqref{eq:57},~\eqref{eq:53} can be bounded below as
-    \begin{equation}
-        \label{eq:59}
-        \begin{aligned}
-            a_k\left(q, q\right)
-            \ge& \left(\alpha_5^k V_g, V_g\right) + \left(\alpha_9^k V_s, V_s\right) + \alpha_{11}^k T^2 \\
-            & +\int_0^\varphi \alpha_6^k P S\, dy + \left(\alpha_4^k S, V_g\right).
-        \end{aligned}
-    \end{equation}
-    The latter two terms on the RHS are negative, because
-    $\left(\lambda_g^\prime\right)^k$ and $\left(F^\prime\right)^k$
-    are negative.
-    From Lemma~\ref{lem:HP} in the Appendix and the kernel relation~\eqref{eq:45a}, it follows that
-    \begin{equation}
-        \label{eq:60}
-        \left(\alpha_5^k V_g, V_g\right)
-        \ge \alpha_{V_g}^k \|P\|_{L^2}^2,
-        \quad
-        \frac{1}{\alpha_{V_g}^k} = \int_0^1 \min{\left(
-            \int_0^y \frac{1}{\alpha_5^k\left(x\right)}\, dx,
-            \int_y^1 \frac{1}{\alpha_5^k\left(x\right)}\, dx
-        \right)}\, dy.
-    \end{equation}
-    Similarly, through Lemma~\ref{lem:Poincare} in the Appendix and the kernel relation~\eqref{eq:45b},
-    \begin{equation}
-        \label{eq:61}
-        \left(\alpha_9^k V_s, V_s\right)
-        \ge {\alpha_{V_s}^k}\|S\|_{L^2}^2,
-        \quad
-        \frac{1}{\alpha_{V_s}^k} = \int_0^1 \frac{1 - x}{\alpha_9^k\left(x\right)}\, dx.
-    \end{equation}
-    The negative terms, those involving $\alpha_4^k$ and $\alpha_6^k$ in~\eqref{eq:59}
-    are bound with Cauchy-Schwarz, the kernel relation~\eqref{eq:45a}, and Young's inequality:
-    \[
-        \begin{aligned}
-            \lvert\left(\alpha_4^k S, V_g\right)\rvert
-            &= \lvert-\left(\alpha_4^k S, P'\right)\rvert
-            \le \frac{\varepsilon_1\|S\|^2}{2} + \frac{\|\alpha_4^k\|_{L^\infty}^2\|P^\prime\|^2}{2\varepsilon_1} \\
-            \lvert \left(\alpha_6^k P, S\right)_\varphi\rvert
-            &\le \frac{\varepsilon_2\|P\|_\varphi^2}{2} + \frac{\|\alpha_6^k\|_{L^\infty,\varphi}^2\|S\|_\varphi^2}{2\varepsilon_2},
-        \end{aligned}
-    \]
-    for any $\varepsilon_1,\varepsilon_2>0$.
-    Thus, combining with~\eqref{eq:60} and~\eqref{eq:61}
-    and Poincar\'{e} (for $P\in H_0^1\left(0, 1\right)$,
-     $\|P\|_{L^2}\le C_P\|P'\|_{L^2}$ with $C_P=1/\pi$), 
-    Equation~\eqref{eq:59} becomes
-    \begin{equation}
-        \label{eq:62}
         a_k\left(q, q\right)
-        \ge \left(
-            \alpha_{V_g}^k - \frac{\|\alpha_4^k\|_{L^\infty}^2}{2\varepsilon_1C_P^2} - \frac{\varepsilon_2}{2}
-        \right)\|P\|_{L^2}^2
-        + \left(
-            \alpha_{V_s}^k
-            - \frac{\varepsilon_1}{2} - \frac{\|\alpha_6^k\|_{L^\infty}^2}{2\varepsilon_2}
-        \right)\|S\|_{L^2}^2 + \alpha_3^k T^2,
-    \end{equation}
-    for any $\varepsilon_1,\varepsilon_2>0$.
-    It remains to show that~\eqref{eq:58} is a necessary and sufficient condition for
-    \begin{equation}
-        \label{eq:63}
-        a > \frac{b}{x} + \frac{y}{2}, \quad c > \frac{x}{2} + \frac{d}{y}
-    \end{equation}
-    with $x, y > 0$, where $a, b, c,$ and $d$ are defined in the statement of the Lemma.
-    For necessity, assume there exists $x, y > 0$ satisfying~\eqref{eq:63}.
-    Multiplying the inequalities in~\eqref{eq:63} leads to
-    \begin{equation}
-        \label{eq:64}
-        ac > \frac{b + d}{2} + h\left(xy\right),
-        \quad h\left(xy\right)  \coloneqq \frac{bd}{xy} + \frac{xy}{4}.
-    \end{equation}
-    Minimizing $h\left(t\right)$ over $t > 0$ demonstrates that $h(t) \ge h(2\sqrt{bd}) = \sqrt{bd}$,
-    and substitution into~\eqref{eq:64} demonstrates that~\eqref{eq:58} holds.
-    For sufficiency, assume~\eqref{eq:58}.
-    Since $h$ is continuous, there exists some $t > 0$ near $2\sqrt{bd}$
-    such that $ac > \frac{b + d}{2} + h(t)$.
-    For some $x > 0 $ define $y=t/x$, implying that
-    \[
-        ac > \left(\frac{b}{2} + \frac{y}{2}\right)\left(
-            \frac{x}{2} + \frac{d}{y}
-        \right).
+        \ge \left(\alpha_5^k V_g, V_g\right)
+        + \left(\alpha_9^k V_s, V_s\right)
+        + \alpha_{11}^k T^2
+        + t_1^k\left(P, S, V_s\right)
+        + t_2^k\left(P, S, V_s, V_g\right)
     \]
-    Then pick $x$ to satisfy the first inequality of~\eqref{eq:63},
-    and the second inequality is immediate.
+    for all $q\in Q$.
+\end{lemma}
+\begin{proof}
+    This is exactly~\eqref{eq:53}.
 \end{proof}
+
+Lemma~\ref{lem:kernel-decomposition} isolates the potentially
+non-coercive terms in $a_k$.
+Section~\ref{sec:fem} shows that, on the discrete kernel,
+inverse inequalities bound the missing $H^1$ seminorms of
+$V_{g,h}$ and $V_{s,h}$ by the positive $L^2$ terms already present
+in~\eqref{eq:53}. This yields a mesh-dependent coercivity estimate for
+the unregularized finite-dimensional subproblem.
 
 
 \section{Mixed Finite Element Method}
@@ -1439,7 +1305,7 @@ that is not straightforward to pick apart, and it is a constraint on the solutio
     where $\mathbb{P}_d$ is the space of polynomials
     of degree at most $d$.
 
-    The discrete variational form of~\eqref{eqs:40} is:
+    The discrete unregularized linearized subproblem is:
     find $\left(q_h, w_h\right) \in Q_h \times W_h$ such that
     \begin{equation}
         \label{eq:68}
@@ -1470,6 +1336,207 @@ that is not straightforward to pick apart, and it is a constraint on the solutio
     $u_{g,h}^\prime, u_{L,h}^\prime \in \mathcal{X}_{d-1}$
     since $u_{g,h}, u_{L,h}\in \mathcal{H}_d$ for $d\ge 1$.
 
+    Let
+    \[
+        \ker B_h
+        \coloneqq \left\{
+            q_h\in Q_h:
+            \; b\left(q_h, w_h\right)=0
+            \quad \forall w_h\in W_h
+        \right\}.
+    \]
+    For the discrete coercivity argument, let $C_I\left(h, d\right)$ be a
+    constant such that
+    \[
+        \left|v_h\right|_{H^1\left(0, 1\right)}
+        \le C_I\left(h, d\right)\|v_h\|_{L^2\left(0, 1\right)},
+        \quad \forall v_h \in \mathcal{H}_d.
+    \]
+    On the graded meshes used here one may take
+    $C_I\left(h, d\right) = c_d h_{\min}^{-1}$,
+    where $h_{\min}$ is the smallest element length.
+
+    \begin{lemma}[Discrete kernel bounds]
+        \label{lem:discrete-kernel}
+        Let $q_h = \left(P_h, S_h, V_{g,h}, V_{s,h}, T_h\right)\in \ker B_h$.
+        Then
+        \[
+            \|P_h\|_{L^2} \le C_P \|V_{g,h}\|_{L^2},
+            \qquad
+            \|S_h\|_{L^2} \le C_P \|V_{s,h}\|_{L^2} + |T_h|,
+        \]
+        where $C_P = 1/\pi$. Moreover,
+        \[
+            \|V_{g,h}\|_{H^1}^2
+            \le \left(1 + C_I\left(h, d\right)^2\right)\|V_{g,h}\|_{L^2}^2,
+            \qquad
+            \|V_{s,h}\|_{H^1}^2
+            \le \left(1 + C_I\left(h, d\right)^2\right)\|V_{s,h}\|_{L^2}^2.
+        \]
+        Consequently,
+        \[
+            \|q_h\|_Q^2
+            \le C_Q\left(h, d\right)\left(
+                \|V_{g,h}\|_{L^2}^2
+                + \|V_{s,h}\|_{L^2}^2
+                + T_h^2
+            \right),
+        \]
+        with
+        $C_Q\left(h, d\right)\coloneqq 3 + 2 C_P^2 + C_I\left(h, d\right)^2$.
+    \end{lemma}
+    \begin{proof}
+        Since $q_h \in \ker B_h$,
+        \[
+            \left(V_{g,h}, \hat{u}_{g,h}\right)
+            = \left(P_h, \hat{u}_{g,h}^\prime\right),
+            \qquad
+            \left(V_{s,h}, \hat{u}_{L,h}\right)
+            = \left(S_h, \hat{u}_{L,h}^\prime\right) - T_h \hat{u}_{L,h}\left(1\right)
+        \]
+        for all $\hat{u}_{g,h}, \hat{u}_{L,h}\in \mathcal{H}_d$.
+        Choose
+        \[
+            \hat{u}_{g,h}\left(y\right) = \int_0^y P_h\left(x\right)\, dx,
+            \qquad
+            \hat{u}_{L,h}\left(y\right) = \int_0^y S_h\left(x\right)\, dx.
+        \]
+        Since $P_h, S_h \in \mathcal{X}_{d-1}$, both test functions belong to
+        $\mathcal{H}_d$.
+        By the Poincar\'{e} inequality,
+        \[
+            \|\hat{u}_{g,h}\|_{L^2} \le C_P \|P_h\|_{L^2},
+            \qquad
+            \|\hat{u}_{L,h}\|_{L^2} \le C_P \|S_h\|_{L^2},
+        \]
+        and also
+        $|\hat{u}_{L,h}(1)| \le \|S_h\|_{L^2}$.
+        Therefore,
+        \[
+            \|P_h\|_{L^2}^2
+            = \left(V_{g,h}, \hat{u}_{g,h}\right)
+            \le C_P \|V_{g,h}\|_{L^2}\|P_h\|_{L^2},
+        \]
+        and
+        \[
+            \|S_h\|_{L^2}^2
+            = \left(V_{s,h}, \hat{u}_{L,h}\right) + T_h \hat{u}_{L,h}(1)
+            \le \left(
+                C_P \|V_{s,h}\|_{L^2} + |T_h|
+            \right)\|S_h\|_{L^2}.
+        \]
+        This proves the two $L^2$ estimates.
+        The $H^1$ bounds are immediate from the inverse inequality, and the
+        estimate for $\|q_h\|_Q$ follows after combining the previous bounds
+        with
+        \[
+            \|S_h\|_{L^2}^2
+            \le 2 C_P^2 \|V_{s,h}\|_{L^2}^2 + 2 T_h^2.
+        \]
+    \end{proof}
+
+    \begin{theorem}[Discrete coercivity on $\ker B_h$]
+        \label{thm:discrete-coercivity}
+        Assume~\eqref{eq:51} and~\eqref{eq:52}, and define
+        \[
+            \underline{\alpha}_5^k \coloneqq \operatorname*{ess\,inf}_{y\in (0,1)} \alpha_5^k\left(y\right),
+            \qquad
+            \underline{\alpha}_9^k \coloneqq \operatorname*{ess\,inf}_{y\in (0,1)} \alpha_9^k\left(y\right).
+        \]
+        If $q_h\in \ker B_h$ and
+        \[
+            t_1^k\left(P_h, S_h, V_{s,h}\right)
+            + t_2^k\left(P_h, S_h, V_{s,h}, V_{g,h}\right)
+            \ge 0,
+        \]
+        then
+        \[
+            a_k\left(q_h, q_h\right)
+            \ge \alpha_{h,d} \|q_h\|_Q^2,
+            \qquad
+            \alpha_{h,d}
+            \coloneqq \frac{
+                \min{\left\{
+                    \underline{\alpha}_5^k,
+                    \underline{\alpha}_9^k,
+                    \alpha_{11}^k
+                \right\}}
+            }{C_Q\left(h, d\right)}.
+        \]
+    \end{theorem}
+    \begin{proof}
+        Lemma~\ref{lem:kernel-decomposition} gives
+        \[
+            a_k\left(q_h, q_h\right)
+            \ge \underline{\alpha}_5^k \|V_{g,h}\|_{L^2}^2
+            + \underline{\alpha}_9^k \|V_{s,h}\|_{L^2}^2
+            + \alpha_{11}^k T_h^2,
+        \]
+        and Lemma~\ref{lem:discrete-kernel} converts the right-hand side
+        into $\alpha_{h,d}\|q_h\|_Q^2$.
+    \end{proof}
+
+    \begin{lemma}[Discrete sufficient condition]
+        \label{lem:discrete-sufficient}
+        Assume that
+        \begin{equation}
+            \label{eq:57}
+            V_g^k, V_s^k, V_{s,h}, V_{g,h} \ge 0.
+        \end{equation}
+        Define
+        \[
+            B_h^k \coloneqq
+            \|\alpha_4^k\|_{L^\infty}
+            + C_P \|\alpha_6^k\|_{L^\infty, (0, \varphi)}.
+        \]
+        If there exist $\eta_1, \eta_2 > 0$ such that
+        \begin{equation}
+            \label{eq:58}
+            \underline{\alpha}_5^k > \eta_1 + \eta_2,
+            \qquad
+            \underline{\alpha}_9^k > \frac{C_P^2 \left(B_h^k\right)^2}{4 \eta_1},
+            \qquad
+            \alpha_{11}^k > \frac{\left(B_h^k\right)^2}{4 \eta_2},
+        \end{equation}
+        then the conclusion of Theorem~\ref{thm:discrete-coercivity} holds.
+    \end{lemma}
+    \begin{proof}
+        Under~\eqref{eq:57}, the negative contributions in
+        Lemma~\ref{lem:kernel-decomposition} are the terms involving
+        $\alpha_4^k$ and $\alpha_6^k$.
+        By Lemma~\ref{lem:discrete-kernel},
+        \[
+            \|P_h\|_{L^2} \le C_P \|V_{g,h}\|_{L^2},
+            \qquad
+            \|S_h\|_{L^2} \le C_P \|V_{s,h}\|_{L^2} + |T_h|.
+        \]
+        Hence
+        \[
+            \left|t_1^k + t_2^k\right|
+            \le B_h^k \|V_{g,h}\|_{L^2}\left(
+                C_P \|V_{s,h}\|_{L^2} + |T_h|
+            \right).
+        \]
+        Applying Young's inequality twice gives
+        \[
+            \left|t_1^k + t_2^k\right|
+            \le \eta_1 \|V_{g,h}\|_{L^2}^2
+            + \frac{C_P^2 \left(B_h^k\right)^2}{4 \eta_1}
+            \|V_{s,h}\|_{L^2}^2
+            + \eta_2 \|V_{g,h}\|_{L^2}^2
+            + \frac{\left(B_h^k\right)^2}{4 \eta_2} T_h^2.
+        \]
+        Combining this with~\eqref{eq:53} and~\eqref{eq:58} yields
+        \[
+            a_k\left(q_h, q_h\right)
+            \ge c_1 \|V_{g,h}\|_{L^2}^2
+            + c_2 \|V_{s,h}\|_{L^2}^2
+            + c_3 T_h^2
+        \]
+        for positive constants $c_1, c_2, c_3$.
+        Theorem~\ref{thm:discrete-coercivity} then applies.
+    \end{proof}
+
     The nonlinear discrete problem is solved by Newton iteration, while
     \eqref{eq:68} is the linearized subproblem solved at each iteration.
     For $k=0$, we initialize the discrete fields by
@@ -1479,20 +1546,24 @@ that is not straightforward to pick apart, and it is a constraint on the solutio
     $V_{g,h}^0\left(y\right)=0.1$ and $U_{L,h}^0\left(y\right)=10$,
     and set the remaining fields to zero.
     Given the current iterate $\left(q_h^k, w_h^k\right)$, we solve
-    \eqref{eq:68} with coefficients evaluated at $q_h^k$ to obtain the
-    full Newton trial state
-    $\left(\widetilde{q}_h^{k+1}, \widetilde{w}_h^{k+1}\right)$.
-    The next iterate $\left(q_h^{k+1}, w_h^{k+1}\right)$
-    is then obtained through
-    \[
-        \left(q_h^{k+1}, w_h^{k+1}\right)
-        = \left(1-\lambda_k\right)\left(q_h^k, w_h^k\right)
-        + \lambda_k\left(
-            \widetilde{q}_h^{k+1}, \widetilde{w}_h^{k+1}
-        \right),
-    \]
-    where $\lambda_k\in\left(0,1\right]$ is the step length returned by the
-    backtracking line search.
+    \eqref{eq:68} with coefficients evaluated at $q_h^k$.
+    The computations reported below use the unregularized Jacobian,
+    corresponding to $\varepsilon = 0$ in the implementation.
+    A positive value of $\varepsilon$ remains available in the code as an
+    optional diagnostic stabilization, but it is not used for the paper
+    results.
+    One full Newton solve of \eqref{eq:68} yields the
+    trial state
+    $\left(\widetilde{q}_h^{k+1}, \widetilde{w}_h^{k+1}\right)$,
+    while one damped Newton step for the original nonlinear
+    residual, using the same Jacobian and a backtracking
+    line search, yields the accepted iterate
+    $\left(q_h^{k+1}, w_h^{k+1}\right)$.
+    The full Newton trial state
+    $\left(\widetilde{q}_h^{k+1}, \widetilde{w}_h^{k+1}\right)$
+    is used below when reporting the coercivity diagnostics, while
+    $\left(q_h^{k+1}, w_h^{k+1}\right)$ is used for the converged
+    numerical solution and the mesh-refinement study.
 
     Using the numerical solution $\left(q_h^\star, w_h^\star\right) \in Q_h \times W_h$,
     with $q_h ^\star= \left(P_h^\star, S_h^\star, V_{g,h}^\star, V_{s,h}^\star, T_h^\star\right)$,
@@ -1572,7 +1643,8 @@ that is not straightforward to pick apart, and it is a constraint on the solutio
             (top) Values of $t_1^k\left(P, S, V_s\right)$,
             $t_2^k\left(P, S, V_s, V_g\right)$,
             $t_3^k$, and $t_4^k$
-            as a function of Newton iteration
+            as a function of Newton iteration for the
+            unregularized Newton subproblem with $\varepsilon = 0$
             for finite element degree $d=1$.
             (middle) Residual norm
             as a function of Newton iteration
@@ -1589,9 +1661,11 @@ that is not straightforward to pick apart, and it is a constraint on the solutio
         \label{fig:iterate-k1}
     \end{figure}
 
-    We first assessed the validity of $t_1^k\left(P, S, V_s\right) \ge 0$
+    We first assessed the validity of the conditions
+    $t_1^k\left(P, S, V_s\right) \ge 0$
     and $t_2^k\left(P, S, V_s, V_g\right) \ge 0$
     from~\eqref{eq:54a} and~\eqref{eq:54b}, respectively,
+    for the unregularized Newton subproblem,
     as a function of step $k$ as well as,
     $t_3^k$, $t_4^k$, and the fractional
     step chosen by the linesearch.
@@ -1620,7 +1694,7 @@ that is not straightforward to pick apart, and it is a constraint on the solutio
     are positive for sufficiently large $k$
     indicates that the coercivity
     conditions developed above
-    are satisfied for the finite-dimensional problem.
+    are satisfied for the unregularized finite-dimensional subproblem.
 
     To assess the accuracy of the numerical solution,
     we performed a mesh-refinement analysis
@@ -1718,30 +1792,13 @@ that is not straightforward to pick apart, and it is a constraint on the solutio
     is independent of $N_v$.
 
     In interpreting the results in the figures,
-    it is useful to consider what $s$ would
-    be for a given degree polynomial
-    for the linearized problem~\eqref{eq:68}
-    if the analytical solution exists with certain
-    regularity. 
-    For iteration $k$, if~\eqref{eq:69} holds
-    and $a_k\left(q_h, q_h\right)\geq \alpha \|q_h\|^2$
-    for all $q_h \in \ker b$ and some $\alpha > 0$,
-    then standard mixed finite element theory
-    (e.g., \cite[Theorem 5.2.5]{BoffiBrezziFortin2013})
-    demonstrates that
-    \begin{equation}
-        \label{eq:74}
-        \|q^k - q_h^k\|_Q + \|w^k - w_h^k\|_W
-        \le C^k \left(
-            \inf_{\hat{q}_h^\star \in Q_h} \|q^k - \hat{q}_h^\star\|_Q
-            + \inf_{\hat{w}_h^\star \in W_h} \|w^k - \hat{w}_h^\star\|_W
-        \right),
-    \end{equation}
-    where $C^k$ is a constant depending on $k$ and $d$,
-    and $\left(q^k, w^k\right)\in Q\times W$ is the analytical
-    solution of the infinite-dimensional problem at iteration $k$.
-    The right-hand-side can be related to the polynomial degree
-    using results from interpolation.
+    it is useful to keep in mind that the discrete coercivity estimate
+    in Theorem~\ref{thm:discrete-coercivity} depends on $h$ and $d$
+    through the inverse-inequality constant $C_I\left(h, d\right)$.
+    We therefore do not invoke an $h$-uniform mixed-method
+    quasi-optimality theorem here.
+    Instead, we use standard approximation estimates as heuristic
+    guidance for the observed slopes.
 
     Let $\Pi_d: L^2\left(0, 1\right) \to \mathcal{H}_d$ be the 
     $L^2$-orthogonal projection,
@@ -1751,83 +1808,32 @@ that is not straightforward to pick apart, and it is a constraint on the solutio
     \]
     for any $v\in L^2\left(0, 1\right)$.
     Standard interpolation theory yields
-    the following estimate
     \begin{equation}
         \label{eq:75}
         \|v - \Pi_d v\|_{L^2}
         \le C h^{k+1} \|v\|_{H^{k+1}},
     \end{equation}
     for some constant $C$ independent of $h$ and $v$.
-
-    From~\eqref{eq:74} and~\eqref{eq:75},
-    it follows that, if $P^k, S^k \in H^{d}\left(0, 1\right)$
-    and $V_g^k, V_s^k \in H^{d+1}\left(0, 1\right)$,
-    for some $d \ge 0$,
-    \begin{equation}
-        \inf_{\hat{q}_h^\star \in Q_h} \|q^k - \hat{q}_h^\star\|_Q
-        \le \|P^k - \Pi_{d-1} P^k\|_{L^2}
-        + \|S^k - \Pi_{d-1} S^k\|_{L^2}
-        + \|V_g^k - \Pi_d V_g^k\|_{L^2}
-        + \|V_s^k - \Pi_d V_s^k\|_{L^2},
-    \end{equation}
-    where the term $\|T^k - T_h^k\|$ is omitted since $T^k \in \mathbb{R}$.
-    Using~\eqref{eq:75},
-    it follows that
-    \[
-        \inf_{\hat{q}_h^\star \in Q_h} \|q^k - \hat{q}_h^\star\|_Q
-        \le C_1^k h^{d} \left(
-            \|P^k\|_{H^{d}} + \|S^k\|_{H^{d}}
-        \right)
-        + C_2^k h^{d+1}\left(
-         \|V_g^k\|_{H^{d+1}} + \|V_s^k\|_{H^{d+1}}
-        \right),
-    \]
-    and, from~\eqref{eq:74},
-    that 
-    \begin{equation}
-        \label{eq:77}
-        \|P^k - P_h^k\|_{L^2}, \|S^k - S_h^k\|_{L^2}, 
-        \|V_g^k - V_{g,h}^k\|_{L^2}, \|V_s^k - V_{s,h}^k\|_{L^2}
-        = O\left(h^d\right).
-    \end{equation}
-
-    Next, let $I_d: H^{d+1}\left(0, 1\right) \to \mathcal{H}_d$
-    be the standard nodal interpolation operator.
-    Standard interpolation theory yields
-    the following estimate
+    Likewise, if $I_d: H^{d+1}\left(0, 1\right) \to \mathcal{H}_d$
+    is the nodal interpolation operator, then
     \begin{equation}
         \label{eq:78}
         \|v - I_d v\|_{H^1}
         \le C h^{d} \|v\|_{H^{d+1}},
     \end{equation}
-    if $u\in H^{d+1}\left(0, 1\right)$,
-    for some constant $C$ independent of $h$ and $v$.
-    In a similar manner as above, it follows that,
-    if $U_g^k, U_L^k \in H^{d+1}\left(0, 1\right)$,
-    \begin{equation}
-        \label{eq:79}
-        \|U_g^k - U_{g,h}^k\|_{H^1},
-        \|U_L^k - U_{L,h}^k\|_{H^1}
-        = O\left(h^d\right).
-    \end{equation}
-    From Lemma~\ref{lem:trace}, it also follows that
-    \begin{equation}
-        \label{eq:80}
-        \|U_g^{k}\left(1\right) - U_{g,h}^{k}\left(1\right)\|_{L^2},
-        \|U_L^{k}\left(1\right) - U_{L,h}^{k}\left(1\right)\|_{L^2}
-        = O\left(h^d\right).
-    \end{equation}
-    The latter is an important quantity since it
-    determines the outlet flow-rates of gas and liquid
-    that are used to compare to experiment.
+    for smooth enough $v$.
 
-    If we assume that the refined mesh solutions
-    $\left(q_{10}^k, w_{10}^k\right)$
-    for large $k$
-    are sufficiently close to the analytical solution
-    the analysis above indicates that
-    the estimated rate at which the error $E_2$
-    goes to zero, $s$, should be approximately equal to $d$.
+    Consequently, if the exact one-dimensional solution at a given Newton
+    iterate is sufficiently regular, the polynomial spaces used here
+    suggest $L^2$ errors of order $h^d$ for
+    $P$, $S$, $V_g$, and $V_s$, and $H^1$ errors of order $h^d$ for
+    $U_g$ and $U_L$.
+    The same heuristic order is expected for the outlet traces by the
+    trace inequality.
+    Since the experiments below compare each mesh to the finest
+    available numerical solution rather than to an analytical solution,
+    the slopes are interpreted as empirical consistency checks rather
+    than theorem-derived asymptotic rates.
 
     Figure~\ref{fig:d1} shows that this is indeed the case for
     $d=1$ with pressure, saturation, gas velocity, and liquid velocity.
@@ -2025,6 +2031,76 @@ that is not straightforward to pick apart, and it is a constraint on the solutio
     \bibliography{references}
 
     \section{Appendix}
+    \subsection{Auxiliary regularized continuous argument}
+    \label{sec:appendix-regularized}
+    For completeness, define the regularized bilinear form
+    \begin{equation}
+        \label{eq:app-regularized-form}
+        a_k^\varepsilon\left(q, \widetilde{q}\right)
+        = a_k\left(q, \widetilde{q}\right)
+        + \varepsilon \left(V_g^\prime, \widetilde{V}_g^\prime\right)
+        + \varepsilon \left(V_s^\prime, \widetilde{V}_s^\prime\right),
+        \qquad \varepsilon > 0.
+    \end{equation}
+    If $q\in \ker b$ and
+    \[
+        t_1^k\left(P, S, V_s\right)
+        + t_2^k\left(P, S, V_s, V_g\right)
+        \ge 0,
+    \]
+    then Lemma~\ref{lem:kernel-decomposition} implies
+    \[
+        a_k^\varepsilon\left(q, q\right)
+        \ge \underline{\alpha}_5^k \|V_g\|_{L^2}^2
+        + \underline{\alpha}_9^k \|V_s\|_{L^2}^2
+        + \alpha_{11}^k T^2
+        + \varepsilon \|V_g^\prime\|_{L^2}^2
+        + \varepsilon \|V_s^\prime\|_{L^2}^2,
+    \]
+    where
+    \[
+        \underline{\alpha}_5^k
+        = \operatorname*{ess\,inf}_{y\in(0,1)} \alpha_5^k\left(y\right),
+        \qquad
+        \underline{\alpha}_9^k
+        = \operatorname*{ess\,inf}_{y\in(0,1)} \alpha_9^k\left(y\right).
+    \]
+    Since $q\in \ker b$, Lemma~\ref{lem:ker-b} yields
+    $P\in H_0^1(0,1)$, $V_g=-P^\prime$, $S(0)=0$, and $V_s=-S^\prime$.
+    Hence, by Poincar\'{e},
+    \[
+        \|P\|_{L^2}^2 \le C_P^2 \|V_g\|_{L^2}^2,
+        \qquad
+        \|S\|_{L^2}^2 \le C_P^2 \|V_s\|_{L^2}^2,
+    \]
+    so
+    \[
+        \|q\|_Q^2
+        \le \left(1 + C_P^2\right)\left(
+            \|V_g\|_{H^1}^2
+            + \|V_s\|_{H^1}^2
+            + T^2
+        \right).
+    \]
+    Therefore
+    \[
+        a_k^\varepsilon\left(q, q\right)
+        \ge \alpha^\varepsilon \|q\|_Q^2,
+        \qquad
+        \alpha^\varepsilon
+        \coloneqq \frac{
+            \min{\left\{
+                \underline{\alpha}_5^k,
+                \underline{\alpha}_9^k,
+                \alpha_{11}^k,
+                \varepsilon
+            \right\}}
+        }{1 + C_P^2}.
+    \]
+    This regularized continuous coercivity argument is included only as an
+    auxiliary device; the main text and all reported simulations use the
+    unregularized discrete problem.
+
     \begin{lemma}
         $\mathcal{Q}$ is a dense subset of $\left[0, \beta\right]$.
     \end{lemma}

@@ -15,7 +15,11 @@ sys.path.insert(0, PROJECT_ROOT)
 
 from src.units import R_SI_UNITS
 from src.units import psig_to_Pa
-from src.flow_cell import Parameters, FlowCell
+from src.flow_cell import (
+    DEFAULT_FLUX_REGULARIZATION_EPS,
+    FlowCell,
+    Parameters,
+)
 
 
 def objective(x, k=3, varphi=0.1, num_refinements=4):
@@ -45,7 +49,12 @@ def objective(x, k=3, varphi=0.1, num_refinements=4):
         params.scale()
         params.K_yy *= K_yy_scale
         kwargs = dict(k=k, varphi=varphi, **params.make_kwargs())
-        kls = FlowCell(num_refinements=num_refinements, structured=False, **kwargs)
+        kls = FlowCell(
+            num_refinements=num_refinements,
+            structured=False,
+            flux_regularization_eps=DEFAULT_FLUX_REGULARIZATION_EPS,
+            **kwargs,
+        )
         kls.assemble()
 
         P, Vg, Ug, s, Vs, Ul, L = kls.solve_iteratively()

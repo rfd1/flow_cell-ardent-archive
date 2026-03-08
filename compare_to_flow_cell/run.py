@@ -14,8 +14,17 @@ PROJECT_ROOT = os.path.dirname(BASE_DIR)
 
 sys.path.insert(0, PROJECT_ROOT)
 
-from src.flow_cell import FlowCell, Parameters
+from src.flow_cell import (
+    DEFAULT_FLUX_REGULARIZATION_EPS,
+    FlowCell,
+    Parameters,
+)
 from src.units import psig_to_Pa, R_SI_UNITS
+
+
+# Best-fit scales from compare_to_flow_cell/fit_two_phase_results.py.
+FITTED_K_YY_SCALE = 0.76262665
+FITTED_PI_SCALE = 0.76627054
 
 
 def main(file, num_points=10, k=3,
@@ -42,13 +51,15 @@ def main(file, num_points=10, k=3,
         print("Pw = ", Pws[i])
         params = Parameters(p_f__psig=Pfin, p_w__psig=Pws[i])
         params.scale()
-        params.K_yy = 0.76262665*params.K_yy
-        pi = 0.76627054*params.pi
+        params.K_yy = FITTED_K_YY_SCALE * params.K_yy
+        pi = FITTED_PI_SCALE * params.pi
         characteristic_flux_through_membrane = pi * params.p_f * params.l_x * params.l_y
 
         kwargs = dict(k=k, varphi=varphi, **params.make_kwargs())
         kls = FlowCell(num_refinements=num_refinements,
-                       structured=False, **kwargs)
+                       structured=False,
+                       flux_regularization_eps=DEFAULT_FLUX_REGULARIZATION_EPS,
+                       **kwargs)
         kls.assemble()
 
         try:

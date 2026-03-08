@@ -1,11 +1,11 @@
 import numpy as np
 import time
+import functools
 import dolfinx
 from dolfinx.fem import (Function, functionspace, Expression,
                          dirichletbc, locate_dofs_geometrical,
                          Constant, assemble_scalar, form,
                          locate_dofs_topological)
-import dolfinx.fem.petsc
 import multiphenicsx.fem
 import multiphenicsx.fem.petsc
 from src.flow_cell_mesh import make_gmsh_unstructured, make_gmsh_structured
@@ -29,6 +29,8 @@ from src.van_genuchten_m import (
 
 # better error handling
 PETSc.Sys.pushErrorHandler('python')
+
+DEFAULT_FLUX_REGULARIZATION_EPS = 0.0
 
 
 def get_p_wg(T):
@@ -116,7 +118,8 @@ class FlowCell:
                  K_yy=None, P_w=0.28, P_atm=0.1, P_gw=0.01,
                  R=0.0089, petsc_options=None, varphi=1./10.,
                  structured=False, num_refinements=0, m=0.59, beta=None,
-                 a=0.5, b=0.5):
+                 a=0.5, b=0.5,
+                 flux_regularization_eps: float = DEFAULT_FLUX_REGULARIZATION_EPS):
 
         # assert that varphi is consistent with N
         self.k = k
@@ -162,6 +165,11 @@ class FlowCell:
         self.R = Constant(self.mesh, default_scalar_type(R))
         self.v = Constant(self.mesh, default_scalar_type(v))
         self.beta = Constant(self.mesh, default_scalar_type(beta))
+        self.flux_regularization_eps = float(flux_regularization_eps)
+        self.flux_regularization = Constant(
+            self.mesh,
+            default_scalar_type(self.flux_regularization_eps)
+        )
         self.vgm = VGM_Expressions(R=R, m=m, a=a, b=b)
         self.m = Constant(self.mesh, default_scalar_type(self.vgm.m))
         self.n = 1./(1. - self.m)
@@ -280,7 +288,7 @@ class FlowCell:
         #     lm_g_below_cut(s, self.b, self.m),
         #     sum(i*j for (i, j) in zip(coeffs, self.rs))
         # )
-        # epsilon = Constant(self.mesh, default_scalar_type(1e-4/self.N_eff))
+        # epsilon = Constant(self.mesh, default_scalar_type(1e-9/self.N_eff))
         # return lm_g_below_cut(s, self.b, self.m) + epsilon
 
     def get_lmlbar_and_D_prime(self, s, below_cut=False):
@@ -311,6 +319,131 @@ class FlowCell:
         self.Vs_k = Function(self.V_Vs)
         self.Vg_kp1 = Function(self.V_Vg)
         self.P_kp1 = Function(self.V_P)
+        self.iteration_history = []
+
+    def _directional_derivative(self, expr):
+        return dot(ufl.grad(expr), self.n_y)
+
+    def _regularization_residual(self, u):
+        (P, Vg, Ug, s, Vs, Ul, L) = u
+        (
+            vg, tg, lmd_g, vl, tl, lmd_l, M
+        ) = (
+            TestFunction(self.V_P),
+            TestFunction(self.V_Vg),
+            TestFunction(self.V_Ug),
+            TestFunction(self.V_s),
+            TestFunction(self.V_Vs),
+            TestFunction(self.V_Ul),
+            TestFunction(self.V_R)
+        )
+        return [
+            self.zero * P * vg * self.dx,
+            self.flux_regularization
+            * self._directional_derivative(Vg)
+            * self._directional_derivative(tg)
+            * self.dx,
+            self.zero * Ug * lmd_g * self.dx,
+            self.zero * s * vl * self.dx,
+            self.flux_regularization
+            * self._directional_derivative(Vs)
+            * self._directional_derivative(tl)
+            * self.dx,
+            self.zero * Ul * lmd_l * self.dx,
+            self.zero * L * M * self.dx,
+        ]
+
+    def _compile_regularization_jacobian(self, u):
+        if self.flux_regularization_eps == 0.0:
+            return None
+        regularization_residual = self._regularization_residual(u)
+        regularization_jacobian = dolfinx.fem.forms.derivative_block(
+            regularization_residual, u
+        )
+        return dolfinx.fem.form(regularization_jacobian)
+
+    def _assemble_jacobian_with_regularization(
+        self,
+        u,
+        jacobian,
+        regularization_jacobian,
+        preconditioner,
+        restriction,
+        _snes,
+        x,
+        J,
+        P_mat,
+    ):
+        multiphenicsx.fem.petsc.assemble_jacobian(
+            u,
+            jacobian,
+            preconditioner,
+            [],
+            restriction,
+            _snes,
+            x,
+            J,
+            P_mat,
+        )
+        if regularization_jacobian is None:
+            return
+        multiphenicsx.fem.petsc.assemble_matrix(
+            J,
+            regularization_jacobian,
+            [],
+            diag=0.0,
+            restriction=(restriction, restriction),
+        )
+        J.assemble()
+
+    def _build_problem(self, petsc_options, petsc_options_prefix):
+        F, u = self.express_in_variational_form()
+        problem = multiphenicsx.fem.petsc.NonlinearProblem(
+            F, u,
+            restriction=self.restrictions,
+            petsc_options=petsc_options,
+            kind='mpi',
+            petsc_options_prefix=petsc_options_prefix
+        )
+        problem._regularization_jacobian = self._compile_regularization_jacobian(problem.u)
+        if problem._regularization_jacobian is not None:
+            # Assemble the original Jacobian first, then add a separately
+            # compiled regularization block to avoid mixing the two UFL
+            # paths inside NonlinearProblem.
+            problem.solver.setJacobian(
+                functools.partial(
+                    self._assemble_jacobian_with_regularization,
+                    problem.u,
+                    problem.J,
+                    problem._regularization_jacobian,
+                    problem.preconditioner,
+                    self.restrictions,
+                ),
+                problem.A,
+                problem.P_mat,
+            )
+        problem.solver.setConvergenceHistory()
+        return problem
+
+    def _solver_options(self, line_search_type):
+        petsc_options = {
+            "ksp_type": "preonly",
+            "pc_type": "lu",
+            "pc_factor_mat_solver_type": "mumps",
+            "ksp_error_if_not_converged": True,
+            "snes_monitor": None,
+            "snes_error_if_not_converged": False,
+            "snes_max_it": 1,
+            "snes_rtol": 1e-10,
+            "snes_atol": 1e-8,
+            "snes_stol": 1e-10,
+            "snes_linesearch_monitor": None,
+            "snes_linesearch_type": line_search_type,
+            "snes_type": "newtonls"
+        }
+        if line_search_type == "bt":
+            petsc_options["snes_linesearch_order"] = 3
+        return petsc_options
 
     def express_in_variational_form(self):
         """Assemble Entire Problem"""
@@ -366,175 +499,14 @@ class FlowCell:
         return F, (P, Vg, Ug, s, Vs, Ul, L)
 
     def assemble(self):
-        F, u = self.express_in_variational_form()
-        petsc_options = {
-            "ksp_type": "preonly",
-            "pc_type": "lu",
-            "pc_factor_mat_solver_type": "mumps",
-            "ksp_error_if_not_converged": True,
-            "snes_monitor": None,
-            "snes_error_if_not_converged": False,
-            "snes_max_it": 1,
-            "snes_rtol": 1e-10,
-            "snes_atol": 1e-8,
-            "snes_stol": 1e-10,
-            # "snes_converged_reason": None,
-            "snes_linesearch_monitor": None,
-            "snes_linesearch_type": "bt",
-            "snes_linesearch_order": 3,
-            "snes_type": "newtonls"
-        }
-        self.problem = multiphenicsx.fem.petsc.NonlinearProblem(
-            F, u,
-            restriction=self.restrictions,
-            petsc_options=petsc_options,
-            kind='mpi',
-            petsc_options_prefix="flow_cell_"
+        self.problem = self._build_problem(
+            self._solver_options("bt"),
+            petsc_options_prefix="flow_cell_bt_"
         )
-        self.problem.solver.setConvergenceHistory()
-        self.assemble_full_step()
-
-    def assemble_full_step(self):
-        F, u = self.express_in_variational_form()
-        petsc_options = {
-            "ksp_type": "preonly",
-            "pc_type": "lu",
-            "pc_factor_mat_solver_type": "mumps",
-            "ksp_error_if_not_converged": True,
-            "snes_monitor": None,
-            "snes_error_if_not_converged": False,
-            "snes_max_it": 1,
-            "snes_rtol": 1e-10,
-            "snes_atol": 1e-8,
-            "snes_stol": 1e-10,
-            # "snes_converged_reason": None,
-            "snes_linesearch_monitor": None,
-            "snes_linesearch_type": "basic",
-            "snes_type": "newtonls"
-        }
-        self.problem_newton = multiphenicsx.fem.petsc.NonlinearProblem(
-            F, u,
-            restriction=self.restrictions,
-            petsc_options=petsc_options,
-            kind='mpi',
-            petsc_options_prefix="flow_cell_"
+        self.problem_newton = self._build_problem(
+            self._solver_options("basic"),
+            petsc_options_prefix="flow_cell_basic_"
         )
-        self.problem_newton.solver.setConvergenceHistory()
-
-    def assemble_linearized(self):
-        """Assemble Entire Problem"""
-        (P, Vg, Ug, s, Vs, Ul, L) = (
-            Function(self.V_P),
-            Function(self.V_Vg),
-            Function(self.V_Ug),
-            Function(self.V_s),
-            Function(self.V_Vs),
-            Function(self.V_Ul),
-            Function(self.V_R)
-        )
-        (self.P_k, self.Vg_k, self.s_k, self.Vs_k, self.T_k) = (
-            Function(self.V_P),
-            Function(self.V_Vg),
-            Function(self.V_s),
-            Function(self.V_Vs),
-            Function(self.V_R)
-        )
-        (
-            vg, tg, lmd_g, vl, tl, lmd_l, M
-        ) = (
-            TestFunction(self.V_P),
-            TestFunction(self.V_Vg),
-            TestFunction(self.V_Ug),
-            TestFunction(self.V_s),
-            TestFunction(self.V_Vs),
-            TestFunction(self.V_Ul),
-            TestFunction(self.V_R)
-        )
-
-        lm_l__bar, Dbar = self.get_lmlbar_and_D(s)
-        lm_l__bar_T, Dbar_T = self.get_lmlbar_and_D(L)
-
-        lambda_g = self.get_lmgbar(s)
-
-        F = [
-            ufl.dot(ufl.grad(Ug), self.n_y)*vg*self.dx
-            -  P*(self.one/(P - self.P_gw) - self.one)*vg*self.dx_active,
-
-            Ug*tg*self.dx - P*lambda_g*self.K_yy*Vg*tg*self.dx,
-
-            Vg*lmd_g*self.dx
-            - P*ufl.dot(ufl.grad(lmd_g), self.n_y)*self.dx
-            + self.P_atm*lmd_g*self.dGt
-            - self.P_w*lmd_g*self.dGb,
-
-            ufl.dot(ufl.grad(Ul), self.n_y)*vl*self.dx
-            +  (self.P_gw/(P - self.P_gw) - self.P_gw)*vl*self.dx_active,
-
-            Ul*tl*self.dx - self.v*self.K_yy*(lm_l__bar*Vg + Dbar*Vs)*tl*self.dx,
-
-            Vs*lmd_l*self.dx
-            - s*ufl.dot(ufl.grad(lmd_l), self.n_y)*self.dx
-            + L*lmd_l*self.dGt
-            - lmd_l*self.dGb,
-
-            M*(Ul - self.v*self.K_yy*lm_l__bar_T*Vg)*self.dGt
-        ]
-
-        petsc_options = {
-            "ksp_type": "preonly",
-            "pc_type": "lu",
-            # "pc_factor_mat_solver_type": "mumps",
-            "ksp_error_if_not_converged": True,
-        }
-        self.u = (P, Vg, Ug, s, Vs, Ul, L)
-        self.residual = dolfinx.fem.form(F)
-        J = dolfinx.fem.forms.derivative_block(F, self.u)
-        self.jacobian = dolfinx.fem.form(J)
-
-        kind='mpi'
-        self.A = multiphenicsx.fem.petsc.create_matrix(self.jacobian, kind=kind,
-                                restriction=(self.restrictions, self.restrictions))
-        function_spaces: list[dolfinx.fem.FunctionSpace] = dolfinx.fem.extract_function_spaces(self.residual)  # type: ignore
-        self.b = multiphenicsx.fem.petsc.create_vector(function_spaces, kind=kind, restriction=self.restrictions)
-        self.x = multiphenicsx.fem.petsc.create_vector(function_spaces, kind=kind, restriction=self.restrictions)
-
-        self.ksp_solver = PETSc.KSP().create(self.A.comm)
-        self.ksp_solver.setOperators(self.A)
-        if petsc_options is not None:
-            opts = PETSc.Options()
-            opts.prefixPush("flow_cell_")
-            for key, value in petsc_options.items():
-                opts[key] = value
-            self.ksp_solver.setFromOptions()
-            for k in petsc_options.keys():
-                del opts[k]
-            opts.prefixPop()
-
-        # petsc_options = {
-        #     "ksp_type": "preonly",
-        #     "pc_type": "lu",
-        #     "pc_factor_mat_solver_type": "mumps",
-        #     "ksp_error_if_not_converged": True,
-        #     "snes_monitor": None,
-        #     "snes_error_if_not_converged": True,
-        #     "snes_max_it": 100,
-        #     "snes_rtol": 1e-10,
-        #     "snes_atol": 1e-8,
-        #     "snes_stol": 1e-10,
-        #     # "snes_converged_reason": None,
-        #     "snes_linesearch_monitor": None,
-        #     "snes_linesearch_type": "bt",
-        #     "snes_linesearch_order": 3,
-        #     "snes_type": "newtonls"
-        # }
-        # self.problem = multiphenicsx.fem.petsc.NonlinearProblem(
-        #     F, [P, Vg, Ug, s, Vs, Ul, L],
-        #     restriction=self.restrictions,
-        #     petsc_options=petsc_options,
-        #     kind='mpi',
-        #     petsc_options_prefix="flow_cell_"
-        # )
-        # self.problem.solver.setConvergenceHistory()
 
     def assemble_alpha_Vg(self, old_values):
         s_k = old_values[3]
@@ -798,6 +770,8 @@ class FlowCell:
             Function(self.V_R)
         )
         self.assemble_alpha_Vg(self.old_values)
+        self.iteration_history = []
+        print(f"flux_regularization_eps: {self.flux_regularization_eps:.5e}")
 
         P, Vg, Ug, s, Vs, Ul, L = self.problem.u
         s.interpolate(lambda x: 0.99 - x[1]*0.3)
@@ -843,6 +817,16 @@ class FlowCell:
             )
 
             print("k = %i, t1k: %7.5f, t2k: %7.5f" % (count, t1k, t2k))
+            self.iteration_history.append({
+                "iteration": count,
+                "flux_regularization_eps": self.flux_regularization_eps,
+                "alpha_Vs": alpha_Vs,
+                "alpha_Vg": alpha_Vg,
+                "coeff_Vg": coeffs[0],
+                "coeff_Vs": coeffs[1],
+                "t1k": t1k,
+                "t2k": t2k,
+            })
             count += 1
 
         # print(f"START: skp1(max) = {np.max(u.x.array[subset_s])}", end=", ")

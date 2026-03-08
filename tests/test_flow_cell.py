@@ -1,4 +1,8 @@
-from src.flow_cell import FlowCell, Parameters
+from src.flow_cell import (
+    DEFAULT_FLUX_REGULARIZATION_EPS,
+    FlowCell,
+    Parameters,
+)
 import time
 import src.plot_solution as plot_solution
 import pytest
@@ -95,7 +99,13 @@ def make_errors_unstructured(**kwargs):
 def test_unstructured(varphi=0.1, k=1):
     params = Parameters()
     params.scale()
-    kwargs = dict(k=k, varphi=varphi, structured=False, **params.make_kwargs())
+    kwargs = dict(
+        k=k,
+        varphi=varphi,
+        structured=False,
+        flux_regularization_eps=DEFAULT_FLUX_REGULARIZATION_EPS,
+        **params.make_kwargs(),
+    )
     (E_P, E_Vg, E_Ug, E_dUg, E_s, E_Vs, E_Ul, E_dUl, hs, num_nodes,
      E_MBG, E_MBL, E_Ugbot, Ul_norm) = make_errors_unstructured(N=8, **kwargs)
 

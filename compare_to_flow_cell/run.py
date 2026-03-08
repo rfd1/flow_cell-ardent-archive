@@ -23,8 +23,8 @@ from src.units import psig_to_Pa, R_SI_UNITS
 
 
 # Best-fit scales from compare_to_flow_cell/fit_two_phase_results.py.
-FITTED_K_YY_SCALE = 0.76262665
-FITTED_PI_SCALE = 0.76627054
+FITTED_K_YY_SCALE = 0.76256173
+FITTED_PI_SCALE = 0.76635462
 
 
 def main(file, num_points=10, k=3,

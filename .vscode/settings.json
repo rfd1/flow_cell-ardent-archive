@@ -50,6 +50,15 @@
     // Enable parameter hints
     "editor.parameterHints.enabled": true,
     "python.REPL.enableREPLSmartSend": false,
+    "terminal.integrated.profiles.linux": {
+        "bash": {
+            "path": "/bin/bash"
+        }
+    },
+    "terminal.integrated.defaultProfile.linux": "bash",
+    "terminal.integrated.automationProfile.linux": {
+        "path": "/bin/bash"
+    },
 
     "search.exclude": {
         "**/.git": true,
@@ -59,4 +68,3 @@
         "**/latex/": true,
     }
 }
-

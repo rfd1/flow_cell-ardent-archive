@@ -817,7 +817,7 @@
     \[
         W = \left[H^1\left(0, 1\right)\right]^2,
         \qquad
-        Q = \left[L^2\left(0, 1\right)\right]^2\times W\times \mathbb{R}.
+        Q = \left[L^2\left(0, 1\right)\right]^2\times H^1\left(0,1\right)\times L^2\left(0,1\right)\times \mathbb{R}.
     \]
     with norms 
     \[
@@ -826,7 +826,7 @@
         \quad w = \left(u_1, u_2\right) \in W,\\
         \|q\|_Q^2 =& \|P\|_{L^2}^2 + \|S\|_{L^2}^2
         + \|V_{\text{g}}\|_{H^1}^2
-        + \|V_{\text{s}}\|_{H^1}^2
+        + \|V_{\text{s}}\|_{L^2}^2
         + T^2,
         \quad
         q = \left(P, S, V_\text{g}, V_\text{s}, T\right) \in Q,
@@ -871,8 +871,8 @@
     used for $V_g$ so that $V_g\left(1\right)$ is well-defined in~\eqref{eq:36e}.
 
     After linearizing~\eqref{eqs:36} about $\left(P^k, S^k, V_\text{G}^k, V_\text{s}^k, T^k\right)^\top$
-    in the direction $\left(\delta P, \delta S, \delta V_\text{G}, \delta V_\text{s}, \delta T\right)^\top
-    = \left(P - P^k, S - S^k, V_\text{G} - V_\text{G}^k, V_\text{s} - V_\text{s}^k, T - T^k\right)^\top,$
+    in the direction $$\left(\delta P, \delta S, \delta V_\text{G}, \delta V_\text{s}, \delta T\right)^\top
+    = \left(P - P^k, S - S^k, V_\text{G} - V_\text{G}^k, V_\text{s} - V_\text{s}^k, T - T^k\right)^\top,$$
     \begin{subequations}
         \begin{align}
             PF\left(P\right) \approx& \alpha_1^k P + \alpha_2^k, \\
@@ -1034,64 +1034,52 @@
     it follows that
     \[
         B^\ast \hat{w}
-        = \left(\hat{u}_g^\prime, \hat{u}_L^\prime, a_3, a_4, -\hat{u}_L\left(1\right)\right) \in Q
+        = \left(\hat{u}_g^\prime,\, \hat{u}_L^\prime,\, a_3,\, -\hat{u}_L,\, -\hat{u}_L\left(1\right)\right) \in Q,
     \]
-    Thus, 
-    \[
-        \sup_{\substack{q\ne 0\\ q\in Q}} \frac{b\left(q, \hat{w}\right)}{\|q\|_Q}
-        =\sup_{\substack{q\ne 0\\ q\in Q}} \frac{\left(q, B^\ast \hat{w}\right)}{\|q\|_Q} 
-        = \|B^\ast \hat{w}\|_Q.
-    \]
-    where $a_3$ and $a_4$ are the unique $H^1$-Riesz representatives of the
-    functionals $V_g \mapsto - \left(V_g, \hat{u}_g\right)_{L^2}$ and
-    $V_s \mapsto - \left(V_s, \hat{u}_L\right)_{L^2}$, respectively; that is,
+    where $a_3$ is the unique $H^1$-Riesz representative of the functional
+    $V_g \mapsto -\left(V_g, \hat{u}_g\right)_{L^2}$; that is,
     \[
         \left(V_g, a_3\right)_{H^1}
-        = - \left(V_g, \hat{u}_g\right)_{L^2},
-        \quad \forall V_g \in H^1\left(0, 1\right),
+        = -\left(V_g, \hat{u}_g\right)_{L^2},
+        \quad \forall V_g \in H^1\!\left(0, 1\right).
     \]
-    and
+    Thus,
     \[
-        \left(V_s, a_4\right)_{H^1}
-        = - \left(V_s, \hat{u}_L\right)_{L^2},
-        \quad \forall V_s \in H^1\left(0, 1\right).
+        \sup_{\substack{q\ne 0\\ q\in Q}} \frac{b\left(q, \hat{w}\right)}{\|q\|_Q}
+        = \|B^\ast \hat{w}\|_Q.
     \]
-    If $\hat{u}_g = 0$ or $\hat{u}_L = 0$, 
-    we get the trivial case where $\|a_3\| = 0$ or $\|a_4\|=0$, respectively.
-    Testing these identities with $V_g = \hat{u}_g\ne 0$ and $V_s = \hat{u}_L\ne 0$ gives
+    If $\hat{u}_g \ne 0$, testing the Riesz identity with $V_g = \hat{u}_g$ gives
     \[
         \|a_3\|_{H^1}\|\hat{u}_g\|_{H^1}
-        \ge \|\hat{u}_g\|_{L^2}^2,
-        \quad
-        \|a_4\|_{H^1}\|\hat{u}_L\|_{H^1}
-        \ge \|\hat{u}_L\|_{L^2}^2.
+        \ge \|\hat{u}_g\|_{L^2}^2.
     \]
     Consequently,
     \[
-        \begin{aligned}
-            \|B^\ast \hat{w}\|_Q^2
-            \ge&
-            \|\hat{u}_g^\prime\|_{L^2}^2
-            + \frac{\|\hat{u}_g\|_{L^2}^4}{\|\hat{u}_g\|_{H^1}^2}
-            + \|\hat{u}_L^\prime\|_{L^2}^2
-            + \frac{\|\hat{u}_L\|_{L^2}^4}{\|\hat{u}_L\|_{H^1}^2}
-            + \left|\hat{u}_L\left(1\right)\right|^2,
-            \quad, \hat{u}_g \neq 0, \; \hat{u}_L \neq 0.
-        \end{aligned}
+        \|B^\ast \hat{w}\|_Q^2
+        \ge
+        \|\hat{u}_g^\prime\|_{L^2}^2
+        + \frac{\|\hat{u}_g\|_{L^2}^4}{\|\hat{u}_g\|_{H^1}^2}
+        + \|\hat{u}_L^\prime\|_{L^2}^2
+        + \|\hat{u}_L\|_{L^2}^2
+        + \left|\hat{u}_L\left(1\right)\right|^2,
+        \quad \hat{u}_g \ne 0.
     \]
-    Writing $a = \|u\|_{L^2}^2$ and $b = \|u^\prime\|_{L^2}^2$,
+    Writing $a = \|\hat{u}_g\|_{L^2}^2$ and $b = \|\hat{u}_g^\prime\|_{L^2}^2$,
     we have
     \[
         b + \frac{a^2}{a+b}
         = a + b - \frac{ab}{a+b}
         \ge \frac{3}{4}\left(a+b\right),
     \]
-    since $ab \le (a+b)^2/4$.
-    Applying this estimate to $\hat{u}_g$ and $\hat{u}_L$ yields
+    since $ab \le \left(a+b\right)^2/4$.
+    For the $\hat{u}_L$ components,
+    $\|\hat{u}_L^\prime\|_{L^2}^2 + \|\hat{u}_L\|_{L^2}^2 + |\hat{u}_L(1)|^2
+    \ge \|\hat{u}_L\|_{H^1}^2$.
+    Combining,
     \[
         \|B^\ast \hat{w}\|_Q^2 \ge \frac{3}{4}\|\hat{w}\|_W^2.
     \]
-    Consequently, 
+    Consequently,
     \begin{equation}
         \label{eq:44}
         \inf_{\substack{\hat{w}\in W\\\hat{w}\ne 0}}
@@ -1102,15 +1090,13 @@
         \ge \frac{\sqrt{3}}{2}.
     \end{equation}
 
-    The estimate~\eqref{eq:44} is not enough by itself to prove
+    {\color{blue}The estimate~\eqref{eq:44} is not enough by itself to prove
     well-posedness of the unregularized continuous problem in the norm
     $\|\cdot\|_Q$, because $a_k$ contains no terms controlling
-    $V_g^\prime$ or $V_s^\prime$.
-    We therefore prove coercivity only for the finite-dimensional
-    problem in Section~\ref{sec:fem}, where inverse inequalities recover
-    the missing $H^1$ control.
-    For completeness, an auxiliary regularized continuous argument is
-    recorded in Appendix~\ref{sec:appendix-regularized}.
+    $V_g^\prime$.
+    Sections~\ref{sec:regularized} and~\ref{sec:fem} address this through
+    a regularized continuous argument and a discrete coercivity estimate,
+    respectively.}
     To prepare for the discrete analysis, we first characterize the
     continuous kernel in the following lemma.
 
@@ -1246,13 +1232,183 @@ $F > 0$, it follows that
     This is exactly~\eqref{eq:53}.
 \end{proof}
 
-Lemma~\ref{lem:kernel-decomposition} isolates the potentially
+{\color{blue}Lemma~\ref{lem:kernel-decomposition} isolates the potentially
 non-coercive terms in $a_k$.
-Section~\ref{sec:fem} shows that, on the discrete kernel,
-inverse inequalities bound the missing $H^1$ seminorms of
-$V_{g,h}$ and $V_{s,h}$ by the positive $L^2$ terms already present
-in~\eqref{eq:53}. This yields a mesh-dependent coercivity estimate for
-the unregularized finite-dimensional subproblem.
+In the discrete setting, $V_{s,h}\in\mathcal{X}_{d-1}$ appears only in
+$L^2$ inner products, so no $H^1$ control of $V_{s,h}$ is needed.
+The only discrete trace required is $V_{g,h}\!\left(1\right)$,
+which enters $a_k$ through the $\alpha_{10}^k$ term.
+Section~\ref{sec:fem} establishes a local inverse trace inequality
+bounding $\left|V_{g,h}\!\left(1\right)\right|^2$ by
+$c_d\ell_e^{-1}\left\|V_{g,h}\right\|_{L^2}^2$,
+where $\ell_e$ is the length of the single element adjacent to $y=1$,
+yielding a mesh-dependent coercivity constant $\tilde{\alpha}_{h,d}$
+for the unregularized discrete subproblem.}
+
+
+\subsection{Regularized continuous coercivity}
+\label{sec:regularized}
+Define the regularized bilinear form
+\begin{equation}
+    \label{eq:app-regularized-form}
+    a_k^\varepsilon\left(q, \widetilde{q}\right)
+    \coloneqq a_k\left(q, \widetilde{q}\right)
+    + \varepsilon \left(V_g^\prime, \widetilde{V}_g^\prime\right),
+    \qquad \varepsilon > 0.
+\end{equation}
+\begin{lemma}[Regularized continuous coercivity]
+    \label{lem:regularized-coercivity}
+    Assume~\eqref{eq:51} and~\eqref{eq:52}.
+    If $q\in \ker b$ and
+    $t_1^k\!\left(P,S,V_s\right) + t_2^k\!\left(P,S,V_s,V_g\right) \ge 0$,
+    then
+    \begin{equation}
+        \label{eq:regularized-coercivity}
+        a_k^\varepsilon\left(q, q\right)
+        \ge \alpha^\varepsilon \left\|q\right\|_Q^2,
+        \qquad
+        \alpha^\varepsilon
+        \coloneqq \frac{
+            \min\!\left\{
+                \underline{\alpha}_5^k,\,
+                \underline{\alpha}_9^k,\,
+                \alpha_{11}^k,\,
+                \varepsilon
+            \right\}
+        }{1 + C_P^2},
+    \end{equation}
+    where $\underline{\alpha}_5^k$ and $\underline{\alpha}_9^k$ are as
+    in Theorem~\ref{thm:discrete-coercivity}.
+\end{lemma}
+\begin{proof}
+    Since $q\in\ker b$, Lemma~\ref{lem:ker-b} gives
+    $V_g = -P^\prime$, $P\in H_0^1\!\left(0,1\right)$,
+    $V_s = -S^\prime$, $S\!\left(0\right)=0$, and $T=S\!\left(1\right)$.
+    Lemma~\ref{lem:kernel-decomposition} and the hypothesis on $t_1^k+t_2^k$ give
+    \[
+        a_k^\varepsilon\!\left(q,q\right)
+        \ge \underline{\alpha}_5^k\left\|V_g\right\|_{L^2}^2
+        + \underline{\alpha}_9^k\left\|V_s\right\|_{L^2}^2
+        + \alpha_{11}^k T^2
+        + \varepsilon\left\|V_g^\prime\right\|_{L^2}^2.
+    \]
+    Since $V_g = -P^\prime$ and $V_s = -S^\prime$, Poincar\'{e} gives
+    \[
+        \left\|P\right\|_{L^2} \le C_P\left\|V_g\right\|_{L^2},
+        \qquad
+        \left\|S\right\|_{L^2} \le C_P\left\|V_s\right\|_{L^2},
+    \]
+    so, using also $\left\|V_g\right\|_{H^1}^2
+    = \left\|V_g\right\|_{L^2}^2 + \left\|V_g^\prime\right\|_{L^2}^2$,
+    \[
+        \left\|q\right\|_Q^2
+        = \left\|P\right\|_{L^2}^2 + \left\|S\right\|_{L^2}^2
+        + \left\|V_g\right\|_{H^1}^2 + \left\|V_s\right\|_{L^2}^2 + T^2
+        \le \left(1+C_P^2\right)\!\left(
+            \left\|V_g\right\|_{H^1}^2
+            + \left\|V_s\right\|_{L^2}^2
+            + T^2
+        \right).
+    \]
+    Combining these two bounds
+    yields~\eqref{eq:regularized-coercivity}.
+\end{proof}
+
+\begin{lemma}[Continuous coercivity on $\ker b$]
+    \label{lem:continuous-coercivity}
+    Assume~\eqref{eq:51},~\eqref{eq:52}, and~\eqref{eq:57}.
+    Define
+    \begin{equation}
+        \label{eq:alpha-Vg-Vs}
+        \frac{1}{\alpha_{V_g}^k}
+        \coloneqq \int_0^1 \min\!\left(
+            \int_0^y \frac{dx}{\alpha_5^k\!\left(x\right)},\,
+            \int_y^1 \frac{dx}{\alpha_5^k\!\left(x\right)}
+        \right)dy,
+        \qquad
+        \frac{1}{\alpha_{V_s}^k}
+        \coloneqq \int_0^1 \frac{1-x}{\alpha_9^k\!\left(x\right)}\,dx,
+    \end{equation}
+    and
+    \[
+        b \coloneqq \frac{\left\|\alpha_4^k\right\|_{L^\infty}^2}{2C_P^2},
+        \qquad
+        d \coloneqq \frac{\left\|\alpha_6^k\right\|_{L^\infty,\left(0,\varphi\right)}^2}{2}.
+    \]
+    If
+    \begin{equation}
+        \label{eq:cont-route-B}
+        \alpha_{V_g}^k \alpha_{V_s}^k
+        > \frac{\left(\sqrt{b} + \sqrt{d}\right)^2}{2},
+    \end{equation}
+    then there exists $\alpha > 0$ such that
+    $a_k\!\left(q,q\right) \ge \alpha\left\|q\right\|_Q^2$
+    for all $q\in\ker b$.
+\end{lemma}
+\begin{proof}
+    Under~\eqref{eq:57}, the potentially negative terms
+    in Lemma~\ref{lem:kernel-decomposition} reduce to those
+    involving $\alpha_4^k$ and $\alpha_6^k$.
+    From Lemma~\ref{lem:HP} and the kernel relation $V_g = -P^\prime$,
+    \begin{equation}
+        \label{eq:HP-applied}
+        \left(\alpha_5^k V_g, V_g\right) \ge \alpha_{V_g}^k \left\|P\right\|_{L^2}^2.
+    \end{equation}
+    From Lemma~\ref{lem:Poincare} and $V_s = -S^\prime$, $S\!\left(0\right)=0$,
+    \begin{equation}
+        \label{eq:Poincare-applied}
+        \left(\alpha_9^k V_s, V_s\right) \ge \alpha_{V_s}^k \left\|S\right\|_{L^2}^2.
+    \end{equation}
+    The negative cross-terms are bounded using Cauchy{--}Schwarz,
+    $V_g = -P^\prime$, and Young's inequality with $\varepsilon_1, \varepsilon_2 > 0$:
+    \[
+        \begin{aligned}
+            \left|\left(\alpha_4^k S, V_g\right)\right|
+            &= \left|\left(\alpha_4^k S, -P^\prime\right)\right|
+            \le \frac{\varepsilon_1}{2}\left\|S\right\|_{L^2}^2
+            + \frac{\left\|\alpha_4^k\right\|_{L^\infty}^2}{2\varepsilon_1}
+              \left\|P^\prime\right\|_{L^2}^2, \\
+            \left|\int_0^\varphi \alpha_6^k P S\,dy\right|
+            &\le \frac{\varepsilon_2}{2}\left\|P\right\|_{L^2,(0,\varphi)}^2
+            + \frac{\left\|\alpha_6^k\right\|_{L^\infty,(0,\varphi)}^2}{2\varepsilon_2}
+              \left\|S\right\|_{L^2,(0,\varphi)}^2.
+        \end{aligned}
+    \]
+    Using $\left\|P\right\|_{L^2} \le C_P\left\|P^\prime\right\|_{L^2}$
+    and combining with~\eqref{eq:HP-applied}--\eqref{eq:Poincare-applied},
+    \begin{equation}
+        \label{eq:cont-route-B-combined}
+        a_k\!\left(q,q\right)
+        \ge \left(\alpha_{V_g}^k - \frac{\left\|\alpha_4^k\right\|_{L^\infty}^2}{2\varepsilon_1 C_P^2}
+            - \frac{\varepsilon_2}{2}\right)\left\|P\right\|_{L^2}^2
+        + \left(\alpha_{V_s}^k - \frac{\varepsilon_1}{2}
+            - \frac{\left\|\alpha_6^k\right\|_{L^\infty,(0,\varphi)}^2}{2\varepsilon_2}
+          \right)\left\|S\right\|_{L^2}^2
+        + \alpha_{11}^k T^2.
+    \end{equation}
+    It remains to show that~\eqref{eq:cont-route-B} is necessary and sufficient
+    for the existence of $\varepsilon_1,\varepsilon_2>0$ making both brackets
+    in~\eqref{eq:cont-route-B-combined} positive.
+    Setting $x = \varepsilon_1$, $y = \varepsilon_2$, this requires
+    \begin{equation}
+        \label{eq:cont-route-B-scalar}
+        \alpha_{V_g^k} > \frac{b}{x} + \frac{y}{2},
+        \qquad
+        \alpha_{V_s^k} > \frac{x}{2} + \frac{d}{y},
+        \qquad x, y > 0.
+    \end{equation}
+    \textit{Necessity.}
+    Multiplying the two inequalities in~\eqref{eq:cont-route-B-scalar} gives
+    $\alpha_{V_g^k}\alpha_{V_s^k} > \tfrac{b+d}{2} + h\!\left(xy\right)$,
+    where $h\!\left(t\right) \coloneqq bd/t + t/4$.
+    Since $\min_{t>0} h\!\left(t\right) = h\!\left(2\sqrt{bd}\right) = \sqrt{bd}$,
+    this yields~\eqref{eq:cont-route-B}.
+    \textit{Sufficiency.}
+    Since $h$ is continuous, ~\eqref{eq:cont-route-B} implies existence of
+    $t > 0$ near $2\sqrt{bd}$ such that $\alpha_{V_g^k}\alpha_{V_s^k} > \tfrac{b+d}{2} + h\!\left(t\right)$.
+    Setting $y = t/x$ and choosing $x>0$ to satisfy the first
+    inequality of~\eqref{eq:cont-route-B-scalar}, the second follows immediately.
+\end{proof}
 
 
 \section{Mixed Finite Element Method}
@@ -1321,7 +1477,7 @@ the unregularized finite-dimensional subproblem.
     \[
         W_h = \mathcal{H}_d^2,
         \quad
-        Q_h = \mathcal{X}_{d-1}^2 \times W_h \times \mathbb{R},
+        Q_h = \mathcal{X}_{d-1}^2 \times \mathcal{H}_d \times \mathcal{X}_{d-1} \times \mathbb{R},
     \]
     for some $d\ge 1$, it can be shown that
     \begin{equation}
@@ -1345,93 +1501,210 @@ the unregularized finite-dimensional subproblem.
             \quad \forall w_h\in W_h
         \right\}.
     \]
-    For the discrete coercivity argument, let $C_I\left(h, d\right)$ be a
-    constant such that
-    \[
-        \left|v_h\right|_{H^1\left(0, 1\right)}
-        \le C_I\left(h, d\right)\|v_h\|_{L^2\left(0, 1\right)},
-        \quad \forall v_h \in \mathcal{H}_d.
-    \]
-    On the graded meshes used here one may take
-    $C_I\left(h, d\right) = c_d h_{\min}^{-1}$,
-    where $h_{\min}$ is the smallest element length.
+
+    \begin{lemma}[Local inverse trace inequality]
+        \label{lem:local-inv-trace}
+        Let $L_e \subset \mathcal{L}_h$ be the element containing $y = 1$,
+        with length $\ell_e$.
+        Then for every $v_h \in \mathcal{H}_d$,
+        \begin{equation}
+            \label{eq:local-inv-trace}
+            \left|v_h\left(1\right)\right|^2
+            \le \frac{c_d}{\ell_e} \left\|v_h\right\|_{L^2\left(0,1\right)}^2,
+            \qquad c_d \coloneqq \left(d + 1\right)^2.
+        \end{equation}
+    \end{lemma}
+    \begin{proof}
+        Let $y_e$ denote the left endpoint of $L_e$, so that $L_e = \left(y_e, 1\right)$.
+        Since $v_h \in \mathcal{H}_d$, its restriction to $L_e$ is a polynomial
+        of degree at most $d$.
+        Introduce the affine map $\xi\left(y\right) = \left(y - y_e\right)/\ell_e$
+        and define $\hat{v}\left(\xi\right) \coloneqq v_h\left(y_e + \ell_e\xi\right)$,
+        so that $\hat{v} \in \mathbb{P}_d\left[0,1\right]$ and $\hat{v}\left(1\right) = v_h\left(1\right)$.
+        The change of variables $y = y_e + \ell_e\xi$ gives
+        \begin{equation}
+            \label{eq:local-inv-trace-scaling}
+            \left\|\hat{v}\right\|_{L^2\left(0,1\right)}^2
+            = \frac{1}{\ell_e}\left\|v_h\right\|_{L^2\left(L_e\right)}^2
+            \le \frac{1}{\ell_e}\left\|v_h\right\|_{L^2\left(0,1\right)}^2.
+        \end{equation}
+        It therefore suffices to show that
+        $\left|\hat{v}\left(1\right)\right|^2 \le c_d \left\|\hat{v}\right\|_{L^2\left(0,1\right)}^2$
+        for all $\hat{v} \in \mathbb{P}_d\left[0,1\right]$.
+        Let $\left\{\phi_k\right\}_{k=0}^d$ be the $L^2\left(0,1\right)$-orthonormal
+        basis of shifted Legendre polynomials,
+        $\phi_k\left(\xi\right) = \sqrt{2k+1}\,P_k\left(2\xi-1\right)$,
+        where $P_k$ is the Legendre polynomial of degree $k$.
+        Then $\hat{v} = \sum_{k=0}^d \left(\hat{v}, \phi_k\right)\phi_k$ and,
+        since $P_k\left(1\right) = 1$ for all $k$,
+        $\phi_k\left(1\right) = \sqrt{2k+1}$.
+        By the Cauchy{--}Schwarz inequality,
+        \[
+            \left|\hat{v}\left(1\right)\right|^2
+            = \left|\sum_{k=0}^d \left(\hat{v}, \phi_k\right)\phi_k\left(1\right)\right|^2
+            \le \left\|\hat{v}\right\|_{L^2}^2
+              \sum_{k=0}^d \left(2k+1\right)
+            = \left(d+1\right)^2 \left\|\hat{v}\right\|_{L^2}^2.
+        \]
+        Combining with~\eqref{eq:local-inv-trace-scaling}
+        yields~\eqref{eq:local-inv-trace}.
+    \end{proof}
+
+    \begin{lemma}[Characterization of $\ker B_h$]
+        \label{lem:ker-Bh}
+        Let $b$ be the bilinear form defined in~\eqref{eq:42}.
+        Then $q_h = \left(P_h, S_h, V_{g,h}, V_{s,h}, T_h\right) \in \ker B_h$
+        if and only if
+        \begin{subequations}
+            \label{eq:ker-Bh}
+            \begin{align}
+                \left(V_{g,h},\, \hat{u}_{g,h}\right)
+                &= \left(P_h,\, \hat{u}_{g,h}^{\prime}\right)
+                &&\forall\, \hat{u}_{g,h} \in \mathcal{H}_d,
+                \label{eq:ker-Bh-g} \\
+                \left(V_{s,h},\, \hat{u}_{L,h}\right)
+                &= \left(S_h,\, \hat{u}_{L,h}^{\prime}\right)
+                - T_h\,\hat{u}_{L,h}\!\left(1\right)
+                &&\forall\, \hat{u}_{L,h} \in \mathcal{H}_d.
+                \label{eq:ker-Bh-s}
+            \end{align}
+        \end{subequations}
+    \end{lemma}
+    \begin{proof}
+        By definition, $q_h \in \ker B_h$ if and only if
+        $b\left(q_h, w_h\right) = 0$ for all $w_h = \left(\hat{u}_{g,h},
+        \hat{u}_{L,h}\right) \in W_h$.
+        From~\eqref{eq:42},
+        \[
+            b\left(q_h, w_h\right)
+            = \underbrace{\left[\left(P_h, \hat{u}_{g,h}^{\prime}\right)
+              - \left(V_{g,h}, \hat{u}_{g,h}\right)\right]}_{=:\,R_g}
+            + \underbrace{\left[\left(S_h, \hat{u}_{L,h}^{\prime}\right)
+              - T_h\,\hat{u}_{L,h}\!\left(1\right)
+              - \left(V_{s,h}, \hat{u}_{L,h}\right)\right]}_{=:\,R_s}.
+        \]
+        \textit{Necessity.}
+        Setting $\hat{u}_{L,h} = 0$ gives $R_g = 0$ for all
+        $\hat{u}_{g,h} \in \mathcal{H}_d$, which is~\eqref{eq:ker-Bh-g}.
+        Setting $\hat{u}_{g,h} = 0$ gives $R_s = 0$ for all
+        $\hat{u}_{L,h} \in \mathcal{H}_d$, which is~\eqref{eq:ker-Bh-s}.
+        \textit{Sufficiency.}
+        If~\eqref{eq:ker-Bh-g} and~\eqref{eq:ker-Bh-s} hold then $R_g = R_s = 0$
+        for all $\hat{u}_{g,h}, \hat{u}_{L,h} \in \mathcal{H}_d$,
+        so $b\left(q_h, w_h\right) = 0$ for all $w_h \in W_h$.
+    \end{proof}
+    Note that the discrete kernel relations~\eqref{eq:ker-Bh} are strictly weaker
+    than their continuous counterparts in Lemma~\ref{lem:ker-b}.
 
     \begin{lemma}[Discrete kernel bounds]
         \label{lem:discrete-kernel}
-        Let $q_h = \left(P_h, S_h, V_{g,h}, V_{s,h}, T_h\right)\in \ker B_h$.
+        Let $q_h = \left(P_h, S_h, V_{g,h}, V_{s,h}, T_h\right) \in \ker B_h$,
+        and let $\ell_e$ denote the length of the element containing $y = 1$.
+        Define the mesh-dependent norm
+        \begin{equation}
+            \label{eq:Qh-norm}
+            \left\|q_h\right\|_{Q_h}^2
+            \coloneqq \left\|P_h\right\|_{L^2}^2
+            + \left\|S_h\right\|_{L^2}^2
+            + \left\|V_{g,h}\right\|_{L^2}^2
+            + \left|V_{g,h}\!\left(1\right)\right|^2
+            + \left\|V_{s,h}\right\|_{L^2}^2
+            + T_h^2.
+        \end{equation}
         Then
-        \[
-            \|P_h\|_{L^2} \le C_P \|V_{g,h}\|_{L^2},
+        \begin{equation}
+            \label{eq:disc-kernel-P-S}
+            \left\|P_h\right\|_{L^2} \le C_P \left\|V_{g,h}\right\|_{L^2},
             \qquad
-            \|S_h\|_{L^2} \le C_P \|V_{s,h}\|_{L^2} + |T_h|,
-        \]
-        where $C_P = 1/\pi$. Moreover,
-        \[
-            \|V_{g,h}\|_{H^1}^2
-            \le \left(1 + C_I\left(h, d\right)^2\right)\|V_{g,h}\|_{L^2}^2,
-            \qquad
-            \|V_{s,h}\|_{H^1}^2
-            \le \left(1 + C_I\left(h, d\right)^2\right)\|V_{s,h}\|_{L^2}^2.
-        \]
+            \left\|S_h\right\|_{L^2} \le C_P \left\|V_{s,h}\right\|_{L^2} + \left|T_h\right|,
+        \end{equation}
+        where $C_P$ is any constant such that
+        $\|u\|_{L^2} \le C_P\|u'\|_{L^2}$ for all $u \in H^1(0,1)$ with
+        $u(0)=0$; in particular, one may take $C_P = 2/\pi$, and
+        \begin{equation}
+            \label{eq:disc-kernel-trace}
+            \left|V_{g,h}\!\left(1\right)\right|^2
+            \le \frac{c_d}{\ell_e}\left\|V_{g,h}\right\|_{L^2}^2.
+        \end{equation}
         Consequently,
-        \[
-            \|q_h\|_Q^2
-            \le C_Q\left(h, d\right)\left(
-                \|V_{g,h}\|_{L^2}^2
-                + \|V_{s,h}\|_{L^2}^2
+        \begin{equation}
+            \label{eq:disc-kernel-norm}
+            \left\|q_h\right\|_{Q_h}^2
+            \le \widetilde{C}_Q
+            \left(
+                \left\|V_{g,h}\right\|_{L^2}^2
+                + \left\|V_{s,h}\right\|_{L^2}^2
                 + T_h^2
             \right),
-        \]
-        with
-        $C_Q\left(h, d\right)\coloneqq 3 + 2 C_P^2 + C_I\left(h, d\right)^2$.
+        \end{equation}
+        with $\widetilde{C}_Q \coloneqq 3 + 2C_P^2 + c_d/\ell_e$.
     \end{lemma}
     \begin{proof}
-        Since $q_h \in \ker B_h$,
-        \[
-            \left(V_{g,h}, \hat{u}_{g,h}\right)
-            = \left(P_h, \hat{u}_{g,h}^\prime\right),
+        Since $q_h \in \ker B_h$, Lemma~\ref{lem:ker-Bh} gives
+        \begin{equation}
+            \label{eq:ker-used}
+            \left(V_{g,h}, \hat{u}\right) = \left(P_h, \hat{u}'\right),
             \qquad
-            \left(V_{s,h}, \hat{u}_{L,h}\right)
-            = \left(S_h, \hat{u}_{L,h}^\prime\right) - T_h \hat{u}_{L,h}\left(1\right)
-        \]
-        for all $\hat{u}_{g,h}, \hat{u}_{L,h}\in \mathcal{H}_d$.
-        Choose
+            \left(V_{s,h}, \hat{u}\right)
+            = \left(S_h, \hat{u}'\right) - T_h\,\hat{u}\!\left(1\right),
+            \qquad \forall\, \hat{u} \in \mathcal{H}_d.
+        \end{equation}
+        Since $P_h, S_h \in \mathcal{X}_{d-1}$, the functions
         \[
-            \hat{u}_{g,h}\left(y\right) = \int_0^y P_h\left(x\right)\, dx,
+            \hat{u}_{g,h}\left(y\right) \coloneqq \int_0^y P_h\left(x\right)\, dx,
             \qquad
-            \hat{u}_{L,h}\left(y\right) = \int_0^y S_h\left(x\right)\, dx.
+            \hat{u}_{L,h}\left(y\right) \coloneqq \int_0^y S_h\left(x\right)\, dx
         \]
-        Since $P_h, S_h \in \mathcal{X}_{d-1}$, both test functions belong to
-        $\mathcal{H}_d$.
-        By the Poincar\'{e} inequality,
+        are both in $\mathcal{H}_d$: on each element the integrand is a polynomial
+        of degree $d-1$, so the antiderivative is a polynomial of degree $d$,
+        and continuity across interfaces is inherited from the fundamental
+        theorem of calculus.
+
+        \textit{Bound on $\|P_h\|_{L^2}$.}
+        Testing the first relation in~\eqref{eq:ker-used} with $\hat{u}_{g,h}$
+        and using $\hat{u}_{g,h}' = P_h$,
         \[
-            \|\hat{u}_{g,h}\|_{L^2} \le C_P \|P_h\|_{L^2},
-            \qquad
-            \|\hat{u}_{L,h}\|_{L^2} \le C_P \|S_h\|_{L^2},
+            \left\|P_h\right\|_{L^2}^2
+            = \left(V_{g,h},\, \hat{u}_{g,h}\right)
+            \le \left\|V_{g,h}\right\|_{L^2}\left\|\hat{u}_{g,h}\right\|_{L^2}
+            \le C_P \left\|V_{g,h}\right\|_{L^2}\left\|P_h\right\|_{L^2},
         \]
-        and also
-        $|\hat{u}_{L,h}(1)| \le \|S_h\|_{L^2}$.
-        Therefore,
+        where $\left\|\hat{u}_{g,h}\right\|_{L^2}
+        \le C_P\left\|\hat{u}_{g,h}'\right\|_{L^2}
+        = C_P\left\|P_h\right\|_{L^2}$
+        follows from the one-sided Poincar\'{e} inequality
+        since $\hat{u}_{g,h}(0) = 0$.
+
+        \textit{Bound on $\|S_h\|_{L^2}$.}
+        Testing the second relation in~\eqref{eq:ker-used} with $\hat{u}_{L,h}$
+        and noting
+        $\left|\hat{u}_{L,h}(1)\right| = \left|\int_0^1 S_h\,dx\right| \le \left\|S_h\right\|_{L^2}$,
         \[
-            \|P_h\|_{L^2}^2
-            = \left(V_{g,h}, \hat{u}_{g,h}\right)
-            \le C_P \|V_{g,h}\|_{L^2}\|P_h\|_{L^2},
-        \]
-        and
-        \[
-            \|S_h\|_{L^2}^2
-            = \left(V_{s,h}, \hat{u}_{L,h}\right) + T_h \hat{u}_{L,h}(1)
+            \left\|S_h\right\|_{L^2}^2
+            = \left(V_{s,h},\, \hat{u}_{L,h}\right) + T_h\,\hat{u}_{L,h}\!\left(1\right)
             \le \left(
-                C_P \|V_{s,h}\|_{L^2} + |T_h|
-            \right)\|S_h\|_{L^2}.
+                C_P\left\|V_{s,h}\right\|_{L^2} + \left|T_h\right|
+               \right)\left\|S_h\right\|_{L^2}.
         \]
-        This proves the two $L^2$ estimates.
-        The $H^1$ bounds are immediate from the inverse inequality, and the
-        estimate for $\|q_h\|_Q$ follows after combining the previous bounds
-        with
+
+        \textit{Bound on $|V_{g,h}(1)|$.}
+        Since $V_{g,h} \in \mathcal{H}_d$,
+        estimate~\eqref{eq:disc-kernel-trace} follows directly from
+        Lemma~\ref{lem:local-inv-trace}.
+
+        \textit{Bound on $\|q_h\|_{Q_h}$.}
+        Substituting into~\eqref{eq:Qh-norm} and using
+        $(C_P\|V_{s,h}\|_{L^2} + |T_h|)^2 \le 2C_P^2\|V_{s,h}\|_{L^2}^2 + 2T_h^2$,
         \[
-            \|S_h\|_{L^2}^2
-            \le 2 C_P^2 \|V_{s,h}\|_{L^2}^2 + 2 T_h^2.
+            \left\|q_h\right\|_{Q_h}^2
+            \le \left(1 + C_P^2 + \frac{c_d}{\ell_e}\right)\left\|V_{g,h}\right\|_{L^2}^2
+            + \left(1 + 2C_P^2\right)\left\|V_{s,h}\right\|_{L^2}^2
+            + 3T_h^2
+            \le \widetilde{C}_Q\left(
+                \left\|V_{g,h}\right\|_{L^2}^2
+                + \left\|V_{s,h}\right\|_{L^2}^2
+                + T_h^2
+            \right).
         \]
     \end{proof}
 
@@ -1452,92 +1725,121 @@ the unregularized finite-dimensional subproblem.
         then
         \[
             a_k\left(q_h, q_h\right)
-            \ge \alpha_{h,d} \|q_h\|_Q^2,
+            \ge \tilde{\alpha}_{h,d} \left\|q_h\right\|_{Q_h}^2,
             \qquad
-            \alpha_{h,d}
+            \tilde{\alpha}_{h,d}
             \coloneqq \frac{
-                \min{\left\{
-                    \underline{\alpha}_5^k,
-                    \underline{\alpha}_9^k,
+                \min\!\left\{
+                    \underline{\alpha}_5^k,\,
+                    \underline{\alpha}_9^k,\,
                     \alpha_{11}^k
-                \right\}}
-            }{C_Q\left(h, d\right)}.
+                \right\}
+            }{\widetilde{C}_Q},
         \]
+        where $\widetilde{C}_Q = 3 + 2C_P^2 + c_d/\ell_e$
+        is the constant from Lemma~\ref{lem:discrete-kernel}.
     \end{theorem}
     \begin{proof}
         Lemma~\ref{lem:kernel-decomposition} gives
         \[
-            a_k\left(q_h, q_h\right)
-            \ge \underline{\alpha}_5^k \|V_{g,h}\|_{L^2}^2
-            + \underline{\alpha}_9^k \|V_{s,h}\|_{L^2}^2
-            + \alpha_{11}^k T_h^2,
+            a_k\!\left(q_h, q_h\right)
+            \ge \underline{\alpha}_5^k \left\|V_{g,h}\right\|_{L^2}^2
+            + \underline{\alpha}_9^k \left\|V_{s,h}\right\|_{L^2}^2
+            + \alpha_{11}^k T_h^2
+            \ge \min\!\left\{
+                \underline{\alpha}_5^k,\,
+                \underline{\alpha}_9^k,\,
+                \alpha_{11}^k
+            \right\}
+            \left(
+                \left\|V_{g,h}\right\|_{L^2}^2
+                + \left\|V_{s,h}\right\|_{L^2}^2
+                + T_h^2
+            \right).
         \]
-        and Lemma~\ref{lem:discrete-kernel} converts the right-hand side
-        into $\alpha_{h,d}\|q_h\|_Q^2$.
+        Dividing through by $\widetilde{C}_Q$ and applying
+        estimate~\eqref{eq:disc-kernel-norm} from Lemma~\ref{lem:discrete-kernel}
+        yields the result.
     \end{proof}
 
     \begin{lemma}[Discrete sufficient condition]
         \label{lem:discrete-sufficient}
-        Assume that
-        \begin{equation}
-            \label{eq:57}
-            V_g^k, V_s^k, V_{s,h}, V_{g,h} \ge 0.
-        \end{equation}
-        Define
+        Assume~\eqref{eq:57} and that $B_h^k > 0$, where
         \[
             B_h^k \coloneqq
-            \|\alpha_4^k\|_{L^\infty}
-            + C_P \|\alpha_6^k\|_{L^\infty, (0, \varphi)}.
+            \left\|\alpha_4^k\right\|_{L^\infty}
+            + C_P \left\|\alpha_6^k\right\|_{L^\infty,\left(0,\varphi\right)}.
         \]
-        If there exist $\eta_1, \eta_2 > 0$ such that
+        Here~\eqref{eq:57} denotes the positivity assumption
         \begin{equation}
-            \label{eq:58}
-            \underline{\alpha}_5^k > \eta_1 + \eta_2,
-            \qquad
-            \underline{\alpha}_9^k > \frac{C_P^2 \left(B_h^k\right)^2}{4 \eta_1},
-            \qquad
-            \alpha_{11}^k > \frac{\left(B_h^k\right)^2}{4 \eta_2},
+            \label{eq:57}
+            V_g^k,\; V_s^k,\; V_{s,h},\; V_{g,h} \ge 0.
         \end{equation}
-        then the conclusion of Theorem~\ref{thm:discrete-coercivity} holds.
+        Then there exists $\alpha > 0$ such that
+        $a_k\!\left(q_h, q_h\right) \ge \alpha\left\|q_h\right\|_{Q_h}^2$
+        for all $q_h \in \ker B_h$ if and only if
+        \begin{equation}
+            \label{eq:disc-sufficient}
+            \underline{\alpha}_5^k
+            > \frac{\left(B_h^k\right)^2}{4}
+              \left(
+                  \frac{C_P^2}{\underline{\alpha}_9^k}
+                  + \frac{1}{\alpha_{11}^k}
+              \right).
+        \end{equation}
     \end{lemma}
     \begin{proof}
-        Under~\eqref{eq:57}, the negative contributions in
-        Lemma~\ref{lem:kernel-decomposition} are the terms involving
-        $\alpha_4^k$ and $\alpha_6^k$.
-        By Lemma~\ref{lem:discrete-kernel},
+        \textit{Sufficiency.}
+        Assume~\eqref{eq:disc-sufficient}.
+        Choose
         \[
-            \|P_h\|_{L^2} \le C_P \|V_{g,h}\|_{L^2},
+            \eta_1 \coloneqq \frac{C_P^2\!\left(B_h^k\right)^2}{4\underline{\alpha}_9^k} + \delta,
             \qquad
-            \|S_h\|_{L^2} \le C_P \|V_{s,h}\|_{L^2} + |T_h|.
+            \eta_2 \coloneqq \frac{\left(B_h^k\right)^2}{4\alpha_{11}^k} + \delta,
         \]
-        Hence
+        for $\delta > 0$ small enough that $\eta_1 + \eta_2 < \underline{\alpha}_5^k$,
+        which is possible by~\eqref{eq:disc-sufficient}.
+        Under~\eqref{eq:57} the potentially negative terms in
+        Lemma~\ref{lem:kernel-decomposition} involve only $\alpha_4^k$ and $\alpha_6^k$.
+        Using the bounds from Lemma~\ref{lem:discrete-kernel},
         \[
             \left|t_1^k + t_2^k\right|
-            \le B_h^k \|V_{g,h}\|_{L^2}\left(
-                C_P \|V_{s,h}\|_{L^2} + |T_h|
-            \right).
+            \le B_h^k\left\|V_{g,h}\right\|_{L^2}
+               \!\left(C_P\left\|V_{s,h}\right\|_{L^2} + \left|T_h\right|\right).
         \]
-        Applying Young's inequality twice gives
+        Applying Young's inequality twice with $\eta_1$ and $\eta_2$,
         \[
             \left|t_1^k + t_2^k\right|
-            \le \eta_1 \|V_{g,h}\|_{L^2}^2
-            + \frac{C_P^2 \left(B_h^k\right)^2}{4 \eta_1}
-            \|V_{s,h}\|_{L^2}^2
-            + \eta_2 \|V_{g,h}\|_{L^2}^2
-            + \frac{\left(B_h^k\right)^2}{4 \eta_2} T_h^2.
+            \le \left(\eta_1 + \eta_2\right)\left\|V_{g,h}\right\|_{L^2}^2
+            + \frac{C_P^2\!\left(B_h^k\right)^2}{4\eta_1}\left\|V_{s,h}\right\|_{L^2}^2
+            + \frac{\left(B_h^k\right)^2}{4\eta_2} T_h^2.
         \]
-        Combining this with~\eqref{eq:53} and~\eqref{eq:58} yields
+        By construction each coefficient is strictly less than
+        $\underline{\alpha}_5^k$, $\underline{\alpha}_9^k$, and $\alpha_{11}^k$
+        respectively, so combining with Lemma~\ref{lem:kernel-decomposition} gives
         \[
-            a_k\left(q_h, q_h\right)
-            \ge c_1 \|V_{g,h}\|_{L^2}^2
-            + c_2 \|V_{s,h}\|_{L^2}^2
+            a_k\!\left(q_h, q_h\right)
+            \ge c_1\left\|V_{g,h}\right\|_{L^2}^2
+            + c_2\left\|V_{s,h}\right\|_{L^2}^2
             + c_3 T_h^2
+            \ge \frac{\min\!\left\{c_1, c_2, c_3\right\}}{\widetilde{C}_Q}
+               \left\|q_h\right\|_{Q_h}^2
         \]
-        for positive constants $c_1, c_2, c_3$.
-        Theorem~\ref{thm:discrete-coercivity} then applies.
+        for positive constants $c_1, c_2, c_3$,
+        where the last step uses~\eqref{eq:disc-kernel-norm}.
+
+        \textit{Necessity.}
+        Suppose~\eqref{eq:disc-sufficient} fails.
+        For any $\eta_1, \eta_2 > 0$, the Young's inequality argument requires
+        $\eta_1 \ge C_P^2(B_h^k)^2/(4\underline{\alpha}_9^k)$
+        and $\eta_2 \ge (B_h^k)^2/(4\alpha_{11}^k)$,
+        so $\eta_1 + \eta_2 \ge \underline{\alpha}_5^k$ and
+        the $\left\|V_{g,h}\right\|_{L^2}^2$ bracket cannot be made positive.
+        No uniform lower bound of the form $\alpha\left\|q_h\right\|_{Q_h}^2$
+        is achievable.
     \end{proof}
 
-    The nonlinear discrete problem is solved by Newton iteration, while
+    The nonlinear discrete problem is solved iteratively, while
     \eqref{eq:68} is the linearized subproblem solved at each iteration.
     For $k=0$, we initialize the discrete fields by
     $S_h^0\left(y\right)=0.99-0.3y$ and
@@ -1545,25 +1847,23 @@ the unregularized finite-dimensional subproblem.
     set $T_h^0=S_h^0\left(1\right)$, take
     $V_{g,h}^0\left(y\right)=0.1$ and $U_{L,h}^0\left(y\right)=10$,
     and set the remaining fields to zero.
-    Given the current iterate $\left(q_h^k, w_h^k\right)$, we solve
-    \eqref{eq:68} with coefficients evaluated at $q_h^k$.
-    The computations reported below use the unregularized Jacobian,
-    corresponding to $\varepsilon = 0$ in the implementation.
-    A positive value of $\varepsilon$ remains available in the code as an
-    optional diagnostic stabilization, but it is not used for the paper
-    results.
-    One full Newton solve of \eqref{eq:68} yields the
-    trial state
-    $\left(\widetilde{q}_h^{k+1}, \widetilde{w}_h^{k+1}\right)$,
-    while one damped Newton step for the original nonlinear
-    residual, using the same Jacobian and a backtracking
-    line search, yields the accepted iterate
+    At a given accepted iterate $\left(q_h^k, w_h^k\right)$, we
+    evaluate the coefficients in \eqref{eq:68} at $q_h^k$ and use that single
+    linearization to compute two one-step Newton updates from the same starting
+    state.
+    Solving \eqref{eq:68} without damping produces the full
+    Newton state
+    $\left(\widetilde{q}_h^{k+1}, \widetilde{w}_h^{k+1}\right)$.
+    Using the same linearized system, we then apply a
+    backtracking line search to the nonlinear residual to obtain the accepted
+    iterate
     $\left(q_h^{k+1}, w_h^{k+1}\right)$.
-    The full Newton trial state
-    $\left(\widetilde{q}_h^{k+1}, \widetilde{w}_h^{k+1}\right)$
-    is used below when reporting the coercivity diagnostics, while
-    $\left(q_h^{k+1}, w_h^{k+1}\right)$ is used for the converged
-    numerical solution and the mesh-refinement study.
+    The coercivity diagnostics reported below are evaluated on
+    the undamped full-step state
+    $\left(\widetilde{q}_h^{k+1}, \widetilde{w}_h^{k+1}\right)$,
+    whereas the converged numerical solution and the
+    mesh-refinement study are based on the accepted line-search iterate
+    $\left(q_h^{k+1}, w_h^{k+1}\right)$.
 
     Using the numerical solution $\left(q_h^\star, w_h^\star\right) \in Q_h \times W_h$,
     with $q_h ^\star= \left(P_h^\star, S_h^\star, V_{g,h}^\star, V_{s,h}^\star, T_h^\star\right)$,
@@ -1648,12 +1948,11 @@ the unregularized finite-dimensional subproblem.
             for finite element degree $d=1$.
             (middle) Residual norm
             as a function of Newton iteration
-            $k$, both for full Newton step
-            and backtracking line search.
-            Here, the full Newton step
-            for each iteration is obtained
-            by using the solution from the line
-            search step at the previous iteration.
+            $k$, shown for both the undamped full Newton update
+            and the accepted backtracking line-search update.
+            At iteration $k$, both updates start from the same
+            accepted iterate
+            $\left(q_h^k, w_h^k\right)$.
             (bottom) Fractional step length
             chosen by line search as a function
             of Newton iteration.
@@ -1665,10 +1964,18 @@ the unregularized finite-dimensional subproblem.
     $t_1^k\left(P, S, V_s\right) \ge 0$
     and $t_2^k\left(P, S, V_s, V_g\right) \ge 0$
     from~\eqref{eq:54a} and~\eqref{eq:54b}, respectively,
-    for the unregularized Newton subproblem,
-    as a function of step $k$ as well as,
-    $t_3^k$, $t_4^k$, and the fractional
-    step chosen by the linesearch.
+    for the unregularized Newton subproblem.
+    Here, $t_1^k$ and $t_2^k$ are evaluated on the undamped
+    full-step state
+    $\left(\widetilde{q}_h^{k+1}, \widetilde{w}_h^{k+1}\right)$
+    generated from the accepted iterate
+    $\left(q_h^k, w_h^k\right)$,
+    while the residual norms and step lengths in
+    Figure~\ref{fig:iterate-k1} correspond to the accepted backtracking
+    line-search update.
+    We also tracked these quantities as functions of $k$,
+    together with $t_3^k$, $t_4^k$, and the fractional
+    step chosen by the line search.
     The results for finite element degree $d=1$
     and $N=10$ are shown in Figure~\ref{fig:iterate-k1}.
     The results illustrate that,
@@ -1679,7 +1986,7 @@ the unregularized finite-dimensional subproblem.
     and remain positive thereafter
     (especially for iterations
     where the residual norm is small
-    and the linesearch step length is 1).
+    and the line-search step length is 1).
     Similar results are observed
     for $t_4^k$, which unlike $t_1^k$ and $t_2^k$,
     does not depend on the solution at the previous iteration.
@@ -2031,76 +2338,6 @@ the unregularized finite-dimensional subproblem.
     \bibliography{references}
 
     \section{Appendix}
-    \subsection{Auxiliary regularized continuous argument}
-    \label{sec:appendix-regularized}
-    For completeness, define the regularized bilinear form
-    \begin{equation}
-        \label{eq:app-regularized-form}
-        a_k^\varepsilon\left(q, \widetilde{q}\right)
-        = a_k\left(q, \widetilde{q}\right)
-        + \varepsilon \left(V_g^\prime, \widetilde{V}_g^\prime\right)
-        + \varepsilon \left(V_s^\prime, \widetilde{V}_s^\prime\right),
-        \qquad \varepsilon > 0.
-    \end{equation}
-    If $q\in \ker b$ and
-    \[
-        t_1^k\left(P, S, V_s\right)
-        + t_2^k\left(P, S, V_s, V_g\right)
-        \ge 0,
-    \]
-    then Lemma~\ref{lem:kernel-decomposition} implies
-    \[
-        a_k^\varepsilon\left(q, q\right)
-        \ge \underline{\alpha}_5^k \|V_g\|_{L^2}^2
-        + \underline{\alpha}_9^k \|V_s\|_{L^2}^2
-        + \alpha_{11}^k T^2
-        + \varepsilon \|V_g^\prime\|_{L^2}^2
-        + \varepsilon \|V_s^\prime\|_{L^2}^2,
-    \]
-    where
-    \[
-        \underline{\alpha}_5^k
-        = \operatorname*{ess\,inf}_{y\in(0,1)} \alpha_5^k\left(y\right),
-        \qquad
-        \underline{\alpha}_9^k
-        = \operatorname*{ess\,inf}_{y\in(0,1)} \alpha_9^k\left(y\right).
-    \]
-    Since $q\in \ker b$, Lemma~\ref{lem:ker-b} yields
-    $P\in H_0^1(0,1)$, $V_g=-P^\prime$, $S(0)=0$, and $V_s=-S^\prime$.
-    Hence, by Poincar\'{e},
-    \[
-        \|P\|_{L^2}^2 \le C_P^2 \|V_g\|_{L^2}^2,
-        \qquad
-        \|S\|_{L^2}^2 \le C_P^2 \|V_s\|_{L^2}^2,
-    \]
-    so
-    \[
-        \|q\|_Q^2
-        \le \left(1 + C_P^2\right)\left(
-            \|V_g\|_{H^1}^2
-            + \|V_s\|_{H^1}^2
-            + T^2
-        \right).
-    \]
-    Therefore
-    \[
-        a_k^\varepsilon\left(q, q\right)
-        \ge \alpha^\varepsilon \|q\|_Q^2,
-        \qquad
-        \alpha^\varepsilon
-        \coloneqq \frac{
-            \min{\left\{
-                \underline{\alpha}_5^k,
-                \underline{\alpha}_9^k,
-                \alpha_{11}^k,
-                \varepsilon
-            \right\}}
-        }{1 + C_P^2}.
-    \]
-    This regularized continuous coercivity argument is included only as an
-    auxiliary device; the main text and all reported simulations use the
-    unregularized discrete problem.
-
     \begin{lemma}
         $\mathcal{Q}$ is a dense subset of $\left[0, \beta\right]$.
     \end{lemma}

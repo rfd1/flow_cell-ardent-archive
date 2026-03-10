@@ -21,6 +21,7 @@
 \newcommand{\vect}[1]{\boldsymbol{#1}}
 \newcommand{\mat}[1]{\boldsymbol{#1}}
 \newcommand{\ucolor}[1]{\textcolor{blue}{#1}}
+\newcommand{\rcolor}[1]{\textcolor{red}{#1}}
 \newcommand{\dvg}{\text{div}}
 \usepackage{amsthm}
 \newtheorem{assumption}{Assumption}
@@ -832,6 +833,10 @@
         q = \left(P, S, V_\text{g}, V_\text{s}, T\right) \in Q,
         \end{aligned}
     \]
+    {\color{red}The norm $\|\cdot\|_Q$ is the natural continuous norm for this
+    mixed formulation because it measures each variable in the space where it
+    is posed. Later, the discrete analysis will use a different, mesh-dependent
+    norm tailored to the boundary trace term $V_{g,h}\!\left(1\right)$.}
     After dropping the subscript $y$,
     multiplying by test functions, integrating,
     and integrating~\eqref{eq:33c} and~\eqref{eq:34c} by parts,
@@ -975,7 +980,16 @@
         - \left(V_g, \hat{u}_g\right)
         - \left(V_s, \hat{u}_L\right) - T \hat{u}_L\left(1\right),
     \end{equation}
-    and $g: W \to \mathbb{R}$ and $\ell_k: Q \to \mathbb{R}$ are the linear functionals
+    {\color{red}We denote the continuous kernel of the constraint operator by}
+    \[
+        {\color{red}
+        Z \coloneqq \left\{
+            q\in Q:
+            \; b\left(q,\hat{w}\right)=0
+            \quad \forall \hat{w}\in W
+        \right\}.}
+    \]
+    The linear functionals $g: W \to \mathbb{R}$ and $\ell_k: Q \to \mathbb{R}$ are
     \[
         g\left(\hat{w}\right)
         \coloneqq -P_\text{in}\hat{u}_g\left(0\right) 
@@ -1084,20 +1098,29 @@
         \ge \frac{\sqrt{3}}{2}.
     \end{equation}
 
-    {\color{blue}The estimate~\eqref{eq:44} is not enough by itself to prove
-    well-posedness of the unregularized continuous problem in the norm
-    $\|\cdot\|_Q$, because $a_k$ contains no terms controlling
-    $V_g^\prime$.
-    Sections~\ref{sec:regularized} and~\ref{sec:fem} address this through
-    a regularized continuous argument and a discrete coercivity estimate,
-    respectively.}
-    To prepare for the discrete analysis, we first characterize the
-    continuous kernel in the following lemma.
+    {\color{red}Estimate~\eqref{eq:44} is not enough by itself to prove
+    well-posedness of the unregularized continuous problem in the natural norm
+    $\|\cdot\|_Q$, because $a_k$ contains no term controlling
+    $V_g^\prime$. The remainder of the analysis therefore splits into two
+    parallel tracks. In the continuous setting we first characterize the kernel
+    $Z$, then isolate the mixed terms in $a_k$, then study both a regularized
+    problem and an unregularized sufficient condition. In the discrete setting
+    we repeat the same logic with the discrete kernel $Z_h$, but in a
+    mesh-dependent norm that uses $L^2$ control of $V_{g,h}$ together with the
+    trace $V_{g,h}\!\left(1\right)$ instead of the full $H^1$ control built
+    into $\|\cdot\|_Q$.}
 
-\begin{lemma}[Characterization of $\ker b$]\label{lem:ker-b}
+\subsection{\texorpdfstring{\rcolor{Continuous Kernel and Lower-Bound Decomposition}}{Continuous Kernel and Lower-Bound Decomposition}}
+    {\color{red}We begin with the continuous kernel, because every coercivity
+    argument below is restricted to this set. The flow of the next results is:
+    characterize $Z$, rewrite $a_k$ as a lower-bound decomposition, prove a
+    regularized continuous coercivity estimate, and then return to the
+    unregularized problem.}
+
+\begin{lemma}[\rcolor{Characterization of $Z$}]\label{lem:ker-b}
 Let $b$ be the bilinear
 form defined in~\eqref{eq:42}.
-Then $q\in\ker b$ if and only if
+{\color{red}Then $q\in Z$ if and only if}
 \begin{subequations}
     \begin{align}
         V_g =& - P^\prime \text{ in }L^2,\quad &P\in H_0^1(0,1), \label{eq:45a}\\
@@ -1107,6 +1130,10 @@ Then $q\in\ker b$ if and only if
 \end{lemma}
 
 \begin{proof}
+    {\color{red}By definition, $q\in Z$ means that
+    $b\left(q,\hat{w}\right)=0$ for every test pair, so the proof amounts to
+    extracting the derivative and trace information encoded in the constraint
+    equation.}
     If we assume~\eqref{eq:45a} and pick $\hat{u}_L = 0$, integration by parts gives
     \[
     b\left(q, (\hat u_g,0)\right)
@@ -1158,17 +1185,17 @@ Then $q\in\ker b$ if and only if
     or $\hat{u}_L\in H^1\left(0, 1\right)$.
 \end{proof}
 
-Having characterized $\ker b$, we can simplify the lower bound for
-$a_k$ on the kernel. The formal continuous coercivity target
+{\color{red}With $Z$ characterized, the next step is to isolate the terms in
+$a_k$ that can obstruct coercivity. The formal continuous target}
 \[
     a_k\left(q, q\right) \ge \alpha \|q\|_Q^2,
-    \quad \forall q\in \ker b,
+    \quad \forall q\in Z,
 \]
-cannot hold in the present norm $\|\cdot\|_Q$, because the form
-$a_k$ does not contain the seminorms
-$\|V_g^\prime\|_{L^2}$ or $\|V_s^\prime\|_{L^2}$.
-Nevertheless, the decomposition below isolates the terms that must be
-controlled in the discrete proof.
+{\color{red}cannot hold for the unregularized continuous problem in the
+present norm $\|\cdot\|_Q$, because $a_k$ does not contain the seminorms
+$\|V_g^\prime\|_{L^2}$ or $\|V_s^\prime\|_{L^2}$. We therefore rewrite
+$a_k$ so that the diagonal coercive terms are separated from the mixed terms
+that must be controlled in the regularized and unregularized arguments.}
 We will assume that we have two phases almost
 everywhere and at the outlet;
 that is, 
@@ -1201,48 +1228,35 @@ $F > 0$, it follows that
     \end{aligned}
 \end{equation}
 
-\begin{lemma}
-    \label{lem:kernel-decomposition}
-    Let $a_k$ be defined as in~\eqref{eq:41},
-    and define
+    {\color{red}To keep the later proofs readable, define}
     \begin{subequations}
         \begin{align}
             t_1^k\left(P, S, V_s\right)= & \int_0^\varphi \alpha_6^k P S\, dy + \left(\alpha_8^k V_s, S\right), \label{eq:54a}\\
             t_2^k\left(P, S, V_s, V_g\right)= & \left(\alpha_3^k P + \alpha_4^k S + \alpha_7^k V_s, V_g\right). \label{eq:54b}
         \end{align}
     \end{subequations}
-    If~\eqref{eq:51} and~\eqref{eq:52} hold, then
-    \[
+    {\color{red}Then~\eqref{eq:53} can be rewritten as}
+    \begin{equation}
+        \label{eq:lower-bound-decomposition}
+        {\color{red}
         a_k\left(q, q\right)
         \ge \left(\alpha_5^k V_g, V_g\right)
         + \left(\alpha_9^k V_s, V_s\right)
         + \alpha_{11}^k T^2
         + t_1^k\left(P, S, V_s\right)
-        + t_2^k\left(P, S, V_s, V_g\right)
-    \]
-    for all $q\in Q$.
-\end{lemma}
-\begin{proof}
-    This is exactly~\eqref{eq:53}.
-\end{proof}
-
-{\color{blue}Lemma~\ref{lem:kernel-decomposition} isolates the potentially
-non-coercive terms in $a_k$.
-In the discrete setting, $V_{s,h}\in\mathcal{X}_{d-1}$ appears only in
-$L^2$ inner products, so no $H^1$ control of $V_{s,h}$ is needed.
-The only discrete trace required is $V_{g,h}\!\left(1\right)$,
-which enters $a_k$ through the $\alpha_{10}^k$ term.
-Section~\ref{sec:fem} establishes a local inverse trace inequality
-bounding $\left|V_{g,h}\!\left(1\right)\right|^2$ by
-$c_d\ell_e^{-1}\left\|V_{g,h}\right\|_{L^2}^2$,
-where $\ell_e$ is the length of the single element adjacent to $y=1$,
-yielding a mesh-dependent coercivity constant $\tilde{\alpha}_{h,d}$
-for the unregularized discrete subproblem.}
+        + t_2^k\left(P, S, V_s, V_g\right)}
+    \end{equation}
+    {\color{red}for all $q\in Q$. This makes the proof structure explicit: the
+    diagonal terms are already positive, and all remaining work lies in
+    controlling $t_1^k+t_2^k$. We handle that first in a regularized
+    continuous problem.}
 
 
-\subsection{Regularized continuous coercivity}
+\subsection{\texorpdfstring{\rcolor{Regularized Continuous Coercivity}}{Regularized Continuous Coercivity}}
 \label{sec:regularized}
-Define the regularized bilinear form
+{\color{red}We start with a regularized problem because adding an
+$H^1$-seminorm of $V_g$ restores the missing continuous control while keeping
+the original mixed structure visible. Define the regularized bilinear form}
 \begin{equation}
     \label{eq:app-regularized-form}
     a_k^\varepsilon\left(q, \widetilde{q}\right)
@@ -1250,10 +1264,10 @@ Define the regularized bilinear form
     + \varepsilon \left(V_g^\prime, \widetilde{V}_g^\prime\right),
     \qquad \varepsilon > 0.
 \end{equation}
-\begin{lemma}[Regularized continuous coercivity]
+\begin{lemma}[\rcolor{Regularized continuous coercivity on $Z$}]
     \label{lem:regularized-coercivity}
     Assume~\eqref{eq:51} and~\eqref{eq:52}.
-    If $q\in \ker b$ and
+    If $q\in Z$ and
     $t_1^k\!\left(P,S,V_s\right) + t_2^k\!\left(P,S,V_s,V_g\right) \ge 0$,
     then
     \begin{equation}
@@ -1275,10 +1289,13 @@ Define the regularized bilinear form
     in Theorem~\ref{thm:discrete-coercivity}.
 \end{lemma}
 \begin{proof}
-    Since $q\in\ker b$, Lemma~\ref{lem:ker-b} gives
+    {\color{red}Using the characterization of $Z$, the regularization term now
+    provides exactly the missing control of $V_g^\prime$.}
+    Since $q\in Z$, Lemma~\ref{lem:ker-b} gives
     $V_g = -P^\prime$, $P\in H_0^1\!\left(0,1\right)$,
     $V_s = -S^\prime$, $S\!\left(0\right)=0$, and $T=S\!\left(1\right)$.
-    Lemma~\ref{lem:kernel-decomposition} and the hypothesis on $t_1^k+t_2^k$ give
+    The lower-bound decomposition~\eqref{eq:lower-bound-decomposition} and the
+    hypothesis on $t_1^k+t_2^k$ give
     \[
         a_k^\varepsilon\!\left(q,q\right)
         \ge \underline{\alpha}_5^k\left\|V_g\right\|_{L^2}^2
@@ -1308,7 +1325,12 @@ Define the regularized bilinear form
     yields~\eqref{eq:regularized-coercivity}.
 \end{proof}
 
-\begin{lemma}[Continuous coercivity on $\ker b$]
+\subsection{\texorpdfstring{\rcolor{Unregularized Continuous Coercivity}}{Unregularized Continuous Coercivity}}
+    {\color{red}We now return to the unregularized problem and ask when the
+    mixed terms in the lower-bound decomposition can be absorbed without the
+    auxiliary $\varepsilon$-term.}
+
+\begin{lemma}[\rcolor{Continuous coercivity on $Z$}]
     \label{lem:continuous-coercivity}
     Assume~\eqref{eq:51},~\eqref{eq:52}, and~\eqref{eq:57}.
     Define
@@ -1337,11 +1359,14 @@ Define the regularized bilinear form
     \end{equation}
     then there exists $\alpha > 0$ such that
     $a_k\!\left(q,q\right) \ge \alpha\left\|q\right\|_Q^2$
-    for all $q\in\ker b$.
+    for all $q\in Z$.
 \end{lemma}
 \begin{proof}
+    {\color{red}The proof follows the same roadmap as before, except that the
+    mixed terms are absorbed by Hardy--Poincar\'{e} and one-sided
+    Poincar\'{e} estimates instead of regularization.}
     Under~\eqref{eq:57}, the potentially negative terms
-    in Lemma~\ref{lem:kernel-decomposition} reduce to those
+    in the lower-bound decomposition~\eqref{eq:lower-bound-decomposition} reduce to those
     involving $\alpha_4^k$ and $\alpha_6^k$.
     From Lemma~\ref{lem:HP} and the kernel relation $V_g = -P^\prime$,
     \begin{equation}
@@ -1386,20 +1411,20 @@ Define the regularized bilinear form
     Setting $x = \varepsilon_1$, $y = \varepsilon_2$, this requires
     \begin{equation}
         \label{eq:cont-route-B-scalar}
-        \alpha_{V_g^k} > \frac{b}{x} + \frac{y}{2},
+        \alpha_{V_g}^k > \frac{b}{x} + \frac{y}{2},
         \qquad
-        \alpha_{V_s^k} > \frac{x}{2} + \frac{d}{y},
+        \alpha_{V_s}^k > \frac{x}{2} + \frac{d}{y},
         \qquad x, y > 0.
     \end{equation}
     \textit{Necessity.}
     Multiplying the two inequalities in~\eqref{eq:cont-route-B-scalar} gives
-    $\alpha_{V_g^k}\alpha_{V_s^k} > \tfrac{b+d}{2} + h\!\left(xy\right)$,
+    $\alpha_{V_g}^k\alpha_{V_s}^k > \tfrac{b+d}{2} + h\!\left(xy\right)$,
     where $h\!\left(t\right) \coloneqq bd/t + t/4$.
     Since $\min_{t>0} h\!\left(t\right) = h\!\left(2\sqrt{bd}\right) = \sqrt{bd}$,
     this yields~\eqref{eq:cont-route-B}.
     \textit{Sufficiency.}
     Since $h$ is continuous, ~\eqref{eq:cont-route-B} implies existence of
-    $t > 0$ near $2\sqrt{bd}$ such that $\alpha_{V_g^k}\alpha_{V_s^k} > \tfrac{b+d}{2} + h\!\left(t\right)$.
+    $t > 0$ near $2\sqrt{bd}$ such that $\alpha_{V_g}^k\alpha_{V_s}^k > \tfrac{b+d}{2} + h\!\left(t\right)$.
     Setting $y = t/x$ and choosing $x>0$ to satisfy the first
     inequality of~\eqref{eq:cont-route-B-scalar}, the second follows immediately.
 \end{proof}
@@ -1485,17 +1510,78 @@ Define the regularized bilinear form
     $u_{g,h}^\prime, u_{L,h}^\prime \in \mathcal{X}_{d-1}$
     since $u_{g,h}, u_{L,h}\in \mathcal{H}_d$ for $d\ge 1$.
 
-    Let
+    \subsection{\texorpdfstring{\rcolor{Discrete Spaces and Kernel}}{Discrete Spaces and Kernel}}
+    {\color{red}The discrete analysis mirrors the continuous one. We first
+    identify the discrete kernel $Z_h$, then derive bounds in a mesh-dependent
+    norm, and finally prove discrete coercivity and a computable sufficient
+    condition.}
     \[
-        \ker B_h
+        {\color{red}
+        Z_h
         \coloneqq \left\{
             q_h\in Q_h:
-            \; b\left(q_h, w_h\right)=0
-            \quad \forall w_h\in W_h
-        \right\}.
+            \; b\left(q_h, \hat{w}_h\right)=0
+            \quad \forall \hat{w}_h\in W_h
+        \right\}.}
     \]
+    {\color{red}The next lemma is the discrete analogue of the characterization
+    of $Z$.}
 
-    \begin{lemma}[Local inverse trace inequality]
+    \begin{lemma}[\rcolor{Characterization of $Z_h$}]
+        \label{lem:ker-Bh}
+        Let $b$ be the bilinear form defined in~\eqref{eq:42}.
+        Then $q_h = \left(P_h, S_h, V_{g,h}, V_{s,h}, T_h\right) \in Z_h$
+        if and only if
+        \begin{subequations}
+            \label{eq:ker-Bh}
+            \begin{align}
+                \left(V_{g,h},\, \hat{u}_{g,h}\right)
+                &= \left(P_h,\, \hat{u}_{g,h}^{\prime}\right)
+                &&\forall\, \hat{u}_{g,h} \in \mathcal{H}_d,
+                \label{eq:ker-Bh-g} \\
+                \left(V_{s,h},\, \hat{u}_{L,h}\right)
+                &= \left(S_h,\, \hat{u}_{L,h}^{\prime}\right)
+                - T_h\,\hat{u}_{L,h}\!\left(1\right)
+                &&\forall\, \hat{u}_{L,h} \in \mathcal{H}_d.
+                \label{eq:ker-Bh-s}
+            \end{align}
+        \end{subequations}
+    \end{lemma}
+    \begin{proof}
+        By definition, $q_h \in Z_h$ if and only if
+        $b\left(q_h, w_h\right) = 0$ for all $w_h = \left(\hat{u}_{g,h},
+        \hat{u}_{L,h}\right) \in W_h$.
+        From~\eqref{eq:42},
+        \[
+            b\left(q_h, w_h\right)
+            = \underbrace{\left[\left(P_h, \hat{u}_{g,h}^{\prime}\right)
+              - \left(V_{g,h}, \hat{u}_{g,h}\right)\right]}_{=:\,R_g}
+            + \underbrace{\left[\left(S_h, \hat{u}_{L,h}^{\prime}\right)
+              - T_h\,\hat{u}_{L,h}\!\left(1\right)
+              - \left(V_{s,h}, \hat{u}_{L,h}\right)\right]}_{=:\,R_s}.
+        \]
+        \textit{Necessity.}
+        Setting $\hat{u}_{L,h} = 0$ gives $R_g = 0$ for all
+        $\hat{u}_{g,h} \in \mathcal{H}_d$, which is~\eqref{eq:ker-Bh-g}.
+        Setting $\hat{u}_{g,h} = 0$ gives $R_s = 0$ for all
+        $\hat{u}_{L,h} \in \mathcal{H}_d$, which is~\eqref{eq:ker-Bh-s}.
+        \textit{Sufficiency.}
+        If~\eqref{eq:ker-Bh-g} and~\eqref{eq:ker-Bh-s} hold then $R_g = R_s = 0$
+        for all $\hat{u}_{g,h}, \hat{u}_{L,h} \in \mathcal{H}_d$,
+        so $b\left(q_h, w_h\right) = 0$ for all $w_h \in W_h$.
+    \end{proof}
+    {\color{red}These discrete kernel relations are weaker than the continuous
+    characterization of $Z$ in Lemma~\ref{lem:ker-b}, because they are enforced
+    only against the finite-dimensional test space $\mathcal{H}_d$.}
+
+    \subsection{\texorpdfstring{\rcolor{Discrete Kernel Bounds in a Mesh-Dependent Norm}}{Discrete Kernel Bounds in a Mesh-Dependent Norm}}
+    {\color{red}The discrete proof uses a different norm from the continuous
+    one. Instead of controlling the full $H^1$ seminorm of $V_{g,h}$, it
+    controls the boundary value $V_{g,h}\!\left(1\right)$ through an inverse
+    trace estimate and keeps only $L^2$ control of $V_{g,h}$. The next lemma
+    provides that trace estimate.}
+
+    \begin{lemma}[\rcolor{Local inverse trace inequality}]
         \label{lem:local-inv-trace}
         Let $L_e \subset \mathcal{L}_h$ be the element containing $y = 1$,
         with length $\ell_e$.
@@ -1543,67 +1629,25 @@ Define the regularized bilinear form
         yields~\eqref{eq:local-inv-trace}.
     \end{proof}
 
-    \begin{lemma}[Characterization of $\ker B_h$]
-        \label{lem:ker-Bh}
-        Let $b$ be the bilinear form defined in~\eqref{eq:42}.
-        Then $q_h = \left(P_h, S_h, V_{g,h}, V_{s,h}, T_h\right) \in \ker B_h$
-        if and only if
-        \begin{subequations}
-            \label{eq:ker-Bh}
-            \begin{align}
-                \left(V_{g,h},\, \hat{u}_{g,h}\right)
-                &= \left(P_h,\, \hat{u}_{g,h}^{\prime}\right)
-                &&\forall\, \hat{u}_{g,h} \in \mathcal{H}_d,
-                \label{eq:ker-Bh-g} \\
-                \left(V_{s,h},\, \hat{u}_{L,h}\right)
-                &= \left(S_h,\, \hat{u}_{L,h}^{\prime}\right)
-                - T_h\,\hat{u}_{L,h}\!\left(1\right)
-                &&\forall\, \hat{u}_{L,h} \in \mathcal{H}_d.
-                \label{eq:ker-Bh-s}
-            \end{align}
-        \end{subequations}
-    \end{lemma}
-    \begin{proof}
-        By definition, $q_h \in \ker B_h$ if and only if
-        $b\left(q_h, w_h\right) = 0$ for all $w_h = \left(\hat{u}_{g,h},
-        \hat{u}_{L,h}\right) \in W_h$.
-        From~\eqref{eq:42},
-        \[
-            b\left(q_h, w_h\right)
-            = \underbrace{\left[\left(P_h, \hat{u}_{g,h}^{\prime}\right)
-              - \left(V_{g,h}, \hat{u}_{g,h}\right)\right]}_{=:\,R_g}
-            + \underbrace{\left[\left(S_h, \hat{u}_{L,h}^{\prime}\right)
-              - T_h\,\hat{u}_{L,h}\!\left(1\right)
-              - \left(V_{s,h}, \hat{u}_{L,h}\right)\right]}_{=:\,R_s}.
-        \]
-        \textit{Necessity.}
-        Setting $\hat{u}_{L,h} = 0$ gives $R_g = 0$ for all
-        $\hat{u}_{g,h} \in \mathcal{H}_d$, which is~\eqref{eq:ker-Bh-g}.
-        Setting $\hat{u}_{g,h} = 0$ gives $R_s = 0$ for all
-        $\hat{u}_{L,h} \in \mathcal{H}_d$, which is~\eqref{eq:ker-Bh-s}.
-        \textit{Sufficiency.}
-        If~\eqref{eq:ker-Bh-g} and~\eqref{eq:ker-Bh-s} hold then $R_g = R_s = 0$
-        for all $\hat{u}_{g,h}, \hat{u}_{L,h} \in \mathcal{H}_d$,
-        so $b\left(q_h, w_h\right) = 0$ for all $w_h \in W_h$.
-    \end{proof}
-    Note that the discrete kernel relations~\eqref{eq:ker-Bh} are strictly weaker
-    than their continuous counterparts in Lemma~\ref{lem:ker-b}.
+    {\color{red}We therefore measure discrete states in the mesh-dependent norm}
+    \begin{equation}
+        \label{eq:Qh-norm}
+        {\color{red}
+        \left\|q_h\right\|_{Q_h}^2
+        \coloneqq \left\|P_h\right\|_{L^2}^2
+        + \left\|S_h\right\|_{L^2}^2
+        + \left\|V_{g,h}\right\|_{L^2}^2
+        + \left|V_{g,h}\!\left(1\right)\right|^2
+        + \left\|V_{s,h}\right\|_{L^2}^2
+        + T_h^2.}
+    \end{equation}
+    {\color{red}This is the norm in which the discrete kernel bound and the
+    discrete coercivity result are stated.}
 
-    \begin{lemma}[Discrete kernel bounds]
+    \begin{lemma}[\rcolor{Discrete kernel bounds}]
         \label{lem:discrete-kernel}
-        Let $q_h = \left(P_h, S_h, V_{g,h}, V_{s,h}, T_h\right) \in \ker B_h$,
+        Let $q_h = \left(P_h, S_h, V_{g,h}, V_{s,h}, T_h\right) \in Z_h$,
         and let $\ell_e$ denote the length of the element containing $y = 1$.
-        Define the mesh-dependent norm
-        \begin{equation}
-            \label{eq:Qh-norm}
-            \left\|q_h\right\|_{Q_h}^2
-            \coloneqq \left\|P_h\right\|_{L^2}^2
-            + \left\|S_h\right\|_{L^2}^2
-            + \left\|V_{g,h}\right\|_{L^2}^2
-            + \left|V_{g,h}\!\left(1\right)\right|^2
-            + \left\|V_{s,h}\right\|_{L^2}^2
-            + T_h^2.
-        \end{equation}
         Then
         \begin{equation}
             \label{eq:disc-kernel-P-S}
@@ -1633,7 +1677,11 @@ Define the regularized bilinear form
         with $\widetilde{C}_Q \coloneqq 3 + 2C_P^2 + c_d/\ell_e$.
     \end{lemma}
     \begin{proof}
-        Since $q_h \in \ker B_h$, Lemma~\ref{lem:ker-Bh} gives
+        {\color{red}This is the discrete analogue of the continuous kernel
+        estimates: once $q_h$ is known to lie in $Z_h$, the norm of $q_h$ is
+        reduced to $L^2$ control of $V_{g,h}$, $V_{s,h}$, and the scalar trace
+        variable $T_h$.}
+        Since $q_h \in Z_h$, Lemma~\ref{lem:ker-Bh} gives
         \begin{equation}
             \label{eq:ker-used}
             \left(V_{g,h}, \hat{u}\right) = \left(P_h, \hat{u}'\right),
@@ -1701,7 +1749,12 @@ Define the regularized bilinear form
         \]
     \end{proof}
 
-    \begin{theorem}[Discrete coercivity on $\ker B_h$]
+    \subsection{\texorpdfstring{\rcolor{Discrete Coercivity}}{Discrete Coercivity}}
+    {\color{red}With the discrete kernel and its mesh-dependent norm under
+    control, the unregularized discrete coercivity argument now follows the
+    same template as the continuous one.}
+
+    \begin{theorem}[\rcolor{Discrete coercivity on $Z_h$}]
         \label{thm:discrete-coercivity}
         Assume~\eqref{eq:51} and~\eqref{eq:52}, and define
         \[
@@ -1709,7 +1762,7 @@ Define the regularized bilinear form
             \qquad
             \underline{\alpha}_9^k \coloneqq \operatorname*{ess\,inf}_{y\in (0,1)} \alpha_9^k\left(y\right).
         \]
-        If $q_h\in \ker B_h$ and
+        If $q_h\in Z_h$ and
         \[
             t_1^k\left(P_h, S_h, V_{s,h}\right)
             + t_2^k\left(P_h, S_h, V_{s,h}, V_{g,h}\right)
@@ -1733,7 +1786,11 @@ Define the regularized bilinear form
         is the constant from Lemma~\ref{lem:discrete-kernel}.
     \end{theorem}
     \begin{proof}
-        Lemma~\ref{lem:kernel-decomposition} gives
+        {\color{red}The lower-bound decomposition isolates the same mixed terms
+        as in the continuous argument, while Lemma~\ref{lem:discrete-kernel}
+        converts the resulting bound into the mesh-dependent norm
+        $\|\cdot\|_{Q_h}$.}
+        The lower-bound decomposition~\eqref{eq:lower-bound-decomposition} gives
         \[
             a_k\!\left(q_h, q_h\right)
             \ge \underline{\alpha}_5^k \left\|V_{g,h}\right\|_{L^2}^2
@@ -1755,7 +1812,12 @@ Define the regularized bilinear form
         yields the result.
     \end{proof}
 
-    \begin{lemma}[Discrete sufficient condition]
+    \subsection{\texorpdfstring{\rcolor{Discrete Sufficient Condition}}{Discrete Sufficient Condition}}
+    {\color{red}The final step is to replace the abstract sign condition on
+    $t_1^k+t_2^k$ with an explicit algebraic criterion that can be checked from
+    the coefficients.}
+
+    \begin{lemma}[\rcolor{Discrete sufficient condition}]
         \label{lem:discrete-sufficient}
         Assume~\eqref{eq:57} and that $B_h^k > 0$, where
         \[
@@ -1770,7 +1832,7 @@ Define the regularized bilinear form
         \end{equation}
         Then there exists $\alpha > 0$ such that
         $a_k\!\left(q_h, q_h\right) \ge \alpha\left\|q_h\right\|_{Q_h}^2$
-        for all $q_h \in \ker B_h$ if and only if
+        for all $q_h \in Z_h$ if and only if
         \begin{equation}
             \label{eq:disc-sufficient}
             \underline{\alpha}_5^k
@@ -1793,7 +1855,7 @@ Define the regularized bilinear form
         for $\delta > 0$ small enough that $\eta_1 + \eta_2 < \underline{\alpha}_5^k$,
         which is possible by~\eqref{eq:disc-sufficient}.
         Under~\eqref{eq:57} the potentially negative terms in
-        Lemma~\ref{lem:kernel-decomposition} involve only $\alpha_4^k$ and $\alpha_6^k$.
+        the lower-bound decomposition~\eqref{eq:lower-bound-decomposition} involve only $\alpha_4^k$ and $\alpha_6^k$.
         Using the bounds from Lemma~\ref{lem:discrete-kernel},
         \[
             \left|t_1^k + t_2^k\right|
@@ -1809,7 +1871,7 @@ Define the regularized bilinear form
         \]
         By construction each coefficient is strictly less than
         $\underline{\alpha}_5^k$, $\underline{\alpha}_9^k$, and $\alpha_{11}^k$
-        respectively, so combining with Lemma~\ref{lem:kernel-decomposition} gives
+        respectively, so combining with the lower-bound decomposition~\eqref{eq:lower-bound-decomposition} gives
         \[
             a_k\!\left(q_h, q_h\right)
             \ge c_1\left\|V_{g,h}\right\|_{L^2}^2

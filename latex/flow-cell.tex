@@ -970,8 +970,10 @@
     \begin{equation}
         \label{eq:42}
         b\left(q, \hat{w}\right)
-        = - \left(V_s, \hat{u}_L\right) + \left(S, \hat{u}_L^\prime\right) - T \hat{u}_L\left(1\right)
-        - \left(V_g, \hat{u}_g\right) + \left(P, \hat{u}_g^\prime\right),
+        = 
+        \left(P, \hat{u}_g^\prime\right) + \left(S, \hat{u}_L^\prime\right)
+        - \left(V_g, \hat{u}_g\right)
+        - \left(V_s, \hat{u}_L\right) - T \hat{u}_L\left(1\right),
     \end{equation}
     and $g: W \to \mathbb{R}$ and $\ell_k: Q \to \mathbb{R}$ are the linear functionals
     \[
@@ -996,9 +998,10 @@
 
     The continuity of $b$ follows from the
     triangle and Cauchy{--}Schwarz inequalities,
-    as illustrated in~\ref{prf:cnt-b}.
+    as illustrated in Lemma~\ref{prf:cnt-b} in the Appendix.
     Continuity of $a_k$ follows similarly if
-    $\alpha_j^k$ is bounded for $j=1, 3, 4,\ldots,9$.
+    $\alpha_j^k$ is bounded for $j=1, 3, 4,\ldots,9$
+    (see Lemma~\ref{prf:cnt-ak} in Appendix).
     Additionally $g\in W^\prime$
     and $\ell_k\in Q^\prime$
     if $\alpha_j^k$ is bounded for $j=2, 4, 5, 8$.
@@ -1010,7 +1013,7 @@
         \frac{b\left(q, \hat{w}\right)}{\|q\|_Q \|\hat{w}\|_W}
         \ge \beta.
     \end{equation}
-    To find $\beta > 0$, note that,
+    To demonstrate~\eqref{eq:43} first note that,
     for each fixed $\hat{w}\in W$, the map
     $L_{\hat{w}}: Q \to \mathbb{R}$ defined as
     $L_{\hat{w}}\left(q\right) = b\left(q, \hat{w}\right)$
@@ -1021,16 +1024,12 @@
     \[
         b\left(q, \hat{w}\right) = \left(q, B^\ast \hat{w}\right)_Q.
     \]
-    This defines a bounded linear operator $B^\ast: W \to Q$.
-    From the definition of 
+    This defines a bounded linear operator $B^\ast: W \to Q$ and implies 
     \[
-        b\left(q, \hat{w}\right)
-        = \left(P, \hat{u}_g^\prime\right)_{L^2}
-        + \left(S, \hat{u}_L^\prime\right)_{L^2}
-        - \left(V_g, \hat{u}_g\right)_{L^2}
-        - \left(V_s, \hat{u}_L\right)_{L^2}
-        - T \hat{u}_L\left(1\right),
+        \sup_{\substack{q\ne 0\\ q\in Q}} \frac{b\left(q, \hat{w}\right)}{\|q\|_Q}
+        = \|B^\ast \hat{w}\|_Q.
     \]
+    From the definition of $b$ in~\eqref{eq:42}
     it follows that
     \[
         B^\ast \hat{w}
@@ -1042,11 +1041,6 @@
         \left(V_g, a_3\right)_{H^1}
         = -\left(V_g, \hat{u}_g\right)_{L^2},
         \quad \forall V_g \in H^1\!\left(0, 1\right).
-    \]
-    Thus,
-    \[
-        \sup_{\substack{q\ne 0\\ q\in Q}} \frac{b\left(q, \hat{w}\right)}{\|q\|_Q}
-        = \|B^\ast \hat{w}\|_Q.
     \]
     If $\hat{u}_g \ne 0$, testing the Riesz identity with $V_g = \hat{u}_g$ gives
     \[
@@ -1113,39 +1107,39 @@ Then $q\in\ker b$ if and only if
 \end{lemma}
 
 \begin{proof}
-    If we assume~\eqref{eq:45a}, integration by parts gives
+    If we assume~\eqref{eq:45a} and pick $\hat{u}_L = 0$, integration by parts gives
     \[
     b\left(q, (\hat u_g,0)\right)
     = - (V_g,\hat u_g) + (P,\hat u_g')
-    = (P',\hat u_g) + (P,\hat u_g') =0.
+    = (P',\hat u_g) + (P,\hat u_g') =0,
     \]
+    where the last step follows after integration by parts.
     For necessity, pick $\hat{u}_g\in C_c^\infty(0, 1)$
     and $\hat{u}_L=0$ and assume
     $b\left(q, \left(\hat{u}_g, \hat{u}_L\right)\right) = 0$.
     This implies that $\left(P, \hat{u}_g^\prime\right) = \left(V_g, \hat{u}_g\right)$.
-    The distributional derivative of $P$, $P^\prime\in H^{-1}\left(0, 1\right)$,
-    is defined as
+    Define $\mathcal{P}^\prime \in H^{-1}\left(0, 1\right)$ as
     \begin{equation}
         \label{eq:46}
-        \left<P^\prime, \hat{u}_g\right> = - \left(P, \hat{u}_g^\prime\right), \quad \hat{u}_g^\prime\in C_c^\infty\left(0, 1\right).
+        \left<\mathcal{P}^\prime, \hat{u}_g\right> = - \left(P, \hat{u}_g^\prime\right), \quad \hat{u}_g^\prime\in C_c^\infty\left(0, 1\right).
     \end{equation}
     Substitution into the former expression
     implies that
     \begin{equation}
         \label{eq:47}
-        - \left<P^\prime, \hat{u}_g\right>
+        - \left<\mathcal{P}^\prime, \hat{u}_g\right>
         = \left(V_g, \hat{u}_g\right).
     \end{equation}
-    Since $P^\prime$ is unique and $V_g\in L^2\left(0, 1\right)$,
-    it follows that $P^\prime \in L^2\left(0, 1\right)$
-    and $V_g = - P^\prime$ in $L^2\left(0, 1\right)$.
+    Since $\mathcal{P}^\prime$ is unique and $V_g\in L^2\left(0, 1\right)$,
+    it follows that $\mathcal{P}^\prime \in L^2\left(0, 1\right)$
+    and $V_g = - \mathcal{P}^\prime$ in $L^2\left(0, 1\right)$.
     Integrating the left-hand-side of~\eqref{eq:46}
-    by parts illustrates that $P^\prime$
-    is the weak derivative of $P$ and thus $P\in H^1\left(0, 1\right)$.
+    by parts illustrates that $\mathcal{P}^\prime = P^\prime$,
+    the weak derivative of $P$, and thus $P\in H^1\left(0, 1\right)$.
     Now, pick $\hat{u}_g\in H^1\left(0, 1\right)$.
     Since $b\left(q, \left(\hat{u}_g, \hat{u}_L\right)\right) = 0$,
     \[
-        \left(P, \hat{u}_g^\prime\right) = \left(V_g, \hat{u}_g\right),
+        \left(P, \hat{u}_g^\prime\right) = \left(V_g, \hat{u}_g\right), \quad
         \forall \hat{u}_g \in H^1\left(0, 1\right).
     \]
     Integrating the left-hand-side by parts 

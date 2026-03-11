@@ -11,7 +11,7 @@ RUN apt-get update && \
       texlive-latex-extra \
       texlive-latex-recommended \
       texlive-pictures \
-      xvfb && \
+      xvfb curl && \
     rm -rf /var/lib/apt/lists/*
 RUN cd /home && \
     git clone https://github.com/multiphenics/multiphenicsx.git && \

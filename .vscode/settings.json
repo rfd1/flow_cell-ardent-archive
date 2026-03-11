@@ -66,5 +66,6 @@
         "**/results/": true,
         "**/visualization/": true,
         "**/latex/": true,
-    }
+    },
+    "makefile.configureOnOpen": false
 }

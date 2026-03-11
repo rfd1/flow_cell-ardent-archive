@@ -73,7 +73,7 @@ spaces, and norms. Section~\ref{sec:prelim} proves the discrete kernel bounds,
 trace inequalities, continuity of $b$, and the kernel norm comparison.
 Sections~\ref{sec:infsup}--\ref{sec:coercivity} establish the discrete inf-sup,
 continuity, and admissible-kernel coercivity estimates. Section~\ref{sec:stability-summary}
-collects the main discrete stability statement, Section~\ref{sec:quasiopt}
+collects the main discrete stability statement, Section~\ref{sec:consistency}
 records the discrete consistency remark, and Section~\ref{sec:summary}
 summarizes the resulting constants and consistency-defect bound.
 
@@ -196,26 +196,32 @@ uniformly in $k$. We write
 \begin{assumption}[Admissible Newton iterate]
 \label{ass:iterate}
 The Newton iterate $q^k=(P^k,S^k,V_g^k,V_s^k,T^k)$ generating the coefficients
-and right-hand side is sufficiently regular that all coefficient and
-right-hand-side terms written below are well defined. In particular,
+and right-hand side lies in a physically admissible, nonsingular regime in
+which every iterate-dependent coefficient and source term written below is well
+defined. In particular,
 \[
-  S^k\in L^2(0,1), \qquad V_g^k\in H^1(0,1), \qquad T^k\in \R,
+  P^k,S^k,V_s^k\in L^2(0,1), \qquad V_g^k\in H^1(0,1), \qquad T^k\in \R,
 \]
 and
 \[
-  0 < S^k < 1 \text{ a.e.\ on }(0,1), \qquad 0 < T^k < 1,
-  \qquad V_g^k(1) > 0.
+  P^k \ge P_G^w + \delta_P \text{ a.e.\ on }(0,1) \text{ for some } \delta_P>0,
+  \qquad
+  0 < S^k < 1 \text{ a.e.\ on }(0,1),
+\]
+\[
+  0 < T^k < 1, \qquad V_g^k(1) > 0.
 \]
 \end{assumption}
 
 \begin{remark}[Role of Assumption~\ref{ass:iterate}]
 Assumption~\ref{ass:iterate} records the physically admissible Newton regime
-from which the coefficients are computed and ensures that the iterate-dependent
-terms in $\ell_k$ are meaningful. The continuity, inf-sup, and coercivity
-arguments themselves use only the coefficient-level hypotheses stated in
-Assumptions~\ref{ass:alpha}, \ref{ass:lowerbound}, \ref{ass:sign},
-\ref{ass:poincare}, \ref{ass:coercivity}, and~\ref{ass:delta}, together with
-$f_k\in L^2(0,1)$ for the right-hand side bound.
+from which the iterate-dependent coefficients and source terms are computed.
+The discrete stability estimates themselves use only the coefficient-level
+hypotheses stated in Assumptions~\ref{ass:alpha}, \ref{ass:lowerbound},
+\ref{ass:sign}, \ref{ass:poincare}, \ref{ass:coercivity}, and~\ref{ass:delta},
+together with the $L^2$ hypothesis on the source term used later in
+Lemma~\ref{lem:rhs}. Once those assumptions are imposed, the detailed
+regularity of $q^k$ no longer enters the proofs.
 \end{remark}
 
 \begin{assumption}[Sign structure of the quadratic form]
@@ -230,7 +236,8 @@ For every Newton index $k$,
 
 \begin{remark}[Origin of Assumption~\ref{ass:lowerbound} in the membrane model]
 For the source law $F(P)=\dfrac{1}{P-P_G^w}-1$ used in the underlying flow-cell
-model, with $P_G^w>0$,
+model, Assumption~\ref{ass:iterate} keeps $P^k$ away from the singular pressure
+$P_G^w$, and therefore
 \[
   \alpha_1^k
   = F(P^k) + P^kF'(P^k)
@@ -521,24 +528,28 @@ Because $\normQh{q_h}$ also contains the nonnegative term $|V_{g,h}(1)|^2$,
 
 \subsection{Norm Equivalence on the Discrete Kernel}
 
-\begin{lemma}[Norm equivalence on $Z_h$]
+\begin{lemma}[Two-sided comparison with the reduced kernel norm]
 \label{lem:normequiv}
 Define the reduced norm
 \begin{equation*}
   \|q_h\|_r^2 := \normL{V_{g,h}}^2 + |V_{g,h}(1)|^2 + \normL{V_{s,h}}^2 + T_h^2.
 \end{equation*}
-Then every $q_h\in Z_h$ satisfies
+Then $\|\cdot\|_r$ is a norm on $Z_h$, and every $q_h\in Z_h$ satisfies
 \begin{equation}
   \label{eq:normequiv-disc}
-  \normQh{q_h}^2 \leq C_0 \|q_h\|_r^2,
+  \|q_h\|_r \leq \normQh{q_h} \leq \sqrt{C_0}\,\|q_h\|_r,
   \qquad
   C_0 = 2 + C_P^2 = 2 + \frac{4}{\pi^2}.
 \end{equation}
 \end{lemma}
 
 \begin{proof}
-Estimate \eqref{eq:disc-kernel-bounds-norm} from
-Lemma~\ref{lem:disc-kernel-bounds} is exactly \eqref{eq:normequiv-disc}.
+The inequality $\|q_h\|_r \leq \normQh{q_h}$ is immediate from the definitions.
+If $\|q_h\|_r=0$, then $V_{g,h}=V_{s,h}=0$ a.e.\ and $T_h=0$; applying
+Lemma~\ref{lem:disc-kernel-bounds} gives $P_h=S_h=0$, so $q_h=0$. Hence
+$\|\cdot\|_r$ is a genuine norm on $Z_h$. Finally,
+\eqref{eq:disc-kernel-bounds-norm} from Lemma~\ref{lem:disc-kernel-bounds} is
+equivalent to the upper estimate in \eqref{eq:normequiv-disc}.
 \end{proof}
 
 % ===========================================================================
@@ -778,7 +789,8 @@ Setting $\alpha_{0,h} := \min\{\alpha_{\min},\delta_h\}$, we obtain
   \label{eq:stab-lower}
   \ak(q_h,q_h) \geq \alpha_{0,h}\|q_h\|_r^2.
 \end{equation}
-Applying Lemma~\ref{lem:normequiv} to \eqref{eq:stab-lower} yields
+Applying the upper estimate from Lemma~\ref{lem:normequiv} to
+\eqref{eq:stab-lower} yields
 \eqref{eq:coercivity-disc} with
 $\alpha_h=\alpha_{0,h}/C_0$.
 \end{proof}
@@ -866,10 +878,7 @@ with
 
 \begin{theorem}[Discrete stability summary]
 \label{thm:disc-wp}
-Let
-\[
-  \mathcal{C}_h := \{q_h\in Q_h : V_{g,h},V_{s,h}\geq 0 \text{ a.e.},\ T_h\geq 0\}.
-\]
+Let $\mathcal{C}_h$ be the admissible cone from Theorem~\ref{thm:coercivity}.
 Assume Assumptions~\ref{ass:alpha}, \ref{ass:lowerbound}, \ref{ass:sign},
 \ref{ass:poincare}, \ref{ass:coercivity}, and~\ref{ass:delta}, and assume also that
 $f_k\in L^2(0,1)$. Then the stabilized discrete formulation
@@ -909,7 +918,7 @@ well-posedness theory.
 
 % ===========================================================================
 \section{Consistency of the Discrete Stabilization}
-\label{sec:quasiopt}
+\label{sec:consistency}
 % ===========================================================================
 
 \begin{remark}[Consistency defect of the boundary penalty]
@@ -970,7 +979,7 @@ Continuity of $\ak$
            &\quad + \Lambda_7 + \Lambda_8 + \Lambda_9 + A_{10} + A_{11}
              + \delta_{\max}
      \end{aligned}$ \\
-Kernel comparison constant
+Reduced-kernel comparison constant
   & $C_0 = 2 + C_P^2 = 2 + 4/\pi^2 \approx 2.405$ \\
 Admissible-kernel coercivity
   & $\alpha_h = \min\{\alpha_{\min},\delta_h\}/C_0$ \\

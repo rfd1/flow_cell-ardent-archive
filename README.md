@@ -1,6 +1,23 @@
 Flow Cell
 =========
 
+LaTeX builds
+------------
+
+The intended build path is now the devcontainer itself. After rebuilding the
+container once, LaTeX is available inside the workspace and the repo can build
+documents directly.
+
+- `make latex` builds `latex/flow-cell.tex`
+- `make latex DOC=wellposedness_final.tex` builds `latex/wellposedness_final.tex`
+- `./latex/build-latex.sh flow-cell.tex` uses local `latexmk` or `pdflatex`
+- `make latex-docker DOC=flow-cell.tex` uses the Docker wrapper on a host with Docker
+
+Build outputs go to `latex/out/`. The local wrapper uses `latexmk` when
+available and otherwise falls back to `pdflatex` plus `bibtex` passes. The
+Docker helper remains available for host-side Windows or PowerShell workflows
+and uses `thomasweise/texlive` by default.
+
 TODO
 ====
 

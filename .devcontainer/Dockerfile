@@ -2,7 +2,17 @@ FROM dolfinx/dolfinx:v0.10.0-r1
 
 USER root
 # install stuff for plotting and other
-RUN apt-get update && pip install pyvista sympy pytest scipy pandas && apt-get install -y xvfb
+RUN apt-get update && \
+    pip install pyvista sympy pytest scipy pandas && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      latexmk \
+      texlive-fonts-recommended \
+      texlive-latex-base \
+      texlive-latex-extra \
+      texlive-latex-recommended \
+      texlive-pictures \
+      xvfb && \
+    rm -rf /var/lib/apt/lists/*
 RUN cd /home && \
     git clone https://github.com/multiphenics/multiphenicsx.git && \
     cd multiphenicsx && \

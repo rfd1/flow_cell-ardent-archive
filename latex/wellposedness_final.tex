@@ -61,9 +61,11 @@ constant is
 \[
   \alpha_h = \frac{\min\{\alpha_{\min},\delta_h\}}{C_0},
 \]
-so coercivity is positive for each fixed $h$, but need not be uniform in $h$ if
-$\delta_h \to 0$. No uniform-in-$h$ Babu\v{s}ka--Brezzi theorem or
-quasi-optimality result is claimed in this discrete note.
+so admissible-kernel coercivity is positive for each fixed $h$, but need not be
+uniform in $h$ if $\delta_h \to 0$. Since coercivity is proved only on
+$Z_h\cap\mathcal{C}_h$ rather than on the full linear kernel $Z_h$, no
+Babu\v{s}ka--Brezzi well-posedness theorem or quasi-optimality result is
+claimed in this discrete note.
 
 \paragraph{Structure of the note.}
 Section~\ref{sec:setting} introduces the discrete bilinear forms, assumptions,
@@ -73,7 +75,7 @@ Sections~\ref{sec:infsup}--\ref{sec:coercivity} establish the discrete inf-sup,
 continuity, and admissible-kernel coercivity estimates. Section~\ref{sec:stability-summary}
 collects the main discrete stability statement, Section~\ref{sec:quasiopt}
 records the discrete consistency remark, and Section~\ref{sec:summary}
-summarizes the resulting constants.
+summarizes the resulting constants and consistency-defect bound.
 
 % ===========================================================================
 \section{Discrete Setting}
@@ -194,7 +196,12 @@ uniformly in $k$. We write
 \begin{assumption}[Admissible Newton iterate]
 \label{ass:iterate}
 The Newton iterate $q^k=(P^k,S^k,V_g^k,V_s^k,T^k)$ generating the coefficients
-and right-hand side satisfies
+and right-hand side is sufficiently regular that all coefficient and
+right-hand-side terms written below are well defined. In particular,
+\[
+  S^k\in L^2(0,1), \qquad V_g^k\in H^1(0,1), \qquad T^k\in \R,
+\]
+and
 \[
   0 < S^k < 1 \text{ a.e.\ on }(0,1), \qquad 0 < T^k < 1,
   \qquad V_g^k(1) > 0.
@@ -203,10 +210,12 @@ and right-hand side satisfies
 
 \begin{remark}[Role of Assumption~\ref{ass:iterate}]
 Assumption~\ref{ass:iterate} records the physically admissible Newton regime
-from which the coefficients are computed. The abstract discrete stability
-proofs below use only the coefficient-level hypotheses stated in
+from which the coefficients are computed and ensures that the iterate-dependent
+terms in $\ell_k$ are meaningful. The continuity, inf-sup, and coercivity
+arguments themselves use only the coefficient-level hypotheses stated in
 Assumptions~\ref{ass:alpha}, \ref{ass:lowerbound}, \ref{ass:sign},
-\ref{ass:coercivity}, and~\ref{ass:delta}.
+\ref{ass:poincare}, \ref{ass:coercivity}, and~\ref{ass:delta}, together with
+$f_k\in L^2(0,1)$ for the right-hand side bound.
 \end{remark}
 
 \begin{assumption}[Sign structure of the quadratic form]
@@ -221,7 +230,7 @@ For every Newton index $k$,
 
 \begin{remark}[Origin of Assumption~\ref{ass:lowerbound} in the membrane model]
 For the source law $F(P)=\dfrac{1}{P-P_G^w}-1$ used in the underlying flow-cell
-model,
+model, with $P_G^w>0$,
 \[
   \alpha_1^k
   = F(P^k) + P^kF'(P^k)
@@ -233,9 +242,9 @@ Assumption~\ref{ass:lowerbound} holds whenever the modified liquid mobility
 $\overline{\lambda}_L$ is nonnegative.
 \end{remark}
 
-\begin{assumption}[Nonnegative mixed contribution on admissible discrete states]
+\begin{assumption}[Nonnegative mixed contribution on the admissible kernel]
 \label{ass:sign}
-Whenever a discrete state $q_h=(P_h,S_h,V_{g,h},V_{s,h},T_h)\in Q_h$ satisfies
+Whenever a discrete state $q_h=(P_h,S_h,V_{g,h},V_{s,h},T_h)\in Z_h$ satisfies
 $V_{g,h},V_{s,h} \geq 0$ a.e.\ on $(0,1)$ and $T_h\geq 0$, the mixed
 contribution from Definition~\ref{def:mixed} obeys
 \begin{equation*}
@@ -722,7 +731,7 @@ Define the admissible cone
   \text{ a.e.\ on }(0,1),\ T_h\geq 0\}.
 \]
 Under Assumptions~\ref{ass:lowerbound}, \ref{ass:sign},
-\ref{ass:coercivity}, and~\ref{ass:delta},
+\ref{ass:poincare}, \ref{ass:coercivity}, and~\ref{ass:delta},
 \begin{equation}
   \label{eq:coercivity-disc}
   \ak(q_h,q_h) \geq \alpha_h\normQh{q_h}^2
@@ -862,7 +871,7 @@ Let
   \mathcal{C}_h := \{q_h\in Q_h : V_{g,h},V_{s,h}\geq 0 \text{ a.e.},\ T_h\geq 0\}.
 \]
 Assume Assumptions~\ref{ass:alpha}, \ref{ass:lowerbound}, \ref{ass:sign},
-\ref{ass:coercivity}, and~\ref{ass:delta}, and assume also that
+\ref{ass:poincare}, \ref{ass:coercivity}, and~\ref{ass:delta}, and assume also that
 $f_k\in L^2(0,1)$. Then the stabilized discrete formulation
 \eqref{eq:disc-a}--\eqref{eq:disc-b} satisfies:
 \begin{enumerate}
@@ -889,10 +898,13 @@ item (5) is Theorem~\ref{thm:coercivity}.
 
 \begin{remark}[What this note does not claim]
 \label{rem:regularity}
-The discrete results above do not yield a uniform-in-$h$ Babu\v{s}ka--Brezzi
-theorem when $\delta_h\to 0$, because the admissible-kernel coercivity constant
-then also tends to zero. This note also does not claim a C\'ea or Strang
-quasi-optimality theorem, nor a separate continuous well-posedness theory.
+The discrete results above do not by themselves yield a Babu\v{s}ka--Brezzi
+well-posedness theorem, because coercivity is established only on the cone
+$Z_h\cap\mathcal{C}_h$ and not on the full linear kernel $Z_h$. If
+$\delta_h\to 0$, the admissible-kernel coercivity constant from
+Theorem~\ref{thm:coercivity} also deteriorates. This note therefore does not
+claim a C\'ea or Strang quasi-optimality theorem, nor a separate continuous
+well-posedness theory.
 \end{remark}
 
 % ===========================================================================
@@ -911,26 +923,35 @@ that $V_g\in H^1(0,1)$ and
 Then the stabilized discrete form differs from this unstabilized relation by
 \begin{equation}
   \label{eq:consistency}
-  \ell_k(\hat{q}_h) - \bigl(a_k(q,\hat{q}_h) + \delta_h V_g(1)\hat{v}_{g,h}(1)\bigr)
-  - b(\hat{q}_h,w)
+  r_h(\hat{q}_h)
+  := \ell_k(\hat{q}_h)
+     - \bigl(a_k(q,\hat{q}_h) + \delta_h V_g(1)\hat{v}_{g,h}(1)\bigr)
+     - b(\hat{q}_h,w)
   = -\delta_h V_g(1)\hat{v}_{g,h}(1).
 \end{equation}
 By Lemma~\ref{lem:trace} and the definition of $\normQh{\cdot}$,
 \[
-  |\delta_h V_g(1)\hat{v}_{g,h}(1)|
+  |r_h(\hat{q}_h)|
   \leq \delta_h C_{tr}\normHone{V_g}\,\normQh{\hat{q}_h}.
 \]
-Thus the added boundary penalty introduces a consistency defect of order
-$O(\delta_h)$ against the unstabilized continuous model.
+Equivalently,
+\[
+  \|r_h\|_{Q_h'}
+  := \sup_{\hat{q}_h\in Q_h\setminus\{0\}}
+     \frac{|r_h(\hat{q}_h)|}{\normQh{\hat{q}_h}}
+  \leq \delta_h C_{tr}\normHone{V_g}.
+\]
+Thus the added boundary penalty introduces an $O(\delta_h)$ consistency defect
+in the discrete dual norm against the unstabilized continuous model.
 \end{remark}
 
 % ===========================================================================
-\section{Summary of Stability Constants}
+\section{Summary of Stability Bounds}
 \label{sec:summary}
 % ===========================================================================
 
-Table~\ref{tab:summary} records the principal constants in the discrete
-stability theory.
+Table~\ref{tab:summary} records the principal stability constants together with
+the consistency-defect bound.
 
 \begin{table}[ht]
 \centering
@@ -954,13 +975,13 @@ Kernel comparison constant
 Admissible-kernel coercivity
   & $\alpha_h = \min\{\alpha_{\min},\delta_h\}/C_0$ \\
 Consistency defect
-  & $O(\delta_h)$ \\
+  & $\|r_h\|_{Q_h'} \leq \delta_h C_{tr}\normHone{V_g}$ \\
 \bottomrule
 \end{tabular}
-\caption{Discrete stability constants for the boundary-stabilized formulation.
-Here $C_{tr}=2/\sqrt{3}$ and $C_P=2/\pi$. The constants governing boundedness
-and inf-sup stability are mesh-independent, whereas $\alpha_h$ need not be
-uniform in $h$ if $\delta_h\to 0$.}
+\caption{Discrete stability constants and consistency-defect bound for the
+boundary-stabilized formulation. Here $C_{tr}=2/\sqrt{3}$ and $C_P=2/\pi$. The
+constants governing boundedness and inf-sup stability are mesh-independent,
+whereas $\alpha_h$ need not be uniform in $h$ if $\delta_h\to 0$.}
 \label{tab:summary}
 \end{table}
 

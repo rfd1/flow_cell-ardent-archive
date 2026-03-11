@@ -3,7 +3,6 @@
 \usepackage{mathtools}
 \usepackage{geometry}
 \usepackage{booktabs}
-\usepackage{color}
 \geometry{margin=1.2in}
 
 % ---------- Theorem environments ----------
@@ -25,23 +24,15 @@
 \newcommand{\ak}{a_k^\delta}
 \newcommand{\R}{\mathbb{R}}
 
-% Red for new/changed content
-\newcommand{\NEW}[1]{{\color{red}#1}}
-
 % ---------- Document ----------
-\title{\NEW{Stability of the Boundary-Stabilized\\
+\title{Stability of the Boundary-Stabilized\\
        Linearized Two-Phase Flow Problem:\\
-       Continuous and Discrete Estimates}}
+       Continuous and Discrete Estimates}
 \author{}
 \date{}
 
 \begin{document}
 \maketitle
-
-\begin{center}
-  \textbf{Revision note:} All changes from the previous version are typeset in red.
-\end{center}
-\bigskip
 
 \tableofcontents
 \bigskip
@@ -50,14 +41,14 @@
 \section{Introduction}
 % ===========================================================================
 
-\NEW{We study stability properties of the linearized subproblem arising at each
+We study stability properties of the linearized subproblem arising at each
 Newton iteration in the mixed finite element discretization of partially
 miscible two-phase flow through a gas-separation membrane~\cite{paper}. The
 problem is augmented with a single boundary stabilization term, and the main
 results are mesh-independent continuity, inf-sup, and admissible-kernel
 coercivity estimates for the continuous and discrete formulations. The
 corrected draft records only those proved stability ingredients and does not
-claim an unconditional Babu\v{s}ka--Brezzi well-posedness theorem.}
+claim an unconditional Babu\v{s}ka--Brezzi well-posedness theorem.
 
 \paragraph{The difficulty.}
 The Newton linearization bilinear form $a_k$ contains no term controlling the
@@ -70,7 +61,7 @@ and a continuity constant that grows as $O(h^{-1/2})$, giving a quasi-optimality
 ratio of $O(h^{-3/2})$.
 
 \paragraph{The remedy.}
-\NEW{Both difficulties are addressed by two choices made in tandem. First, we
+Both difficulties are addressed by two choices made in tandem. First, we
 work in a \emph{weaker norm} $\|\cdot\|_{Q_\partial}$ that replaces
 $\|V_g\|_{H^1}^2$ with $\|V_g\|_{L^2}^2 + |V_g(1)|^2$. This is the natural norm
 for $a_k$, in the sense that $a_k$ already contains $\alpha_{10}^k V_g(1)$ in
@@ -78,7 +69,7 @@ its boundary term. Second, we augment $a_k$ with a \emph{boundary
 stabilization} term $\delta V_g(1)\hat{v}_g(1)$, which contributes exactly the
 missing $|V_g(1)|^2$ to the coercivity estimate. Together these choices yield
 parameter-independent continuity, inf-sup, and kernel-coercivity constants in
-the corrected analysis.}
+the corrected analysis.
 
 The discrete norm $\|\cdot\|_{Q_h}$ introduced in the main paper is structurally
 identical to $\|\cdot\|_{Q_\partial}$ --- both replace full $H^1$ control of $V_g$
@@ -89,17 +80,17 @@ $\|\cdot\|_Q$ via a norm comparison, while the discrete proof gives a direct
 explicit test-function construction with a sharper constant.
 
 \paragraph{Structure of the paper.}
-\NEW{Section~\ref{sec:setting} introduces the shared function spaces, bilinear
+Section~\ref{sec:setting} introduces the shared function spaces, bilinear
 forms, and assumptions. Section~\ref{sec:prelim} establishes the preliminary
 lemmas --- kernel characterizations, norm equivalences, continuity of $b$, and
 trace inequalities --- used in both settings. Sections~\ref{sec:infsup}--\ref{sec:coercivity}
 prove the mesh-independent stability estimates; the continuity and coercivity
 arguments are unified across both settings, while the inf-sup arguments are
-given separately. Section~\ref{sec:wellposed} summarizes the resulting
+given separately. Section~\ref{sec:stability-summary} summarizes the resulting
 stability statements, Section~\ref{sec:quasiopt} records the remaining
 consistency remark for the discrete stabilization, and
 Section~\ref{sec:summary} collects a summary comparison of the stability
-constants.}
+constants.
 
 % ===========================================================================
 \section{Setting}
@@ -126,8 +117,8 @@ The Newton linearization bilinear form $a_k$ is
     + \ip{\alpha_7^k V_g + \alpha_8^k S + \alpha_9^k V_s}{\hat{v}_s}
     + \hat{t}\bigl(\alpha_{10}^k V_g(1) + \alpha_{11}^k T\bigr),
 \end{align}
-with linearization coefficients $\alpha_j^k$ evaluated at the previous Newton
-iterate $q^k$. The right-hand side functionals are
+with coefficients evaluated at the previous Newton iterate
+$q^k = (P^k,S^k,V_g^k,V_s^k,T^k)\in Q$. The right-hand side functionals are
 \begin{align*}
   g(\hat{w}) &= -P_{in}\hat{u}_g(0) + P_{out}\hat{u}_g(1) - \hat{u}_L(0), \\
   \ell_k(\hat{q}) &= \int_0^\varphi \alpha_2^k\hat{p}\,dy
@@ -163,12 +154,13 @@ The following assumptions are shared across both the continuous and discrete set
 
 \begin{assumption}[Bounded linearization coefficients]
 \label{ass:alpha}
-The coefficients $\alpha_j^k \in L^\infty(0,1)$ for $j = 1,3,\ldots,11$,
-essentially bounded uniformly in $k$. We write
+The interior coefficients $\alpha_j^k \in L^\infty(0,1)$ for $j = 1,\ldots,9$
+are essentially bounded uniformly in $k$, and the boundary coefficients
+$\alpha_{10}^k,\alpha_{11}^k \in \R$ are bounded uniformly in $k$. We write
 \begin{equation*}
-  \Lambda_j := \|\alpha_j^k\|_{L^\infty},\quad j = 1,3,\ldots,9,
+  \Lambda_j := \sup_k\|\alpha_j^k\|_{L^\infty},\quad j = 1,\ldots,9,
   \qquad
-  A_{10} := |\alpha_{10}^k|,\quad A_{11} := |\alpha_{11}^k|.
+  A_{10} := \sup_k|\alpha_{10}^k|,\quad A_{11} := \sup_k|\alpha_{11}^k|.
 \end{equation*}
 \end{assumption}
 
@@ -188,7 +180,7 @@ of $t_1^k$, $t_2^k$).
 
 \begin{remark}[Strength of Assumption~\ref{ass:sign}]
 Assumption~\ref{ass:sign} requires global non-negativity of $V_g^k$, $V_s^k$,
-$V_s$, and $V_g$ a.e.\ on $(0,1)$. \NEW{For the stability analysis of this paper,}
+$V_s$, and $V_g$ a.e.\ on $(0,1)$. For the stability analysis of this paper,
 only the positivity of the diagonal coefficients $\alpha_5^k$, $\alpha_9^k$,
 $\alpha_{11}^k$ is needed (captured by Assumption~\ref{ass:coercivity}).
 The full strength of Assumption~\ref{ass:sign} is required for the physical
@@ -210,8 +202,8 @@ There exists $\alpha_{\min} > 0$, independent of the Newton iteration index $k$,
 such that
 \begin{equation*}
   \alpha_5^k \geq \alpha_{\min}, \qquad
-  \alpha_9^k \geq \alpha_{\min}, \qquad
-  \alpha_{11}^k \geq \alpha_{\min} \quad \text{a.e.\ on }(0,1).
+  \alpha_9^k \geq \alpha_{\min} \quad \text{a.e.\ on }(0,1);
+  \qquad \alpha_{11}^k \geq \alpha_{\min}.
 \end{equation*}
 These lower bounds follow from the two-phase flow physics of the linearization:
 $\alpha_5^k$ and $\alpha_9^k$ are diffusive transport coefficients, and
@@ -249,7 +241,7 @@ $\normQp{\cdot}$ is a norm on $Q$.
 
 \begin{remark}[Why $V_g \in H^1$ and what the working norm does not provide]
 \label{rem:spaces}
-\NEW{The $H^1(0,1)$ regularity of $V_g$ in the ambient space $Q$ is retained so
+The $H^1(0,1)$ regularity of $V_g$ in the ambient space $Q$ is retained so
 that the trace $V_g(1)$ appearing in the working norm $\normQp{\cdot}$ and in
 the stabilization term $\delta V_g(1)\hat{v}_g(1)$ is well-defined. The working
 norm $\normQp{\cdot}$ is strictly weaker than $\normQ{\cdot}$ on $Q$: the
@@ -257,7 +249,7 @@ one-sided bound~\eqref{eq:normcomp} holds, but the reverse inequality fails
 because $\normQp{\cdot}$ does not control $\normL{V_g'}$. Consequently,
 $(Q,\normQp{\cdot})$ need not be complete. The corrected draft therefore works
 on the original space $Q$ and records only the stability estimates proved there;
-no completion-based existence theorem is claimed.}
+no completion-based existence theorem is claimed.
 \end{remark}
 
 The two norms are related by
@@ -350,71 +342,72 @@ $q_h \in Z_h$ if and only if
 \end{lemma}
 
 \begin{remark}
-\NEW{The discrete relations \eqref{eq:disc-kernel-g}--\eqref{eq:disc-kernel-L}
+The discrete relations \eqref{eq:disc-kernel-g}--\eqref{eq:disc-kernel-L}
 are genuinely weaker than the continuous characterization
 \eqref{eq:cont-kernel}: they do not force the strong identities
 $P_h\in H^1_0(0,1)$ or $V_{g,h}=-P_h'$ in $L^2(0,1)$. The corrected discrete
 analysis therefore uses the separate bounds of
 Lemma~\ref{lem:disc-kernel-bounds}, while Lemma~\ref{lem:cont-kernel} remains
-the strong kernel description in the continuous setting.}
+the strong kernel description in the continuous setting.
 \end{remark}
 
 \begin{lemma}[Discrete kernel bounds]
 \label{lem:disc-kernel-bounds}
-\NEW{Let $q_h = (P_h,S_h,V_{g,h},V_{s,h},T_h)\in Z_h$. Then}
+Let $q_h = (P_h,S_h,V_{g,h},V_{s,h},T_h)\in Z_h$. Then
 \begin{equation}
   \label{eq:disc-kernel-bounds}
-  \NEW{\normL{P_h} \leq C_P\normL{V_{g,h}}, \qquad
-  \normL{S_h} \leq C_P\normL{V_{s,h}} + |T_h|.}
+  \normL{P_h} \leq C_P\normL{V_{g,h}}, \qquad
+  \normL{S_h} \leq C_P\normL{V_{s,h}} + |T_h|.
 \end{equation}
-\NEW{Consequently, with}
+Consequently, with
 \begin{equation*}
-  \NEW{\|q_h\|_r^2 := \normL{V_{g,h}}^2 + |V_{g,h}(1)|^2 + \normL{V_{s,h}}^2 + T_h^2,}
+  \|q_h\|_r^2 := \normL{V_{g,h}}^2 + |V_{g,h}(1)|^2 + \normL{V_{s,h}}^2 + T_h^2,
 \end{equation*}
-\NEW{one has}
+one has
 \begin{equation}
   \label{eq:disc-kernel-bounds-norm}
-  \NEW{\normQh{q_h}^2 \leq C_0^d\,\|q_h\|_r^2, \qquad
-  C_0^d := 2 + C_P^2.}
+  \normQh{q_h}^2 \leq C_0^d\,\|q_h\|_r^2, \qquad
+  C_0^d := 2 + C_P^2.
 \end{equation}
 \end{lemma}
 \begin{proof}
-\NEW{Define}
+Define
 \begin{equation*}
-  \NEW{\hat{u}_{g,h}(y) := \int_0^y P_h(x)\,dx, \qquad
-  \hat{u}_{L,h}(y) := \int_0^y S_h(x)\,dx.}
+  \hat{u}_{g,h}(y) := \int_0^y P_h(x)\,dx, \qquad
+  \hat{u}_{L,h}(y) := \int_0^y S_h(x)\,dx.
 \end{equation*}
-\NEW{Since $P_h,S_h\in X_{d-1}$, both antiderivatives belong to
+Since $P_h,S_h\in X_{d-1}$, both antiderivatives belong to
 $\mathcal{H}_d$ and satisfy $\hat{u}_{g,h}(0)=\hat{u}_{L,h}(0)=0$ together
 with $\hat{u}_{g,h}'=P_h$ and $\hat{u}_{L,h}'=S_h$. Testing
-\eqref{eq:disc-kernel-g} with $\hat{u}_{g,h}$ gives}
+\eqref{eq:disc-kernel-g} with $\hat{u}_{g,h}$ gives
 \begin{equation*}
-  \NEW{\normL{P_h}^2 = \ip{V_{g,h}}{\hat{u}_{g,h}}
+  \normL{P_h}^2 = \ip{V_{g,h}}{\hat{u}_{g,h}}
   \leq \normL{V_{g,h}}\normL{\hat{u}_{g,h}}
-  \leq C_P\normL{V_{g,h}}\normL{P_h},}
+  \leq C_P\normL{V_{g,h}}\normL{P_h},
 \end{equation*}
-\NEW{because Assumption~\ref{ass:poincare} applies to $\hat{u}_{g,h}$. This
+because Assumption~\ref{ass:poincare} applies to $\hat{u}_{g,h}$. This
 proves the bound for $P_h$. Likewise, testing \eqref{eq:disc-kernel-L} with
 $\hat{u}_{L,h}$ and using
-$|\hat{u}_{L,h}(1)| = \left|\int_0^1 S_h(x)\,dx\right| \leq \normL{S_h}$ yields}
+$|\hat{u}_{L,h}(1)| = \left|\int_0^1 S_h(x)\,dx\right| \leq \normL{S_h}$ yields
 \begin{equation*}
-  \NEW{\normL{S_h}^2
+  \normL{S_h}^2
   = \ip{V_{s,h}}{\hat{u}_{L,h}} + T_h\hat{u}_{L,h}(1)
-  \leq \bigl(C_P\normL{V_{s,h}} + |T_h|\bigr)\normL{S_h},}
+  \leq \bigl(C_P\normL{V_{s,h}} + |T_h|\bigr)\normL{S_h},
 \end{equation*}
-\NEW{and therefore the bound for $S_h$. By Cauchy--Schwarz,}
+and therefore the bound for $S_h$. By Cauchy--Schwarz applied to the vectors
+$(C_P,1)$ and $(\normL{V_{s,h}},|T_h|)$ in $\mathbb{R}^2$,
 \begin{equation*}
-  \NEW{\normL{S_h}^2
-  \leq (1+C_P^2)\bigl(\normL{V_{s,h}}^2 + T_h^2\bigr).}
+  \normL{S_h}^2
+  \leq (1+C_P^2)\bigl(\normL{V_{s,h}}^2 + T_h^2\bigr).
 \end{equation*}
-\NEW{Substituting the bounds for $P_h$ and $S_h$ into \eqref{eq:Qhnorm} gives}
+Substituting the bounds for $P_h$ and $S_h$ into \eqref{eq:Qhnorm} gives
 \begin{align*}
-  \NEW{\normQh{q_h}^2}
-  &\NEW{\leq (1+C_P^2)\normL{V_{g,h}}^2 + |V_{g,h}(1)|^2} \\
-  &\NEW{\quad + (2+C_P^2)\normL{V_{s,h}}^2 + (2+C_P^2)T_h^2} \\
-  &\NEW{\leq C_0^d\,\|q_h\|_r^2,}
+  \normQh{q_h}^2
+  &\leq (1+C_P^2)\normL{V_{g,h}}^2 + |V_{g,h}(1)|^2 \\
+  &\quad + (2+C_P^2)\normL{V_{s,h}}^2 + (2+C_P^2)T_h^2 \\
+  &\leq C_0^d\,\|q_h\|_r^2,
 \end{align*}
-\NEW{where $C_0^d = 2+C_P^2$ dominates all four coefficients.}
+where $C_0^d = 2+C_P^2$ dominates all four coefficients.
 \end{proof}
 
 \subsection{Trace Inequalities}
@@ -465,7 +458,7 @@ us to bypass this inequality in the stabilized analysis.
 
 \begin{lemma}[Continuity of $b$ in the working norms]
 \label{lem:b-cont}
-{\color{red}
+
 For all $q\in Q$ and $\hat{w}\in W$,
 \begin{equation}
   \label{eq:b-cont-cont}
@@ -476,10 +469,10 @@ For all $q_h\in Q_h$ and $\hat{w}_h\in W_h$,
   \label{eq:b-cont-disc}
   |b(q_h,\hat{w}_h)| \leq \sqrt{1+C_{tr}^2}\,\normQh{q_h}\normW{\hat{w}_h}.
 \end{equation}
-}
+
 \end{lemma}
 \begin{proof}
-{\color{red}
+
 We prove the continuous estimate; the discrete one is identical because the
 formula \eqref{eq:b} and the norms have the same algebraic structure. Let
 $q=(P,S,V_g,V_s,T)$ and $\hat{w}=(\hat{u}_g,\hat{u}_L)$. By Cauchy--Schwarz,
@@ -507,7 +500,7 @@ Since $\sqrt{1+C_{tr}^2}\geq 1$, another application of Cauchy--Schwarz gives
     \normW{\hat{w}} \\
   &\leq \sqrt{1+C_{tr}^2}\,\normQp{q}\normW{\hat{w}}.
 \end{align*}
-}
+
 \end{proof}
 
 \subsection{Norm Equivalence on the Kernel}
@@ -521,7 +514,7 @@ Lemma~\ref{lem:disc-kernel-bounds}.
 
 \begin{lemma}[Norm equivalence on $Z$ and $Z_h$]
 \label{lem:normequiv}
-{\color{red}
+
 Define the reduced norm
 \begin{equation*}
   \|q\|_r^2 := \normL{V_g}^2 + |V_g(1)|^2 + \normL{V_s}^2 + T^2.
@@ -535,17 +528,17 @@ Then for all $q \in Z$ and all $q_h \in Z_h$,
 and
 \begin{equation}
   \label{eq:normequiv-disc}
-  \normQh{q_h}^2 \leq C_0^d\,\|q_h\|_r^2, \qquad
-  C_0^d := 2 + C_P^2.
+  \normQh{q_h}^2 \leq C_0^d\,\|q_h\|_r^2,
 \end{equation}
+where $C_0^d = 2 + C_P^2$ is as defined in Lemma~\ref{lem:disc-kernel-bounds}.
 With $C_P = 2/\pi$, one has $C_0^c = 1 + 4/\pi^2 \approx 1.405$ and
 $C_0^d = 2 + 4/\pi^2 \approx 2.405$. These are convenient mesh-independent
 comparison constants; no sharpness claim is made.
-}
+
 \end{lemma}
 
 \begin{proof}
-{\color{red}
+
 Let $q \in Z$. By Lemma~\ref{lem:cont-kernel}, $V_g = -P'$ with
 $P \in H^1_0(0,1)$, so the standard Poincar\'e inequality gives
 \begin{equation}
@@ -573,7 +566,7 @@ which is \eqref{eq:normequiv-cont}.
 
 For $q_h \in Z_h$, estimate \eqref{eq:disc-kernel-bounds-norm} from
 Lemma~\ref{lem:disc-kernel-bounds} is exactly \eqref{eq:normequiv-disc}.
-}
+
 \end{proof}
 
 % ===========================================================================
@@ -808,13 +801,13 @@ Collecting yields \eqref{eq:continuity}.
 \label{sec:coercivity}
 % ===========================================================================
 
-\NEW{The same lower-bound decomposition underlies both coercivity estimates, but
+The same lower-bound decomposition underlies both coercivity estimates, but
 the final norm conversion now uses \eqref{eq:normequiv-cont} in the continuous
-case and \eqref{eq:normequiv-disc} in the discrete case.}
+case and \eqref{eq:normequiv-disc} in the discrete case.
 
 \begin{theorem}[Coercivity of $\ak$ on $Z$ and $Z_h$ --- unified]
 \label{thm:coercivity}
-{\color{red}
+
 Under Assumptions~\ref{ass:alpha}--\ref{ass:coercivity},
 \begin{equation*}
   \mathcal{C} := \{q \in Q : V_g \geq 0,\; V_s \geq 0 \text{ a.e.}\},
@@ -834,47 +827,44 @@ Under Assumptions~\ref{ass:alpha}--\ref{ass:coercivity},
 where
 \begin{equation}
   \label{eq:alpha}
-  \alpha_c := \frac{\min\bigl\{\alpha_5^k,\;\alpha_9^k,\;\alpha_{11}^k,\;\delta\bigr\}}{C_0^c}
-  \;\geq\; \frac{\min\{\alpha_{\min},\,\delta\}}{C_0^c} \;>\; 0,
+  \alpha_c := \frac{\min\{\alpha_{\min},\,\delta\}}{C_0^c} > 0,
   \qquad C_0^c = 1 + C_P^2,
 \end{equation}
 \begin{equation}
   \label{eq:alpha-disc}
-  \alpha_d := \frac{\min\bigl\{\alpha_5^k,\;\alpha_9^k,\;\alpha_{11}^k,\;\delta\bigr\}}{C_0^d}
-  \;\geq\; \frac{\min\{\alpha_{\min},\,\delta\}}{C_0^d} \;>\; 0,
+  \alpha_d := \frac{\min\{\alpha_{\min},\,\delta\}}{C_0^d} > 0,
   \qquad C_0^d = 2 + C_P^2,
 \end{equation}
-is independent of any mesh parameter.
-}
+are independent of the mesh and of the Newton iteration index $k$.
+
 \end{theorem}
 
 \begin{proof}
-{\color{red}
+
 Let $q\in Z\cap\mathcal{C}$ (resp.\ $q_h\in Z_h\cap\mathcal{C}_h$). The lower-bound decomposition of the main
 paper \cite{paper} (equation~(53)) gives, under Assumptions~\ref{ass:twophase}
 and \ref{ass:sign},
 \begin{equation}
   \label{eq:lower-bound}
-  a_k(q,q) \geq \alpha_5^k\normL{V_g}^2 + \alpha_9^k\normL{V_s}^2
-    + \alpha_{11}^k T^2.
+  a_k(q,q) \geq \int_0^1 \alpha_5^k |V_g|^2\,dy
+    + \int_0^1 \alpha_9^k |V_s|^2\,dy + \alpha_{11}^k T^2
+  \geq \alpha_{\min}\bigl(\normL{V_g}^2 + \normL{V_s}^2 + T^2\bigr).
 \end{equation}
-Assumption~\ref{ass:coercivity} guarantees $\alpha_5^k, \alpha_9^k,
-\alpha_{11}^k \geq \alpha_{\min} > 0$.
 Adding the stabilization term from Definition~\ref{def:stabilized} and
-setting $\alpha_0 := \min\{\alpha_5^k,\alpha_9^k,\alpha_{11}^k,\delta\}$,
+setting $\alpha_0 := \min\{\alpha_{\min},\delta\}$,
 \begin{equation}
   \label{eq:stab-lower}
-  \ak(q,q) \geq \alpha_5^k\normL{V_g}^2 + \alpha_9^k\normL{V_s}^2
-    + \alpha_{11}^k T^2 + \delta|V_g(1)|^2
+  \ak(q,q) \geq \alpha_{\min}\bigl(\normL{V_g}^2 + \normL{V_s}^2 + T^2\bigr)
+    + \delta|V_g(1)|^2
   \geq \alpha_0\,\|q\|_r^2.
 \end{equation}
 Applying \eqref{eq:normequiv-cont} in the continuous case gives
 \eqref{eq:coercivity-cont}, while \eqref{eq:normequiv-disc} gives
 \eqref{eq:coercivity-disc} in the discrete case. Since
-$\alpha_0 \geq \min\{\alpha_{\min}, \delta\} > 0$ and both
+$\alpha_0 = \min\{\alpha_{\min}, \delta\} > 0$ and both
 $C_0^c = 1 + C_P^2$ and $C_0^d = 2 + C_P^2$ are mesh-independent, so are
 $\alpha_c$ and $\alpha_d$.
-}
+
 \end{proof}
 
 
@@ -886,30 +876,31 @@ $V_g, V_s \geq 0$ a.e.\ as properties of the \emph{unknown} $q$.
 This restricts coercivity to the physically admissible cone
 $\mathcal{C} := \{q \in Q : V_g \geq 0,\; V_s \geq 0 \text{ a.e.}\}$.
 This is natural for two-phase membrane flow, where velocities are
-non-negative by the directionality of transport. \NEW{The corrected stability
-summaries in Section~\ref{sec:wellposed} therefore record admissible-kernel
+non-negative by the directionality of transport. The corrected stability
+summaries in Section~\ref{sec:stability-summary} therefore record admissible-kernel
 coercivity rather than an unconditional well-posedness theorem on the full
-linear space.}
+linear space.
 \end{remark}
 
 
 \begin{remark}[Necessity of the stabilization]
 Without stabilization ($\delta=0$), \eqref{eq:stab-lower} gives
-$a_k(q,q)\geq\alpha_0'(\normL{V_g}^2+\normL{V_s}^2+T^2)$ with no control of
+$a_k(q,q)\geq\alpha_{\min}(\normL{V_g}^2+\normL{V_s}^2+T^2)$ with no control of
 $|V_g(1)|^2$. Lemma~\ref{lem:normequiv} then cannot be applied to reach the
 working norm, since $\|q\|_r^2$ contains $|V_g(1)|^2$. The single boundary
 stabilization term contributes exactly the missing piece.
 \end{remark}
 
 % ===========================================================================
-\section{\NEW{Stability Summaries}}
-\label{sec:wellposed}
+\section{Stability Summaries}
+\label{sec:stability-summary}
 % ===========================================================================
 
 \subsection{Dual-Space Membership of the Right-Hand Sides}
 
 \begin{lemma}[Right-hand side functionals]
 \label{lem:rhs}
+Let $f_k := P_G^wF(P^k) - \alpha_6^k P^k$, and assume $f_k\in L^2(0,1)$.
 Under Assumption~\ref{ass:alpha}, $g\in W'$ and $\ell_k\in(Q_*)'$ with
 mesh-independent bounds, where $Q_*$ denotes $Q$ endowed with the working norm:
 \begin{equation*}
@@ -924,107 +915,118 @@ involves traces at both $y=0$ and $y=1$. By Lemma~\ref{lem:trace}, $|\hat{u}_g(1
 by Lemma~\ref{lem:trace0}, $|\hat{u}_g(0)|,|\hat{u}_L(0)| \leq \sqrt{2}\normHone{\cdot}$.
 Setting $C_g := (|P_{in}|+1)\sqrt{2} + |P_{out}|C_{tr}$, we obtain
 $|g(\hat{w})| \leq C_g\normW{\hat{w}}$.
-For $\ell_k$:
-each term is an $L^2$ pairing of an $L^\infty$-bounded coefficient against a
-component of $\hat{q}$, plus the scalar $\alpha_{11}^k\hat{t}T^k$, all directly
-controlled by $\|\hat{q}\|_{*}$.
+For $\ell_k$, with $\hat{q} = (\hat{p},\hat{s},\hat{v}_g,\hat{v}_s,\hat{t})$,
+\begin{align*}
+  |\ell_k(\hat{q})|
+  &\leq \Lambda_2\normL{\hat{p}}
+    + \bigl(\Lambda_4\normL{S^k} + \Lambda_5\normL{V_g^k}\bigr)\normL{\hat{v}_g} \\
+  &\quad + \normL{f_k}\normL{\hat{s}}
+    + \Lambda_8\normL{S^k}\normL{\hat{v}_s}
+    + A_{11}|T^k||\hat{t}| \\
+  &\leq C_\ell\|\hat{q}\|_{*},
+\end{align*}
+where
+\[
+  C_\ell := \Lambda_2 + (\Lambda_4+\Lambda_8)\normL{S^k}
+    + \Lambda_5\normL{V_g^k} + \normL{f_k} + A_{11}|T^k|.
+\]
 \end{proof}
 
-\subsection{\NEW{Continuous Stability Summary}}
+\subsection{Continuous Stability Summary}
 
-\begin{theorem}[\NEW{Continuous stability summary}]
+\begin{theorem}[Continuous stability summary]
 \label{thm:cont-wp}
-\NEW{Under Assumptions~\ref{ass:alpha}--\ref{ass:coercivity}, the stabilized
+Under Assumptions~\ref{ass:alpha}--\ref{ass:coercivity}, the stabilized
 continuous formulation on $Q\times W$ satisfies the following mesh-independent
-estimates:}
+estimates:
 \begin{enumerate}
-  \item[(i)] \NEW{continuity of $b$ in the working norm, namely
-  \eqref{eq:b-cont-cont};}
-  \item[(ii)] \NEW{the continuous inf-sup estimate \eqref{eq:cont-infsup} with
-  constant $\beta_c = \sqrt{3}/(2\sqrt{1+C_{tr}^2})$;}
-  \item[(iii)] \NEW{admissible-kernel coercivity
+  \item[(i)] continuity of $b$ in the working norm, namely
+  \eqref{eq:b-cont-cont};
+  \item[(ii)] the continuous inf-sup estimate \eqref{eq:cont-infsup} with
+  constant $\beta_c = \sqrt{3}/(2\sqrt{1+C_{tr}^2})$;
+  \item[(iii)] admissible-kernel coercivity
   \eqref{eq:coercivity-cont} on $Z\cap\mathcal{C}$ with constant
-  $\alpha_c \geq \min\{\alpha_{\min},\delta\}/C_0^c$.}
+  $\alpha_c \geq \min\{\alpha_{\min},\delta\}/C_0^c$.
 \end{enumerate}
-\NEW{Together with Lemma~\ref{lem:rhs}, these are the continuous stability
-ingredients established in the corrected draft.}
+Together with Lemma~\ref{lem:rhs}, these are the continuous stability
+ingredients established in the corrected draft.
 \end{theorem}
 \begin{proof}
-\NEW{Item~(i) is Lemma~\ref{lem:b-cont}, item~(ii) is
+Item~(i) is Lemma~\ref{lem:b-cont}, item~(ii) is
 Theorem~\ref{thm:cont-infsup}, and item~(iii) is the continuous part of
-Theorem~\ref{thm:coercivity}.}
+Theorem~\ref{thm:coercivity}.
 \end{proof}
 
-\subsection{\NEW{Discrete Stability Summary}}
+\subsection{Discrete Stability Summary}
 
-\begin{theorem}[\NEW{Discrete stability summary}]
+\begin{theorem}[Discrete stability summary]
 \label{thm:disc-wp}
-\NEW{Let $\mathcal{C}_h := \mathcal{C}\cap Q_h$. Under
+Let $\mathcal{C}_h := \mathcal{C}\cap Q_h$. Under
 Assumptions~\ref{ass:alpha}--\ref{ass:coercivity}, the stabilized discrete
 formulation on $Q_h\times W_h$ satisfies the following mesh-independent
-estimates:}
+estimates:
 \begin{enumerate}
-  \item[(i)] \NEW{continuity of $b$ in the working norm, namely
-  \eqref{eq:b-cont-disc};}
-  \item[(ii)] \NEW{the discrete inf-sup estimate \eqref{eq:disc-infsup} with
-  constant $\beta_d = 1/\sqrt{2(1+C_{tr}^2)}$;}
-  \item[(iii)] \NEW{admissible-kernel coercivity
+  \item[(i)] continuity of $b$ in the working norm, namely
+  \eqref{eq:b-cont-disc};
+  \item[(ii)] the discrete inf-sup estimate \eqref{eq:disc-infsup} with
+  constant $\beta_d = 1/\sqrt{2(1+C_{tr}^2)}$;
+  \item[(iii)] admissible-kernel coercivity
   \eqref{eq:coercivity-disc} on $Z_h\cap\mathcal{C}_h$ with constant
-  $\alpha_d \geq \min\{\alpha_{\min},\delta\}/C_0^d$.}
+  $\alpha_d \geq \min\{\alpha_{\min},\delta\}/C_0^d$.
 \end{enumerate}
-\NEW{Together with Lemma~\ref{lem:rhs}, these are the discrete stability
-ingredients established in the corrected draft.}
+Together with Lemma~\ref{lem:rhs}, these are the discrete stability
+ingredients established in the corrected draft.
 \end{theorem}
 \begin{proof}
-\NEW{Item~(i) is Lemma~\ref{lem:b-cont}, item~(ii) is
+Item~(i) is Lemma~\ref{lem:b-cont}, item~(ii) is
 Theorem~\ref{thm:disc-infsup}, and item~(iii) is the discrete part of
-Theorem~\ref{thm:coercivity}.}
+Theorem~\ref{thm:coercivity}.
 \end{proof}
 
-\begin{remark}[\NEW{What the corrected draft does not claim}]
+\begin{remark}[What the corrected draft does not claim]
 \label{rem:regularity}
-\NEW{The estimates above do not by themselves yield an abstract
+The estimates above do not by themselves yield an abstract
 Babu\v{s}ka--Brezzi theorem on the full continuous or discrete trial space,
 because coercivity is only proved on admissible kernel elements. In particular,
 the corrected draft does not claim an unconditional existence theorem, a
-completion-based continuous solution theory, or a quasi-optimality result.}
+completion-based continuous solution theory, or a quasi-optimality result.
 \end{remark}
 
 % ===========================================================================
-\section{\NEW{Consistency of the Discrete Stabilization}}
+\section{Consistency of the Discrete Stabilization}
 \label{sec:quasiopt}
 % ===========================================================================
 
-\begin{remark}[\NEW{Consistency term from discrete stabilization}]
+\begin{remark}[Consistency term from discrete stabilization]
 \label{rem:consistency}
-\NEW{Let $(q,w)\in Q\times W$ solve the unstabilized continuous problem
+Let $(q,w)\in Q\times W$ solve the unstabilized continuous problem
 ($\delta=0$), and let $(q_h,w_h)\in Q_h\times W_h$ solve the stabilized discrete
 problem with parameter $\delta_h>0$. Testing the continuous equation with
 $\hat{q}_h\in Q_h$ and subtracting it from the discrete equation gives the
-residual}
+residual
 \begin{equation}
   \label{eq:consistency}
-  \NEW{\ell_k(\hat{q}_h) - \bigl(a_k(q,\hat{q}_h)
+  \ell_k(\hat{q}_h) - \bigl(a_k(q,\hat{q}_h)
   + \delta_h V_g(1)\hat{v}_{g,h}(1)\bigr) - b(\hat{q}_h,w)
-  = -\delta_h V_g(1)\hat{v}_{g,h}(1).}
+  = -\delta_h V_g(1)\hat{v}_{g,h}(1).
 \end{equation}
-\NEW{Because $|V_g(1)|\leq \normQp{q}$ and
-$|\hat{v}_{g,h}(1)|\leq \normQh{\hat{q}_h}$ by definition of the working norms,}
+Because $|V_g(1)|\leq \normQp{q}$ and
+$|\hat{v}_{g,h}(1)|\leq \normQh{\hat{q}_h}$ by definition of the working norms,
 \begin{equation*}
-  \NEW{|\delta_h V_g(1)\hat{v}_{g,h}(1)|
-  \leq \delta_h\normQp{q}\normQh{\hat{q}_h}.}
+  |\delta_h V_g(1)\hat{v}_{g,h}(1)|
+  \leq \delta_h\normQp{q}\normQh{\hat{q}_h}.
 \end{equation*}
-\NEW{The corrected draft records this consistency term but does not claim a
-C\'ea or Strang quasi-optimality theorem.}
+The corrected draft records this consistency term but does not claim a
+C\'ea or Strang quasi-optimality theorem.
 \end{remark}
 
 % ===========================================================================
-\section{\NEW{Summary of Stability Constants}}
+\section{Summary of Stability Constants}
 \label{sec:summary}
 % ===========================================================================
 
-\NEW{Table~\ref{tab:summary} collects the stability constants for the formulations
-discussed in this work and in the main paper~\cite{paper}.}
+Table~\ref{tab:summary} collects the stability constants for the formulations
+discussed in this work and in the main paper~\cite{paper}.
 
 \begin{table}[ht]
 \centering
@@ -1045,13 +1047,13 @@ Consistency error
   & $0$ & $0$ & $0$ & $O(\delta_h)$ \\
 \bottomrule
 \end{tabular}
-\caption{\NEW{Comparison of stability constants across the formulations.
+\caption{Comparison of stability constants across the formulations.
 The corrected stabilized columns use
 $C_0^c = 1 + C_P^2 = 1 + 4/\pi^2 \approx 1.405$ and
 $C_0^d = 2 + C_P^2 = 2 + 4/\pi^2 \approx 2.405$.
 They record the continuity, inf-sup, and admissible-kernel coercivity
 constants proved in this corrected draft. No unconditional well-posedness or
-quasi-optimality theorem is claimed here.}}
+quasi-optimality theorem is claimed here.}
 \label{tab:summary}
 \end{table}
 

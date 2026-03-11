@@ -72,9 +72,11 @@ the corrected analysis.
 
 The discrete norm $\|\cdot\|_{Q_h}$ is structurally identical to
 $\|\cdot\|_{Q_\partial}$ --- both replace full $H^1$ control of $V_g$ with
-$L^2$ control plus a boundary trace --- so the continuous and discrete proofs
-proceed in lockstep. In particular, the same explicit inf-sup test-function
-construction works in both settings.
+$L^2$ control plus a boundary trace --- so the continuity and coercivity proofs
+proceed in lockstep. The inf-sup arguments differ slightly: the continuous
+proof first establishes inf-sup stability in the stronger norm $\|\cdot\|_Q$
+and then transfers it to $\|\cdot\|_{Q_\partial}$, while the discrete proof
+uses an explicit test-function construction.
 
 \paragraph{Structure of the paper.}
 Section~\ref{sec:setting} introduces the shared function spaces, bilinear
@@ -82,8 +84,8 @@ forms, and assumptions. Section~\ref{sec:prelim} establishes the preliminary
 lemmas --- kernel characterizations, norm equivalences, continuity of $b$, and
 trace inequalities --- used in both settings. Sections~\ref{sec:infsup}--\ref{sec:coercivity}
 prove the mesh-independent stability estimates; the continuity and coercivity
-arguments are unified across both settings, and the inf-sup arguments are
-parallel in the continuous and discrete spaces. Section~\ref{sec:stability-summary} summarizes the resulting
+arguments are unified across both settings, while the continuous and discrete
+inf-sup arguments are adapted to their respective norms. Section~\ref{sec:stability-summary} summarizes the resulting
 stability statements, Section~\ref{sec:quasiopt} records the remaining
 consistency remark for the discrete stabilization, and
 Section~\ref{sec:summary} collects a summary of the stability
@@ -496,7 +498,7 @@ where $C_0^d = 2+C_P^2$ dominates all four coefficients.
 
 \begin{lemma}[Continuous trace inequality]
 \label{lem:trace}
-There exists $C_{tr} = 1 + 1/\sqrt{3}$, independent of $h$, such that
+There exists $C_{tr} = 2/\sqrt{3}$, independent of $h$, such that
 \begin{equation}
   \label{eq:trace}
   |u(1)| \leq C_{tr}\normHone{u} \qquad \forall\, u \in H^1(0,1).
@@ -515,8 +517,12 @@ Therefore,
 \[
   |u(1)| \leq \normL{u} + \|x\|_{L^2(0,1)}\normL{u'}
   = \normL{u} + \frac{1}{\sqrt{3}}\normL{u'}
-  \leq \left(1+\frac{1}{\sqrt{3}}\right)\normHone{u}.
+  \leq \sqrt{1+\frac{1}{3}}\,\normHone{u}
+  = \frac{2}{\sqrt{3}}\normHone{u},
 \]
+\noindent where the penultimate step is the Cauchy--Schwarz inequality in
+$\mathbb{R}^2$ applied to the vectors
+$(1,1/\sqrt{3})$ and $(\normL{u},\normL{u'})$.
 \end{proof}
 
 
@@ -700,11 +706,104 @@ Lemma~\ref{lem:disc-kernel-bounds} is exactly \eqref{eq:normequiv-disc}.
 \label{sec:infsup}
 % ===========================================================================
 
-The inf-sup arguments in the continuous and discrete settings are parallel. In
-both cases, one tests against two explicit states that separately control the
-$\hat{u}_g$ and $\hat{u}_L$ components.
+The continuous and discrete inf-sup arguments use different mechanisms. In the
+continuous setting we first prove inf-sup stability in the stronger norm
+$\normQ{\cdot}$ and then transfer that estimate to the working norm
+$\normQp{\cdot}$. In the discrete setting, where only the working norm is
+available, we use explicit test states that separately control the
+$\hat{u}_{g,h}$ and $\hat{u}_{L,h}$ components.
 
 \subsection{Continuous Setting}
+
+\begin{theorem}[Continuous inf-sup in $\normQ{\cdot}$]
+\label{thm:cont-infsup-strong}
+\begin{equation}
+  \label{eq:cont-infsup-strong}
+  \inf_{\hat{w}\in W\setminus\{0\}}\;
+  \sup_{q\in Q\setminus\{0\}}
+  \frac{b(q,\hat{w})}{\normQ{q}\normW{\hat{w}}}
+  \;\geq\; \frac{\sqrt{3}}{2}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Fix $\hat{w}=(\hat{u}_g,\hat{u}_L)\in W$. By Cauchy--Schwarz and
+Lemma~\ref{lem:trace}, $b(\cdot,\hat{w})$ is a bounded linear functional on
+$(Q,\normQ{\cdot})$, so the Riesz representation theorem gives a unique
+$B^*\hat{w}\in Q$ such that
+\[
+  b(q,\hat{w}) = (q,B^*\hat{w})_Q \qquad \forall\, q\in Q,
+\]
+where $(\cdot,\cdot)_Q$ is the inner product inducing $\normQ{\cdot}$. Hence
+\[
+  \sup_{q\in Q\setminus\{0\}}
+  \frac{b(q,\hat{w})}{\normQ{q}}
+  = \normQ{B^*\hat{w}}.
+\]
+From the definition of $b$, one has
+\[
+  B^*\hat{w}
+  = \bigl(\hat{u}_g',\,\hat{u}_L',\,a_3,\,-\hat{u}_L,\,-\hat{u}_L(1)\bigr),
+\]
+where $a_3\in H^1(0,1)$ is the $H^1$-Riesz representative of the functional
+$V_g \mapsto -\ip{V_g}{\hat{u}_g}$, namely
+\[
+  \ip{V_g}{a_3} + \ip{V_g'}{a_3'}
+  = -\ip{V_g}{\hat{u}_g}
+  \qquad \forall\, V_g\in H^1(0,1).
+\]
+If $\hat{u}_g=0$, then the $\hat{u}_L$ terms already give
+\[
+  \normQ{B^*\hat{w}}^2
+  \geq \normHone{\hat{u}_L}^2
+  \geq \frac{3}{4}\normW{\hat{w}}^2,
+\]
+so the claimed estimate follows. We may therefore assume $\hat{u}_g\neq 0$.
+Testing this identity with $V_g=\hat{u}_g$ gives
+\[
+  \normHone{a_3}\normHone{\hat{u}_g}
+  \geq \normL{\hat{u}_g}^2.
+\]
+Therefore, with
+\[
+  a := \normL{\hat{u}_g}^2,
+  \qquad
+  b := \normL{\hat{u}_g'}^2,
+\]
+we have
+\[
+  \normHone{a_3}^2 \geq \frac{a^2}{a+b}.
+\]
+Consequently,
+\begin{align*}
+  \normQ{B^*\hat{w}}^2
+  &= \normL{\hat{u}_g'}^2 + \normHone{a_3}^2
+     + \normL{\hat{u}_L'}^2 + \normL{\hat{u}_L}^2 + |\hat{u}_L(1)|^2 \\
+  &\geq b + \frac{a^2}{a+b}
+     + \normL{\hat{u}_L'}^2 + \normL{\hat{u}_L}^2.
+\end{align*}
+Using
+\[
+  b + \frac{a^2}{a+b}
+  = a+b - \frac{ab}{a+b}
+  \geq a+b - \frac{a+b}{4}
+  = \frac{3}{4}(a+b),
+\]
+where we used $ab\leq (a+b)^2/4$, we obtain
+\[
+  \normQ{B^*\hat{w}}^2
+  \geq \frac{3}{4}\normHone{\hat{u}_g}^2 + \normHone{\hat{u}_L}^2
+  \geq \frac{3}{4}\normW{\hat{w}}^2.
+\]
+Hence
+\[
+  \sup_{q\in Q\setminus\{0\}}
+  \frac{b(q,\hat{w})}{\normQ{q}}
+  \geq \frac{\sqrt{3}}{2}\normW{\hat{w}}.
+\]
+Taking the infimum over $\hat{w}\neq 0$ proves
+\eqref{eq:cont-infsup-strong}.
+\end{proof}
 
 \begin{theorem}[Continuous inf-sup in $\normQp{\cdot}$]
 \label{thm:cont-infsup}
@@ -713,81 +812,33 @@ $\hat{u}_g$ and $\hat{u}_L$ components.
   \inf_{\hat{w}\in W\setminus\{0\}}\;
   \sup_{q\in Q\setminus\{0\}}
   \frac{b(q,\hat{w})}{\normQp{q}\normW{\hat{w}}}
-  \;\geq\; \frac{1}{\sqrt{2(1+C_{tr}^2)}} =: \beta_c.
+  \;\geq\; \frac{\sqrt{3}}{2\sqrt{1+C_{tr}^2}} =: \beta_c.
 \end{equation}
 \end{theorem}
 
 \begin{proof}
-Fix $\hat{w} = (\hat{u}_g,\hat{u}_L)\in W$, $\hat{w}\neq 0$. We construct two
-explicit test states.
-
-\medskip
-\noindent\textbf{Test element 1.} Set
+For any $q\in Q$, Lemma~\ref{lem:trace} gives
 \[
-  q^{(1)} := \bigl(\hat{u}_g',\,0,\,-\hat{u}_g,\,0,\,0\bigr)\in Q.
+  \normQp{q}^2
+  = \normL{P}^2 + \normL{S}^2 + \normL{V_g}^2 + |V_g(1)|^2
+    + \normL{V_s}^2 + T^2
+  \leq (1+C_{tr}^2)\normQ{q}^2.
 \]
-Then
+Therefore, for every $\hat{w}\in W$,
 \[
-  b(q^{(1)},\hat{w}) = \normHone{\hat{u}_g}^2,
+  \sup_{q\in Q\setminus\{0\}}
+  \frac{b(q,\hat{w})}{\normQp{q}}
+  \geq \frac{1}{\sqrt{1+C_{tr}^2}}
+  \sup_{q\in Q\setminus\{0\}}
+  \frac{b(q,\hat{w})}{\normQ{q}}.
 \]
-and, by Lemma~\ref{lem:trace},
+Applying Theorem~\ref{thm:cont-infsup-strong} yields
 \[
-  \normQp{q^{(1)}}^2
-  = \normHone{\hat{u}_g}^2 + |\hat{u}_g(1)|^2
-  \le (1+C_{tr}^2)\normHone{\hat{u}_g}^2.
+  \sup_{q\in Q\setminus\{0\}}
+  \frac{b(q,\hat{w})}{\normQp{q}}
+  \geq \frac{\sqrt{3}}{2\sqrt{1+C_{tr}^2}}\,\normW{\hat{w}}.
 \]
-Hence
-\begin{equation}
-  \label{eq:cont-tf1}
-  \frac{b(q^{(1)},\hat{w})}{\normQp{q^{(1)}}}
-  \ge \frac{\normHone{\hat{u}_g}}{\sqrt{1+C_{tr}^2}}.
-\end{equation}
-
-\medskip
-\noindent\textbf{Test element 2.} Set
-\[
-  q^{(2)} := \bigl(0,\,\hat{u}_L',\,0,\,0,\,-\hat{u}_L(1)\bigr)\in Q.
-\]
-Then
-\[
-  b(q^{(2)},\hat{w}) = \normL{\hat{u}_L'}^2 + |\hat{u}_L(1)|^2
-  = \normQp{q^{(2)}}^2.
-\]
-Moreover, for any $u\in H^1(0,1)$,
-\[
-  u(x)=u(1)-\int_x^1 u'(t)\,dt
-\]
-implies $|u(x)| \le |u(1)| + \normL{u'}$, hence
-\[
-  \normL{u} \le |u(1)| + \normL{u'}.
-\]
-Therefore,
-\[
-  \normHone{u}^2
-  = \normL{u}^2 + \normL{u'}^2
-  \le \bigl(|u(1)| + \normL{u'}\bigr)^2 + \normL{u'}^2
-  \le 3\bigl(\normL{u'}^2 + |u(1)|^2\bigr).
-\]
-Applying this to $\hat{u}_L$ yields
-\begin{equation}
-  \label{eq:cont-tf2}
-  \frac{b(q^{(2)},\hat{w})}{\normQp{q^{(2)}}}
-  = \normQp{q^{(2)}}
-  \ge \frac{\normHone{\hat{u}_L}}{\sqrt{3}}.
-\end{equation}
-
-Taking the supremum over $Q$ and combining
-\eqref{eq:cont-tf1}--\eqref{eq:cont-tf2},
-\[
-  \sup_{q\neq 0}\frac{b(q,\hat{w})}{\normQp{q}}
-  \ge \max\!\left(
-    \frac{\normHone{\hat{u}_g}}{\sqrt{1+C_{tr}^2}},
-    \frac{\normHone{\hat{u}_L}}{\sqrt{3}}
-  \right)
-  \ge \frac{\normW{\hat{w}}}{\sqrt{2(1+C_{tr}^2)}},
-\]
-because $1+C_{tr}^2 > 3$. Taking the infimum over $\hat{w}\neq 0$ proves
-\eqref{eq:cont-infsup}.
+Taking the infimum over $\hat{w}\neq 0$ proves \eqref{eq:cont-infsup}.
 \end{proof}
 
 \subsection{Discrete Setting}
@@ -852,23 +903,35 @@ all other components are zero. From \eqref{eq:b},
   = \normQh{q_h^{(2)}}^2,
 \end{equation*}
 so $b(q_h^{(2)}, \hat{w}_h)/\normQh{q_h^{(2)}} = \normQh{q_h^{(2)}}$.
-We bound this from below using the pointwise estimate: for any $u \in H^1(0,1)$,
-$u(x) = u(1) - \int_x^1 u'(t)\,dt$, so $|u(x)| \leq |u(1)| + \normL{u'}$
-and therefore $\normL{u} \leq |u(1)| + \normL{u'}$. Squaring and applying
-AM--GM ($2|u(1)|\normL{u'} \leq |u(1)|^2 + \normL{u'}^2$) gives
+For any $u \in H^1(0,1)$,
+\[
+  u(x) = u(1) - \int_x^1 u'(t)\,dt,
+\]
+so the Cauchy--Schwarz inequality gives
+\[
+  |u(x)|^2
+  \leq 2|u(1)|^2 + 2(1-x)\int_x^1 |u'(t)|^2\,dt.
+\]
+Integrating over $x\in(0,1)$ and using Fubini gives
 \begin{equation}
   \label{eq:h1bd}
-  \normHone{u}^2 = \normL{u}^2 + \normL{u'}^2
-  \leq 2|u(1)|^2 + 3\normL{u'}^2
-  \leq 3\bigl(\normL{u'}^2 + |u(1)|^2\bigr).
+  \normL{u}^2
+  \leq 2|u(1)|^2 + \int_0^1 (2t-t^2)|u'(t)|^2\,dt
+  \leq 2|u(1)|^2 + \normL{u'}^2.
 \end{equation}
-Applying \eqref{eq:h1bd} to $\hat{u}_{L,h}$:
+Hence
+\[
+  \normHone{u}^2
+  = \normL{u}^2 + \normL{u'}^2
+  \leq 2\bigl(\normL{u'}^2 + |u(1)|^2\bigr).
+\]
+Applying this to $\hat{u}_{L,h}$:
 \begin{equation}
   \label{eq:tf2}
   \frac{b(q_h^{(2)},\hat{w}_h)}{\normQh{q_h^{(2)}}}
   = \normQh{q_h^{(2)}}
   = \sqrt{\normL{\hat{u}_{L,h}'}^2 + |\hat{u}_{L,h}(1)|^2}
-  \geq \frac{\normHone{\hat{u}_{L,h}}}{\sqrt{3}}.
+  \geq \frac{\normHone{\hat{u}_{L,h}}}{\sqrt{2}}.
 \end{equation}
 
 \medskip
@@ -877,18 +940,17 @@ Taking the supremum over $Q_h$ and using \eqref{eq:tf1}--\eqref{eq:tf2}:
 \begin{equation*}
   \sup_{q_h \neq 0}\frac{b(q_h,\hat{w}_h)}{\normQh{q_h}}
   \geq \max\!\left(\frac{\normHone{\hat{u}_{g,h}}}{\sqrt{1+C_{tr}^2}},\;
-                   \frac{\normHone{\hat{u}_{L,h}}}{\sqrt{3}}\right).
+                   \frac{\normHone{\hat{u}_{L,h}}}{\sqrt{2}}\right).
 \end{equation*}
-Since $C_{tr}>1$ we have $1+C_{tr}^2>3$. For any $a,b\geq 0$, two
+Since $C_{tr}=2/\sqrt{3}$, we have $1+C_{tr}^2 = 7/3 \geq 2$. For any $a,b\geq 0$, two
 elementary inequalities combine:
 \begin{equation*}
-  \max\!\Bigl(\frac{a}{\sqrt{1+C_{tr}^2}},\frac{b}{\sqrt{3}}\Bigr)
-  \;\geq\; \frac{1}{\sqrt{2}}\sqrt{\frac{a^2}{1+C_{tr}^2}+\frac{b^2}{3}}
+  \max\!\Bigl(\frac{a}{\sqrt{1+C_{tr}^2}},\frac{b}{\sqrt{2}}\Bigr)
+  \;\geq\; \frac{1}{\sqrt{2}}\sqrt{\frac{a^2}{1+C_{tr}^2}+\frac{b^2}{2}}
   \;\geq\; \frac{\sqrt{a^2+b^2}}{\sqrt{2(1+C_{tr}^2)}},
 \end{equation*}
 where the first step uses $\max(x,y)\geq\frac{1}{\sqrt{2}}\sqrt{x^2+y^2}$,
-and the second uses $\frac{1}{3}\geq\frac{1}{1+C_{tr}^2}$
-(since $1+C_{tr}^2>3$). Setting
+and the second uses $\frac{1}{2}\geq\frac{1}{1+C_{tr}^2}$. Setting
 $a = \normHone{\hat{u}_{g,h}}$ and $b = \normHone{\hat{u}_{L,h}}$:
 \begin{equation*}
   \sup_{q_h \neq 0}\frac{b(q_h,\hat{w}_h)}{\normQh{q_h}}
@@ -900,11 +962,15 @@ Taking the infimum over $\hat{w}_h$ yields \eqref{eq:disc-infsup}.
 \begin{remark}[Inf-sup constants: mesh independence is the key property]
 Both $\beta_c$ and $\beta_d$ are strictly positive and independent
 of $h$ and $d$, which is the essential property for the stability analysis.
-Numerically,
-with $C_{tr} = 1+1/\sqrt{3} \approx 1.577$, one has $1+C_{tr}^2 \approx 3.49$,
-giving $\beta_c = \beta_d \approx 0.379$. A sharper lower bound may be
-available, but the explicit constant above already yields mesh-independent
-stability in both settings.
+Numerically, with $C_{tr} = 2/\sqrt{3}$, one has $1+C_{tr}^2 = 7/3$, so
+\[
+  \beta_c = \frac{3}{2\sqrt{7}} \approx 0.567,
+  \qquad
+  \beta_d = \sqrt{\frac{3}{14}} \approx 0.463.
+\]
+The discrete constant is smaller because its proof works directly in the
+weaker working norm, whereas the continuous argument first exploits the
+stronger $\normQ{\cdot}$ estimate.
 \end{remark}
 
 
@@ -1059,12 +1125,16 @@ stabilization term contributes exactly the missing piece.
 \begin{lemma}[Right-hand side functionals]
 \label{lem:rhs}
 Let $f_k := P_G^wF(P^k) - \alpha_6^k P^k$, and assume $f_k\in L^2(0,1)$.
-Under Assumption~\ref{ass:alpha}, $g\in W'$ and $\ell_k\in(Q_*)'$ with
-mesh-independent bounds, where $Q_*$ denotes $Q$ endowed with the working norm:
+Under Assumption~\ref{ass:alpha}, $g\in W'$. For either
+$Q_* = Q$ with norm $\normQp{\cdot}$ or $Q_* = Q_h$ with norm $\normQh{\cdot}$,
+the functional $\ell_k$ belongs to $(Q_*)'$ for each fixed iteration index
+$k$. More precisely,
 \begin{equation*}
   |g(\hat{w})| \leq C_g\normW{\hat{w}}, \qquad
-  |\ell_k(\hat{q})| \leq C_\ell\|\hat{q}\|_{*}.
+  |\ell_k(\hat{q})| \leq C_{\ell,k}\|\hat{q}\|_{*},
 \end{equation*}
+where $C_g$ is independent of $h$ and $k$, while $C_{\ell,k}$ is independent of
+$h$ but may depend on the iterate $q^k$.
 \end{lemma}
 
 \begin{proof}
@@ -1081,13 +1151,16 @@ For $\ell_k$, with $\hat{q} = (\hat{p},\hat{s},\hat{v}_g,\hat{v}_s,\hat{t})$,
   &\quad + \normL{f_k}\normL{\hat{s}}
     + \Lambda_8\normL{S^k}\normL{\hat{v}_s}
     + A_{11}|T^k||\hat{t}| \\
-  &\leq C_\ell\|\hat{q}\|_{*},
+  &\leq C_{\ell,k}\|\hat{q}\|_{*},
 \end{align*}
 where
 \[
-  C_\ell := \Lambda_2 + (\Lambda_4+\Lambda_8)\normL{S^k}
+  C_{\ell,k} := \Lambda_2 + (\Lambda_4+\Lambda_8)\normL{S^k}
     + \Lambda_5\normL{V_g^k} + \normL{f_k} + A_{11}|T^k|.
 \]
+Thus $\ell_k$ is bounded in the working norm with a constant independent of the
+mesh. A bound uniform in $k$ would require a separate a priori estimate on
+$\normL{S^k}$, $\normL{V_g^k}$, $|T^k|$, and $\normL{f_k}$.
 \end{proof}
 
 \subsection{Continuous Stability Summary}
@@ -1101,7 +1174,7 @@ estimates:
   \item[(i)] continuity of $b$ in the working norm, namely
   \eqref{eq:b-cont-cont};
   \item[(ii)] the continuous inf-sup estimate \eqref{eq:cont-infsup} with
-  constant $\beta_c = 1/\sqrt{2(1+C_{tr}^2)}$;
+  constant $\beta_c = \sqrt{3}/(2\sqrt{1+C_{tr}^2})$;
   \item[(iii)] admissible-kernel coercivity
   \eqref{eq:coercivity-cont} on $Z\cap\mathcal{C}$ with constant
   $\alpha_c \geq \min\{\alpha_{\min},\delta\}/C_0^c$.
@@ -1201,7 +1274,7 @@ Admissible-kernel coercivity
 Continuity of $\ak$
   & $C_a = O(1)$ & $C_a = O(1)$ \\
 Inf-sup constant
-  & $\beta_c = 1/\sqrt{2(1+C_{tr}^2)} = O(1)$ & $\beta_d = 1/\sqrt{2(1+C_{tr}^2)} = O(1)$ \\
+  & $\beta_c = \sqrt{3}/(2\sqrt{1+C_{tr}^2}) = O(1)$ & $\beta_d = 1/\sqrt{2(1+C_{tr}^2)} = O(1)$ \\
 Consistency error
   & $0$ & $O(\delta_h)$ \\
 \bottomrule

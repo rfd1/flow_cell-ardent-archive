@@ -14,20 +14,17 @@
 \newtheorem{assumption}[theorem]{Assumption}
 
 % ---------- Macros ----------
-\newcommand{\normQp}[1]{\left\|#1\right\|_{Q_\partial}}
 \newcommand{\normQh}[1]{\left\|#1\right\|_{Q_h}}
-\newcommand{\normQ}[1]{\left\|#1\right\|_{Q}}
-\newcommand{\normW}[1]{\left\|#1\right\|_{W}}
+\newcommand{\normW}[1]{\left\|#1\right\|_{W_h}}
 \newcommand{\normL}[1]{\left\|#1\right\|_{L^2}}
 \newcommand{\normHone}[1]{\left\|#1\right\|_{H^1}}
 \newcommand{\ip}[2]{\left(#1,\, #2\right)}
-\newcommand{\ak}{a_k^\delta}
+\newcommand{\ak}{a_k^{\delta_h}}
 \newcommand{\R}{\mathbb{R}}
 
 % ---------- Document ----------
-\title{Stability of the Boundary-Stabilized\\
-       Linearized Two-Phase Flow Problem:\\
-       Continuous and Discrete Estimates}
+\title{Discrete Stability of the Boundary-Stabilized\\
+       Linearized Two-Phase Flow Problem}
 \author{}
 \date{}
 
@@ -41,296 +38,240 @@
 \section{Introduction}
 % ===========================================================================
 
-We study stability properties of the linearized subproblem arising at each
-Newton iteration in the mixed finite element discretization of partially
-miscible two-phase flow through a gas-separation membrane. The
-problem is augmented with a single boundary stabilization term, and the main
-results are mesh-independent continuity, inf-sup, and admissible-kernel
-coercivity estimates for the continuous and discrete formulations. The
-corrected draft records only those proved stability ingredients and does not
-claim an unconditional Babu\v{s}ka--Brezzi well-posedness theorem.
+We study the stabilized discrete linearized subproblem arising at each Newton
+iteration in a mixed finite element discretization of partially miscible
+two-phase flow through a gas-separation membrane. The goal of this note is to
+record a clean discrete stability theory for the boundary-stabilized method:
+continuity of the constraint bilinear form, a mesh-independent discrete inf-sup
+estimate, continuity of the stabilized linearization, admissible-kernel
+coercivity for each fixed mesh, and a brief consistency remark for the added
+boundary penalty.
 
-\paragraph{The difficulty.}
-The Newton linearization bilinear form $a_k$ contains no term controlling the
-$H^1$ seminorm of the pressure-gradient variable $V_g$. This means that in the
-natural continuous norm $\|\cdot\|_Q$ --- which includes $\|V_g\|_{H^1}$ ---
-the form $a_k$ is not coercive on the kernel of the constraint operator. The
-same issue manifests discretely: without boundary stabilization, the trace
-$|V_{g,h}(1)|$ must be controlled indirectly by inverse estimates, which makes
-the resulting coercivity and continuity bounds mesh-dependent.
+At the continuous level, the linearization contains no term controlling the
+$H^1$ seminorm of the pressure-gradient variable $V_g$. This motivates the
+discrete working norm used below, which measures $V_{g,h}$ by its $L^2$ norm
+together with the outlet trace $V_{g,h}(1)$. The boundary stabilization term
+$\delta_h V_{g,h}(1)\hat{v}_{g,h}(1)$ is introduced precisely to control this
+trace component. We do not develop a continuous well-posedness theory here; the
+continuous model serves only to motivate the discrete stabilization.
 
-\paragraph{The remedy.}
-Both difficulties are addressed by two choices made in tandem. First, we
-work in a \emph{weaker norm} $\|\cdot\|_{Q_\partial}$ that replaces
-$\|V_g\|_{H^1}^2$ with $\|V_g\|_{L^2}^2 + |V_g(1)|^2$. This is the natural norm
-for $a_k$, in the sense that $a_k$ already contains $\alpha_{10}^k V_g(1)$ in
-its boundary term. Second, we augment $a_k$ with a \emph{boundary
-stabilization} term $\delta V_g(1)\hat{v}_g(1)$, which contributes exactly the
-missing $|V_g(1)|^2$ to the coercivity estimate. Together these choices yield
-parameter-independent continuity, inf-sup, and kernel-coercivity constants in
-the corrected analysis.
+The discrete analysis yields continuity and inf-sup constants independent of
+the mesh size $h$ and polynomial degree $d$. The admissible-kernel coercivity
+constant is
+\[
+  \alpha_d(h) = \frac{\min\{\alpha_{\min},\delta_h\}}{C_0^d},
+\]
+so coercivity is positive for each fixed $h$, but need not be uniform in $h$ if
+$\delta_h \to 0$. No uniform-in-$h$ Babu\v{s}ka--Brezzi theorem or
+quasi-optimality result is claimed in this discrete note.
 
-The discrete norm $\|\cdot\|_{Q_h}$ is structurally identical to
-$\|\cdot\|_{Q_\partial}$ --- both replace full $H^1$ control of $V_g$ with
-$L^2$ control plus a boundary trace --- so the continuity and coercivity proofs
-proceed in lockstep. The inf-sup arguments differ slightly: the continuous
-proof first establishes inf-sup stability in the stronger norm $\|\cdot\|_Q$
-and then transfers it to $\|\cdot\|_{Q_\partial}$, while the discrete proof
-uses an explicit test-function construction.
-
-\paragraph{Structure of the paper.}
-Section~\ref{sec:setting} introduces the shared function spaces, bilinear
-forms, and assumptions. Section~\ref{sec:prelim} establishes the preliminary
-lemmas --- kernel characterizations, norm equivalences, continuity of $b$, and
-trace inequalities --- used in both settings. Sections~\ref{sec:infsup}--\ref{sec:coercivity}
-prove the mesh-independent stability estimates; the continuity and coercivity
-arguments are unified across both settings, while the continuous and discrete
-inf-sup arguments are adapted to their respective norms. Section~\ref{sec:stability-summary} summarizes the resulting
-stability statements, Section~\ref{sec:quasiopt} records the remaining
-consistency remark for the discrete stabilization, and
-Section~\ref{sec:summary} collects a summary of the stability
-constants.
+\paragraph{Structure of the note.}
+Section~\ref{sec:setting} introduces the discrete bilinear forms, assumptions,
+spaces, and norms. Section~\ref{sec:prelim} proves the discrete kernel bounds,
+trace inequalities, continuity of $b$, and the kernel norm comparison.
+Sections~\ref{sec:infsup}--\ref{sec:coercivity} establish the discrete inf-sup,
+continuity, and admissible-kernel coercivity estimates. Section~\ref{sec:stability-summary}
+collects the main discrete stability statement, Section~\ref{sec:quasiopt}
+records the discrete consistency remark, and Section~\ref{sec:summary}
+summarizes the resulting constants.
 
 % ===========================================================================
-\section{Setting}
+\section{Discrete Setting}
 \label{sec:setting}
 % ===========================================================================
 
-\subsection{Shared Bilinear Forms}
+\subsection{Bilinear Forms}
 
-Throughout, $\ip{\cdot}{\cdot}$ denotes the $L^2(0,1)$ inner product. The
-constraint bilinear form $b$ is
+Throughout, $\ip{\cdot}{\cdot}$ denotes the $L^2(0,1)$ inner product, and
+$0 < \varphi < 1$ is the interface location appearing in the linearization.
+For a discrete state
+$q_h=(P_h,S_h,V_{g,h},V_{s,h},T_h)$ and a test function
+$\hat{w}_h=(\hat{u}_{g,h},\hat{u}_{L,h})$, define
 \begin{equation}
   \label{eq:b}
-  b(q, \hat{w}) = \ip{P}{\hat{u}_g'} + \ip{S}{\hat{u}_L'}
-    - \ip{V_g}{\hat{u}_g} - \ip{V_s}{\hat{u}_L} - T\hat{u}_L(1).
+  b(q_h, \hat{w}_h)
+  = \ip{P_h}{\hat{u}_{g,h}'}
+    + \ip{S_h}{\hat{u}_{L,h}'}
+    - \ip{V_{g,h}}{\hat{u}_{g,h}}
+    - \ip{V_{s,h}}{\hat{u}_{L,h}}
+    - T_h\hat{u}_{L,h}(1).
 \end{equation}
-The Newton linearization bilinear form $a_k$ is
+For $q_h=(P_h,S_h,V_{g,h},V_{s,h},T_h)$ and
+$\hat{q}_h=(\hat{p}_h,\hat{s}_h,\hat{v}_{g,h},\hat{v}_{s,h},\hat{t}_h)$, define
 \begin{align}
   \label{eq:ak}
-  a_k(q, \hat{q}) &=
-    -\int_0^\varphi \alpha_1^k P\hat{p}\,dy
-    + \ip{\alpha_3^k P + \alpha_4^k S + \alpha_5^k V_g}{\hat{v}_g}
-    + \int_0^\varphi \alpha_6^k P\hat{s}\,dy \notag\\
+  a_k(q_h,\hat{q}_h)
+  &=
+    -\int_0^\varphi \alpha_1^k P_h\hat{p}_h\,dy
+    + \ip{\alpha_3^k P_h + \alpha_4^k S_h + \alpha_5^k V_{g,h}}{\hat{v}_{g,h}}
+    + \int_0^\varphi \alpha_6^k P_h\hat{s}_h\,dy \notag\\
   &\quad
-    + \ip{\alpha_7^k V_g + \alpha_8^k S + \alpha_9^k V_s}{\hat{v}_s}
-    + \hat{t}\bigl(\alpha_{10}^k V_g(1) + \alpha_{11}^k T\bigr),
+    + \ip{\alpha_7^k V_{g,h} + \alpha_8^k S_h + \alpha_9^k V_{s,h}}{\hat{v}_{s,h}}
+    + \hat{t}_h\bigl(\alpha_{10}^k V_{g,h}(1) + \alpha_{11}^k T_h\bigr),
 \end{align}
 with coefficients evaluated at the previous Newton iterate
-$q^k = (P^k,S^k,V_g^k,V_s^k,T^k)\in Q$. The right-hand side functionals are
+$q^k=(P^k,S^k,V_g^k,V_s^k,T^k)$. The right-hand side functionals are
 \begin{align*}
-  g(\hat{w}) &= -P_{in}\hat{u}_g(0) + P_{out}\hat{u}_g(1) - \hat{u}_L(0), \\
-  \ell_k(\hat{q}) &= \int_0^\varphi \alpha_2^k\hat{p}\,dy
-    + \ip{\alpha_4^k S^k + \alpha_5^k V_g^k}{\hat{v}_g}
-    - \int_0^\varphi\bigl(P_G^w F(P^k) - \alpha_6^k P^k\bigr)\hat{s}\,dy
-    + \ip{\alpha_8^k S^k}{\hat{v}_s} + \alpha_{11}^k\hat{t}T^k.
+  g(\hat{w}_h)
+  &= -P_{in}\hat{u}_{g,h}(0) + P_{out}\hat{u}_{g,h}(1) - \hat{u}_{L,h}(0), \\
+  \ell_k(\hat{q}_h)
+  &= \int_0^\varphi \alpha_2^k \hat{p}_h\,dy
+    + \ip{\alpha_4^k S^k + \alpha_5^k V_g^k}{\hat{v}_{g,h}}
+    - \int_0^\varphi \bigl(P_G^w F(P^k) - \alpha_6^k P^k\bigr)\hat{s}_h\,dy \\
+  &\quad + \ip{\alpha_8^k S^k}{\hat{v}_{s,h}}
+    + \alpha_{11}^k \hat{t}_h T^k.
 \end{align*}
 
 \begin{definition}[Boundary-stabilized bilinear form]
 \label{def:stabilized}
-For $\delta > 0$, define
+For a stabilization parameter $\delta_h > 0$, define
 \begin{equation}
   \label{eq:akdelta}
-  \ak(q, \hat{q}) := a_k(q, \hat{q}) + \delta\, V_g(1)\hat{v}_g(1).
+  \ak(q_h,\hat{q}_h)
+  := a_k(q_h,\hat{q}_h) + \delta_h V_{g,h}(1)\hat{v}_{g,h}(1).
 \end{equation}
 \end{definition}
 
-\begin{definition}[Mixed terms in $a_k(q,q)$]
+\begin{definition}[Mixed terms in $a_k(q_h,q_h)$]
 \label{def:mixed}
-For $q=(P,S,V_g,V_s,T)$, define
+For $q_h=(P_h,S_h,V_{g,h},V_{s,h},T_h)$, define
 \begin{align*}
-  t_1^k(P,S,V_s) &:= \int_0^\varphi \alpha_6^k P S\,dy + \ip{\alpha_8^k V_s}{S}, \\
-  t_2^k(P,S,V_s,V_g) &:= \ip{\alpha_3^k P + \alpha_4^k S + \alpha_7^k V_s}{V_g}.
+  t_1^k(P_h,S_h,V_{s,h})
+  &:= \int_0^\varphi \alpha_6^k P_hS_h\,dy + \ip{\alpha_8^k V_{s,h}}{S_h}, \\
+  t_2^k(P_h,S_h,V_{s,h},V_{g,h})
+  &:= \ip{\alpha_3^k P_h + \alpha_4^k S_h + \alpha_7^k V_{s,h}}{V_{g,h}}.
 \end{align*}
 \end{definition}
 
-\begin{remark}[Physical interpretation of the stabilization]
-The term $\delta V_g(1)\hat{v}_g(1)$ modifies only the single degree of freedom
-corresponding to $V_g$ at the outlet $y=1$. It is a rank-one boundary update
-that leaves all interior couplings --- the nonlinear terms $\lambda_G(S)$,
-$\lambda_L(S)$, $F(P)$ --- completely unchanged. Newton's method applied
-to the stabilized problem is therefore expected to inherit the quadratic
-convergence of the unstabilized iteration, since the rank-one boundary
-modification does not alter the interior Jacobian structure; a rigorous
-convergence analysis is left to future work.
+\begin{remark}[Discrete role of the stabilization]
+The term $\delta_h V_{g,h}(1)\hat{v}_{g,h}(1)$ changes only the outlet degree of
+freedom associated with $V_{g,h}$. It is a rank-one boundary correction whose
+purpose is to supply the missing control of $|V_{g,h}(1)|^2$ in the discrete
+coercivity estimate.
 \end{remark}
 
 \subsection{Assumptions}
 \label{sec:assumptions}
 
-The following assumptions are shared across both the continuous and discrete settings.
-
 \begin{assumption}[Bounded linearization coefficients]
 \label{ass:alpha}
-The interior coefficients $\alpha_j^k \in L^\infty(0,1)$ for $j = 1,\ldots,9$
-are essentially bounded uniformly in $k$, and the boundary coefficients
-$\alpha_{10}^k,\alpha_{11}^k \in \R$ are bounded uniformly in $k$. We write
+The interior coefficients $\alpha_j^k \in L^\infty(0,1)$ for $j=1,\ldots,9$
+are essentially bounded uniformly in the Newton iteration index $k$, and the
+boundary coefficients $\alpha_{10}^k,\alpha_{11}^k \in \R$ are bounded
+uniformly in $k$. We write
 \begin{equation*}
-  \Lambda_j := \sup_k\|\alpha_j^k\|_{L^\infty},\quad j = 1,\ldots,9,
+  \Lambda_j := \sup_k \|\alpha_j^k\|_{L^\infty}, \quad j=1,\ldots,9,
   \qquad
-  A_{10} := \sup_k|\alpha_{10}^k|,\quad A_{11} := \sup_k|\alpha_{11}^k|.
+  A_{10} := \sup_k |\alpha_{10}^k|,
+  \quad
+  A_{11} := \sup_k |\alpha_{11}^k|.
 \end{equation*}
 \end{assumption}
 
-\begin{assumption}[Two-phase flow and positive exit velocity]
-\label{ass:twophase}
-We have $0 < S < 1$ a.e.\ on $(0,1)$, $0 < T^k < 1$, and $V_g(1),\;
-V_g^k(1) > 0$.
+\begin{assumption}[Admissible Newton iterate]
+\label{ass:iterate}
+The Newton iterate $q^k=(P^k,S^k,V_g^k,V_s^k,T^k)$ generating the coefficients
+and right-hand side satisfies
+\[
+  0 < S^k < 1 \text{ a.e.\ on }(0,1), \qquad 0 < T^k < 1,
+  \qquad V_g^k(1) > 0.
+\]
 \end{assumption}
 
 \begin{assumption}[Lower-bound decomposition]
 \label{ass:lowerbound}
-For every state $q=(P,S,V_g,V_s,T)$ in the ambient regularity class,
+For every discrete state $q_h=(P_h,S_h,V_{g,h},V_{s,h},T_h)\in Q_h$,
 \begin{equation}
   \label{eq:lowerbound-ass}
-  a_k(q,q) \geq \int_0^1 \alpha_5^k |V_g|^2\,dy
-    + \int_0^1 \alpha_9^k |V_s|^2\,dy + \alpha_{11}^k T^2
-    + t_1^k(P,S,V_s) + t_2^k(P,S,V_s,V_g).
+  a_k(q_h,q_h)
+  \geq \int_0^1 \alpha_5^k |V_{g,h}|^2\,dy
+    + \int_0^1 \alpha_9^k |V_{s,h}|^2\,dy
+    + \alpha_{11}^k T_h^2
+    + t_1^k(P_h,S_h,V_{s,h})
+    + t_2^k(P_h,S_h,V_{s,h},V_{g,h}).
 \end{equation}
 \end{assumption}
 
-\begin{assumption}[Nonnegative mixed contribution on admissible states]
+\begin{assumption}[Nonnegative mixed contribution on admissible discrete states]
 \label{ass:sign}
-Whenever a state $q=(P,S,V_g,V_s,T)$ satisfies $V_g,V_s \geq 0$ a.e.\ on
-$(0,1)$, the mixed contribution from Definition~\ref{def:mixed} obeys
+Whenever a discrete state $q_h=(P_h,S_h,V_{g,h},V_{s,h},T_h)\in Q_h$ satisfies
+$V_{g,h},V_{s,h} \geq 0$ a.e.\ on $(0,1)$, the mixed contribution from
+Definition~\ref{def:mixed} obeys
 \begin{equation*}
-  t_1^k(P,S,V_s) + t_2^k(P,S,V_s,V_g) \geq 0.
+  t_1^k(P_h,S_h,V_{s,h}) + t_2^k(P_h,S_h,V_{s,h},V_{g,h}) \geq 0.
 \end{equation*}
-The same hypothesis is assumed for discrete states
-$q_h=(P_h,S_h,V_{g,h},V_{s,h},T_h)$ with $V_{g,h},V_{s,h} \geq 0$ a.e.
 \end{assumption}
-
-
-\begin{remark}[Strength of Assumption~\ref{ass:sign}]
-Assumption~\ref{ass:sign} is the only place where the sign structure of the
-mixed terms enters the coercivity proof. Once $t_1^k+t_2^k$ can be discarded on
-the admissible cone, the remaining argument uses only the diagonal lower bounds
-from Assumption~\ref{ass:coercivity} and the kernel norm equivalences.
-\end{remark}
-
 
 \begin{assumption}[Poincar\'e constant]
 \label{ass:poincare}
-There exists $C_P = 2/\pi$, independent of any mesh, such that
-$\normL{u} \leq C_P\normL{u'}$ for all $u \in H^1(0,1)$ with $u(0) = 0$.
+There exists $C_P = 2/\pi$, independent of $h$, such that
+\[
+  \normL{u} \leq C_P \normL{u'}
+  \qquad \forall\, u\in H^1(0,1) \text{ with } u(0)=0.
+\]
 \end{assumption}
 
-% ----- NEW ASSUMPTION 2.7 -----
 \begin{assumption}[Coercivity of diagonal coefficients]
 \label{ass:coercivity}
-There exists $\alpha_{\min} > 0$, independent of the Newton iteration index $k$,
-such that
+There exists $\alpha_{\min} > 0$, independent of $k$, such that
 \begin{equation*}
   \alpha_5^k \geq \alpha_{\min}, \qquad
-  \alpha_9^k \geq \alpha_{\min} \quad \text{a.e.\ on }(0,1);
-  \qquad \alpha_{11}^k \geq \alpha_{\min}.
+  \alpha_9^k \geq \alpha_{\min} \quad \text{a.e.\ on }(0,1), \qquad
+  \alpha_{11}^k \geq \alpha_{\min}.
 \end{equation*}
-These lower bounds follow from the two-phase flow physics of the linearization:
-$\alpha_5^k$ and $\alpha_9^k$ are diffusive transport coefficients, and
-$\alpha_{11}^k$ is a positive scalar arising from the outlet flux condition.
-They are imposed here as
-additional uniform hypotheses on the linearization states: the pointwise
-constraints in Assumption~\ref{ass:twophase} motivate positivity, but do not by
-themselves yield a $k$-independent lower bound $\alpha_{\min}>0$.
 \end{assumption}
-\subsection{Continuous Function Spaces and Norms}
-\label{sec:cont-spaces}
 
-The ambient function spaces for the continuous problem are
-\begin{equation}
-  \label{eq:spaces}
-  W = H^1(0,1) \times H^1(0,1), \qquad
-  Q = L^2(0,1) \times L^2(0,1) \times H^1(0,1) \times L^2(0,1) \times \mathbb{R}.
-\end{equation}
-The components $(P,S) \in L^2$, $V_g \in H^1$, $V_s \in L^2$, $T \in \mathbb{R}$
-form $q = (P,S,V_g,V_s,T) \in Q$, and $\hat{w} = (\hat{u}_g,\hat{u}_L) \in W$.
-The norms are
-\begin{align*}
-  \normW{w}^2 &= \normHone{u_g}^2 + \normHone{u_L}^2, \\
-  \normQ{q}^2 &= \normL{P}^2 + \normL{S}^2 + \normHone{V_g}^2
-                + \normL{V_s}^2 + T^2.
-\end{align*}
-The form $a_k$ contains no $V_g'$ term and so does not control $\|V_g\|_{H^1}$
-on the kernel. We therefore introduce the \emph{working norm}
-\begin{equation}
-  \label{eq:Qpnorm}
-  \normQp{q}^2 := \normL{P}^2 + \normL{S}^2 + \normL{V_g}^2
-    + |V_g(1)|^2 + \normL{V_s}^2 + T^2,
-\end{equation}
-obtained by replacing $\normHone{V_g}^2$ with $\normL{V_g}^2 + |V_g(1)|^2$.
-Since $V_g \in H^1(0,1)$, the boundary trace $V_g(1)$ is well-defined and
-$\normQp{\cdot}$ is a norm on $Q$.
-
-\begin{remark}[Why $V_g \in H^1$ and what the working norm does not provide]
-\label{rem:spaces}
-The $H^1(0,1)$ regularity of $V_g$ in the ambient space $Q$ is retained so
-that the trace $V_g(1)$ appearing in the working norm $\normQp{\cdot}$ and in
-the stabilization term $\delta V_g(1)\hat{v}_g(1)$ is well-defined. The working
-norm $\normQp{\cdot}$ is strictly weaker than $\normQ{\cdot}$ on $Q$: the
-one-sided bound~\eqref{eq:normcomp} holds, but the reverse inequality fails
-because $\normQp{\cdot}$ does not control $\normL{V_g'}$. Consequently,
-$(Q,\normQp{\cdot})$ need not be complete. The corrected draft therefore works
-on the original space $Q$ and records only the stability estimates proved there;
-no completion-based existence theorem is claimed.
-\end{remark}
-
-The two norms are related by
-\begin{equation}
-  \label{eq:normcomp}
-  \normQp{q} \leq \sqrt{1 + C_{tr}^2}\,\normQ{q} \qquad \forall\, q \in Q,
-\end{equation}
-where $C_{tr} = 1 + 1/\sqrt{3}$ is the constant of the trace inequality
-$|V_g(1)| \leq C_{tr}\normHone{V_g}$ (see Lemma~\ref{lem:trace}). The
-continuous kernel is
-\begin{equation*}
-  Z := \{q \in Q : b(q,\hat{w}) = 0 \;\forall\, \hat{w} \in W\}.
-\end{equation*}
-The \emph{stabilized continuous linearized problem} is: find
-$(q,w) \in Q \times W$ such that
-\begin{alignat}{2}
-  \label{eq:cont-a}
-  \ak(q,\hat{q}) + b(\hat{q},w) &= \ell_k(\hat{q}) \qquad &&\forall\,\hat{q}\in Q,\\
-  \label{eq:cont-b}
-  b(q,\hat{w}) &= g(\hat{w}) \qquad &&\forall\,\hat{w}\in W.
-\end{alignat}
+\begin{assumption}[Discrete stabilization scale]
+\label{ass:delta}
+The stabilization parameter satisfies
+\[
+  0 < \delta_h \leq \delta_{\max},
+\]
+where $\delta_{\max}$ is independent of $h$.
+\end{assumption}
 
 \subsection{Discrete Function Spaces and Norms}
 \label{sec:disc-spaces}
 
 Let $\mathcal{L}_h$ be a mesh of $2N$ line segments on $[0,1]$ constructed so
-that $\sum_{i=1}^N\ell_i = \varphi$ and $\sum_{i=1}^{2N}\ell_i = 1$. Denote
-by $\ell_e$ the length of the terminal element containing $y=1$. Define
+that $\sum_{i=1}^N \ell_i = \varphi$ and $\sum_{i=1}^{2N} \ell_i = 1$. Define
 \begin{equation*}
-  \mathcal{H}_d = \{v \in H^1(0,1) : v|_L \in P_d,\;\forall\,L\in\mathcal{L}_h\},
-  \quad
-  X_d = \{v \in L^2(0,1) : v|_L \in P_d,\;\forall\,L\in\mathcal{L}_h\},
+  \mathcal{H}_d
+  = \{v \in H^1(0,1) : v|_L \in P_d,\ \forall\, L\in\mathcal{L}_h\},
+  \qquad
+  X_d
+  = \{v \in L^2(0,1) : v|_L \in P_d,\ \forall\, L\in\mathcal{L}_h\},
 \end{equation*}
 for polynomial degree $d\geq 1$, and set
 \begin{equation*}
-  W_h = \mathcal{H}_d \times \mathcal{H}_d, \qquad
-  Q_h = X_{d-1}^2 \times \mathcal{H}_d \times X_{d-1} \times \R,
+  W_h = \mathcal{H}_d \times \mathcal{H}_d,
+  \qquad
+  Q_h = X_{d-1}^2 \times \mathcal{H}_d \times X_{d-1} \times \R.
 \end{equation*}
-with the same $\normW{\cdot}$ as above. The discrete working norm is
-\begin{equation}
-  \label{eq:Qhnorm}
-  \normQh{q_h}^2 = \normL{P_h}^2 + \normL{S_h}^2 + \normL{V_{g,h}}^2
-    + |V_{g,h}(1)|^2 + \normL{V_{s,h}}^2 + T_h^2,
-\end{equation}
-which is structurally identical to $\normQp{\cdot}^2$, with the same substitution
-of $L^2$ control plus a boundary trace for full $H^1$ control of $V_g$. The
-discrete kernel is
+For $w_h=(u_{g,h},u_{L,h})\in W_h$ and
+$q_h=(P_h,S_h,V_{g,h},V_{s,h},T_h)\in Q_h$, define
+\begin{align*}
+  \normW{w_h}^2
+  &= \normHone{u_{g,h}}^2 + \normHone{u_{L,h}}^2, \\
+  \normQh{q_h}^2
+  &= \normL{P_h}^2 + \normL{S_h}^2 + \normL{V_{g,h}}^2
+     + |V_{g,h}(1)|^2 + \normL{V_{s,h}}^2 + T_h^2.
+\end{align*}
+The discrete kernel is
 \begin{equation*}
-  Z_h := \{q_h \in Q_h : b(q_h,\hat{w}_h) = 0 \;\forall\,\hat{w}_h\in W_h\}.
+  Z_h := \{q_h\in Q_h : b(q_h,\hat{w}_h)=0 \ \forall\, \hat{w}_h\in W_h\}.
 \end{equation*}
-The \emph{stabilized discrete linearized problem} is: find
-$(q_h,w_h) \in Q_h \times W_h$ such that
+The stabilized discrete linearized problem is: find
+$(q_h,w_h)\in Q_h\times W_h$ such that
 \begin{alignat}{2}
   \label{eq:disc-a}
-  \ak(q_h,\hat{q}_h) + b(\hat{q}_h,w_h) &= \ell_k(\hat{q}_h)
-    \qquad &&\forall\,\hat{q}_h\in Q_h,\\
+  \ak(q_h,\hat{q}_h) + b(\hat{q}_h,w_h)
+  &= \ell_k(\hat{q}_h)
+  \qquad &&\forall\, \hat{q}_h\in Q_h, \\
   \label{eq:disc-b}
-  b(q_h,\hat{w}_h) &= g(\hat{w}_h)
-    \qquad &&\forall\,\hat{w}_h\in W_h.
+  b(q_h,\hat{w}_h)
+  &= g(\hat{w}_h)
+  \qquad &&\forall\, \hat{w}_h\in W_h.
 \end{alignat}
 
 % ===========================================================================
@@ -338,110 +279,46 @@ $(q_h,w_h) \in Q_h \times W_h$ such that
 \label{sec:prelim}
 % ===========================================================================
 
-\subsection{Kernel Characterizations}
-
-\begin{lemma}[Continuous kernel]
-\label{lem:cont-kernel}
-$q \in Z$ if and only if
-\begin{equation}
-  \label{eq:cont-kernel}
-  V_g = -P'\;\text{ in }L^2,\quad P\in H^1_0(0,1),\qquad
-  V_s = -S'\;\text{ in }L^2,\quad S(0)=0,\quad T=S(1).
-\end{equation}
-\end{lemma}
-\begin{proof}
-Assume first that \eqref{eq:cont-kernel} holds. Then for any
-$\hat{w}=(\hat{u}_g,\hat{u}_L)\in W$, integration by parts gives
-\begin{align*}
-  b(q,\hat{w})
-  &= \ip{P}{\hat{u}_g'} - \ip{V_g}{\hat{u}_g}
-    + \ip{S}{\hat{u}_L'} - \ip{V_s}{\hat{u}_L} - T\hat{u}_L(1) \\
-  &= \ip{P}{\hat{u}_g'} + \ip{P'}{\hat{u}_g}
-    + \ip{S}{\hat{u}_L'} + \ip{S'}{\hat{u}_L} - T\hat{u}_L(1) \\
-  &= \bigl[P\hat{u}_g\bigr]_0^1 + \bigl[S\hat{u}_L\bigr]_0^1 - T\hat{u}_L(1) = 0,
-\end{align*}
-because $P(0)=P(1)=0$, $S(0)=0$, and $T=S(1)$. Hence $q\in Z$.
-
-Conversely, let $q\in Z$. Choosing $\hat{w}=(\hat{u}_g,0)$ with
-$\hat{u}_g\in C_c^\infty(0,1)$ gives
-\[
-  \ip{P}{\hat{u}_g'} = \ip{V_g}{\hat{u}_g}.
-\]
-Thus the distributional derivative of $P$ is $P'=-V_g\in L^2(0,1)$, so
-$P\in H^1(0,1)$. Since the same identity now holds for every
-$\hat{u}_g\in H^1(0,1)$, integration by parts yields
-\[
-  P(1)\hat{u}_g(1) - P(0)\hat{u}_g(0) = 0
-  \qquad \forall\,\hat{u}_g\in H^1(0,1).
-\]
-Choosing first $\hat{u}_g$ with $\hat{u}_g(1)=0$ and $\hat{u}_g(0)\neq 0$, and
-then $\hat{u}_g$ with $\hat{u}_g(0)=0$ and $\hat{u}_g(1)\neq 0$, shows
-$P(0)=P(1)=0$, hence $P\in H_0^1(0,1)$.
-
-Choosing instead $\hat{w}=(0,\hat{u}_L)$ with $\hat{u}_L\in C_c^\infty(0,1)$
-gives
-\[
-  \ip{S}{\hat{u}_L'} = \ip{V_s}{\hat{u}_L},
-\]
-so $S'=-V_s\in L^2(0,1)$ and therefore $S\in H^1(0,1)$. Since the identity
-extends to every $\hat{u}_L\in H^1(0,1)$, integration by parts yields
-\[
-  S(1)\hat{u}_L(1) - S(0)\hat{u}_L(0) - T\hat{u}_L(1) = 0
-  \qquad \forall\,\hat{u}_L\in H^1(0,1).
-\]
-Choosing first $\hat{u}_L$ with $\hat{u}_L(1)=0$ and $\hat{u}_L(0)\neq 0$ gives
-$S(0)=0$, and then choosing $\hat{u}_L$ with $\hat{u}_L(0)=0$ and
-$\hat{u}_L(1)\neq 0$ gives $T=S(1)$. This proves \eqref{eq:cont-kernel}.
-\end{proof}
+\subsection{Discrete Kernel Characterization}
 
 \begin{lemma}[Discrete kernel]
 \label{lem:disc-kernel}
-$q_h \in Z_h$ if and only if
+A state $q_h\in Q_h$ belongs to $Z_h$ if and only if
 \begin{align}
   \label{eq:disc-kernel-g}
-  \ip{V_{g,h}}{\hat{u}_{g,h}} &= \ip{P_h}{\hat{u}_{g,h}'}
-    &&\forall\,\hat{u}_{g,h}\in\mathcal{H}_d,\\
+  \ip{V_{g,h}}{\hat{u}_{g,h}}
+  &= \ip{P_h}{\hat{u}_{g,h}'}
+  && \forall\, \hat{u}_{g,h}\in \mathcal{H}_d, \\
   \label{eq:disc-kernel-L}
-  \ip{V_{s,h}}{\hat{u}_{L,h}} &= \ip{S_h}{\hat{u}_{L,h}'} - T_h\hat{u}_{L,h}(1)
-    &&\forall\,\hat{u}_{L,h}\in\mathcal{H}_d.
+  \ip{V_{s,h}}{\hat{u}_{L,h}}
+  &= \ip{S_h}{\hat{u}_{L,h}'} - T_h \hat{u}_{L,h}(1)
+  && \forall\, \hat{u}_{L,h}\in \mathcal{H}_d.
 \end{align}
 \end{lemma}
+
 \begin{proof}
-By definition, $q_h\in Z_h$ if and only if
-$b(q_h,\hat{w}_h)=0$ for all
+By definition, $q_h\in Z_h$ if and only if $b(q_h,\hat{w}_h)=0$ for all
 $\hat{w}_h=(\hat{u}_{g,h},\hat{u}_{L,h})\in W_h$. Using \eqref{eq:b},
 \[
   b(q_h,\hat{w}_h)
   = \underbrace{\ip{P_h}{\hat{u}_{g,h}'} - \ip{V_{g,h}}{\hat{u}_{g,h}}}_{=:R_g}
     + \underbrace{\ip{S_h}{\hat{u}_{L,h}'} - \ip{V_{s,h}}{\hat{u}_{L,h}}
-      - T_h\hat{u}_{L,h}(1)}_{=:R_s}.
+      - T_h \hat{u}_{L,h}(1)}_{=:R_s}.
 \]
 If $q_h\in Z_h$, setting $\hat{u}_{L,h}=0$ gives $R_g=0$ for all
 $\hat{u}_{g,h}\in\mathcal{H}_d$, which is \eqref{eq:disc-kernel-g}. Setting
 $\hat{u}_{g,h}=0$ gives $R_s=0$ for all $\hat{u}_{L,h}\in\mathcal{H}_d$, which
-is \eqref{eq:disc-kernel-L}. Conversely, if
-\eqref{eq:disc-kernel-g}--\eqref{eq:disc-kernel-L} hold, then $R_g=R_s=0$ for
-every test pair, hence $b(q_h,\hat{w}_h)=0$ for all $\hat{w}_h\in W_h$ and
-$q_h\in Z_h$.
+is \eqref{eq:disc-kernel-L}. The converse is immediate.
 \end{proof}
-
-\begin{remark}
-The discrete relations \eqref{eq:disc-kernel-g}--\eqref{eq:disc-kernel-L}
-are genuinely weaker than the continuous characterization
-\eqref{eq:cont-kernel}: they do not force the strong identities
-$P_h\in H^1_0(0,1)$ or $V_{g,h}=-P_h'$ in $L^2(0,1)$. The corrected discrete
-analysis therefore uses the separate bounds of
-Lemma~\ref{lem:disc-kernel-bounds}, while Lemma~\ref{lem:cont-kernel} remains
-the strong kernel description in the continuous setting.
-\end{remark}
 
 \begin{lemma}[Discrete kernel bounds]
 \label{lem:disc-kernel-bounds}
-Let $q_h = (P_h,S_h,V_{g,h},V_{s,h},T_h)\in Z_h$. Then
+Let $q_h=(P_h,S_h,V_{g,h},V_{s,h},T_h)\in Z_h$. Then
 \begin{equation}
   \label{eq:disc-kernel-bounds}
-  \normL{P_h} \leq C_P\normL{V_{g,h}}, \qquad
-  \normL{S_h} \leq C_P\normL{V_{s,h}} + |T_h|.
+  \normL{P_h} \leq C_P \normL{V_{g,h}},
+  \qquad
+  \normL{S_h} \leq C_P \normL{V_{s,h}} + |T_h|.
 \end{equation}
 Consequently, with
 \begin{equation*}
@@ -450,255 +327,162 @@ Consequently, with
 one has
 \begin{equation}
   \label{eq:disc-kernel-bounds-norm}
-  \normQh{q_h}^2 \leq C_0^d\,\|q_h\|_r^2, \qquad
+  \normQh{q_h}^2 \leq C_0^d \|q_h\|_r^2,
+  \qquad
   C_0^d := 2 + C_P^2.
 \end{equation}
 \end{lemma}
+
 \begin{proof}
 Define
 \begin{equation*}
-  \hat{u}_{g,h}(y) := \int_0^y P_h(x)\,dx, \qquad
+  \hat{u}_{g,h}(y) := \int_0^y P_h(x)\,dx,
+  \qquad
   \hat{u}_{L,h}(y) := \int_0^y S_h(x)\,dx.
 \end{equation*}
-Since $P_h,S_h\in X_{d-1}$, both antiderivatives belong to
-$\mathcal{H}_d$ and satisfy $\hat{u}_{g,h}(0)=\hat{u}_{L,h}(0)=0$ together
-with $\hat{u}_{g,h}'=P_h$ and $\hat{u}_{L,h}'=S_h$. Testing
+Since $P_h,S_h\in X_{d-1}$, both antiderivatives belong to $\mathcal{H}_d$,
+satisfy $\hat{u}_{g,h}(0)=\hat{u}_{L,h}(0)=0$, and obey
+$\hat{u}_{g,h}'=P_h$, $\hat{u}_{L,h}'=S_h$. Testing
 \eqref{eq:disc-kernel-g} with $\hat{u}_{g,h}$ gives
-\begin{equation*}
-  \normL{P_h}^2 = \ip{V_{g,h}}{\hat{u}_{g,h}}
-  \leq \normL{V_{g,h}}\normL{\hat{u}_{g,h}}
-  \leq C_P\normL{V_{g,h}}\normL{P_h},
-\end{equation*}
-because Assumption~\ref{ass:poincare} applies to $\hat{u}_{g,h}$. This
-proves the bound for $P_h$. Likewise, testing \eqref{eq:disc-kernel-L} with
-$\hat{u}_{L,h}$ and using
-$|\hat{u}_{L,h}(1)| = \left|\int_0^1 S_h(x)\,dx\right| \leq \normL{S_h}$ yields
-\begin{equation*}
+\[
+  \normL{P_h}^2
+  = \ip{V_{g,h}}{\hat{u}_{g,h}}
+  \leq \normL{V_{g,h}} \normL{\hat{u}_{g,h}}
+  \leq C_P \normL{V_{g,h}} \normL{P_h},
+\]
+so $\normL{P_h} \leq C_P \normL{V_{g,h}}$. Likewise, testing
+\eqref{eq:disc-kernel-L} with $\hat{u}_{L,h}$ and using
+$|\hat{u}_{L,h}(1)| = \left|\int_0^1 S_h(x)\,dx\right| \leq \normL{S_h}$ gives
+\[
   \normL{S_h}^2
-  = \ip{V_{s,h}}{\hat{u}_{L,h}} + T_h\hat{u}_{L,h}(1)
-  \leq \bigl(C_P\normL{V_{s,h}} + |T_h|\bigr)\normL{S_h},
-\end{equation*}
-and therefore the bound for $S_h$. By Cauchy--Schwarz applied to the vectors
-$(C_P,1)$ and $(\normL{V_{s,h}},|T_h|)$ in $\mathbb{R}^2$,
-\begin{equation*}
-  \normL{S_h}^2
-  \leq (1+C_P^2)\bigl(\normL{V_{s,h}}^2 + T_h^2\bigr).
-\end{equation*}
-Substituting the bounds for $P_h$ and $S_h$ into \eqref{eq:Qhnorm} gives
-\begin{align*}
-  \normQh{q_h}^2
-  &\leq (1+C_P^2)\normL{V_{g,h}}^2 + |V_{g,h}(1)|^2 \\
-  &\quad + (2+C_P^2)\normL{V_{s,h}}^2 + (2+C_P^2)T_h^2 \\
-  &\leq C_0^d\,\|q_h\|_r^2,
-\end{align*}
-where $C_0^d = 2+C_P^2$ dominates all four coefficients.
+  = \ip{V_{s,h}}{\hat{u}_{L,h}} + T_h \hat{u}_{L,h}(1)
+  \leq \bigl(C_P \normL{V_{s,h}} + |T_h|\bigr)\normL{S_h},
+\]
+which proves the bound for $S_h$. By Cauchy--Schwarz in $\mathbb{R}^2$,
+\[
+  \normL{S_h}^2 \leq (1+C_P^2)\bigl(\normL{V_{s,h}}^2 + T_h^2\bigr).
+\]
+Substituting the bounds for $P_h$ and $S_h$ into the definition of
+$\normQh{\cdot}$ yields \eqref{eq:disc-kernel-bounds-norm}.
 \end{proof}
 
-\subsection{Trace Inequalities}
+\subsection{Trace Inequalities and Continuity of $b$}
 
-\begin{lemma}[Continuous trace inequality]
+\begin{lemma}[Trace inequality at $y=1$]
 \label{lem:trace}
 There exists $C_{tr} = 2/\sqrt{3}$, independent of $h$, such that
 \begin{equation}
   \label{eq:trace}
-  |u(1)| \leq C_{tr}\normHone{u} \qquad \forall\, u \in H^1(0,1).
+  |u(1)| \leq C_{tr}\normHone{u}
+  \qquad \forall\, u\in H^1(0,1).
 \end{equation}
 \end{lemma}
+
 \begin{proof}
 For any $u\in H^1(0,1)$,
 \[
   \int_0^1 u(x)\,dx = [xu(x)]_0^1 - \int_0^1 x u'(x)\,dx,
 \]
-so
+hence
 \[
   u(1) = \int_0^1 u(x)\,dx + \int_0^1 x u'(x)\,dx.
 \]
 Therefore,
 \[
-  |u(1)| \leq \normL{u} + \|x\|_{L^2(0,1)}\normL{u'}
-  = \normL{u} + \frac{1}{\sqrt{3}}\normL{u'}
-  \leq \sqrt{1+\frac{1}{3}}\,\normHone{u}
-  = \frac{2}{\sqrt{3}}\normHone{u},
+  |u(1)|
+  \leq \normL{u} + \|x\|_{L^2(0,1)} \normL{u'}
+  = \normL{u} + \frac{1}{\sqrt{3}} \normL{u'}
+  \leq \frac{2}{\sqrt{3}}\normHone{u}.
 \]
-\noindent where the penultimate step is the Cauchy--Schwarz inequality in
-$\mathbb{R}^2$ applied to the vectors
-$(1,1/\sqrt{3})$ and $(\normL{u},\normL{u'})$.
 \end{proof}
-
 
 \begin{lemma}[Trace inequality at $y=0$]
 \label{lem:trace0}
 There exists $C_{tr,0} = \sqrt{2}$, independent of $h$, such that
 \begin{equation}
   \label{eq:trace0}
-  |u(0)| \leq C_{tr,0}\normHone{u} \qquad \forall\, u \in H^1(0,1).
+  |u(0)| \leq C_{tr,0}\normHone{u}
+  \qquad \forall\, u\in H^1(0,1).
 \end{equation}
 \end{lemma}
+
 \begin{proof}
-For any $u \in H^1(0,1)$ and $x \in (0,1)$, $u(0) = u(x) - \int_0^x u'(t)\,dt$,
-so $|u(0)| \leq |u(x)| + \normL{u'}$. Integrating over $x \in (0,1)$ gives
-$|u(0)| \leq \normL{u} + \normL{u'} \leq \sqrt{2}\normHone{u}$,
-using $a + b \leq \sqrt{2(a^2+b^2)}$.
+For any $u\in H^1(0,1)$ and $x\in(0,1)$,
+\[
+  u(0) = u(x) - \int_0^x u'(t)\,dt,
+\]
+so $|u(0)| \leq |u(x)| + \normL{u'}$. Integrating over $x\in(0,1)$ gives
+\[
+  |u(0)| \leq \normL{u} + \normL{u'} \leq \sqrt{2}\normHone{u}.
+\]
 \end{proof}
 
-
-\begin{lemma}[Local inverse trace inequality]
-\label{lem:inversetrace}
-Let $L_e \subset \mathcal{L}_h$ be the element containing $y=1$, with length
-$\ell_e$. Then for every $v_h \in \mathcal{H}_d$,
-\begin{equation}
-  \label{eq:inversetrace}
-  |v_h(1)|^2 \leq \frac{c_d}{\ell_e}\normL{v_h}^2, \qquad c_d := (d+1)^2.
-\end{equation}
-\end{lemma}
-\begin{proof}
-Let $y_e$ be the left endpoint of $L_e$, so that $L_e=(y_e,1)$. Since
-$v_h|_{L_e}$ is a polynomial of degree at most $d$, the rescaled function
-\[
-  \hat{v}(\xi) := v_h(y_e + \ell_e \xi), \qquad \xi\in[0,1],
-\]
-lies in $\mathbb{P}_d[0,1]$ and satisfies $\hat{v}(1)=v_h(1)$. By the change of
-variables $y=y_e+\ell_e\xi$,
-\[
-  \|\hat{v}\|_{L^2(0,1)}^2
-  = \frac{1}{\ell_e}\|v_h\|_{L^2(L_e)}^2
-  \leq \frac{1}{\ell_e}\|v_h\|_{L^2(0,1)}^2.
-\]
-It therefore suffices to show that
-$|\hat{v}(1)|^2 \le (d+1)^2\|\hat{v}\|_{L^2(0,1)}^2$ for all
-$\hat{v}\in\mathbb{P}_d[0,1]$. Let $\{\phi_k\}_{k=0}^d$ be the orthonormal
-basis of shifted Legendre polynomials
-$\phi_k(\xi)=\sqrt{2k+1}\,P_k(2\xi-1)$. Since $P_k(1)=1$, one has
-$\phi_k(1)=\sqrt{2k+1}$. Writing
-$\hat{v}=\sum_{k=0}^d (\hat{v},\phi_k)\phi_k$ and using Cauchy--Schwarz,
-\[
-  |\hat{v}(1)|^2
-  = \left|\sum_{k=0}^d (\hat{v},\phi_k)\phi_k(1)\right|^2
-  \le \|\hat{v}\|_{L^2(0,1)}^2 \sum_{k=0}^d (2k+1)
-  = (d+1)^2\|\hat{v}\|_{L^2(0,1)}^2.
-\]
-Combining the two estimates gives \eqref{eq:inversetrace}.
-\end{proof}
-
-\begin{remark}
-Lemma~\ref{lem:inversetrace} explains why an unstabilized discrete analysis is
-mesh-dependent: controlling $|V_{g,h}(1)|^2$ through the inverse trace
-inequality costs a factor $c_d/\ell_e \sim h^{-1}$. Including
-$|V_{g,h}(1)|^2$ directly in the norm $\normQh{\cdot}^2$ is precisely what
-allows us to bypass this inequality in the stabilized analysis.
+\begin{remark}[Why the unstabilized discrete analysis is mesh-dependent]
+A standard local inverse trace inequality on the terminal element implies
+$|v_h(1)|^2 \lesssim h^{-1}\normL{v_h}^2$ for $v_h\in\mathcal{H}_d$. Without the
+explicit trace term in $\normQh{\cdot}$ and the boundary penalty in
+Definition~\ref{def:stabilized}, any attempt to recover $|V_{g,h}(1)|^2$ in a
+coercivity estimate would therefore introduce mesh dependence.
 \end{remark}
 
-\begin{lemma}[Continuity of $b$ in the working norms]
+\begin{lemma}[Continuity of $b$]
 \label{lem:b-cont}
-
-For all $q\in Q$ and $\hat{w}\in W$,
-\begin{equation}
-  \label{eq:b-cont-cont}
-  |b(q,\hat{w})| \leq \sqrt{1+C_{tr}^2}\,\normQp{q}\normW{\hat{w}}.
-\end{equation}
 For all $q_h\in Q_h$ and $\hat{w}_h\in W_h$,
 \begin{equation}
   \label{eq:b-cont-disc}
-  |b(q_h,\hat{w}_h)| \leq \sqrt{1+C_{tr}^2}\,\normQh{q_h}\normW{\hat{w}_h}.
+  |b(q_h,\hat{w}_h)|
+  \leq \sqrt{1+C_{tr}^2}\,\normQh{q_h}\normW{\hat{w}_h}.
 \end{equation}
-
 \end{lemma}
+
 \begin{proof}
-
-We prove the continuous estimate; the discrete one is identical because the
-formula \eqref{eq:b} and the norms have the same algebraic structure. Let
-$q=(P,S,V_g,V_s,T)$ and $\hat{w}=(\hat{u}_g,\hat{u}_L)$. By Cauchy--Schwarz,
+Let $q_h=(P_h,S_h,V_{g,h},V_{s,h},T_h)$ and
+$\hat{w}_h=(\hat{u}_{g,h},\hat{u}_{L,h})$. By Cauchy--Schwarz,
 \begin{align*}
-  |b(q,\hat{w})|
-  &\leq \bigl(\normL{P}^2+\normL{V_g}^2\bigr)^{1/2}\normHone{\hat{u}_g} \\
-  &\quad + \bigl(\normL{S}^2+\normL{V_s}^2+T^2\bigr)^{1/2}
-     \bigl(\normL{\hat{u}_L'}^2+\normL{\hat{u}_L}^2+|\hat{u}_L(1)|^2\bigr)^{1/2}.
+  |b(q_h,\hat{w}_h)|
+  &\leq \bigl(\normL{P_h}^2 + \normL{V_{g,h}}^2\bigr)^{1/2}
+      \normHone{\hat{u}_{g,h}} \\
+  &\quad + \bigl(\normL{S_h}^2 + \normL{V_{s,h}}^2 + T_h^2\bigr)^{1/2}
+      \bigl(\normL{\hat{u}_{L,h}'}^2 + \normL{\hat{u}_{L,h}}^2
+        + |\hat{u}_{L,h}(1)|^2\bigr)^{1/2}.
 \end{align*}
-Lemma~\ref{lem:trace} implies
+Lemma~\ref{lem:trace} gives
 \[
-  \normL{\hat{u}_L'}^2+\normL{\hat{u}_L}^2+|\hat{u}_L(1)|^2
-  \leq (1+C_{tr}^2)\normHone{\hat{u}_L}^2.
+  \normL{\hat{u}_{L,h}'}^2 + \normL{\hat{u}_{L,h}}^2 + |\hat{u}_{L,h}(1)|^2
+  \leq (1+C_{tr}^2)\normHone{\hat{u}_{L,h}}^2.
 \]
-Since $\sqrt{1+C_{tr}^2}\geq 1$, another application of Cauchy--Schwarz gives
-\begin{align*}
-  |b(q,\hat{w})|
-  &\leq \sqrt{1+C_{tr}^2}\Bigl[
-    \bigl(\normL{P}^2+\normL{V_g}^2\bigr)^{1/2}\normHone{\hat{u}_g} \\
-  &\qquad\qquad\qquad
-    + \bigl(\normL{S}^2+\normL{V_s}^2+T^2\bigr)^{1/2}\normHone{\hat{u}_L}
-  \Bigr] \\
-  &\leq \sqrt{1+C_{tr}^2}\,
-    \bigl(\normL{P}^2+\normL{S}^2+\normL{V_g}^2+\normL{V_s}^2+T^2\bigr)^{1/2}
-    \normW{\hat{w}} \\
-  &\leq \sqrt{1+C_{tr}^2}\,\normQp{q}\normW{\hat{w}}.
-\end{align*}
-
+Since $\sqrt{1+C_{tr}^2}\geq 1$, another application of Cauchy--Schwarz yields
+\[
+  |b(q_h,\hat{w}_h)|
+  \leq \sqrt{1+C_{tr}^2}\,
+     \bigl(\normL{P_h}^2 + \normL{S_h}^2 + \normL{V_{g,h}}^2
+       + \normL{V_{s,h}}^2 + T_h^2\bigr)^{1/2}
+     \normW{\hat{w}_h}.
+\]
+Because $\normQh{q_h}$ also contains the nonnegative term $|V_{g,h}(1)|^2$,
+\eqref{eq:b-cont-disc} follows.
 \end{proof}
 
-\subsection{Norm Equivalence on the Kernel}
+\subsection{Norm Equivalence on the Discrete Kernel}
 
-The following lemma is the key to converting the coercivity estimate into one
-expressed in the working norms $\normQp{\cdot}$ or $\normQh{\cdot}$. The
-continuous and discrete arguments are no longer identical: the continuous proof
-uses the strong kernel characterization of Lemma~\ref{lem:cont-kernel}, while
-the discrete proof uses the weaker but sufficient bounds of
-Lemma~\ref{lem:disc-kernel-bounds}.
-
-\begin{lemma}[Norm equivalence on $Z$ and $Z_h$]
+\begin{lemma}[Norm equivalence on $Z_h$]
 \label{lem:normequiv}
-
 Define the reduced norm
 \begin{equation*}
-  \|q\|_r^2 := \normL{V_g}^2 + |V_g(1)|^2 + \normL{V_s}^2 + T^2.
+  \|q_h\|_r^2 := \normL{V_{g,h}}^2 + |V_{g,h}(1)|^2 + \normL{V_{s,h}}^2 + T_h^2.
 \end{equation*}
-Then for all $q \in Z$ and all $q_h \in Z_h$,
-\begin{equation}
-  \label{eq:normequiv-cont}
-  \normQp{q}^2 \leq C_0^c\,\|q\|_r^2, \qquad
-  C_0^c := 1 + C_P^2,
-\end{equation}
-and
+Then every $q_h\in Z_h$ satisfies
 \begin{equation}
   \label{eq:normequiv-disc}
-  \normQh{q_h}^2 \leq C_0^d\,\|q_h\|_r^2,
+  \normQh{q_h}^2 \leq C_0^d \|q_h\|_r^2,
+  \qquad
+  C_0^d = 2 + C_P^2 = 2 + \frac{4}{\pi^2}.
 \end{equation}
-where $C_0^d = 2 + C_P^2$ is as defined in Lemma~\ref{lem:disc-kernel-bounds}.
-With $C_P = 2/\pi$, one has $C_0^c = 1 + 4/\pi^2 \approx 1.405$ and
-$C_0^d = 2 + 4/\pi^2 \approx 2.405$. These are convenient mesh-independent
-comparison constants; no sharpness claim is made.
-
 \end{lemma}
 
 \begin{proof}
-
-Let $q \in Z$. By Lemma~\ref{lem:cont-kernel}, $V_g = -P'$ with
-$P \in H^1_0(0,1)$, so the standard Poincar\'e inequality gives
-\begin{equation}
-  \label{eq:Pbound}
-  \normL{P}^2 \leq C_P^2\normL{P'}^2 = C_P^2\normL{V_g}^2.
-\end{equation}
-Similarly $V_s = -S'$ with $S(0) = 0$ and $T = S(1)$. Since $S(0) = 0$,
-Assumption~\ref{ass:poincare} applies directly to $S$ (only a zero at $y=0$ is
-required; $S(1) = T$ may be nonzero):
-\begin{equation}
-  \label{eq:Sbound}
-  \normL{S}^2 \leq C_P^2\normL{S'}^2 = C_P^2\normL{V_s}^2.
-\end{equation}
-Substituting \eqref{eq:Pbound}--\eqref{eq:Sbound} into the definition of the
-working norm gives
-\begin{align*}
-  \normQp{q}^2
-  &= \normL{P}^2 + \normL{S}^2 + \normL{V_g}^2 + |V_g(1)|^2
-     + \normL{V_s}^2 + T^2 \\
-  &\leq (1+C_P^2)\normL{V_g}^2 + |V_g(1)|^2
-     + (1+C_P^2)\normL{V_s}^2 + T^2 \\
-  &\leq C_0^c\,\|q\|_r^2,
-\end{align*}
-which is \eqref{eq:normequiv-cont}.
-
-For $q_h \in Z_h$, estimate \eqref{eq:disc-kernel-bounds-norm} from
+Estimate \eqref{eq:disc-kernel-bounds-norm} from
 Lemma~\ref{lem:disc-kernel-bounds} is exactly \eqref{eq:normequiv-disc}.
-
 \end{proof}
 
 % ===========================================================================
@@ -706,183 +490,42 @@ Lemma~\ref{lem:disc-kernel-bounds} is exactly \eqref{eq:normequiv-disc}.
 \label{sec:infsup}
 % ===========================================================================
 
-The continuous and discrete inf-sup arguments use different mechanisms. In the
-continuous setting we first prove inf-sup stability in the stronger norm
-$\normQ{\cdot}$ and then transfer that estimate to the working norm
-$\normQp{\cdot}$. In the discrete setting, where only the working norm is
-available, we use explicit test states that separately control the
-$\hat{u}_{g,h}$ and $\hat{u}_{L,h}$ components.
-
-\subsection{Continuous Setting}
-
-\begin{theorem}[Continuous inf-sup in $\normQ{\cdot}$]
-\label{thm:cont-infsup-strong}
-\begin{equation}
-  \label{eq:cont-infsup-strong}
-  \inf_{\hat{w}\in W\setminus\{0\}}\;
-  \sup_{q\in Q\setminus\{0\}}
-  \frac{b(q,\hat{w})}{\normQ{q}\normW{\hat{w}}}
-  \;\geq\; \frac{\sqrt{3}}{2}.
-\end{equation}
-\end{theorem}
-
-\begin{proof}
-Fix $\hat{w}=(\hat{u}_g,\hat{u}_L)\in W$. By Cauchy--Schwarz and
-Lemma~\ref{lem:trace}, $b(\cdot,\hat{w})$ is a bounded linear functional on
-$(Q,\normQ{\cdot})$, so the Riesz representation theorem gives a unique
-$B^*\hat{w}\in Q$ such that
-\[
-  b(q,\hat{w}) = (q,B^*\hat{w})_Q \qquad \forall\, q\in Q,
-\]
-where $(\cdot,\cdot)_Q$ is the inner product inducing $\normQ{\cdot}$. Hence
-\[
-  \sup_{q\in Q\setminus\{0\}}
-  \frac{b(q,\hat{w})}{\normQ{q}}
-  = \normQ{B^*\hat{w}}.
-\]
-From the definition of $b$, one has
-\[
-  B^*\hat{w}
-  = \bigl(\hat{u}_g',\,\hat{u}_L',\,a_3,\,-\hat{u}_L,\,-\hat{u}_L(1)\bigr),
-\]
-where $a_3\in H^1(0,1)$ is the $H^1$-Riesz representative of the functional
-$V_g \mapsto -\ip{V_g}{\hat{u}_g}$, namely
-\[
-  \ip{V_g}{a_3} + \ip{V_g'}{a_3'}
-  = -\ip{V_g}{\hat{u}_g}
-  \qquad \forall\, V_g\in H^1(0,1).
-\]
-If $\hat{u}_g=0$, then the $\hat{u}_L$ terms already give
-\[
-  \normQ{B^*\hat{w}}^2
-  \geq \normHone{\hat{u}_L}^2
-  \geq \frac{3}{4}\normW{\hat{w}}^2,
-\]
-so the claimed estimate follows. We may therefore assume $\hat{u}_g\neq 0$.
-Testing this identity with $V_g=\hat{u}_g$ gives
-\[
-  \normHone{a_3}\normHone{\hat{u}_g}
-  \geq \normL{\hat{u}_g}^2.
-\]
-Therefore, with
-\[
-  a := \normL{\hat{u}_g}^2,
-  \qquad
-  b := \normL{\hat{u}_g'}^2,
-\]
-we have
-\[
-  \normHone{a_3}^2 \geq \frac{a^2}{a+b}.
-\]
-Consequently,
-\begin{align*}
-  \normQ{B^*\hat{w}}^2
-  &= \normL{\hat{u}_g'}^2 + \normHone{a_3}^2
-     + \normL{\hat{u}_L'}^2 + \normL{\hat{u}_L}^2 + |\hat{u}_L(1)|^2 \\
-  &\geq b + \frac{a^2}{a+b}
-     + \normL{\hat{u}_L'}^2 + \normL{\hat{u}_L}^2.
-\end{align*}
-Using
-\[
-  b + \frac{a^2}{a+b}
-  = a+b - \frac{ab}{a+b}
-  \geq a+b - \frac{a+b}{4}
-  = \frac{3}{4}(a+b),
-\]
-where we used $ab\leq (a+b)^2/4$, we obtain
-\[
-  \normQ{B^*\hat{w}}^2
-  \geq \frac{3}{4}\normHone{\hat{u}_g}^2 + \normHone{\hat{u}_L}^2
-  \geq \frac{3}{4}\normW{\hat{w}}^2.
-\]
-Hence
-\[
-  \sup_{q\in Q\setminus\{0\}}
-  \frac{b(q,\hat{w})}{\normQ{q}}
-  \geq \frac{\sqrt{3}}{2}\normW{\hat{w}}.
-\]
-Taking the infimum over $\hat{w}\neq 0$ proves
-\eqref{eq:cont-infsup-strong}.
-\end{proof}
-
-\begin{theorem}[Continuous inf-sup in $\normQp{\cdot}$]
-\label{thm:cont-infsup}
-\begin{equation}
-  \label{eq:cont-infsup}
-  \inf_{\hat{w}\in W\setminus\{0\}}\;
-  \sup_{q\in Q\setminus\{0\}}
-  \frac{b(q,\hat{w})}{\normQp{q}\normW{\hat{w}}}
-  \;\geq\; \frac{\sqrt{3}}{2\sqrt{1+C_{tr}^2}} =: \beta_c.
-\end{equation}
-\end{theorem}
-
-\begin{proof}
-For any $q\in Q$, Lemma~\ref{lem:trace} gives
-\[
-  \normQp{q}^2
-  = \normL{P}^2 + \normL{S}^2 + \normL{V_g}^2 + |V_g(1)|^2
-    + \normL{V_s}^2 + T^2
-  \leq (1+C_{tr}^2)\normQ{q}^2.
-\]
-Therefore, for every $\hat{w}\in W$,
-\[
-  \sup_{q\in Q\setminus\{0\}}
-  \frac{b(q,\hat{w})}{\normQp{q}}
-  \geq \frac{1}{\sqrt{1+C_{tr}^2}}
-  \sup_{q\in Q\setminus\{0\}}
-  \frac{b(q,\hat{w})}{\normQ{q}}.
-\]
-Applying Theorem~\ref{thm:cont-infsup-strong} yields
-\[
-  \sup_{q\in Q\setminus\{0\}}
-  \frac{b(q,\hat{w})}{\normQp{q}}
-  \geq \frac{\sqrt{3}}{2\sqrt{1+C_{tr}^2}}\,\normW{\hat{w}}.
-\]
-Taking the infimum over $\hat{w}\neq 0$ proves \eqref{eq:cont-infsup}.
-\end{proof}
-
-\subsection{Discrete Setting}
-\label{sec:disc-infsup}
-
 \begin{theorem}[Discrete inf-sup in $\normQh{\cdot}$]
 \label{thm:disc-infsup}
 For all $d\geq 1$,
 \begin{equation}
   \label{eq:disc-infsup}
-  \inf_{\hat{w}_h\in W_h\setminus\{0\}}\;
+  \inf_{\hat{w}_h\in W_h\setminus\{0\}}
   \sup_{q_h\in Q_h\setminus\{0\}}
   \frac{b(q_h,\hat{w}_h)}{\normQh{q_h}\normW{\hat{w}_h}}
-  \;\geq\; \frac{1}{\sqrt{2(1+C_{tr}^2)}} =: \beta_d.
+  \geq \frac{1}{\sqrt{2(1+C_{tr}^2)}} =: \beta_d.
 \end{equation}
 The constant $\beta_d$ is independent of $h$ and $d$.
 \end{theorem}
 
 \begin{proof}
-Fix $\hat{w}_h = (\hat{u}_{g,h}, \hat{u}_{L,h}) \in W_h$, $\hat{w}_h \neq 0$.
-We construct two explicit test elements in $Q_h$ and bound the supremum by the
-larger of the two resulting ratios.
+Fix $\hat{w}_h = (\hat{u}_{g,h},\hat{u}_{L,h}) \in W_h\setminus\{0\}$.
+We construct two explicit test states.
 
 \medskip
-\noindent\textbf{Test element 1 (for the $\hat{u}_{g,h}$ degrees of freedom).}
+\noindent\textbf{Test state 1.}
 Set
-\begin{equation*}
-  q_h^{(1)} := \bigl(\hat{u}_{g,h}',\;0,\;-\hat{u}_{g,h},\;0,\;0\bigr).
-\end{equation*}
-Each component lies in the correct space: $\hat{u}_{g,h}' \in X_{d-1}$ since
-$\hat{u}_{g,h} \in \mathcal{H}_d$; $-\hat{u}_{g,h} \in \mathcal{H}_d$. From
-\eqref{eq:b},
-\begin{equation*}
-  b(q_h^{(1)}, \hat{w}_h)
+\[
+  q_h^{(1)} := \bigl(\hat{u}_{g,h}',\,0,\,-\hat{u}_{g,h},\,0,\,0\bigr).
+\]
+Then $q_h^{(1)}\in Q_h$, and \eqref{eq:b} gives
+\[
+  b(q_h^{(1)},\hat{w}_h)
   = \normL{\hat{u}_{g,h}'}^2 + \normL{\hat{u}_{g,h}}^2
   = \normHone{\hat{u}_{g,h}}^2.
-\end{equation*}
-For the norm, using the trace inequality \eqref{eq:trace}:
-\begin{equation*}
+\]
+Using Lemma~\ref{lem:trace},
+\[
   \normQh{q_h^{(1)}}^2
   = \normHone{\hat{u}_{g,h}}^2 + |\hat{u}_{g,h}(1)|^2
-  \leq (1+C_{tr}^2)\normHone{\hat{u}_{g,h}}^2.
-\end{equation*}
-Therefore
+  \leq (1+C_{tr}^2)\normHone{\hat{u}_{g,h}}^2,
+\]
+so
 \begin{equation}
   \label{eq:tf1}
   \frac{b(q_h^{(1)},\hat{w}_h)}{\normQh{q_h^{(1)}}}
@@ -890,135 +533,124 @@ Therefore
 \end{equation}
 
 \medskip
-\noindent\textbf{Test element 2 (for the $\hat{u}_{L,h}$ degrees of freedom).}
+\noindent\textbf{Test state 2.}
 Set
-\begin{equation*}
-  q_h^{(2)} := \bigl(0,\;\hat{u}_{L,h}',\;0,\;0,\;-\hat{u}_{L,h}(1)\bigr).
-\end{equation*}
-We have $\hat{u}_{L,h}' \in X_{d-1}$ and $-\hat{u}_{L,h}(1) \in \mathbb{R}$;
-all other components are zero. From \eqref{eq:b},
-\begin{equation*}
-  b(q_h^{(2)}, \hat{w}_h)
+\[
+  q_h^{(2)} := \bigl(0,\,\hat{u}_{L,h}',\,0,\,0,\,-\hat{u}_{L,h}(1)\bigr).
+\]
+Then $q_h^{(2)}\in Q_h$, and
+\[
+  b(q_h^{(2)},\hat{w}_h)
   = \normL{\hat{u}_{L,h}'}^2 + |\hat{u}_{L,h}(1)|^2
-  = \normQh{q_h^{(2)}}^2,
-\end{equation*}
-so $b(q_h^{(2)}, \hat{w}_h)/\normQh{q_h^{(2)}} = \normQh{q_h^{(2)}}$.
-For any $u \in H^1(0,1)$,
+  = \normQh{q_h^{(2)}}^2.
+\]
+For any $u\in H^1(0,1)$,
 \[
   u(x) = u(1) - \int_x^1 u'(t)\,dt,
 \]
-so the Cauchy--Schwarz inequality gives
+hence
 \[
-  |u(x)|^2
-  \leq 2|u(1)|^2 + 2(1-x)\int_x^1 |u'(t)|^2\,dt.
+  |u(x)|^2 \leq 2|u(1)|^2 + 2(1-x)\int_x^1 |u'(t)|^2\,dt.
 \]
 Integrating over $x\in(0,1)$ and using Fubini gives
 \begin{equation}
   \label{eq:h1bd}
-  \normL{u}^2
-  \leq 2|u(1)|^2 + \int_0^1 (2t-t^2)|u'(t)|^2\,dt
-  \leq 2|u(1)|^2 + \normL{u'}^2.
+  \normL{u}^2 \leq 2|u(1)|^2 + \normL{u'}^2.
 \end{equation}
-Hence
+Therefore
 \[
-  \normHone{u}^2
-  = \normL{u}^2 + \normL{u'}^2
-  \leq 2\bigl(\normL{u'}^2 + |u(1)|^2\bigr).
+  \normHone{u}^2 \leq 2\bigl(\normL{u'}^2 + |u(1)|^2\bigr),
 \]
-Applying this to $\hat{u}_{L,h}$:
+and applying this to $\hat{u}_{L,h}$ yields
 \begin{equation}
   \label{eq:tf2}
   \frac{b(q_h^{(2)},\hat{w}_h)}{\normQh{q_h^{(2)}}}
   = \normQh{q_h^{(2)}}
-  = \sqrt{\normL{\hat{u}_{L,h}'}^2 + |\hat{u}_{L,h}(1)|^2}
   \geq \frac{\normHone{\hat{u}_{L,h}}}{\sqrt{2}}.
 \end{equation}
 
 \medskip
-\noindent\textbf{Combining the two bounds.}
-Taking the supremum over $Q_h$ and using \eqref{eq:tf1}--\eqref{eq:tf2}:
-\begin{equation*}
-  \sup_{q_h \neq 0}\frac{b(q_h,\hat{w}_h)}{\normQh{q_h}}
-  \geq \max\!\left(\frac{\normHone{\hat{u}_{g,h}}}{\sqrt{1+C_{tr}^2}},\;
-                   \frac{\normHone{\hat{u}_{L,h}}}{\sqrt{2}}\right).
-\end{equation*}
-Since $C_{tr}=2/\sqrt{3}$, we have $1+C_{tr}^2 = 7/3 \geq 2$. For any $a,b\geq 0$, two
-elementary inequalities combine:
-\begin{equation*}
-  \max\!\Bigl(\frac{a}{\sqrt{1+C_{tr}^2}},\frac{b}{\sqrt{2}}\Bigr)
-  \;\geq\; \frac{1}{\sqrt{2}}\sqrt{\frac{a^2}{1+C_{tr}^2}+\frac{b^2}{2}}
-  \;\geq\; \frac{\sqrt{a^2+b^2}}{\sqrt{2(1+C_{tr}^2)}},
-\end{equation*}
-where the first step uses $\max(x,y)\geq\frac{1}{\sqrt{2}}\sqrt{x^2+y^2}$,
-and the second uses $\frac{1}{2}\geq\frac{1}{1+C_{tr}^2}$. Setting
-$a = \normHone{\hat{u}_{g,h}}$ and $b = \normHone{\hat{u}_{L,h}}$:
-\begin{equation*}
-  \sup_{q_h \neq 0}\frac{b(q_h,\hat{w}_h)}{\normQh{q_h}}
-  \geq \frac{\sqrt{\normHone{\hat{u}_{g,h}}^2 + \normHone{\hat{u}_{L,h}}^2}}{\sqrt{2(1+C_{tr}^2)}}
-  = \frac{\normW{\hat{w}_h}}{\sqrt{2(1+C_{tr}^2)}}.
-\end{equation*}
-Taking the infimum over $\hat{w}_h$ yields \eqref{eq:disc-infsup}.
-\end{proof}
-\begin{remark}[Inf-sup constants: mesh independence is the key property]
-Both $\beta_c$ and $\beta_d$ are strictly positive and independent
-of $h$ and $d$, which is the essential property for the stability analysis.
-Numerically, with $C_{tr} = 2/\sqrt{3}$, one has $1+C_{tr}^2 = 7/3$, so
+\noindent\textbf{Combination.}
+Taking the supremum over $Q_h$ and using \eqref{eq:tf1}--\eqref{eq:tf2},
 \[
-  \beta_c = \frac{3}{2\sqrt{7}} \approx 0.567,
-  \qquad
-  \beta_d = \sqrt{\frac{3}{14}} \approx 0.463.
+  \sup_{q_h\neq 0}\frac{b(q_h,\hat{w}_h)}{\normQh{q_h}}
+  \geq \max\!\left(
+      \frac{\normHone{\hat{u}_{g,h}}}{\sqrt{1+C_{tr}^2}},
+      \frac{\normHone{\hat{u}_{L,h}}}{\sqrt{2}}
+    \right).
 \]
-The discrete constant is smaller because its proof works directly in the
-weaker working norm, whereas the continuous argument first exploits the
-stronger $\normQ{\cdot}$ estimate.
-\end{remark}
+Since $1+C_{tr}^2 = 7/3 \geq 2$, for any $a,b\geq 0$ we have
+\[
+  \max\!\Bigl(\frac{a}{\sqrt{1+C_{tr}^2}},\frac{b}{\sqrt{2}}\Bigr)
+  \geq \frac{\sqrt{a^2+b^2}}{\sqrt{2(1+C_{tr}^2)}}.
+\]
+Applying this with
+$a=\normHone{\hat{u}_{g,h}}$ and $b=\normHone{\hat{u}_{L,h}}$ gives
+\[
+  \sup_{q_h\neq 0}\frac{b(q_h,\hat{w}_h)}{\normQh{q_h}}
+  \geq \frac{\normW{\hat{w}_h}}{\sqrt{2(1+C_{tr}^2)}}.
+\]
+Taking the infimum over $\hat{w}_h\neq 0$ proves \eqref{eq:disc-infsup}.
+\end{proof}
 
+\begin{remark}[Numerical value of the inf-sup constant]
+With $C_{tr} = 2/\sqrt{3}$, one has
+\[
+  \beta_d = \frac{1}{\sqrt{2(1+C_{tr}^2)}} = \sqrt{\frac{3}{14}} \approx 0.463.
+\]
+The important point is mesh independence: $\beta_d$ does not deteriorate as
+$h\to 0$.
+\end{remark}
 
 % ===========================================================================
 \section{Continuity of $\ak$}
 \label{sec:continuity}
 % ===========================================================================
 
-The following theorem applies identically in both settings: replace $\normQp{\cdot}$
-by $\normQh{\cdot}$ and $Q$ by $Q_h$ for the discrete case. In both settings,
-the key point is that $|V_g(1)|^2$ is already present in the working norm, so
-no trace inequality is needed to bound the $\alpha_{10}^k V_g(1)$ or stabilization
-terms.
-
-\begin{theorem}[Continuity of $\ak$ --- unified]
+\begin{theorem}[Continuity of $\ak$]
 \label{thm:continuity}
-Under Assumption~\ref{ass:alpha}, there exists $C_a > 0$ independent of any
-mesh parameter such that
+Under Assumptions~\ref{ass:alpha} and~\ref{ass:delta}, there exists a constant
+$C_a > 0$, independent of $h$ and $d$, such that
 \begin{equation}
   \label{eq:continuity}
-  |\ak(q,\hat{q})| \leq C_a\|q\|_{*}\|\hat{q}\|_{*}
-  \qquad\forall\, q,\hat{q} \in Q \;\text{ (resp.\ }Q_h\text{)},
+  |\ak(q_h,\hat{q}_h)| \leq C_a \normQh{q_h}\normQh{\hat{q}_h}
+  \qquad \forall\, q_h,\hat{q}_h\in Q_h.
 \end{equation}
-where $\|\cdot\|_{*}$ denotes $\normQp{\cdot}$ (resp.\ $\normQh{\cdot}$), with
-\begin{equation*}
+One may take
+\begin{equation}
+  \label{eq:Ca}
   C_a = \Lambda_1 + \Lambda_3 + \Lambda_4 + \Lambda_5 + \Lambda_6
-      + \Lambda_7 + \Lambda_8 + \Lambda_9 + A_{10} + A_{11} + \delta.
-\end{equation*}
+      + \Lambda_7 + \Lambda_8 + \Lambda_9 + A_{10} + A_{11} + \delta_{\max}.
+\end{equation}
 \end{theorem}
 
 \begin{proof}
-All $L^2$ terms are bounded by Cauchy--Schwarz and $L^\infty$ boundedness of
-the $\alpha_j^k$. For example,
-\begin{equation*}
-  \Bigl|\int_0^\varphi \alpha_1^k P\hat{p}\,dy\Bigr|
-  \leq \Lambda_1\normL{P}\normL{\hat{p}}
-  \leq \Lambda_1\|q\|_{*}\|\hat{q}\|_{*},
-\end{equation*}
-and identically for all terms involving $\alpha_3^k,\ldots,\alpha_9^k$. For the
-boundary and stabilization terms, since $|V_g(1)|^2\leq\|q\|_{*}^2$ and
-$|T|^2\leq\|q\|_{*}^2$ by definition of the working norm,
+All interior terms are bounded by Cauchy--Schwarz and the $L^\infty$ bounds
+from Assumption~\ref{ass:alpha}. For example,
+\[
+  \Bigl|\int_0^\varphi \alpha_1^k P_h \hat{p}_h\,dy\Bigr|
+  \leq \Lambda_1 \normL{P_h}\normL{\hat{p}_h}
+  \leq \Lambda_1 \normQh{q_h}\normQh{\hat{q}_h},
+\]
+and the same argument applies to all terms involving
+$\alpha_3^k,\ldots,\alpha_9^k$. For the boundary and stabilization terms,
+\[
+  |V_{g,h}(1)| \leq \normQh{q_h},
+  \qquad
+  |T_h| \leq \normQh{q_h},
+  \qquad
+  |\hat{v}_{g,h}(1)| \leq \normQh{\hat{q}_h},
+  \qquad
+  |\hat{t}_h| \leq \normQh{\hat{q}_h},
+\]
+so
 \begin{align*}
-  \bigl|\hat t\bigl(\alpha_{10}^k V_g(1) + \alpha_{11}^k T\bigr)\bigr|
-  &\leq (A_{10}+A_{11})\|q\|_{*}\|\hat{q}\|_{*}, \\
-  \delta|V_g(1)||\hat{v}_g(1)|
-  &\leq \delta\|q\|_{*}\|\hat{q}\|_{*}.
+  \bigl|\hat{t}_h\bigl(\alpha_{10}^k V_{g,h}(1) + \alpha_{11}^k T_h\bigr)\bigr|
+  &\leq (A_{10}+A_{11})\normQh{q_h}\normQh{\hat{q}_h}, \\
+  \delta_h |V_{g,h}(1)|\,|\hat{v}_{g,h}(1)|
+  &\leq \delta_{\max}\normQh{q_h}\normQh{\hat{q}_h}.
 \end{align*}
-Collecting yields \eqref{eq:continuity}.
+Collecting the bounds yields \eqref{eq:continuity}.
 \end{proof}
 
 % ===========================================================================
@@ -1026,201 +658,172 @@ Collecting yields \eqref{eq:continuity}.
 \label{sec:coercivity}
 % ===========================================================================
 
-The same lower-bound decomposition underlies both coercivity estimates, but
-the final norm conversion now uses \eqref{eq:normequiv-cont} in the continuous
-case and \eqref{eq:normequiv-disc} in the discrete case.
-
-\begin{theorem}[Coercivity of $\ak$ on $Z$ and $Z_h$ --- unified]
+\begin{theorem}[Discrete admissible-kernel coercivity]
 \label{thm:coercivity}
-
-Under Assumptions~\ref{ass:alpha}--\ref{ass:coercivity},
-\begin{equation*}
-  \mathcal{C} := \{q \in Q : V_g \geq 0,\; V_s \geq 0 \text{ a.e.}\},
-  \qquad
-  \mathcal{C}_h := \mathcal{C}\cap Q_h,
-\end{equation*}
-\begin{equation}
-  \label{eq:coercivity-cont}
-  \ak(q,q) \geq \alpha_c\,\normQp{q}^2
-  \qquad\forall\, q\in Z\cap\mathcal{C},
-\end{equation}
+Define the admissible cone
+\[
+  \mathcal{C}_h := \{q_h\in Q_h : V_{g,h}\geq 0,\ V_{s,h}\geq 0
+  \text{ a.e.\ on }(0,1)\}.
+\]
+Under Assumptions~\ref{ass:lowerbound}--\ref{ass:delta},
 \begin{equation}
   \label{eq:coercivity-disc}
-  \ak(q_h,q_h) \geq \alpha_d\,\normQh{q_h}^2
-  \qquad\forall\, q_h\in Z_h\cap\mathcal{C}_h,
+  \ak(q_h,q_h) \geq \alpha_d(h)\normQh{q_h}^2
+  \qquad \forall\, q_h\in Z_h\cap\mathcal{C}_h,
 \end{equation}
 where
 \begin{equation}
-  \label{eq:alpha}
-  \alpha_c := \frac{\min\{\alpha_{\min},\,\delta\}}{C_0^c} > 0,
-  \qquad C_0^c = 1 + C_P^2,
-\end{equation}
-\begin{equation}
   \label{eq:alpha-disc}
-  \alpha_d := \frac{\min\{\alpha_{\min},\,\delta\}}{C_0^d} > 0,
-  \qquad C_0^d = 2 + C_P^2,
+  \alpha_d(h) := \frac{\min\{\alpha_{\min},\delta_h\}}{C_0^d} > 0,
+  \qquad
+  C_0^d = 2 + C_P^2.
 \end{equation}
-are independent of the mesh and of the Newton iteration index $k$.
-
+Thus coercivity is positive for each fixed $h$. If $\delta_h \to 0$, the lower
+bound \eqref{eq:coercivity-disc} is not uniform in $h$.
 \end{theorem}
 
 \begin{proof}
-
-Let $q\in Z\cap\mathcal{C}$ (resp.\ $q_h\in Z_h\cap\mathcal{C}_h$). By
-Assumptions~\ref{ass:lowerbound}, \ref{ass:sign}, and~\ref{ass:coercivity},
+Let $q_h\in Z_h\cap\mathcal{C}_h$. By Assumptions~\ref{ass:lowerbound},
+\ref{ass:sign}, and~\ref{ass:coercivity},
 \begin{equation}
   \label{eq:lower-bound}
-  a_k(q,q) \geq \int_0^1 \alpha_5^k |V_g|^2\,dy
-    + \int_0^1 \alpha_9^k |V_s|^2\,dy + \alpha_{11}^k T^2
-  \geq \alpha_{\min}\bigl(\normL{V_g}^2 + \normL{V_s}^2 + T^2\bigr).
+  a_k(q_h,q_h)
+  \geq \int_0^1 \alpha_5^k |V_{g,h}|^2\,dy
+    + \int_0^1 \alpha_9^k |V_{s,h}|^2\,dy
+    + \alpha_{11}^k T_h^2
+  \geq \alpha_{\min}\bigl(\normL{V_{g,h}}^2 + \normL{V_{s,h}}^2 + T_h^2\bigr).
 \end{equation}
-Adding the stabilization term from Definition~\ref{def:stabilized} and
-setting $\alpha_0 := \min\{\alpha_{\min},\delta\}$,
+Adding the stabilization term from Definition~\ref{def:stabilized} gives
+\[
+  \ak(q_h,q_h)
+  \geq \alpha_{\min}\bigl(\normL{V_{g,h}}^2 + \normL{V_{s,h}}^2 + T_h^2\bigr)
+    + \delta_h |V_{g,h}(1)|^2.
+\]
+Setting $\alpha_{0,h} := \min\{\alpha_{\min},\delta_h\}$, we obtain
 \begin{equation}
   \label{eq:stab-lower}
-  \ak(q,q) \geq \alpha_{\min}\bigl(\normL{V_g}^2 + \normL{V_s}^2 + T^2\bigr)
-    + \delta|V_g(1)|^2
-  \geq \alpha_0\,\|q\|_r^2.
+  \ak(q_h,q_h) \geq \alpha_{0,h}\|q_h\|_r^2.
 \end{equation}
-Applying \eqref{eq:normequiv-cont} in the continuous case gives
-\eqref{eq:coercivity-cont}, while \eqref{eq:normequiv-disc} gives
-\eqref{eq:coercivity-disc} in the discrete case. Since
-$\alpha_0 = \min\{\alpha_{\min}, \delta\} > 0$ and both
-$C_0^c = 1 + C_P^2$ and $C_0^d = 2 + C_P^2$ are mesh-independent, so are
-$\alpha_c$ and $\alpha_d$.
-
+Applying Lemma~\ref{lem:normequiv} to \eqref{eq:stab-lower} yields
+\eqref{eq:coercivity-disc} with
+$\alpha_d(h)=\alpha_{0,h}/C_0^d$.
 \end{proof}
 
-
-\begin{remark}[Coercivity on the physically admissible cone]
-\label{rem:cone}
-Theorem~\ref{thm:coercivity} invokes Assumption~\ref{ass:sign}, which requires
-$V_g, V_s \geq 0$ a.e.\ as properties of the \emph{unknown} $q$ in order to
-discard the mixed contribution $t_1^k+t_2^k$.
-This restricts coercivity to the physically admissible cone
-$\mathcal{C} := \{q \in Q : V_g \geq 0,\; V_s \geq 0 \text{ a.e.}\}$.
-This is natural for two-phase membrane flow, where velocities are
-non-negative by the directionality of transport. The corrected stability
-summaries in Section~\ref{sec:stability-summary} therefore record admissible-kernel
-coercivity rather than an unconditional well-posedness theorem on the full
-linear space.
+\begin{remark}[Coercivity is restricted to the admissible cone]
+Theorem~\ref{thm:coercivity} uses Assumption~\ref{ass:sign}, which allows the
+mixed terms from Definition~\ref{def:mixed} to be discarded only when the
+unknown satisfies $V_{g,h},V_{s,h}\geq 0$ a.e. The result is therefore an
+admissible-kernel coercivity theorem, not a coercivity statement on the full
+linear space $Z_h$.
 \end{remark}
 
-
-\begin{remark}[Necessity of the stabilization]
-Without stabilization ($\delta=0$), \eqref{eq:stab-lower} gives
-$a_k(q,q)\geq\alpha_{\min}(\normL{V_g}^2+\normL{V_s}^2+T^2)$ with no control of
-$|V_g(1)|^2$. Lemma~\ref{lem:normequiv} then cannot be applied to reach the
-working norm, since $\|q\|_r^2$ contains $|V_g(1)|^2$. The single boundary
-stabilization term contributes exactly the missing piece.
+\begin{remark}[Necessity of the boundary penalty]
+If $\delta_h=0$, then \eqref{eq:stab-lower} gives no control of
+$|V_{g,h}(1)|^2$. Since the reduced norm $\|q_h\|_r$ contains this trace term,
+Lemma~\ref{lem:normequiv} cannot be combined with the lower bound to control the
+full discrete working norm. The stabilization term contributes exactly the
+missing piece.
 \end{remark}
 
 % ===========================================================================
-\section{Stability Summaries}
+\section{Stability Summary}
 \label{sec:stability-summary}
 % ===========================================================================
 
-\subsection{Dual-Space Membership of the Right-Hand Sides}
+\subsection{Right-Hand Side Functionals}
 
-\begin{lemma}[Right-hand side functionals]
+\begin{lemma}[Boundedness of the right-hand sides]
 \label{lem:rhs}
-Let $f_k := P_G^wF(P^k) - \alpha_6^k P^k$, and assume $f_k\in L^2(0,1)$.
-Under Assumption~\ref{ass:alpha}, $g\in W'$. For either
-$Q_* = Q$ with norm $\normQp{\cdot}$ or $Q_* = Q_h$ with norm $\normQh{\cdot}$,
-the functional $\ell_k$ belongs to $(Q_*)'$ for each fixed iteration index
-$k$. More precisely,
-\begin{equation*}
-  |g(\hat{w})| \leq C_g\normW{\hat{w}}, \qquad
-  |\ell_k(\hat{q})| \leq C_{\ell,k}\|\hat{q}\|_{*},
-\end{equation*}
-where $C_g$ is independent of $h$ and $k$, while $C_{\ell,k}$ is independent of
-$h$ but may depend on the iterate $q^k$.
+Let
+\[
+  f_k := P_G^w F(P^k) - \alpha_6^k P^k,
+\]
+and assume $f_k\in L^2(0,1)$. Under Assumption~\ref{ass:alpha}, there exist
+constants $C_g$ and $C_{\ell,k}$ such that
+\begin{equation}
+  \label{eq:rhs-bounds}
+  |g(\hat{w}_h)| \leq C_g \normW{\hat{w}_h},
+  \qquad
+  |\ell_k(\hat{q}_h)| \leq C_{\ell,k}\normQh{\hat{q}_h}
+\end{equation}
+for all $\hat{w}_h\in W_h$ and $\hat{q}_h\in Q_h$. The constant $C_g$ is
+independent of $h$ and $k$, while $C_{\ell,k}$ is independent of $h$ but may
+depend on the iterate $q^k$.
 \end{lemma}
 
 \begin{proof}
-For $g$: the functional $g(\hat{w}) = -P_{in}\hat{u}_g(0) + P_{out}\hat{u}_g(1) - \hat{u}_L(0)$
-involves traces at both $y=0$ and $y=1$. By Lemma~\ref{lem:trace}, $|\hat{u}_g(1)| \leq C_{tr}\normHone{\hat{u}_g}$;
-by Lemma~\ref{lem:trace0}, $|\hat{u}_g(0)|,|\hat{u}_L(0)| \leq \sqrt{2}\normHone{\cdot}$.
-Setting $C_g := (|P_{in}|+1)\sqrt{2} + |P_{out}|C_{tr}$, we obtain
-$|g(\hat{w})| \leq C_g\normW{\hat{w}}$.
-For $\ell_k$, with $\hat{q} = (\hat{p},\hat{s},\hat{v}_g,\hat{v}_s,\hat{t})$,
-\begin{align*}
-  |\ell_k(\hat{q})|
-  &\leq \Lambda_2\normL{\hat{p}}
-    + \bigl(\Lambda_4\normL{S^k} + \Lambda_5\normL{V_g^k}\bigr)\normL{\hat{v}_g} \\
-  &\quad + \normL{f_k}\normL{\hat{s}}
-    + \Lambda_8\normL{S^k}\normL{\hat{v}_s}
-    + A_{11}|T^k||\hat{t}| \\
-  &\leq C_{\ell,k}\|\hat{q}\|_{*},
-\end{align*}
-where
+For $g$, Lemmas~\ref{lem:trace} and~\ref{lem:trace0} give
 \[
-  C_{\ell,k} := \Lambda_2 + (\Lambda_4+\Lambda_8)\normL{S^k}
-    + \Lambda_5\normL{V_g^k} + \normL{f_k} + A_{11}|T^k|.
+  |\hat{u}_{g,h}(1)| \leq C_{tr}\normHone{\hat{u}_{g,h}},
+  \qquad
+  |\hat{u}_{g,h}(0)| \leq \sqrt{2}\normHone{\hat{u}_{g,h}},
+  \qquad
+  |\hat{u}_{L,h}(0)| \leq \sqrt{2}\normHone{\hat{u}_{L,h}}.
 \]
-Thus $\ell_k$ is bounded in the working norm with a constant independent of the
-mesh. A bound uniform in $k$ would require a separate a priori estimate on
-$\normL{S^k}$, $\normL{V_g^k}$, $|T^k|$, and $\normL{f_k}$.
+Hence
+\[
+  |g(\hat{w}_h)|
+  \leq \bigl((|P_{in}|+1)\sqrt{2} + |P_{out}|C_{tr}\bigr)\normW{\hat{w}_h},
+\]
+so one may take
+$C_g := (|P_{in}|+1)\sqrt{2} + |P_{out}|C_{tr}$.
+
+For $\ell_k$, with
+$\hat{q}_h=(\hat{p}_h,\hat{s}_h,\hat{v}_{g,h},\hat{v}_{s,h},\hat{t}_h)$,
+\begin{align*}
+  |\ell_k(\hat{q}_h)|
+  &\leq \Lambda_2 \normL{\hat{p}_h}
+    + \bigl(\Lambda_4 \normL{S^k} + \Lambda_5 \normL{V_g^k}\bigr)\normL{\hat{v}_{g,h}} \\
+  &\quad + \normL{f_k}\normL{\hat{s}_h}
+    + \Lambda_8 \normL{S^k}\normL{\hat{v}_{s,h}}
+    + A_{11}|T^k||\hat{t}_h| \\
+  &\leq C_{\ell,k}\normQh{\hat{q}_h},
+\end{align*}
+with
+\[
+  C_{\ell,k}
+  := \Lambda_2 + (\Lambda_4+\Lambda_8)\normL{S^k}
+     + \Lambda_5 \normL{V_g^k} + \normL{f_k} + A_{11}|T^k|.
+\]
 \end{proof}
 
-\subsection{Continuous Stability Summary}
-
-\begin{theorem}[Continuous stability summary]
-\label{thm:cont-wp}
-Under Assumptions~\ref{ass:alpha}--\ref{ass:coercivity}, the stabilized
-continuous formulation on $Q\times W$ satisfies the following mesh-independent
-estimates:
-\begin{enumerate}
-  \item[(i)] continuity of $b$ in the working norm, namely
-  \eqref{eq:b-cont-cont};
-  \item[(ii)] the continuous inf-sup estimate \eqref{eq:cont-infsup} with
-  constant $\beta_c = \sqrt{3}/(2\sqrt{1+C_{tr}^2})$;
-  \item[(iii)] admissible-kernel coercivity
-  \eqref{eq:coercivity-cont} on $Z\cap\mathcal{C}$ with constant
-  $\alpha_c \geq \min\{\alpha_{\min},\delta\}/C_0^c$.
-\end{enumerate}
-Together with Lemma~\ref{lem:rhs}, these are the continuous stability
-ingredients established in the corrected draft.
-\end{theorem}
-\begin{proof}
-Item~(i) is Lemma~\ref{lem:b-cont}, item~(ii) is
-Theorem~\ref{thm:cont-infsup}, and item~(iii) is the continuous part of
-Theorem~\ref{thm:coercivity}.
-\end{proof}
-
-\subsection{Discrete Stability Summary}
+\subsection{Discrete Stability Statement}
 
 \begin{theorem}[Discrete stability summary]
 \label{thm:disc-wp}
-Let $\mathcal{C}_h := \mathcal{C}\cap Q_h$. Under
-Assumptions~\ref{ass:alpha}--\ref{ass:coercivity}, the stabilized discrete
-formulation on $Q_h\times W_h$ satisfies the following mesh-independent
-estimates:
+Let $\mathcal{C}_h := \{q_h\in Q_h : V_{g,h},V_{s,h}\geq 0 \text{ a.e.}\}$.
+Assume \ref{ass:alpha}, \ref{ass:iterate}, \ref{ass:lowerbound},
+\ref{ass:sign}, \ref{ass:coercivity}, and~\ref{ass:delta}, and assume also that
+$f_k\in L^2(0,1)$. Then the stabilized discrete formulation
+\eqref{eq:disc-a}--\eqref{eq:disc-b} satisfies:
 \begin{enumerate}
-  \item[(i)] continuity of $b$ in the working norm, namely
-  \eqref{eq:b-cont-disc};
-  \item[(ii)] the discrete inf-sup estimate \eqref{eq:disc-infsup} with
-  constant $\beta_d = 1/\sqrt{2(1+C_{tr}^2)}$;
-  \item[(iii)] admissible-kernel coercivity
-  \eqref{eq:coercivity-disc} on $Z_h\cap\mathcal{C}_h$ with constant
-  $\alpha_d \geq \min\{\alpha_{\min},\delta\}/C_0^d$.
+  \item bounded right-hand sides, namely \eqref{eq:rhs-bounds};
+  \item continuity of $b$, namely \eqref{eq:b-cont-disc};
+  \item the discrete inf-sup estimate \eqref{eq:disc-infsup} with
+  $\beta_d = 1/\sqrt{2(1+C_{tr}^2)}$;
+  \item continuity of $\ak$, namely \eqref{eq:continuity}, with
+  $C_a$ given by \eqref{eq:Ca};
+  \item admissible-kernel coercivity \eqref{eq:coercivity-disc} on
+  $Z_h\cap\mathcal{C}_h$ with
+  $\alpha_d(h)=\min\{\alpha_{\min},\delta_h\}/C_0^d > 0$.
 \end{enumerate}
-Together with Lemma~\ref{lem:rhs}, these are the discrete stability
-ingredients established in the corrected draft.
+The constants in items (1)--(4) are independent of $h$, while the coercivity
+constant in item (5) is positive for each fixed $h$ and may deteriorate if
+$\delta_h\to 0$.
 \end{theorem}
+
 \begin{proof}
-Item~(i) is Lemma~\ref{lem:b-cont}, item~(ii) is
-Theorem~\ref{thm:disc-infsup}, and item~(iii) is the discrete part of
-Theorem~\ref{thm:coercivity}.
+Item (1) is Lemma~\ref{lem:rhs}, item (2) is Lemma~\ref{lem:b-cont}, item (3)
+is Theorem~\ref{thm:disc-infsup}, item (4) is Theorem~\ref{thm:continuity}, and
+item (5) is Theorem~\ref{thm:coercivity}.
 \end{proof}
 
-\begin{remark}[What the corrected draft does not claim]
+\begin{remark}[What this note does not claim]
 \label{rem:regularity}
-The estimates above do not by themselves yield an abstract
-Babu\v{s}ka--Brezzi theorem on the full continuous or discrete trial space,
-because coercivity is only proved on admissible kernel elements. In particular,
-the corrected draft does not claim an unconditional existence theorem, a
-completion-based continuous solution theory, or a quasi-optimality result.
+The discrete results above do not yield a uniform-in-$h$ Babu\v{s}ka--Brezzi
+theorem when $\delta_h\to 0$, because the admissible-kernel coercivity constant
+then also tends to zero. This note also does not claim a C\'ea or Strang
+quasi-optimality theorem, nor a separate continuous well-posedness theory.
 \end{remark}
 
 % ===========================================================================
@@ -1228,27 +831,28 @@ completion-based continuous solution theory, or a quasi-optimality result.
 \label{sec:quasiopt}
 % ===========================================================================
 
-\begin{remark}[Consistency term from discrete stabilization]
+\begin{remark}[Consistency defect of the boundary penalty]
 \label{rem:consistency}
-Let $(q,w)\in Q\times W$ solve the unstabilized continuous problem
-($\delta=0$), and let $(q_h,w_h)\in Q_h\times W_h$ solve the stabilized discrete
-problem with parameter $\delta_h>0$. Testing the continuous equation with
-$\hat{q}_h\in Q_h$ and subtracting it from the discrete equation gives the
-residual
+Suppose an unstabilized continuous solution pair $(q,w)$ is sufficiently regular
+that $V_g\in H^1(0,1)$ and
+\[
+  a_k(q,\hat{q}_h) + b(\hat{q}_h,w) = \ell_k(\hat{q}_h)
+  \qquad \forall\, \hat{q}_h\in Q_h.
+\]
+Then the stabilized discrete form differs from this unstabilized relation by
 \begin{equation}
   \label{eq:consistency}
-  \ell_k(\hat{q}_h) - \bigl(a_k(q,\hat{q}_h)
-  + \delta_h V_g(1)\hat{v}_{g,h}(1)\bigr) - b(\hat{q}_h,w)
+  \ell_k(\hat{q}_h) - \bigl(a_k(q,\hat{q}_h) + \delta_h V_g(1)\hat{v}_{g,h}(1)\bigr)
+  - b(\hat{q}_h,w)
   = -\delta_h V_g(1)\hat{v}_{g,h}(1).
 \end{equation}
-Because $|V_g(1)|\leq \normQp{q}$ and
-$|\hat{v}_{g,h}(1)|\leq \normQh{\hat{q}_h}$ by definition of the working norms,
-\begin{equation*}
+By Lemma~\ref{lem:trace} and the definition of $\normQh{\cdot}$,
+\[
   |\delta_h V_g(1)\hat{v}_{g,h}(1)|
-  \leq \delta_h\normQp{q}\normQh{\hat{q}_h}.
-\end{equation*}
-The corrected draft records this consistency term but does not claim a
-C\'ea or Strang quasi-optimality theorem.
+  \leq \delta_h C_{tr}\normHone{V_g}\,\normQh{\hat{q}_h}.
+\]
+Thus the added boundary penalty introduces a consistency defect of order
+$O(\delta_h)$ against the unstabilized continuous model.
 \end{remark}
 
 % ===========================================================================
@@ -1256,34 +860,34 @@ C\'ea or Strang quasi-optimality theorem.
 \label{sec:summary}
 % ===========================================================================
 
-Table~\ref{tab:summary} records the stability constants proved in this draft
-for the continuous and discrete stabilized formulations.
+Table~\ref{tab:summary} records the principal constants in the discrete
+stability theory.
 
 \begin{table}[ht]
 \centering
-\renewcommand{\arraystretch}{1.5}
-\begin{tabular}{lcc}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{lc}
 \toprule
- & Continuous & Discrete \\
- & Thm.~\ref{thm:cont-wp} & Thm.~\ref{thm:disc-wp} \\
+Quantity & Value \\
 \midrule
 Continuity of $b$
-  & $\sqrt{1+C_{tr}^2}$ & $\sqrt{1+C_{tr}^2}$ \\
-Admissible-kernel coercivity
-  & $\alpha_c = \min\{\alpha_{\min},\delta\}/C_0^c = O(1)$ & $\alpha_d = \min\{\alpha_{\min},\delta\}/C_0^d = O(1)$ \\
+  & $\sqrt{1+C_{tr}^2}$ \\
+Discrete inf-sup constant
+  & $\beta_d = 1/\sqrt{2(1+C_{tr}^2)} = \sqrt{3/14}$ \\
 Continuity of $\ak$
-  & $C_a = O(1)$ & $C_a = O(1)$ \\
-Inf-sup constant
-  & $\beta_c = \sqrt{3}/(2\sqrt{1+C_{tr}^2}) = O(1)$ & $\beta_d = 1/\sqrt{2(1+C_{tr}^2)} = O(1)$ \\
-Consistency error
-  & $0$ & $O(\delta_h)$ \\
+  & $C_a = \Lambda_1 + \cdots + \Lambda_9 + A_{10} + A_{11} + \delta_{\max}$ \\
+Kernel comparison constant
+  & $C_0^d = 2 + C_P^2 = 2 + 4/\pi^2 \approx 2.405$ \\
+Admissible-kernel coercivity
+  & $\alpha_d(h) = \min\{\alpha_{\min},\delta_h\}/C_0^d$ \\
+Consistency defect
+  & $O(\delta_h)$ \\
 \bottomrule
 \end{tabular}
-\caption{Stability constants for the two stabilized formulations.
-The comparison constants are
-$C_0^c = 1 + C_P^2 = 1 + 4/\pi^2 \approx 1.405$ and
-$C_0^d = 2 + C_P^2 = 2 + 4/\pi^2 \approx 2.405$.
-No unconditional well-posedness or quasi-optimality theorem is claimed here.}
+\caption{Discrete stability constants for the boundary-stabilized formulation.
+Here $C_{tr}=2/\sqrt{3}$ and $C_P=2/\pi$. The constants governing boundedness
+and inf-sup stability are mesh-independent, whereas $\alpha_d(h)$ need not be
+uniform in $h$ if $\delta_h\to 0$.}
 \label{tab:summary}
 \end{table}
 

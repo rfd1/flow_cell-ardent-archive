@@ -1,907 +1,131 @@
+Solving refinement 3
 K_yy = 60.01745162631245, beta = 0.1, v = 2.2872119005712372
 P_w = 0.35357078673648007, P_atm = 0.0949991014310721, P_gw = 0.003285912438447482
 R = 0.009281923223098126, m = 0.59
 sc = 0.995
 varphi = 0.1
-flux_regularization_eps: 0.00000e+00
-k = 0, alpha_Vsk: 2.08401, alpha_Vgk: 0.21043
-k = 0, coeffs: -1.49544, -0.55865
-  0 SNES Function norm 8.505677027376e+00
-      Line search: gnorm after quadratic fit 6.734239476691e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 6.734239476691e+00
-  0 SNES Function norm 8.505677027376e+00
-  1 SNES Function norm 7.340436333838e+08
-k = 0, t1k: -57.69262, t2k: -7.03493
-k = 1, alpha_Vsk: 2.79714, alpha_Vgk: 0.27369
-k = 1, coeffs: -1.50553, -0.24380
-  0 SNES Function norm 6.734239476691e+00
-      Line search: gnorm after quadratic fit 5.758435163182e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 5.758435163182e+00
-  0 SNES Function norm 6.734239476691e+00
-  1 SNES Function norm 2.169996751211e+06
-k = 1, t1k: -17.90165, t2k: -2.90452
-k = 2, alpha_Vsk: 3.41613, alpha_Vgk: 0.32655
-k = 2, coeffs: -1.59742, -0.05262
-  0 SNES Function norm 5.758435163182e+00
-      Line search: gnorm after quadratic fit 4.997952634233e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 4.997952634233e+00
-  0 SNES Function norm 5.758435163182e+00
-  1 SNES Function norm 7.012446742543e+04
-k = 2, t1k: -8.69450, t2k: -1.67324
-k = 3, alpha_Vsk: 3.97978, alpha_Vgk: 0.37625
-k = 3, coeffs: -1.71569, 0.08608
-  0 SNES Function norm 4.997952634233e+00
-      Line search: gnorm after quadratic fit 4.372409381954e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 4.372409381954e+00
-  0 SNES Function norm 4.997952634233e+00
-  1 SNES Function norm 1.799295266614e+03
-k = 3, t1k: -3.63739, t2k: -0.99805
-k = 4, alpha_Vsk: 4.50146, alpha_Vgk: 0.42417
-k = 4, coeffs: -1.82941, 0.20923
-  0 SNES Function norm 4.372409381954e+00
-      Line search: gnorm after quadratic fit 3.844688864726e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 3.844688864726e+00
-  0 SNES Function norm 4.372409381954e+00
-  1 SNES Function norm 3.096799605479e+01
-k = 4, t1k: -0.39158, t2k: -0.58737
-k = 5, alpha_Vsk: 4.98835, alpha_Vgk: 0.47083
-k = 5, coeffs: -1.93593, 0.32283
-  0 SNES Function norm 3.844688864726e+00
-      Line search: gnorm after quadratic fit 3.392873165253e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 3.392873165253e+00
-  0 SNES Function norm 3.844688864726e+00
-  1 SNES Function norm 1.242521892710e+01
-k = 5, t1k: 1.87800, t2k: -0.32309
-k = 6, alpha_Vsk: 5.44490, alpha_Vgk: 0.51646
-k = 6, coeffs: -2.03423, 0.42999
-  0 SNES Function norm 3.392873165253e+00
-      Line search: gnorm after quadratic fit 2.771277782514e+00
-      Line search: Quadratically determined step, lambda=1.4903864944656664e-01
-  1 SNES Function norm 2.771277782514e+00
-  0 SNES Function norm 3.392873165253e+00
-  1 SNES Function norm 8.107241114140e+00
-k = 6, t1k: 3.56450, t2k: -0.14650
-k = 7, alpha_Vsk: 6.10895, alpha_Vgk: 0.58609
-k = 7, coeffs: -2.16670, 0.59473
-  0 SNES Function norm 2.771277782514e+00
-      Line search: gnorm after quadratic fit 1.858157463972e+00
-      Line search: Quadratically determined step, lambda=2.4885884390873664e-01
-  1 SNES Function norm 1.858157463972e+00
-  0 SNES Function norm 2.771277782514e+00
-  1 SNES Function norm 4.814645320063e+00
-k = 7, t1k: 5.50113, t2k: 0.02708
-k = 8, alpha_Vsk: 7.18102, alpha_Vgk: 0.70754
-k = 8, coeffs: -2.35295, 0.88379
-  0 SNES Function norm 1.858157463972e+00
-      Line search: gnorm after quadratic fit 7.572419080630e-01
-      Line search: Quadratically determined step, lambda=4.1559416000747024e-01
-  1 SNES Function norm 7.572419080630e-01
-  0 SNES Function norm 1.858157463972e+00
-  1 SNES Function norm 2.203459485890e+00
-k = 8, t1k: 7.90381, t2k: 0.18181
-k = 9, alpha_Vsk: 8.77446, alpha_Vgk: 0.91575
-k = 9, coeffs: -2.57656, 1.35279
-  0 SNES Function norm 7.572419080630e-01
-      Line search: Using full step: fnorm 7.572419080630e-01 gnorm 6.001032377562e-01
-  1 SNES Function norm 6.001032377562e-01
-  0 SNES Function norm 7.572419080630e-01
-  1 SNES Function norm 6.001032377562e-01
-k = 9, t1k: 10.94123, t2k: 0.27353
-k = 10, alpha_Vsk: 11.64864, alpha_Vgk: 2.12877
-k = 10, coeffs: -2.46957, 2.29037
-  0 SNES Function norm 6.001032377562e-01
-      Line search: Using full step: fnorm 6.001032377562e-01 gnorm 4.688879518771e-03
-  1 SNES Function norm 4.688879518771e-03
-  0 SNES Function norm 6.001032377562e-01
-  1 SNES Function norm 4.688879518771e-03
-k = 10, t1k: 16.72356, t2k: 0.29833
-k = 11, alpha_Vsk: 11.19562, alpha_Vgk: 1.96241
-k = 11, coeffs: -2.57137, 2.04523
-  0 SNES Function norm 4.688879518771e-03
-      Line search: Using full step: fnorm 4.688879518771e-03 gnorm 2.950546504311e-09
-  1 SNES Function norm 2.950546504311e-09
-  0 SNES Function norm 4.688879518771e-03
-  1 SNES Function norm 2.950546504311e-09
-k = 11, t1k: 16.45670, t2k: 0.28819
-flux_regularization_eps: 0.00000e+00
+boundary_stabilization_delta = 0.0
+boundary_stabilization_delta: 0.00000e+00
 k = 0, alpha_Vsk: 2.08401, alpha_Vgk: 0.20567
-k = 0, coeffs: -1.49782, -0.55865
-  0 SNES Function norm 8.519934064906e+00
-      Line search: gnorm after quadratic fit 6.746767524909e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 6.746767524909e+00
-  0 SNES Function norm 8.519934064906e+00
-  1 SNES Function norm 7.341977169715e+08
-k = 0, t1k: -57.69114, t2k: -7.03481
-k = 1, alpha_Vsk: 2.79714, alpha_Vgk: 0.26751
-k = 1, coeffs: -1.50862, -0.24380
-  0 SNES Function norm 6.746767524909e+00
-      Line search: gnorm after quadratic fit 5.769287102804e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 5.769287102804e+00
-  0 SNES Function norm 6.746767524909e+00
-  1 SNES Function norm 2.171181696125e+06
-k = 1, t1k: -17.90013, t2k: -2.90431
-k = 2, alpha_Vsk: 3.41613, alpha_Vgk: 0.31916
-k = 2, coeffs: -1.60111, -0.05262
-  0 SNES Function norm 5.769287102804e+00
-      Line search: gnorm after quadratic fit 5.007420193742e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 5.007420193742e+00
-  0 SNES Function norm 5.769287102804e+00
-  1 SNES Function norm 7.019211568197e+04
-k = 2, t1k: -8.69323, t2k: -1.67305
-k = 3, alpha_Vsk: 3.97978, alpha_Vgk: 0.36781
-k = 3, coeffs: -1.71991, 0.08608
-  0 SNES Function norm 5.007420193742e+00
-      Line search: gnorm after quadratic fit 4.380709610839e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 4.380709610839e+00
-  0 SNES Function norm 5.007420193742e+00
-  1 SNES Function norm 1.807971992095e+03
-k = 3, t1k: -3.63657, t2k: -0.99792
-k = 4, alpha_Vsk: 4.50146, alpha_Vgk: 0.41464
-k = 4, coeffs: -1.83418, 0.20923
-  0 SNES Function norm 4.380709610839e+00
-      Line search: gnorm after quadratic fit 3.851990141253e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 3.851990141253e+00
-  0 SNES Function norm 4.380709610839e+00
-  1 SNES Function norm 3.121781546979e+01
-k = 4, t1k: -0.39135, t2k: -0.58734
-k = 5, alpha_Vsk: 4.98835, alpha_Vgk: 0.46027
-k = 5, coeffs: -1.94121, 0.32283
-  0 SNES Function norm 3.851990141253e+00
-      Line search: gnorm after quadratic fit 3.399311029664e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 3.399311029664e+00
-  0 SNES Function norm 3.851990141253e+00
-  1 SNES Function norm 1.248324121010e+01
-k = 5, t1k: 1.87758, t2k: -0.32316
-k = 6, alpha_Vsk: 5.44490, alpha_Vgk: 0.50481
-k = 6, coeffs: -2.04006, 0.42999
-  0 SNES Function norm 3.399311029664e+00
-      Line search: gnorm after quadratic fit 2.777701045210e+00
-      Line search: Quadratically determined step, lambda=1.4880081039652115e-01
-  1 SNES Function norm 2.777701045210e+00
-  0 SNES Function norm 3.399311029664e+00
-  1 SNES Function norm 8.130249173339e+00
-k = 6, t1k: 3.56341, t2k: -0.14667
-k = 7, alpha_Vsk: 6.10777, alpha_Vgk: 0.57273
-k = 7, coeffs: -2.17311, 0.59441
-  0 SNES Function norm 2.777701045210e+00
-      Line search: gnorm after quadratic fit 1.864713026086e+00
-      Line search: Quadratically determined step, lambda=2.4833962306098217e-01
-  1 SNES Function norm 1.864713026086e+00
-  0 SNES Function norm 2.777701045210e+00
-  1 SNES Function norm 4.832516239700e+00
-k = 7, t1k: 5.49608, t2k: 0.02652
-k = 8, alpha_Vsk: 7.17743, alpha_Vgk: 0.69112
-k = 8, coeffs: -2.36042, 0.88273
-  0 SNES Function norm 1.864713026086e+00
-      Line search: gnorm after quadratic fit 7.632269993943e-01
-      Line search: Quadratically determined step, lambda=4.1450160486278698e-01
-  1 SNES Function norm 7.632269993943e-01
-  0 SNES Function norm 1.864713026086e+00
-  1 SNES Function norm 2.216214290432e+00
-k = 8, t1k: 7.89324, t2k: 0.18093
-k = 9, alpha_Vsk: 8.76707, alpha_Vgk: 0.89403
-k = 9, coeffs: -2.58608, 1.35044
-  0 SNES Function norm 7.632269993943e-01
-      Line search: Using full step: fnorm 7.632269993943e-01 gnorm 6.066809896477e-01
-  1 SNES Function norm 6.066809896477e-01
-  0 SNES Function norm 7.632269993943e-01
-  1 SNES Function norm 6.066809896477e-01
-k = 9, t1k: 10.92224, t2k: 0.27252
-k = 10, alpha_Vsk: 11.65155, alpha_Vgk: 1.89856
-k = 10, coeffs: -2.58453, 2.29197
-  0 SNES Function norm 6.066809896477e-01
-      Line search: Using full step: fnorm 6.066809896477e-01 gnorm 4.772559984902e-03
-  1 SNES Function norm 4.772559984902e-03
-  0 SNES Function norm 6.066809896477e-01
-  1 SNES Function norm 4.772559984902e-03
-k = 10, t1k: 16.71704, t2k: 0.29736
-k = 11, alpha_Vsk: 11.19561, alpha_Vgk: 1.72497
-k = 11, coeffs: -2.69005, 2.04526
-  0 SNES Function norm 4.772559984902e-03
-      Line search: Using full step: fnorm 4.772559984902e-03 gnorm 3.139730854053e-08
-  1 SNES Function norm 3.139730854053e-08
-  0 SNES Function norm 4.772559984902e-03
-  1 SNES Function norm 3.139730854053e-08
-k = 11, t1k: 16.44894, t2k: 0.28718
-k = 12, alpha_Vsk: 11.19568, alpha_Vgk: 1.70994
-k = 12, coeffs: -2.69799, 2.04488
-  0 SNES Function norm 3.139730854053e-08
-      Line search: Using full step: fnorm 3.139730854053e-08 gnorm 4.432963411824e-10
-  1 SNES Function norm 4.432963411824e-10
-  0 SNES Function norm 3.139730854053e-08
-  1 SNES Function norm 4.432963411824e-10
-k = 12, t1k: 16.44959, t2k: 0.28717
-Refinement 3: Well-posedness result: 0.28716951315263406
-Refinement 3: Well-posedness2 result: 16.4495908394693
-flux_regularization_eps: 0.00000e+00
-k = 0, alpha_Vsk: 2.08401, alpha_Vgk: 0.20806
-k = 0, coeffs: -1.49662, -0.55865
-  0 SNES Function norm 8.512754971775e+00
-      Line search: gnorm after quadratic fit 6.740455547744e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 6.740455547744e+00
-  0 SNES Function norm 8.512754971775e+00
-  1 SNES Function norm 7.341401213568e+08
-k = 0, t1k: -57.69249, t2k: -7.03492
-k = 1, alpha_Vsk: 2.79714, alpha_Vgk: 0.27063
-k = 1, coeffs: -1.50706, -0.24380
-  0 SNES Function norm 6.740455547744e+00
-      Line search: gnorm after quadratic fit 5.763816238431e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 5.763816238431e+00
-  0 SNES Function norm 6.740455547744e+00
-  1 SNES Function norm 2.170867591156e+06
-k = 1, t1k: -17.90146, t2k: -2.90449
-k = 2, alpha_Vsk: 3.41613, alpha_Vgk: 0.32289
-k = 2, coeffs: -1.59924, -0.05262
-  0 SNES Function norm 5.763816238431e+00
-      Line search: gnorm after quadratic fit 5.002644904631e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 5.002644904631e+00
-  0 SNES Function norm 5.763816238431e+00
-  1 SNES Function norm 7.017421847914e+04
-k = 2, t1k: -8.69432, t2k: -1.67322
-k = 3, alpha_Vsk: 3.97978, alpha_Vgk: 0.37206
-k = 3, coeffs: -1.71778, 0.08608
-  0 SNES Function norm 5.002644904631e+00
-      Line search: gnorm after quadratic fit 4.376522142758e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 4.376522142758e+00
-  0 SNES Function norm 5.002644904631e+00
-  1 SNES Function norm 1.804196529017e+03
-k = 3, t1k: -3.63724, t2k: -0.99802
-k = 4, alpha_Vsk: 4.50146, alpha_Vgk: 0.41944
-k = 4, coeffs: -1.83178, 0.20923
-  0 SNES Function norm 4.376522142758e+00
-      Line search: gnorm after quadratic fit 3.848307036690e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 3.848307036690e+00
-  0 SNES Function norm 4.376522142758e+00
-  1 SNES Function norm 3.109183025915e+01
-k = 4, t1k: -0.39151, t2k: -0.58736
-k = 5, alpha_Vsk: 4.98835, alpha_Vgk: 0.46559
-k = 5, coeffs: -1.93855, 0.32283
-  0 SNES Function norm 3.848307036690e+00
-      Line search: gnorm after quadratic fit 3.396064980780e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 3.396064980780e+00
-  0 SNES Function norm 3.848307036690e+00
-  1 SNES Function norm 1.245331255465e+01
-k = 5, t1k: 1.87798, t2k: -0.32309
-k = 6, alpha_Vsk: 5.44490, alpha_Vgk: 0.51070
-k = 6, coeffs: -2.03712, 0.42999
-  0 SNES Function norm 3.396064980780e+00
-      Line search: gnorm after quadratic fit 2.774354371061e+00
-      Line search: Quadratically determined step, lambda=1.4894333084371505e-01
-  1 SNES Function norm 2.774354371061e+00
-  0 SNES Function norm 3.396064980780e+00
-  1 SNES Function norm 8.117918749880e+00
-k = 6, t1k: 3.56436, t2k: -0.14652
-k = 7, alpha_Vsk: 6.10848, alpha_Vgk: 0.57949
-k = 7, coeffs: -2.16989, 0.59460
-  0 SNES Function norm 2.774354371061e+00
-      Line search: gnorm after quadratic fit 1.861040831480e+00
-      Line search: Quadratically determined step, lambda=2.4867041919419622e-01
-  1 SNES Function norm 1.861040831480e+00
-  0 SNES Function norm 2.774354371061e+00
-  1 SNES Function norm 4.822420911459e+00
-k = 7, t1k: 5.49961, t2k: 0.02693
-k = 8, alpha_Vsk: 7.17968, alpha_Vgk: 0.69945
-k = 8, coeffs: -2.35672, 0.88340
-  0 SNES Function norm 1.861040831480e+00
-      Line search: gnorm after quadratic fit 7.595441680748e-01
-      Line search: Quadratically determined step, lambda=4.1522439162994645e-01
-  1 SNES Function norm 7.595441680748e-01
-  0 SNES Function norm 1.861040831480e+00
-  1 SNES Function norm 2.208559468353e+00
-k = 8, t1k: 7.90054, t2k: 0.18158
-k = 9, alpha_Vsk: 8.77188, alpha_Vgk: 0.90510
-k = 9, coeffs: -2.58142, 1.35197
-  0 SNES Function norm 7.595441680748e-01
-      Line search: Using full step: fnorm 7.595441680748e-01 gnorm 6.025069415970e-01
-  1 SNES Function norm 6.025069415970e-01
-  0 SNES Function norm 7.595441680748e-01
-  1 SNES Function norm 6.025069415970e-01
-k = 9, t1k: 10.93535, t2k: 0.27329
-k = 10, alpha_Vsk: 11.64966, alpha_Vgk: 1.95955
-k = 10, coeffs: -2.55413, 2.29093
-  0 SNES Function norm 6.025069415970e-01
-      Line search: Using full step: fnorm 6.025069415970e-01 gnorm 4.718521654853e-03
-  1 SNES Function norm 4.718521654853e-03
-  0 SNES Function norm 6.025069415970e-01
-  1 SNES Function norm 4.718521654853e-03
-k = 10, t1k: 16.72222, t2k: 0.29811
-k = 11, alpha_Vsk: 11.19562, alpha_Vgk: 1.78109
-k = 11, coeffs: -2.66203, 2.04524
-  0 SNES Function norm 4.718521654853e-03
-      Line search: Using full step: fnorm 4.718521654853e-03 gnorm 2.179087209435e-08
-  1 SNES Function norm 2.179087209435e-08
-  0 SNES Function norm 4.718521654853e-03
-  1 SNES Function norm 2.179087209435e-08
-k = 11, t1k: 16.45490, t2k: 0.28796
-k = 12, alpha_Vsk: 11.19570, alpha_Vgk: 1.76501
-k = 12, coeffs: -2.67048, 2.04486
-  0 SNES Function norm 2.179087209435e-08
-      Line search: Using full step: fnorm 2.179087209435e-08 gnorm 3.632082028471e-10
-  1 SNES Function norm 3.632082028471e-10
-  0 SNES Function norm 2.179087209435e-08
-  1 SNES Function norm 3.632082028471e-10
-k = 12, t1k: 16.45555, t2k: 0.28795
-Refinement 4: Well-posedness result: 0.2879450411723277
-Refinement 4: Well-posedness2 result: 16.455557782718756
-flux_regularization_eps: 0.00000e+00
-k = 0, alpha_Vsk: 2.08401, alpha_Vgk: 0.20926
-k = 0, coeffs: -1.49602, -0.55865
-  0 SNES Function norm 8.509161199311e+00
-      Line search: gnorm after quadratic fit 6.737299065461e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 6.737299065461e+00
-  0 SNES Function norm 8.509161199311e+00
-  1 SNES Function norm 7.340930346265e+08
-k = 0, t1k: -57.69261, t2k: -7.03493
-k = 1, alpha_Vsk: 2.79714, alpha_Vgk: 0.27218
-k = 1, coeffs: -1.50628, -0.24380
-  0 SNES Function norm 6.737299065461e+00
-      Line search: gnorm after quadratic fit 5.761083312545e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 5.761083312545e+00
-  0 SNES Function norm 6.737299065461e+00
-  1 SNES Function norm 2.170462683985e+06
-k = 1, t1k: -17.90163, t2k: -2.90451
-k = 2, alpha_Vsk: 3.41613, alpha_Vgk: 0.32475
-k = 2, coeffs: -1.59832, -0.05262
-  0 SNES Function norm 5.761083312545e+00
-      Line search: gnorm after quadratic fit 5.000261408957e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 5.000261408957e+00
-  0 SNES Function norm 5.761083312545e+00
-  1 SNES Function norm 7.015157708639e+04
-k = 2, t1k: -8.69448, t2k: -1.67324
-k = 3, alpha_Vsk: 3.97978, alpha_Vgk: 0.37419
-k = 3, coeffs: -1.71672, 0.08608
-  0 SNES Function norm 5.000261408957e+00
-      Line search: gnorm after quadratic fit 4.374432766077e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 4.374432766077e+00
-  0 SNES Function norm 5.000261408957e+00
-  1 SNES Function norm 1.801834133443e+03
-k = 3, t1k: -3.63737, t2k: -0.99804
-k = 4, alpha_Vsk: 4.50146, alpha_Vgk: 0.42185
-k = 4, coeffs: -1.83057, 0.20923
-  0 SNES Function norm 4.374432766077e+00
-      Line search: gnorm after quadratic fit 3.846468869153e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 3.846468869153e+00
-  0 SNES Function norm 4.374432766077e+00
-  1 SNES Function norm 3.102894594755e+01
-k = 4, t1k: -0.39157, t2k: -0.58737
-k = 5, alpha_Vsk: 4.98835, alpha_Vgk: 0.46825
-k = 5, coeffs: -1.93722, 0.32283
-  0 SNES Function norm 3.846468869153e+00
-      Line search: gnorm after quadratic fit 3.394443568470e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 3.394443568470e+00
-  0 SNES Function norm 3.846468869153e+00
-  1 SNES Function norm 1.243898625565e+01
-k = 5, t1k: 1.87800, t2k: -0.32309
-k = 6, alpha_Vsk: 5.44490, alpha_Vgk: 0.51363
-k = 6, coeffs: -2.03565, 0.42999
-  0 SNES Function norm 3.394443568470e+00
-      Line search: gnorm after quadratic fit 2.772776149360e+00
-      Line search: Quadratically determined step, lambda=1.4899495929304951e-01
-  1 SNES Function norm 2.772776149360e+00
-  0 SNES Function norm 3.394443568470e+00
-  1 SNES Function norm 8.112390940685e+00
-k = 6, t1k: 3.56448, t2k: -0.14650
-k = 7, alpha_Vsk: 6.10873, alpha_Vgk: 0.58284
-k = 7, coeffs: -2.16827, 0.59467
-  0 SNES Function norm 2.772776149360e+00
-      Line search: gnorm after quadratic fit 1.859515388281e+00
-      Line search: Quadratically determined step, lambda=2.4877796077657505e-01
-  1 SNES Function norm 1.859515388281e+00
-  0 SNES Function norm 2.772776149360e+00
-  1 SNES Function norm 4.818290918440e+00
-k = 7, t1k: 5.50055, t2k: 0.02703
-k = 8, alpha_Vsk: 7.18043, alpha_Vgk: 0.70357
-k = 8, coeffs: -2.35481, 0.88362
-  0 SNES Function norm 1.859515388281e+00
-      Line search: gnorm after quadratic fit 7.582447952626e-01
-      Line search: Quadratically determined step, lambda=4.1544738913655416e-01
-  1 SNES Function norm 7.582447952626e-01
-  0 SNES Function norm 1.859515388281e+00
-  1 SNES Function norm 2.205736155290e+00
-k = 8, t1k: 7.90259, t2k: 0.18175
-k = 9, alpha_Vsk: 8.77340, alpha_Vgk: 0.91053
-k = 9, coeffs: -2.57898, 1.35246
-  0 SNES Function norm 7.582447952626e-01
-      Line search: Using full step: fnorm 7.582447952626e-01 gnorm 6.010972640098e-01
-  1 SNES Function norm 6.010972640098e-01
-  0 SNES Function norm 7.582447952626e-01
-  1 SNES Function norm 6.010972640098e-01
-k = 9, t1k: 10.93913, t2k: 0.27348
-k = 10, alpha_Vsk: 11.64906, alpha_Vgk: 2.00597
-k = 10, coeffs: -2.53095, 2.29060
-  0 SNES Function norm 6.010972640098e-01
-      Line search: Using full step: fnorm 6.010972640098e-01 gnorm 4.701826745469e-03
-  1 SNES Function norm 4.701826745469e-03
-  0 SNES Function norm 6.010972640098e-01
-  1 SNES Function norm 4.701826745469e-03
-k = 10, t1k: 16.72349, t2k: 0.29830
-k = 11, alpha_Vsk: 11.19562, alpha_Vgk: 1.82497
-k = 11, coeffs: -2.64009, 2.04524
-  0 SNES Function norm 4.701826745469e-03
-      Line search: Using full step: fnorm 4.701826745469e-03 gnorm 1.536011593233e-08
-  1 SNES Function norm 1.536011593233e-08
-  0 SNES Function norm 4.701826745469e-03
-  1 SNES Function norm 1.536011593233e-08
-k = 11, t1k: 16.45643, t2k: 0.28816
-k = 12, alpha_Vsk: 11.19570, alpha_Vgk: 1.80807
-k = 12, coeffs: -2.64896, 2.04486
-  0 SNES Function norm 1.536011593233e-08
-      Line search: Using full step: fnorm 1.536011593233e-08 gnorm 2.395759660104e-10
-  1 SNES Function norm 2.395759660104e-10
-  0 SNES Function norm 1.536011593233e-08
-  1 SNES Function norm 2.395759660104e-10
-k = 12, t1k: 16.45708, t2k: 0.28814
-Refinement 5: Well-posedness result: 0.2881436693431741
-Refinement 5: Well-posedness2 result: 16.457086156339187
-flux_regularization_eps: 0.00000e+00
-k = 0, alpha_Vsk: 2.08401, alpha_Vgk: 0.20986
-k = 0, coeffs: -1.49572, -0.55865
-  0 SNES Function norm 8.507363250266e+00
-      Line search: gnorm after quadratic fit 6.735720194191e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 6.735720194191e+00
-  0 SNES Function norm 8.507363250266e+00
-  1 SNES Function norm 7.340676938256e+08
-k = 0, t1k: -57.69262, t2k: -7.03493
-k = 1, alpha_Vsk: 2.79714, alpha_Vgk: 0.27296
-k = 1, coeffs: -1.50589, -0.24380
-  0 SNES Function norm 6.735720194191e+00
-      Line search: gnorm after quadratic fit 5.759716719228e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 5.759716719228e+00
-  0 SNES Function norm 6.735720194191e+00
-  1 SNES Function norm 2.170225690563e+06
-k = 1, t1k: -17.90165, t2k: -2.90452
-k = 2, alpha_Vsk: 3.41613, alpha_Vgk: 0.32568
-k = 2, coeffs: -1.59785, -0.05262
-  0 SNES Function norm 5.759716719228e+00
-      Line search: gnorm after quadratic fit 4.999069910308e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 4.999069910308e+00
-  0 SNES Function norm 5.759716719228e+00
-  1 SNES Function norm 7.013785749476e+04
-k = 2, t1k: -8.69450, t2k: -1.67324
-k = 3, alpha_Vsk: 3.97978, alpha_Vgk: 0.37525
-k = 3, coeffs: -1.71618, 0.08608
-  0 SNES Function norm 4.999069910308e+00
-      Line search: gnorm after quadratic fit 4.373388519396e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 4.373388519396e+00
-  0 SNES Function norm 4.999069910308e+00
-  1 SNES Function norm 1.800538821934e+03
-k = 3, t1k: -3.63739, t2k: -0.99805
-k = 4, alpha_Vsk: 4.50146, alpha_Vgk: 0.42305
-k = 4, coeffs: -1.82997, 0.20923
-  0 SNES Function norm 4.373388519396e+00
-      Line search: gnorm after quadratic fit 3.845550215966e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 3.845550215966e+00
-  0 SNES Function norm 4.373388519396e+00
-  1 SNES Function norm 3.099749811538e+01
-k = 4, t1k: -0.39158, t2k: -0.58737
-k = 5, alpha_Vsk: 4.98835, alpha_Vgk: 0.46959
-k = 5, coeffs: -1.93655, 0.32283
-  0 SNES Function norm 3.845550215966e+00
-      Line search: gnorm after quadratic fit 3.393633099683e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 3.393633099683e+00
-  0 SNES Function norm 3.845550215966e+00
-  1 SNES Function norm 1.243187902141e+01
-k = 5, t1k: 1.87800, t2k: -0.32309
-k = 6, alpha_Vsk: 5.44490, alpha_Vgk: 0.51509
-k = 6, coeffs: -2.03492, 0.42999
-  0 SNES Function norm 3.393633099683e+00
-      Line search: gnorm after quadratic fit 2.772001381529e+00
-      Line search: Quadratically determined step, lambda=1.4901781357513139e-01
-  1 SNES Function norm 2.772001381529e+00
-  0 SNES Function norm 3.393633099683e+00
-  1 SNES Function norm 8.109723142571e+00
-k = 6, t1k: 3.56449, t2k: -0.14650
-k = 7, alpha_Vsk: 6.10885, alpha_Vgk: 0.58452
-k = 7, coeffs: -2.16746, 0.59470
-  0 SNES Function norm 2.772001381529e+00
-      Line search: gnorm after quadratic fit 1.858807996687e+00
-      Line search: Quadratically determined step, lambda=2.4882101011073327e-01
-  1 SNES Function norm 1.858807996687e+00
-  0 SNES Function norm 2.772001381529e+00
-  1 SNES Function norm 4.816389868825e+00
-k = 7, t1k: 5.50087, t2k: 0.02706
-k = 8, alpha_Vsk: 7.18074, alpha_Vgk: 0.70562
-k = 8, coeffs: -2.35385, 0.88371
-  0 SNES Function norm 1.858807996687e+00
-      Line search: gnorm after quadratic fit 7.577113603900e-01
-      Line search: Quadratically determined step, lambda=4.1552753781011359e-01
-  1 SNES Function norm 7.577113603900e-01
-  0 SNES Function norm 1.858807996687e+00
-  1 SNES Function norm 2.204533251698e+00
-k = 8, t1k: 7.90327, t2k: 0.18179
-k = 9, alpha_Vsk: 8.77397, alpha_Vgk: 0.91323
-k = 9, coeffs: -2.57774, 1.35264
-  0 SNES Function norm 7.577113603900e-01
-      Line search: Using full step: fnorm 7.577113603900e-01 gnorm 6.005589796850e-01
-  1 SNES Function norm 6.005589796850e-01
-  0 SNES Function norm 7.577113603900e-01
-  1 SNES Function norm 6.005589796850e-01
-k = 9, t1k: 10.94032, t2k: 0.27352
-k = 10, alpha_Vsk: 11.64883, alpha_Vgk: 2.04271
-k = 10, coeffs: -2.51259, 2.29048
-  0 SNES Function norm 6.005589796850e-01
-      Line search: Using full step: fnorm 6.005589796850e-01 gnorm 4.695070695123e-03
-  1 SNES Function norm 4.695070695123e-03
-  0 SNES Function norm 6.005589796850e-01
-  1 SNES Function norm 4.695070695123e-03
-k = 10, t1k: 16.72363, t2k: 0.29833
-k = 11, alpha_Vsk: 11.19562, alpha_Vgk: 1.86111
-k = 11, coeffs: -2.62202, 2.04523
-  0 SNES Function norm 4.695070695123e-03
-      Line search: Using full step: fnorm 4.695070695123e-03 gnorm 1.088913053130e-08
-  1 SNES Function norm 1.088913053130e-08
-  0 SNES Function norm 4.695070695123e-03
-  1 SNES Function norm 1.088913053130e-08
-k = 11, t1k: 16.45667, t2k: 0.28819
-k = 12, alpha_Vsk: 11.19570, alpha_Vgk: 1.84377
-k = 12, coeffs: -2.63111, 2.04486
-  0 SNES Function norm 1.088913053130e-08
-      Line search: Using full step: fnorm 1.088913053130e-08 gnorm 1.786751579977e-10
-  1 SNES Function norm 1.786751579977e-10
-  0 SNES Function norm 1.088913053130e-08
-  1 SNES Function norm 1.786751579977e-10
-k = 12, t1k: 16.45732, t2k: 0.28817
-Refinement 6: Well-posedness result: 0.2881748579084514
-Refinement 6: Well-posedness2 result: 16.457325839577482
-flux_regularization_eps: 0.00000e+00
-k = 0, alpha_Vsk: 2.08401, alpha_Vgk: 0.21016
-k = 0, coeffs: -1.49557, -0.55865
-  0 SNES Function norm 8.506464009248e+00
-      Line search: gnorm after quadratic fit 6.734930545936e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 6.734930545936e+00
-  0 SNES Function norm 8.506464009248e+00
-  1 SNES Function norm 7.340548742694e+08
-k = 0, t1k: -57.69262, t2k: -7.03493
-k = 1, alpha_Vsk: 2.79714, alpha_Vgk: 0.27335
-k = 1, coeffs: -1.50570, -0.24380
-  0 SNES Function norm 6.734930545936e+00
-      Line search: gnorm after quadratic fit 5.759033278316e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 5.759033278316e+00
-  0 SNES Function norm 6.734930545936e+00
-  1 SNES Function norm 2.170103857615e+06
-k = 1, t1k: -17.90165, t2k: -2.90452
-k = 2, alpha_Vsk: 3.41613, alpha_Vgk: 0.32614
-k = 2, coeffs: -1.59762, -0.05262
-  0 SNES Function norm 5.759033278316e+00
-      Line search: gnorm after quadratic fit 4.998474074961e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 4.998474074961e+00
-  0 SNES Function norm 5.759033278316e+00
-  1 SNES Function norm 7.013073810165e+04
-k = 2, t1k: -8.69450, t2k: -1.67324
-k = 3, alpha_Vsk: 3.97978, alpha_Vgk: 0.37579
-k = 3, coeffs: -1.71592, 0.08608
-  0 SNES Function norm 4.998474074961e+00
-      Line search: gnorm after quadratic fit 4.372866349760e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 4.372866349760e+00
-  0 SNES Function norm 4.998474074961e+00
-  1 SNES Function norm 1.799876937850e+03
-k = 3, t1k: -3.63739, t2k: -0.99805
-k = 4, alpha_Vsk: 4.50146, alpha_Vgk: 0.42365
-k = 4, coeffs: -1.82967, 0.20923
-  0 SNES Function norm 4.372866349760e+00
-      Line search: gnorm after quadratic fit 3.845090859927e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 3.845090859927e+00
-  0 SNES Function norm 4.372866349760e+00
-  1 SNES Function norm 3.098176789295e+01
-k = 4, t1k: -0.39158, t2k: -0.58737
-k = 5, alpha_Vsk: 4.98835, alpha_Vgk: 0.47025
-k = 5, coeffs: -1.93622, 0.32283
-  0 SNES Function norm 3.845090859927e+00
-      Line search: gnorm after quadratic fit 3.393227829468e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 3.393227829468e+00
-  0 SNES Function norm 3.845090859927e+00
-  1 SNES Function norm 1.242832733005e+01
-k = 5, t1k: 1.87800, t2k: -0.32309
-k = 6, alpha_Vsk: 5.44490, alpha_Vgk: 0.51582
-k = 6, coeffs: -2.03455, 0.42999
-  0 SNES Function norm 3.393227829468e+00
-      Line search: gnorm after quadratic fit 2.771615379313e+00
-      Line search: Quadratically determined step, lambda=1.4902894731997346e-01
-  1 SNES Function norm 2.771615379313e+00
-  0 SNES Function norm 3.393227829468e+00
-  1 SNES Function norm 8.108398727550e+00
-k = 6, t1k: 3.56450, t2k: -0.14650
-k = 7, alpha_Vsk: 6.10890, alpha_Vgk: 0.58536
-k = 7, coeffs: -2.16705, 0.59472
-  0 SNES Function norm 2.771615379313e+00
-      Line search: gnorm after quadratic fit 1.858460533366e+00
-      Line search: Quadratically determined step, lambda=2.4884129355313961e-01
-  1 SNES Function norm 1.858460533366e+00
-  0 SNES Function norm 2.771615379313e+00
-  1 SNES Function norm 4.815457897206e+00
-k = 7, t1k: 5.50101, t2k: 0.02707
-k = 8, alpha_Vsk: 7.18089, alpha_Vgk: 0.70665
-k = 8, coeffs: -2.35337, 0.88376
-  0 SNES Function norm 1.858460533366e+00
-      Line search: gnorm after quadratic fit 7.574596012719e-01
-      Line search: Quadratically determined step, lambda=4.1556345939319955e-01
-  1 SNES Function norm 7.574596012719e-01
-  0 SNES Function norm 1.858460533366e+00
-  1 SNES Function norm 2.203958167145e+00
-k = 8, t1k: 7.90356, t2k: 0.18180
-k = 9, alpha_Vsk: 8.77424, alpha_Vgk: 0.91457
-k = 9, coeffs: -2.57711, 1.35272
-  0 SNES Function norm 7.574596012719e-01
-      Line search: Using full step: fnorm 7.574596012719e-01 gnorm 6.003135555694e-01
-  1 SNES Function norm 6.003135555694e-01
-  0 SNES Function norm 7.574596012719e-01
-  1 SNES Function norm 6.003135555694e-01
-k = 9, t1k: 10.94082, t2k: 0.27353
-k = 10, alpha_Vsk: 11.64873, alpha_Vgk: 2.07227
-k = 10, coeffs: -2.49781, 2.29042
-  0 SNES Function norm 6.003135555694e-01
-      Line search: Using full step: fnorm 6.003135555694e-01 gnorm 4.691772614928e-03
-  1 SNES Function norm 4.691772614928e-03
-  0 SNES Function norm 6.003135555694e-01
-  1 SNES Function norm 4.691772614928e-03
-k = 10, t1k: 16.72360, t2k: 0.29833
-k = 11, alpha_Vsk: 11.19562, alpha_Vgk: 1.89196
-k = 11, coeffs: -2.60659, 2.04523
-  0 SNES Function norm 4.691772614928e-03
-      Line search: Using full step: fnorm 4.691772614928e-03 gnorm 7.738097836069e-09
-  1 SNES Function norm 7.738097836069e-09
-  0 SNES Function norm 4.691772614928e-03
-  1 SNES Function norm 7.738097836069e-09
-k = 11, t1k: 16.45670, t2k: 0.28819
-Refinement 7: Well-posedness result: 0.2881782377117371
-Refinement 7: Well-posedness2 result: 16.45734743911438
-flux_regularization_eps: 0.00000e+00
-k = 0, alpha_Vsk: 2.08401, alpha_Vgk: 0.21031
-k = 0, coeffs: -1.49549, -0.55865
-  0 SNES Function norm 8.506014322015e+00
-      Line search: gnorm after quadratic fit 6.734535664026e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 6.734535664026e+00
-  0 SNES Function norm 8.506014322015e+00
-  1 SNES Function norm 7.340484521280e+08
-k = 0, t1k: -57.69262, t2k: -7.03493
-k = 1, alpha_Vsk: 2.79714, alpha_Vgk: 0.27354
-k = 1, coeffs: -1.50560, -0.24380
-  0 SNES Function norm 6.734535664026e+00
-      Line search: gnorm after quadratic fit 5.758691510885e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 5.758691510885e+00
-  0 SNES Function norm 6.734535664026e+00
-  1 SNES Function norm 2.170042672709e+06
-k = 1, t1k: -17.90165, t2k: -2.90452
-k = 2, alpha_Vsk: 3.41613, alpha_Vgk: 0.32637
-k = 2, coeffs: -1.59750, -0.05262
-  0 SNES Function norm 5.758691510885e+00
-      Line search: gnorm after quadratic fit 4.998176119647e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 4.998176119647e+00
-  0 SNES Function norm 5.758691510885e+00
-  1 SNES Function norm 7.012715638804e+04
-k = 2, t1k: -8.69450, t2k: -1.67324
-k = 3, alpha_Vsk: 3.97978, alpha_Vgk: 0.37605
-k = 3, coeffs: -1.71579, 0.08608
-  0 SNES Function norm 4.998176119647e+00
-      Line search: gnorm after quadratic fit 4.372605234602e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 4.372605234602e+00
-  0 SNES Function norm 4.998176119647e+00
-  1 SNES Function norm 1.799544663964e+03
-k = 3, t1k: -3.63739, t2k: -0.99805
-k = 4, alpha_Vsk: 4.50146, alpha_Vgk: 0.42395
-k = 4, coeffs: -1.82952, 0.20923
-  0 SNES Function norm 4.372605234602e+00
-      Line search: gnorm after quadratic fit 3.844861156474e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 3.844861156474e+00
-  0 SNES Function norm 4.372605234602e+00
-  1 SNES Function norm 3.097389843362e+01
-k = 4, t1k: -0.39158, t2k: -0.58737
-k = 5, alpha_Vsk: 4.98835, alpha_Vgk: 0.47058
-k = 5, coeffs: -1.93605, 0.32283
-  0 SNES Function norm 3.844861156474e+00
-      Line search: gnorm after quadratic fit 3.393025171366e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 3.393025171366e+00
-  0 SNES Function norm 3.844861156474e+00
-  1 SNES Function norm 1.242655120406e+01
-k = 5, t1k: 1.87800, t2k: -0.32309
-k = 6, alpha_Vsk: 5.44490, alpha_Vgk: 0.51619
-k = 6, coeffs: -2.03437, 0.42999
-  0 SNES Function norm 3.393025171366e+00
-      Line search: gnorm after quadratic fit 2.771422467409e+00
-      Line search: Quadratically determined step, lambda=1.4903449230105986e-01
-  1 SNES Function norm 2.771422467409e+00
-  0 SNES Function norm 3.393025171366e+00
-  1 SNES Function norm 8.107737210813e+00
-k = 6, t1k: 3.56450, t2k: -0.14650
-k = 7, alpha_Vsk: 6.10893, alpha_Vgk: 0.58578
-k = 7, coeffs: -2.16685, 0.59473
-  0 SNES Function norm 2.771422467409e+00
-      Line search: gnorm after quadratic fit 1.858287322266e+00
-      Line search: Quadratically determined step, lambda=2.4885132868000670e-01
-  1 SNES Function norm 1.858287322266e+00
-  0 SNES Function norm 2.771422467409e+00
-  1 SNES Function norm 4.814993477209e+00
-k = 7, t1k: 5.50108, t2k: 0.02708
-k = 8, alpha_Vsk: 7.18096, alpha_Vgk: 0.70716
-k = 8, coeffs: -2.35313, 0.88378
-  0 SNES Function norm 1.858287322266e+00
-      Line search: gnorm after quadratic fit 7.573351121004e-01
-      Line search: Quadratically determined step, lambda=4.1558102880213582e-01
-  1 SNES Function norm 7.573351121004e-01
-  0 SNES Function norm 1.858287322266e+00
-  1 SNES Function norm 2.203673046656e+00
-k = 8, t1k: 7.90371, t2k: 0.18181
-k = 9, alpha_Vsk: 8.77436, alpha_Vgk: 0.91525
-k = 9, coeffs: -2.57680, 1.35276
-  0 SNES Function norm 7.573351121004e-01
-      Line search: Using full step: fnorm 7.573351121004e-01 gnorm 6.001932050290e-01
-  1 SNES Function norm 6.001932050290e-01
-  0 SNES Function norm 7.573351121004e-01
-  1 SNES Function norm 6.001932050290e-01
-k = 9, t1k: 10.94105, t2k: 0.27353
-k = 10, alpha_Vsk: 11.64868, alpha_Vgk: 2.09600
-k = 10, coeffs: -2.48595, 2.29039
-  0 SNES Function norm 6.001932050290e-01
-      Line search: Using full step: fnorm 6.001932050290e-01 gnorm 4.690120202797e-03
-  1 SNES Function norm 4.690120202797e-03
-  0 SNES Function norm 6.001932050290e-01
-  1 SNES Function norm 4.690120202797e-03
-k = 10, t1k: 16.72358, t2k: 0.29833
-k = 11, alpha_Vsk: 11.19562, alpha_Vgk: 1.91877
-k = 11, coeffs: -2.59319, 2.04523
-  0 SNES Function norm 4.690120202797e-03
-      Line search: Using full step: fnorm 4.690120202797e-03 gnorm 5.533979114910e-09
-  1 SNES Function norm 5.533979114910e-09
-  0 SNES Function norm 4.690120202797e-03
-  1 SNES Function norm 5.533979114910e-09
-k = 11, t1k: 16.45670, t2k: 0.28819
-Refinement 8: Well-posedness result: 0.2881785220325152
-Refinement 8: Well-posedness2 result: 16.457349588461135
-flux_regularization_eps: 0.00000e+00
-k = 0, alpha_Vsk: 2.08401, alpha_Vgk: 0.21039
-k = 0, coeffs: -1.49546, -0.55865
-  0 SNES Function norm 8.505789461705e+00
-      Line search: gnorm after quadratic fit 6.734338208285e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 6.734338208285e+00
-  0 SNES Function norm 8.505789461705e+00
-  1 SNES Function norm 7.340452397619e+08
-k = 0, t1k: -57.69262, t2k: -7.03493
-k = 1, alpha_Vsk: 2.79714, alpha_Vgk: 0.27364
-k = 1, coeffs: -1.50555, -0.24380
-  0 SNES Function norm 6.734338208285e+00
-      Line search: gnorm after quadratic fit 5.758520614561e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 5.758520614561e+00
-  0 SNES Function norm 6.734338208285e+00
-  1 SNES Function norm 2.170012059602e+06
-k = 1, t1k: -17.90165, t2k: -2.90452
-k = 2, alpha_Vsk: 3.41613, alpha_Vgk: 0.32649
-k = 2, coeffs: -1.59745, -0.05262
-  0 SNES Function norm 5.758520614561e+00
-      Line search: gnorm after quadratic fit 4.998027131232e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 4.998027131232e+00
-  0 SNES Function norm 5.758520614561e+00
-  1 SNES Function norm 7.012536383919e+04
-k = 2, t1k: -8.69450, t2k: -1.67324
-k = 3, alpha_Vsk: 3.97978, alpha_Vgk: 0.37619
-k = 3, coeffs: -1.71572, 0.08608
-  0 SNES Function norm 4.998027131232e+00
-      Line search: gnorm after quadratic fit 4.372474667792e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 4.372474667792e+00
-  0 SNES Function norm 4.998027131232e+00
-  1 SNES Function norm 1.799378408653e+03
-k = 3, t1k: -3.63739, t2k: -0.99805
-k = 4, alpha_Vsk: 4.50146, alpha_Vgk: 0.42410
-k = 4, coeffs: -1.82945, 0.20923
-  0 SNES Function norm 4.372474667792e+00
-      Line search: gnorm after quadratic fit 3.844746296731e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 3.844746296731e+00
-  0 SNES Function norm 4.372474667792e+00
-  1 SNES Function norm 3.096996380459e+01
-k = 4, t1k: -0.39158, t2k: -0.58737
-k = 5, alpha_Vsk: 4.98835, alpha_Vgk: 0.47075
-k = 5, coeffs: -1.93597, 0.32283
-  0 SNES Function norm 3.844746296731e+00
-      Line search: gnorm after quadratic fit 3.392923835213e+00
-      Line search: Quadratically determined step, lambda=1.0000000000000001e-01
-  1 SNES Function norm 3.392923835213e+00
-  0 SNES Function norm 3.844746296731e+00
-  1 SNES Function norm 1.242566303744e+01
-k = 5, t1k: 1.87800, t2k: -0.32309
-k = 6, alpha_Vsk: 5.44490, alpha_Vgk: 0.51637
-k = 6, coeffs: -2.03428, 0.42999
-  0 SNES Function norm 3.392923835213e+00
-      Line search: gnorm after quadratic fit 2.771326011825e+00
-      Line search: Quadratically determined step, lambda=1.4903726369987491e-01
-  1 SNES Function norm 2.771326011825e+00
-  0 SNES Function norm 3.392923835213e+00
-  1 SNES Function norm 8.107406481802e+00
-k = 6, t1k: 3.56450, t2k: -0.14650
-k = 7, alpha_Vsk: 6.10894, alpha_Vgk: 0.58599
-k = 7, coeffs: -2.16675, 0.59473
-  0 SNES Function norm 2.771326011825e+00
-      Line search: gnorm after quadratic fit 1.858200749594e+00
-      Line search: Quadratically determined step, lambda=2.4885633902666895e-01
-  1 SNES Function norm 1.858200749594e+00
-  0 SNES Function norm 2.771326011825e+00
-  1 SNES Function norm 4.814761370147e+00
-k = 7, t1k: 5.50112, t2k: 0.02708
-k = 8, alpha_Vsk: 7.18100, alpha_Vgk: 0.70741
-k = 8, coeffs: -2.35301, 0.88379
-  0 SNES Function norm 1.858200749594e+00
-      Line search: gnorm after quadratic fit 7.572729718696e-01
-      Line search: Quadratically determined step, lambda=4.1558978409313135e-01
-  1 SNES Function norm 7.572729718696e-01
-  0 SNES Function norm 1.858200749594e+00
-  1 SNES Function norm 2.203530665848e+00
-k = 8, t1k: 7.90378, t2k: 0.18181
-k = 9, alpha_Vsk: 8.77443, alpha_Vgk: 0.91558
-k = 9, coeffs: -2.57664, 1.35278
-  0 SNES Function norm 7.572729718696e-01
-      Line search: Using full step: fnorm 7.572729718696e-01 gnorm 6.001332182769e-01
-  1 SNES Function norm 6.001332182769e-01
-  0 SNES Function norm 7.572729718696e-01
-  1 SNES Function norm 6.001332182769e-01
-k = 9, t1k: 10.94117, t2k: 0.27353
-k = 10, alpha_Vsk: 11.64865, alpha_Vgk: 2.11457
-k = 10, coeffs: -2.47666, 2.29038
-  0 SNES Function norm 6.001332182769e-01
-      Line search: Using full step: fnorm 6.001332182769e-01 gnorm 4.689293138518e-03
-  1 SNES Function norm 4.689293138518e-03
-  0 SNES Function norm 6.001332182769e-01
-  1 SNES Function norm 4.689293138518e-03
-k = 10, t1k: 16.72356, t2k: 0.29833
-k = 11, alpha_Vsk: 11.19562, alpha_Vgk: 1.94214
-k = 11, coeffs: -2.58151, 2.04523
-  0 SNES Function norm 4.689293138518e-03
-      Line search: Using full step: fnorm 4.689293138518e-03 gnorm 4.001468791360e-09
-  1 SNES Function norm 4.001468791360e-09
-  0 SNES Function norm 4.689293138518e-03
-  1 SNES Function norm 4.001468791360e-09
-k = 11, t1k: 16.45670, t2k: 0.28819
-Refinement 9: Well-posedness result: 0.2881785429275926
-Refinement 9: Well-posedness2 result: 16.457349739979467
-Slope of P is -0.0005554999749947788, error is 0.00026656844569342885
-Slope of Vg is -0.0004260361577140121, error is 0.0002594748890900329
-Slope of Ug is -0.00034377016303562365, error is 0.0001767904778683098
-Slope of dUg is -0.0003604886801361843, error is 0.00029817924878790193
-Slope of s is -0.0005693452373657245, error is 0.00029054802989712835
-Slope of Vs is -0.0005049872099304979, error is 0.00029625656673801834
-Slope of Ul is -0.0004925247898099745, error is 0.0002779348088256607
-Slope of dUl is 1.240858256336923e-06, error is 1.3584478803530923e-06
+k = 0, coeffs: -3.88113, -2.94196
+k = 0, t1k: -6.98544, t2k: -1.91758
+k = 1, alpha_Vsk: 2.37691, alpha_Vgk: 0.22953
+k = 1, coeffs: -3.64021, -2.56652
+k = 1, t1k: -1.65234, t2k: -1.23475
+k = 2, alpha_Vsk: 2.66672, alpha_Vgk: 0.25380
+k = 2, coeffs: -3.46424, -2.25778
+k = 2, t1k: 1.05073, t2k: -0.86321
+k = 3, alpha_Vsk: 2.95758, alpha_Vgk: 0.27886
+k = 3, coeffs: -3.34528, -2.00592
+k = 3, t1k: 2.81125, t2k: -0.62151
+k = 4, alpha_Vsk: 3.25115, alpha_Vgk: 0.30488
+k = 4, coeffs: -3.27981, -1.80668
+k = 4, t1k: 4.10429, t2k: -0.45096
+k = 5, alpha_Vsk: 3.54802, alpha_Vgk: 0.33194
+k = 5, coeffs: -3.23277, -1.62473
+k = 5, t1k: 5.12661, t2k: -0.32482
+k = 6, alpha_Vsk: 3.84821, alpha_Vgk: 0.36004
+k = 6, coeffs: -3.19480, -1.45071
+k = 6, t1k: 5.97772, t2k: -0.22853
+k = 7, alpha_Vsk: 4.15133, alpha_Vgk: 0.38924
+k = 7, coeffs: -3.16400, -1.28295
+k = 7, t1k: 6.71455, t2k: -0.15332
+k = 8, alpha_Vsk: 4.45677, alpha_Vgk: 0.41953
+k = 8, coeffs: -3.13887, -1.12025
+k = 8, t1k: 7.37215, t2k: -0.09348
+k = 9, alpha_Vsk: 4.76370, alpha_Vgk: 0.45078
+k = 9, coeffs: -3.11824, -0.96178
+k = 9, t1k: 7.97436, t2k: -0.04506
+k = 10, alpha_Vsk: 5.07114, alpha_Vgk: 0.48307
+k = 10, coeffs: -3.10105, -0.80701
+k = 10, t1k: 8.53706, t2k: -0.00521
+k = 11, alpha_Vsk: 5.37797, alpha_Vgk: 0.51616
+k = 11, coeffs: -3.08659, -0.65568
+k = 11, t1k: 9.06958, t2k: 0.02811
+k = 12, alpha_Vsk: 5.68298, alpha_Vgk: 0.55000
+k = 12, coeffs: -3.07417, -0.50768
+k = 12, t1k: 9.57675, t2k: 0.05635
+k = 13, alpha_Vsk: 5.98491, alpha_Vgk: 0.58450
+k = 13, coeffs: -3.06327, -0.36307
+k = 13, t1k: 10.06071, t2k: 0.08058
+k = 14, alpha_Vsk: 6.28251, alpha_Vgk: 0.61939
+k = 14, coeffs: -3.05355, -0.22199
+k = 14, t1k: 10.52209, t2k: 0.10158
+k = 15, alpha_Vsk: 6.60533, alpha_Vgk: 0.65836
+k = 15, coeffs: -3.04362, -0.07014
+k = 15, t1k: 11.00638, t2k: 0.12180
+k = 16, alpha_Vsk: 6.99083, alpha_Vgk: 0.70659
+k = 16, coeffs: -3.03205, 0.11007
+k = 16, t1k: 11.56375, t2k: 0.14317
+k = 17, alpha_Vsk: 7.46577, alpha_Vgk: 0.76847
+k = 17, coeffs: -3.01774, 0.33091
+k = 17, t1k: 12.22056, t2k: 0.16627
+k = 18, alpha_Vsk: 8.07805, alpha_Vgk: 0.85315
+k = 18, coeffs: -2.99802, 0.61443
+k = 18, t1k: 13.02126, t2k: 0.19208
+k = 19, alpha_Vsk: 8.91938, alpha_Vgk: 0.98039
+k = 19, coeffs: -2.96648, 1.00301
+k = 19, t1k: 14.04386, t2k: 0.22237
+k = 20, alpha_Vsk: 11.20723, alpha_Vgk: 1.74314
+k = 20, coeffs: -2.66455, 2.06749
+k = 20, t1k: 16.45485, t2k: 0.28710
+k = 21, alpha_Vsk: 11.19565, alpha_Vgk: 1.71132
+k = 21, coeffs: -2.69730, 2.04487
+k = 21, t1k: 16.44993, t2k: 0.28722
+Solving refinement 4
+boundary_stabilization_delta: 0.00000e+00
+k = 0, alpha_Vsk: 11.19569, alpha_Vgk: 1.76450
+k = 0, coeffs: -2.67071, 2.04488
+k = 0, t1k: 16.45549, t2k: 0.28795
+Solving refinement 5
+boundary_stabilization_delta: 0.00000e+00
+k = 0, alpha_Vsk: 11.19570, alpha_Vgk: 1.80750
+k = 0, coeffs: -2.64924, 2.04486
+k = 0, t1k: 16.45706, t2k: 0.28814
+Solving refinement 6
+boundary_stabilization_delta: 0.00000e+00
+k = 0, alpha_Vsk: 11.19570, alpha_Vgk: 1.84316
+k = 0, coeffs: -2.63141, 2.04486
+k = 0, t1k: 16.45732, t2k: 0.28817
+Solving refinement 7
+boundary_stabilization_delta: 0.00000e+00
+k = 0, alpha_Vsk: 11.19570, alpha_Vgk: 1.87384
+k = 0, coeffs: -2.61607, 2.04486
+k = 0, t1k: 16.45732, t2k: 0.28817
+Solving refinement 8
+boundary_stabilization_delta: 0.00000e+00
+k = 0, alpha_Vsk: 11.19570, alpha_Vgk: 1.90067
+k = 0, coeffs: -2.60266, 2.04486
+k = 0, t1k: 16.45732, t2k: 0.28817
+Solving refinement 9
+boundary_stabilization_delta: 0.00000e+00
+k = 0, alpha_Vsk: 11.19570, alpha_Vgk: 1.92431
+k = 0, coeffs: -2.59084, 2.04486
+k = 0, t1k: 16.45732, t2k: 0.28817
+Solving refinement 10
+boundary_stabilization_delta: 0.00000e+00
+k = 0, alpha_Vsk: 11.19570, alpha_Vgk: 1.94500
+k = 0, coeffs: -2.58049, 2.04486
+k = 0, t1k: 16.45732, t2k: 0.28817
+Refinement 3: Well-posedness result: 0.2872253201888719
+Refinement 3: Well-posedness2 result: 16.45000257022644
+Refinement 4: Well-posedness result: 0.28795241508312946
+Refinement 4: Well-posedness2 result: 16.45560873039904
+Refinement 5: Well-posedness result: 0.28814423644590115
+Refinement 5: Well-posedness2 result: 16.457088955177593
+Refinement 6: Well-posedness result: 0.28817488023973037
+Refinement 6: Well-posedness2 result: 16.457325604832054
+Refinement 7: Well-posedness result: 0.2881747900293362
+Refinement 7: Well-posedness2 result: 16.45732425116975
+Refinement 8: Well-posedness result: 0.28817479002654184
+Refinement 8: Well-posedness2 result: 16.457324251205517
+Refinement 9: Well-posedness result: 0.28817479001142454
+Refinement 9: Well-posedness2 result: 16.457324251240404
+Slope of P is -0.0010269417329915565, error is 0.0008756333822837484
+Slope of Vg is -0.00105033255014374, error is 0.001312489969604033
+Slope of Ug is -0.0008159926907660654, error is 0.001011067838516568
+Slope of dUg is -0.0002983337284371125, error is 0.00038707980671218384
+Slope of s is -0.0010637568177083738, error is 0.0008870316086455292
+Slope of Vs is -0.0014089597837023814, error is 0.0011743486042008868
+Slope of Ul is -0.0009261017186254513, error is 0.0011499287546917086
+Slope of dUl is -1.611136783932227e-05, error is 3.8936556849221794e-06

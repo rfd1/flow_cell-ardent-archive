@@ -1,11 +1,12 @@
 import numpy as np
 import time
-import functools
 import dolfinx
 from dolfinx.fem import (Function, functionspace, Expression,
                          dirichletbc, locate_dofs_geometrical,
                          Constant, assemble_scalar, form,
-                         locate_dofs_topological)
+                         locate_dofs_topological,
+                         create_interpolation_data)
+from dolfinx.fem.petsc import assemble_vector
 import multiphenicsx.fem
 import multiphenicsx.fem.petsc
 from src.flow_cell_mesh import make_gmsh_unstructured, make_gmsh_structured
@@ -30,7 +31,15 @@ from src.van_genuchten_m import (
 # better error handling
 PETSc.Sys.pushErrorHandler('python')
 
-DEFAULT_FLUX_REGULARIZATION_EPS = 0.0
+DEFAULT_BOUNDARY_STABILIZATION_DELTA = 0.0
+ADAPTIVE_OUTLET_REGULARIZATION_MAX_STAGES = 12
+ADAPTIVE_OUTLET_REGULARIZATION_STAGE_MAX_IT = 25
+ADAPTIVE_OUTLET_REGULARIZATION_CLEANUP_MAX_IT = 80
+ADAPTIVE_OUTLET_REGULARIZATION_FINAL_ATOL = 1.0e-6
+ADAPTIVE_OUTLET_REGULARIZATION_DECREASE_FACTOR = 0.5
+ADAPTIVE_OUTLET_REGULARIZATION_INCREASE_FACTOR = 2.0
+ADAPTIVE_OUTLET_REGULARIZATION_MAX_FACTOR = 10.0
+ADAPTIVE_OUTLET_REGULARIZATION_ACCEPT_EPS = 1.0e-4
 
 
 def get_p_wg(T):
@@ -119,7 +128,7 @@ class FlowCell:
                  R=0.0089, petsc_options=None, varphi=1./10.,
                  structured=False, num_refinements=0, m=0.59, beta=None,
                  a=0.5, b=0.5,
-                 flux_regularization_eps: float = DEFAULT_FLUX_REGULARIZATION_EPS):
+                 boundary_stabilization_delta: float = DEFAULT_BOUNDARY_STABILIZATION_DELTA):
 
         # assert that varphi is consistent with N
         self.k = k
@@ -137,8 +146,10 @@ class FlowCell:
             # assert abs(int1 - N*varphi) < np.finfo(float).eps, "phi/N inconsistent"
             (self.mesh, self.ct,
              self.ft, self.markers, self.h) = make_gmsh_structured(
-                 N=10,
-                 phi=varphi, num_refinements=num_refinements, N2=90)
+                 N=N,
+                 phi=varphi,
+                 num_refinements=num_refinements,
+             )
         else:
             (self.mesh, self.ct,
              self.ft, self.markers, self.h) = make_gmsh_unstructured(
@@ -165,10 +176,10 @@ class FlowCell:
         self.R = Constant(self.mesh, default_scalar_type(R))
         self.v = Constant(self.mesh, default_scalar_type(v))
         self.beta = Constant(self.mesh, default_scalar_type(beta))
-        self.flux_regularization_eps = float(flux_regularization_eps)
-        self.flux_regularization = Constant(
+        self.boundary_stabilization_delta = float(boundary_stabilization_delta)
+        self.outlet_regularization_shift = Constant(
             self.mesh,
-            default_scalar_type(self.flux_regularization_eps)
+            default_scalar_type(self.boundary_stabilization_delta)
         )
         self.vgm = VGM_Expressions(R=R, m=m, a=a, b=b)
         self.m = Constant(self.mesh, default_scalar_type(self.vgm.m))
@@ -197,7 +208,7 @@ class FlowCell:
         self.V_Vg = functionspace(self.mesh, ("CG", k))
         self.V_Ug = functionspace(self.mesh, ("CG", k))
         self.V_s = functionspace(self.mesh, ("DG", k - 1))
-        self.V_Vs = functionspace(self.mesh, ("CG", k))
+        self.V_Vs = functionspace(self.mesh, ("DG", k - 1))
         self.V_Ul = functionspace(self.mesh, ("CG", k))
         self.V_R = self.V_Ul.clone()
         dofs_V_P = np.arange(0, self.V_P.dofmap.index_map.size_local
@@ -242,6 +253,7 @@ class FlowCell:
         print(f"R = {self.R.value}, m = {self.m.value}")
         print(f"sc = {self.sc.value}")
         print(f"varphi = {self.varphi}")
+        print(f"boundary_stabilization_delta = {self.boundary_stabilization_delta}")
 
     def get_lmlbar_and_D(self, s, below_cut=False):
         coeffs = [self.one, s, s*s, s*s*s, s*s*s*s]
@@ -320,81 +332,27 @@ class FlowCell:
         self.Vg_kp1 = Function(self.V_Vg)
         self.P_kp1 = Function(self.V_P)
         self.iteration_history = []
+        self.adaptive_iteration_history = []
 
-    def _directional_derivative(self, expr):
-        return dot(ufl.grad(expr), self.n_y)
+    def _get_lmgbar_numeric(self, s_values):
+        values = np.asarray(s_values, dtype=float)
+        one_minus_s = 1.0 - values
+        b = -0.1
+        return (1.0 + b) * one_minus_s / (1.0 + b * one_minus_s)
 
-    def _regularization_residual(self, u):
-        (P, Vg, Ug, s, Vs, Ul, L) = u
-        (
-            vg, tg, lmd_g, vl, tl, lmd_l, M
-        ) = (
-            TestFunction(self.V_P),
-            TestFunction(self.V_Vg),
-            TestFunction(self.V_Ug),
-            TestFunction(self.V_s),
-            TestFunction(self.V_Vs),
-            TestFunction(self.V_Ul),
-            TestFunction(self.V_R)
-        )
-        return [
-            self.zero * P * vg * self.dx,
-            self.flux_regularization
-            * self._directional_derivative(Vg)
-            * self._directional_derivative(tg)
-            * self.dx,
-            self.zero * Ug * lmd_g * self.dx,
-            self.zero * s * vl * self.dx,
-            self.flux_regularization
-            * self._directional_derivative(Vs)
-            * self._directional_derivative(tl)
-            * self.dx,
-            self.zero * Ul * lmd_l * self.dx,
-            self.zero * L * M * self.dx,
-        ]
-
-    def _compile_regularization_jacobian(self, u):
-        if self.flux_regularization_eps == 0.0:
-            return None
-        regularization_residual = self._regularization_residual(u)
-        regularization_jacobian = dolfinx.fem.forms.derivative_block(
-            regularization_residual, u
-        )
-        return dolfinx.fem.form(regularization_jacobian)
-
-    def _assemble_jacobian_with_regularization(
-        self,
-        u,
-        jacobian,
-        regularization_jacobian,
-        preconditioner,
-        restriction,
-        _snes,
-        x,
-        J,
-        P_mat,
-    ):
-        multiphenicsx.fem.petsc.assemble_jacobian(
-            u,
-            jacobian,
-            preconditioner,
-            [],
-            restriction,
-            _snes,
-            x,
-            J,
-            P_mat,
-        )
-        if regularization_jacobian is None:
-            return
-        multiphenicsx.fem.petsc.assemble_matrix(
-            J,
-            regularization_jacobian,
-            [],
-            diag=0.0,
-            restriction=(restriction, restriction),
-        )
-        J.assemble()
+    def _get_lmlbar_and_D_numeric(self, s_values):
+        values = np.asarray(s_values, dtype=float)
+        lm_l = np.asarray(self.vgm.ps(values), dtype=float)
+        D = np.asarray(self.vgm.qs(values), dtype=float)
+        below_cut = values <= self.vgm.sc
+        if np.any(below_cut):
+            safe_values = np.maximum(values[below_cut], np.finfo(float).eps)
+            lm_l_below = lm_l_below_cut(safe_values, self.vgm.a, self.vgm.m)
+            lm_l[below_cut] = lm_l_below
+            D[below_cut] = -lm_l_below * p_c_prime_below_cut(
+                safe_values, self.vgm.R, self.vgm.m
+            )
+        return lm_l, D
 
     def _build_problem(self, petsc_options, petsc_options_prefix):
         F, u = self.express_in_variational_form()
@@ -405,39 +363,112 @@ class FlowCell:
             kind='mpi',
             petsc_options_prefix=petsc_options_prefix
         )
-        problem._regularization_jacobian = self._compile_regularization_jacobian(problem.u)
-        if problem._regularization_jacobian is not None:
-            # Assemble the original Jacobian first, then add a separately
-            # compiled regularization block to avoid mixing the two UFL
-            # paths inside NonlinearProblem.
-            problem.solver.setJacobian(
-                functools.partial(
-                    self._assemble_jacobian_with_regularization,
-                    problem.u,
-                    problem.J,
-                    problem._regularization_jacobian,
-                    problem.preconditioner,
-                    self.restrictions,
-                ),
-                problem.A,
-                problem.P_mat,
-            )
         problem.solver.setConvergenceHistory()
         return problem
 
-    def _solver_options(self, line_search_type):
+    def _compile_outlet_regularization_jacobian(self):
+        trials = [
+            TrialFunction(self.V_P),
+            TrialFunction(self.V_Vg),
+            TrialFunction(self.V_Ug),
+            TrialFunction(self.V_s),
+            TrialFunction(self.V_Vs),
+            TrialFunction(self.V_Ul),
+            TrialFunction(self.V_R),
+        ]
+        tests = [
+            TestFunction(self.V_P),
+            TestFunction(self.V_Vg),
+            TestFunction(self.V_Ug),
+            TestFunction(self.V_s),
+            TestFunction(self.V_Vs),
+            TestFunction(self.V_Ul),
+            TestFunction(self.V_R),
+        ]
+        J_reg = [
+            [
+                self.zero * trials[col] * tests[row] * self.dx
+                for col in range(7)
+            ]
+            for row in range(7)
+        ]
+        # The manuscript stabilization acts only on the Newton Jacobian.
+        J_reg[1][1] = self.outlet_regularization_shift * trials[1] * tests[1] * self.dGt
+        return dolfinx.fem.form(
+            J_reg,
+            dtype=PETSc.ScalarType,
+        )
+
+    def _configure_adaptive_outlet_regularization(self):
+        self._adaptive_outlet_jacobian = self._compile_outlet_regularization_jacobian()
+        self.problem.A.setOption(PETSc.Mat.Option.NEW_NONZERO_ALLOCATION_ERR, False)
+        if self.problem.P_mat is not None:
+            self.problem.P_mat.setOption(
+                PETSc.Mat.Option.NEW_NONZERO_ALLOCATION_ERR,
+                False,
+            )
+        self.problem.solver.setJacobian(
+            self._assemble_adaptive_jacobian,
+            self.problem.A,
+            self.problem.P_mat,
+        )
+
+    def _assemble_adaptive_jacobian(self, _snes, x, J, P_mat):
+        dolfinx.la.petsc._ghost_update(
+            x,
+            PETSc.InsertMode.INSERT,
+            PETSc.ScatterMode.FORWARD,
+        )
+        multiphenicsx.fem.petsc.assign(x, self.problem.u, restriction=self.restrictions)
+
+        J.zeroEntries()
+        multiphenicsx.fem.petsc.assemble_matrix(
+            J,
+            self.problem.J,
+            [],
+            diag=1.0,
+            restriction=(self.restrictions, self.restrictions),
+        )
+        if float(self.outlet_regularization_shift.value) > 0.0:
+            multiphenicsx.fem.petsc.assemble_matrix(
+                J,
+                self._adaptive_outlet_jacobian,
+                [],
+                diag=0.0,
+                restriction=(self.restrictions, self.restrictions),
+            )
+        J.assemble()
+
+        if P_mat is not None and P_mat.handle != J.handle:
+            P_mat.zeroEntries()
+            multiphenicsx.fem.petsc.assemble_matrix(
+                P_mat,
+                self.problem.J,
+                [],
+                diag=1.0,
+                restriction=(self.restrictions, self.restrictions),
+            )
+            if float(self.outlet_regularization_shift.value) > 0.0:
+                multiphenicsx.fem.petsc.assemble_matrix(
+                    P_mat,
+                    self._adaptive_outlet_jacobian,
+                    [],
+                    diag=0.0,
+                    restriction=(self.restrictions, self.restrictions),
+                )
+            P_mat.assemble()
+
+    def _solver_options(self, line_search_type, max_it=1):
         petsc_options = {
             "ksp_type": "preonly",
             "pc_type": "lu",
             "pc_factor_mat_solver_type": "mumps",
             "ksp_error_if_not_converged": True,
-            "snes_monitor": None,
             "snes_error_if_not_converged": False,
-            "snes_max_it": 1,
+            "snes_max_it": max_it,
             "snes_rtol": 1e-10,
-            "snes_atol": 1e-8,
+            "snes_atol": 1e-6,
             "snes_stol": 1e-10,
-            "snes_linesearch_monitor": None,
             "snes_linesearch_type": line_search_type,
             "snes_type": "newtonls"
         }
@@ -477,7 +508,8 @@ class FlowCell:
             ufl.dot(ufl.grad(Ug), self.n_y)*vg*self.dx
             -  P*(self.one/(P - self.P_gw) - self.one)*vg*self.dx_active,
 
-            Ug*tg*self.dx - P*lambda_g*self.K_yy*Vg*tg*self.dx,
+            Ug*tg*self.dx
+            - P*lambda_g*self.K_yy*Vg*tg*self.dx,
 
             Vg*lmd_g*self.dx
             - P*ufl.dot(ufl.grad(lmd_g), self.n_y)*self.dx
@@ -499,14 +531,314 @@ class FlowCell:
         return F, (P, Vg, Ug, s, Vs, Ul, L)
 
     def assemble(self):
+        nonlinear_max_it = 100 if self.boundary_stabilization_delta > 0.0 else 1
         self.problem = self._build_problem(
-            self._solver_options("bt"),
+            self._solver_options("bt", max_it=nonlinear_max_it),
             petsc_options_prefix="flow_cell_bt_"
         )
         self.problem_newton = self._build_problem(
-            self._solver_options("basic"),
+            self._solver_options("basic", max_it=1),
             petsc_options_prefix="flow_cell_basic_"
         )
+        if self.boundary_stabilization_delta > 0.0:
+            self._configure_adaptive_outlet_regularization()
+
+    def _interpolation_cells(self, function_space):
+        mesh = function_space.mesh
+        tdim = mesh.topology.dim
+        cell_map = mesh.topology.index_map(tdim)
+        return np.arange(
+            cell_map.size_local + cell_map.num_ghosts,
+            dtype=np.int32,
+        )
+
+    def _interpolate_initial_guess(self, source_u, target_u):
+        if len(source_u) != len(target_u):
+            raise ValueError(
+                f"Expected {len(target_u)} initial guess fields, got {len(source_u)}"
+            )
+
+        for source_field, target_field in zip(source_u, target_u):
+            cells = self._interpolation_cells(target_field.function_space)
+            interpolation_data = create_interpolation_data(
+                target_field.function_space,
+                source_field.function_space,
+                cells,
+            )
+            target_field.interpolate_nonmatching(
+                source_field,
+                cells,
+                interpolation_data=interpolation_data,
+            )
+            target_field.x.scatter_forward()
+
+    def _initialize_solution_guess(self, u, initial_guess=None):
+        if initial_guess is not None:
+            self._interpolate_initial_guess(initial_guess, u)
+            return
+
+        P, Vg, Ug, s, Vs, Ul, L = u
+        s.interpolate(lambda x: 0.99 - x[1]*0.3)
+        P.interpolate(lambda x: self.P_w - x[1]*(self.P_w - self.P_atm))
+        Vg.interpolate(lambda x: np.full_like(x[1], self.P_w.value - self.P_atm.value))
+        Vs.interpolate(lambda x: np.full_like(x[1], 0.3))
+
+        cg_coords = Vg.function_space.tabulate_dof_coordinates()[:, 1]
+        s_cg = 0.99 - 0.3 * cg_coords
+        P_cg = self.P_w.value - cg_coords * (self.P_w.value - self.P_atm.value)
+        lambda_g = self._get_lmgbar_numeric(s_cg)
+        lambda_l, D = self._get_lmlbar_and_D_numeric(s_cg)
+        Ug.x.array[:] = self.K_yy.value * P_cg * lambda_g * Vg.x.array
+        Ul.x.array[:] = self.v.value * self.K_yy.value * (lambda_l * Vg.x.array + D * 0.3)
+        L.x.array[:] = 0.69
+        for field in u:
+            field.x.scatter_forward()
+
+    def _copy_solution_state(self, source_u, target_u):
+        for source_field, target_field in zip(source_u, target_u):
+            target_field.x.array[:] = source_field.x.array[:]
+            target_field.x.scatter_forward()
+
+    def _snapshot_solution_state(self, u):
+        return [field.x.array.copy() for field in u]
+
+    def _restore_solution_state(self, target_u, state):
+        for values, field in zip(state, target_u):
+            field.x.array[:] = values
+            field.x.scatter_forward()
+
+    def _latest_snes_fnorm(self, problem):
+        fnorms, _ = problem._snes.getConvergenceHistory()
+        if len(fnorms) == 0:
+            return np.inf
+        return float(fnorms[-1])
+
+    def _current_problem_residual_norm(self, problem):
+        multiphenicsx.fem.petsc.assign(problem.u, problem.x, restriction=self.restrictions)
+        multiphenicsx.fem.petsc.assemble_residual(
+            problem.u,
+            problem.F,
+            problem.J,
+            [],
+            self.restrictions,
+            self.restrictions,
+            problem.solver,
+            problem.x,
+            problem.b,
+        )
+        return float(problem.b.norm())
+
+    def _set_boundary_stabilization(self, delta_h: float):
+        self.boundary_stabilization_delta = float(delta_h)
+        self.outlet_regularization_shift.value = default_scalar_type(delta_h)
+
+    def _set_outlet_regularization_shift(self, eta: float):
+        # eta is the total outlet trace shift added to the Newton Jacobian.
+        self.outlet_regularization_shift.value = default_scalar_type(eta)
+
+    def _continuation_deltas(self, target_delta: float) -> list[float]:
+        if target_delta <= 0.0:
+            return []
+
+        if target_delta < 1.0e-12:
+            return [target_delta]
+
+        staged = np.geomspace(target_delta * 1.0e-3, target_delta, num=7)
+        staged = np.unique(np.append(staged, target_delta))
+        return [float(delta) for delta in staged if delta > 0.0]
+
+    def _store_snes_history(self, problem, include_well_posedness=False):
+        fnorms, lit_counts = problem._snes.getConvergenceHistory()
+        self.iteration_history = [
+            {
+                "iteration": i,
+                "boundary_stabilization_delta": self.boundary_stabilization_delta,
+                "fnorm": fnorm,
+                "linear_its": int(lits),
+            }
+            for i, (fnorm, lits) in enumerate(zip(fnorms, lit_counts))
+        ]
+        if not include_well_posedness:
+            return
+
+        P, Vg, Ug, s, Vs, Ul, L = problem.u
+        t2k = self.assess_wp_t2k(s, P, Vs, Vg)
+        t1k = self.assess_wp_t1k(s, P, Vs, Vg)
+        if self.iteration_history:
+            self.iteration_history[-1]["t1k"] = t1k
+            self.iteration_history[-1]["t2k"] = t2k
+
+    def _solve_with_outer_iteration(self):
+        count = 0
+        while (self.problem._snes.getConvergedReason() is None or \
+                self.problem._snes.getConvergedReason() <= 0) and (count < 100):
+            for i in range(len(self.problem.u)):
+                self.problem_newton.u[i].x.array[:] = self.problem.u[i].x.array[:]
+                self.old_values[i].x.array[:] = self.problem.u[i].x.array[:]
+
+            alpha_Vs = self.eval_alpha_Vs(self.old_values[3])
+            alpha_Vg = self.eval_alpha_Vg()
+            print("k = %i, alpha_Vsk: %7.5f, alpha_Vgk: %7.5f" % (count, alpha_Vs, alpha_Vg))
+            coeffs = self.eval_coeffs(self.old_values[3], self.old_values[0],
+                                      self.old_values[1], alpha_Vg, alpha_Vs)
+            print("k = %i, coeffs: %7.5f, %7.5f" % (count, coeffs[0], coeffs[1]))
+
+            self.problem.solve()
+            self.problem_newton.solve()
+
+            t2k = self.assess_wp_t2k(
+                self.problem_newton.u[3], self.problem_newton.u[0],
+                self.problem_newton.u[4], self.problem_newton.u[1],
+                s_k=self.old_values[3], P_k=self.old_values[0],
+                Vg_k=self.old_values[1]
+            )
+            t1k = self.assess_wp_t1k(
+                self.problem_newton.u[3], self.problem_newton.u[0],
+                self.problem_newton.u[4], self.problem_newton.u[1],
+                s_k=self.old_values[3], P_k=self.old_values[0],
+                Vs_k=self.old_values[4]
+            )
+
+            print("k = %i, t1k: %7.5f, t2k: %7.5f" % (count, t1k, t2k))
+            self.iteration_history.append({
+                "iteration": count,
+                "boundary_stabilization_delta": self.boundary_stabilization_delta,
+                "alpha_Vs": alpha_Vs,
+                "alpha_Vg": alpha_Vg,
+                "coeff_Vg": coeffs[0],
+                "coeff_Vs": coeffs[1],
+                "t1k": t1k,
+                "t2k": t2k,
+            })
+            count += 1
+
+        assert self.problem._snes.getConvergedReason() > 0, \
+            "didnt converge: f monitor is\n {}".format(
+                self.problem._snes.getConvergenceHistory()
+            )
+        return self.problem.u
+
+    def _solve_stabilization_continuation(
+        self,
+        target_delta: float,
+        continuation_deltas: list[float],
+        *,
+        max_it: int = 25,
+    ) -> bool:
+        self.iteration_history = []
+        self.problem._snes.setTolerances(max_it=max_it)
+        for delta_h in continuation_deltas:
+            self._set_outlet_regularization_shift(delta_h)
+            print(f"stabilization continuation delta_h: {delta_h:.5e}")
+            self.problem.solve()
+            stage_tolerance = 1.0e-5 if delta_h < target_delta else 5.0e-5
+            if (
+                self.problem._snes.getConvergedReason() <= 0
+                and self._latest_snes_fnorm(self.problem) >= stage_tolerance
+            ):
+                self._set_outlet_regularization_shift(target_delta)
+                return False
+            self._copy_solution_state(self.problem.u, self.problem_newton.u)
+
+        self._set_outlet_regularization_shift(target_delta)
+        self._store_snes_history(self.problem, include_well_posedness=True)
+        return True
+
+    def _solve_with_adaptive_outlet_regularized_newton(self, initial_guess=None):
+        target_delta = float(self.boundary_stabilization_delta)
+        eta_floor = max(target_delta, np.finfo(float).eps)
+        eta = eta_floor
+        eta_max = ADAPTIVE_OUTLET_REGULARIZATION_MAX_FACTOR * eta_floor
+        self.adaptive_iteration_history = []
+
+        self._initialize_solution_guess(self.problem.u, initial_guess=initial_guess)
+        self._initialize_solution_guess(
+            self.problem_newton.u,
+            initial_guess=initial_guess,
+        )
+
+        residual_norm = self._current_problem_residual_norm(self.problem)
+        if residual_norm < ADAPTIVE_OUTLET_REGULARIZATION_FINAL_ATOL:
+            self._set_outlet_regularization_shift(target_delta)
+            self.problem._snes.setTolerances(max_it=5)
+            self.problem.solve()
+            self._copy_solution_state(self.problem.u, self.problem_newton.u)
+            self._store_snes_history(self.problem, include_well_posedness=True)
+            return self.problem.u
+
+        best_state = self._snapshot_solution_state(self.problem.u)
+        best_norm = residual_norm
+
+        for stage in range(ADAPTIVE_OUTLET_REGULARIZATION_MAX_STAGES):
+            self._restore_solution_state(self.problem.u, best_state)
+            self._set_outlet_regularization_shift(eta)
+            self.problem._snes.setTolerances(
+                max_it=ADAPTIVE_OUTLET_REGULARIZATION_STAGE_MAX_IT
+            )
+            self.problem.solve()
+
+            trial_norm = self._current_problem_residual_norm(self.problem)
+            snes_reason = int(self.problem._snes.getConvergedReason())
+            accepted = (
+                np.isfinite(trial_norm)
+                and (
+                    trial_norm < best_norm * (1.0 - ADAPTIVE_OUTLET_REGULARIZATION_ACCEPT_EPS)
+                    or trial_norm < ADAPTIVE_OUTLET_REGULARIZATION_FINAL_ATOL
+                )
+            )
+            self.adaptive_iteration_history.append({
+                "iteration": stage,
+                "rejection": 0,
+                "eta_shift": eta,
+                "fnorm_before": best_norm,
+                "fnorm_after": trial_norm,
+                "lambda": np.nan,
+                "accepted": accepted,
+                "snes_reason": snes_reason,
+            })
+
+            if accepted:
+                best_state = self._snapshot_solution_state(self.problem.u)
+                best_norm = trial_norm
+                if best_norm < ADAPTIVE_OUTLET_REGULARIZATION_FINAL_ATOL:
+                    break
+                if snes_reason > 0:
+                    eta = max(
+                        eta_floor,
+                        eta * ADAPTIVE_OUTLET_REGULARIZATION_DECREASE_FACTOR,
+                    )
+                continue
+
+            self._restore_solution_state(self.problem.u, best_state)
+            eta = min(eta_max, eta * ADAPTIVE_OUTLET_REGULARIZATION_INCREASE_FACTOR)
+
+        self._restore_solution_state(self.problem.u, best_state)
+        cleanup_success = False
+        for eta_cleanup in (eta_floor, 0.0):
+            self._restore_solution_state(self.problem.u, best_state)
+            self._set_outlet_regularization_shift(eta_cleanup)
+            self.problem._snes.setTolerances(
+                max_it=ADAPTIVE_OUTLET_REGULARIZATION_CLEANUP_MAX_IT
+            )
+            self.problem.solve()
+            trial_norm = self._current_problem_residual_norm(self.problem)
+            if np.isfinite(trial_norm) and trial_norm < best_norm:
+                best_state = self._snapshot_solution_state(self.problem.u)
+                best_norm = trial_norm
+            if (
+                self.problem._snes.getConvergedReason() > 0
+                and trial_norm < ADAPTIVE_OUTLET_REGULARIZATION_FINAL_ATOL
+            ):
+                cleanup_success = True
+                break
+
+        self._restore_solution_state(self.problem.u, best_state)
+        self._set_outlet_regularization_shift(0.0)
+        assert cleanup_success or best_norm < ADAPTIVE_OUTLET_REGULARIZATION_FINAL_ATOL, \
+            "didnt converge: best residual is {:.6e}".format(best_norm)
+        self._copy_solution_state(self.problem.u, self.problem_newton.u)
+        self._store_snes_history(self.problem, include_well_posedness=True)
+        return self.problem.u
 
     def assemble_alpha_Vg(self, old_values):
         s_k = old_values[3]
@@ -514,35 +846,61 @@ class FlowCell:
         alpha_5k_inv = self.one / (self.K_yy * P_k * self.get_lmgbar(s_k))
 
         self.indicator_0toy = Function(functionspace(self.mesh, ("DG", 0)))
+        eta = TestFunction(self.indicator_0toy.function_space)
 
         self.bottom_integral_a5ki = form(alpha_5k_inv*self.indicator_0toy*self.dx)
         self.top_integral_a5ki = form(alpha_5k_inv*(self.one - self.indicator_0toy)*self.dx)
+        self.alpha_Vg_cell_form = form(alpha_5k_inv * eta * self.dx)
+
+        tdim = self.mesh.topology.dim
+        self.mesh.topology.create_connectivity(tdim, 0)
+        cell_to_vertices = self.mesh.topology.connectivity(tdim, 0)
+        num_cells = self.mesh.topology.index_map(tdim).size_local
+        self.alpha_Vg_cell_dofs = np.zeros(num_cells, dtype=np.int32)
+        self.alpha_Vg_cell_ymins = np.zeros(num_cells, dtype=float)
+        self.alpha_Vg_cell_ymaxs = np.zeros(num_cells, dtype=float)
+
+        for cell in range(num_cells):
+            vertices = cell_to_vertices.links(cell)
+            y_coords = self.mesh.geometry.x[vertices, 1]
+            self.alpha_Vg_cell_dofs[cell] = self.indicator_0toy.function_space.dofmap.cell_dofs(cell)[0]
+            self.alpha_Vg_cell_ymins[cell] = np.min(y_coords)
+            self.alpha_Vg_cell_ymaxs[cell] = np.max(y_coords)
 
     def eval_alpha_Vg(self):
-        # evaluate alpha_5k
-        tdim = self.mesh.topology.dim
-        coords = self.V_Ug.tabulate_dof_coordinates()
-        integral = 0.
-        for j, y_j in enumerate(coords[:, 1]):
-            if (j == 0):
+        cell_vector = assemble_vector(self.alpha_Vg_cell_form)
+        cell_vector.ghostUpdate(
+            addv=PETSc.InsertMode.ADD_VALUES,
+            mode=PETSc.ScatterMode.REVERSE,
+        )
+
+        cell_integrals = np.asarray(
+            cell_vector.array[self.alpha_Vg_cell_dofs],
+            dtype=float,
+        )
+        cell_order = np.argsort(self.alpha_Vg_cell_ymins, kind="mergesort")
+        cell_ymins = self.alpha_Vg_cell_ymins[cell_order]
+        cell_ymaxs = self.alpha_Vg_cell_ymaxs[cell_order]
+        cell_integrals = cell_integrals[cell_order]
+        total_integral = float(np.sum(cell_integrals))
+        indicator = np.zeros_like(cell_integrals)
+
+        coords = self.V_Ug.tabulate_dof_coordinates()[:, 1]
+        integral = 0.0
+        for j, y_j in enumerate(coords):
+            if j == 0:
                 continue
 
-            cells_bottom = locate_entities(self.mesh, tdim, lambda x: x[1] <= y_j)
-            cells_top = locate_entities(self.mesh, tdim, lambda x: x[1] >= y_j)
-            self.indicator_0toy.x.array[cells_bottom] = np.full_like(
-                cells_bottom, 1.0, dtype=default_scalar_type
-            )
-            self.indicator_0toy.x.array[cells_top] = np.full_like(
-                cells_top, 0.0, dtype=default_scalar_type
-            )
-            integrand = min(
-                assemble_scalar(self.bottom_integral_a5ki),
-                assemble_scalar(self.top_integral_a5ki)
-            )
-            dy = coords[j, 1] - coords[j-1, 1]
-            integral += integrand*dy
+            bottom_end = np.searchsorted(cell_ymaxs, y_j, side="right")
+            top_start = np.searchsorted(cell_ymins, y_j, side="left")
+            indicator[:bottom_end] = 1.0
+            indicator[top_start:] = 0.0
+            bottom_value = float(np.dot(indicator, cell_integrals))
+            top_value = total_integral - bottom_value
+            dy = y_j - coords[j - 1]
+            integral += min(bottom_value, top_value) * dy
 
-        return integral
+        return float(integral)
 
     def eval_alpha_Vs(self, s_k):
         lm_l__bar, Dbar = self.get_lmlbar_and_D(s_k)
@@ -744,7 +1102,7 @@ class FlowCell:
     #     assert i < max_iterations, "Did not converge within the maximum number of iterations"
     #     return self.problem.u
 
-    def solve_iteratively(self):
+    def solve_iteratively(self, initial_guess=None):
         """Solve equations iteratively
 
         Parameters
@@ -771,89 +1129,20 @@ class FlowCell:
         )
         self.assemble_alpha_Vg(self.old_values)
         self.iteration_history = []
-        print(f"flux_regularization_eps: {self.flux_regularization_eps:.5e}")
+        target_delta = float(self.boundary_stabilization_delta)
+        print(f"boundary_stabilization_delta: {target_delta:.5e}")
 
-        P, Vg, Ug, s, Vs, Ul, L = self.problem.u
-        s.interpolate(lambda x: 0.99 - x[1]*0.3)
-        P.interpolate(lambda x: self.P_w - x[1]*(self.P_w - self.P_atm))
-        Ul.interpolate(lambda x: np.ones_like(x[1])*10.)
-        Vg.interpolate(lambda x: np.ones_like(x[1])*0.1)
-        # Ug.interpolate(lambda x: x[1]*0.1)
-        # Vs.interpolate(lambda x: np.ones_like(x[1])*0.01)
-        L.x.array[:] = 0.99 - 0.3
-
-        count = 0
-        while (self.problem._snes.getConvergedReason() is None or \
-                self.problem._snes.getConvergedReason() <= 0) and (count < 100):
-            for i in range(len(self.problem.u)):
-                self.problem_newton.u[i].x.array[:] = self.problem.u[i].x.array[:]
-                self.old_values[i].x.array[:] = self.problem.u[i].x.array[:]
-
-            alpha_Vs = self.eval_alpha_Vs(self.old_values[3])
-            alpha_Vg = self.eval_alpha_Vg()
-            print("k = %i, alpha_Vsk: %7.5f, alpha_Vgk: %7.5f" % (count, alpha_Vs, alpha_Vg))
-            coeffs = self.eval_coeffs(self.old_values[3], self.old_values[0],
-                                      self.old_values[1], alpha_Vg, alpha_Vs)
-            print("k = %i, coeffs: %7.5f, %7.5f" % (count, coeffs[0], coeffs[1]))
-
-            self.problem.solve()
-            P, Vg, Ug, s, Vs, Ul, L = self.problem.u
-            # time.sleep(1.)
-
-            # time.sleep(1.)
-            self.problem_newton.solve()
-
-            t2k = self.assess_wp_t2k(
-                self.problem_newton.u[3], self.problem_newton.u[0],
-                self.problem_newton.u[4], self.problem_newton.u[1],
-                s_k=self.old_values[3], P_k=self.old_values[0],
-                Vg_k=self.old_values[1]
+        if target_delta <= 0.0:
+            self._initialize_solution_guess(self.problem.u, initial_guess=initial_guess)
+            self._initialize_solution_guess(
+                self.problem_newton.u,
+                initial_guess=initial_guess,
             )
-            t1k = self.assess_wp_t1k(
-                self.problem_newton.u[3], self.problem_newton.u[0],
-                self.problem_newton.u[4], self.problem_newton.u[1],
-                s_k=self.old_values[3], P_k=self.old_values[0],
-                Vs_k=self.old_values[4]
-            )
+            return self._solve_with_outer_iteration()
 
-            print("k = %i, t1k: %7.5f, t2k: %7.5f" % (count, t1k, t2k))
-            self.iteration_history.append({
-                "iteration": count,
-                "flux_regularization_eps": self.flux_regularization_eps,
-                "alpha_Vs": alpha_Vs,
-                "alpha_Vg": alpha_Vg,
-                "coeff_Vg": coeffs[0],
-                "coeff_Vs": coeffs[1],
-                "t1k": t1k,
-                "t2k": t2k,
-            })
-            count += 1
-
-        # print(f"START: skp1(max) = {np.max(u.x.array[subset_s])}", end=", ")
-        # print(f"skp1(min) = {np.min(u.x.array[subset_s])}", end=", ")
-        # print(f"Pg(min) = {np.min(P.x.array[subset_g])}", end=", ")
-        # print(f"Pg(max) = {np.max(P.x.array[subset_g])}")
-        # self.snes_solver.solve(None, u.x.petsc_vec)
-        assert self.problem._snes.getConvergedReason() > 0, \
-            "didnt converge: f monitor is\n {}".format(
-                self.problem._snes.getConvergenceHistory()
-            )
-        # P, Vg, Ug, s, Vs, Ul = ufl.split(u)
-        # print(f"END: skp1(max) = {np.max(u.x.array[subset_s])}", end=", ")
-        # print(f"skp1(min) = {np.min(u.x.array[subset_s])}", end=", ")
-        # print(f"Pg(min) = {np.min(u.x.array[subset_g])}", end=", ")
-        # print(f"Pg(max) = {np.max(u.x.array[subset_g])}")
-
-        # ss = Function(V__s)
-        # ss.interpolate(s)
-        # print(f"ss min = {np.min(ss.x.array)}", end=", ")
-        # print(f"ss max= {np.max(ss.x.array)}", end=", ")
-        # PP = Function(V__P)
-        # PP.interpolate(P)
-        # print(f"PP min= {np.min(PP.x.array)}", end=", ")
-        # print(f"PP max= {np.max(PP.x.array)}")
-
-        return self.problem.u
+        return self._solve_with_adaptive_outlet_regularized_newton(
+            initial_guess=initial_guess,
+        )
 
     def get_mass_balance_error_mixed(self, Ul, Ug, s, Pg):
         gas_exiting = assemble_scalar(form(Ug*self.dGt))

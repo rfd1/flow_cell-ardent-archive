@@ -1,0 +1,648 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Optional
+
+import numpy as np
+from petsc4py import PETSc
+
+from src.flow_cell_mesh import make_structured_vertices, make_unstructured_vertices
+from src.units import (
+    GPU_to_SI,
+    R_SI_UNITS,
+    bar_to_Pa,
+    celcius_to_kelvin,
+    inches_to_meters,
+    mil_to_meters,
+    psig_to_Pa,
+)
+from src.van_genuchten_m import (
+    VGM_Expressions,
+    lm_l_below_cut,
+    lm_l_prime_below_cut,
+    negative_lmlpcp_p_below_cut,
+    p_c_prime_below_cut,
+)
+
+
+PETSc.Sys.pushErrorHandler("python")
+
+
+DEFAULT_PRESSURE_FLOOR = 1.0e-8
+DEFAULT_SATURATION_FLOOR = 1.0e-8
+DEFAULT_BOUNDARY_STABILIZATION_DELTA = 0.0
+
+
+def get_p_wg(T: float) -> float:
+    """Get the saturation pressure of water in Pa."""
+    a1 = 875278.0
+    a2 = -5958.08
+    a3 = 10.18
+    return a1 + a2 * T + a3 * T * T
+
+
+class Parameters:
+    """Dimensionless parameter helper matching ``src.flow_cell.Parameters``."""
+
+    def __init__(
+        self,
+        p_f__psig: float = 140.0,
+        p_w__psig: float = 40.0,
+        p_atm__psig: float = 0.0,
+        r_bar: float = 0.0990,
+        m: float = 0.59,
+        a: float = 0.5,
+        b: float = 0.5,
+        k_yy: float = 1.04e-10,
+    ) -> None:
+        self.l_x = inches_to_meters(3.0)
+        self.l_y = inches_to_meters(30.0)
+        self.h = 2.0 * mil_to_meters(12.0)
+        self.k_yy = k_yy
+        self.beta = self.l_x / self.l_y
+        self.mu_l = 1.0e-3
+        self.mu_g = 1.81e-5
+        self.d_l = 55300.0
+        self.T = celcius_to_kelvin(20.0)
+        self.r = bar_to_Pa(r_bar)
+        self.pi = GPU_to_SI(131.3)
+        self.m = m
+        self.a = a
+        self.b = b
+
+        self.p_f = psig_to_Pa(p_f__psig)
+        self.p_w = psig_to_Pa(p_w__psig)
+        self.p_atm = psig_to_Pa(p_atm__psig)
+        self.p_gw = get_p_wg(self.T)
+
+        self.is_scaled = False
+
+    def scale(self) -> None:
+        self.d_f = self.p_f / (R_SI_UNITS * self.T)
+        self.K_yy = self.p_f * self.h * self.k_yy / (
+            R_SI_UNITS * self.T * self.mu_g * self.l_y * self.l_y * self.pi
+        )
+        self.R = self.r / self.p_f
+        self.P_w = self.p_w / self.p_f
+        self.P_gw = self.p_gw / self.p_f
+        self.P_atm = self.p_atm / self.p_f
+        self.v = (self.mu_g / self.d_f) / (self.mu_l / self.d_l)
+        self.is_scaled = True
+
+    def make_kwargs(self) -> dict:
+        if not self.is_scaled:
+            self.scale()
+        return {
+            key: getattr(self, key)
+            for key in [
+                "P_gw",
+                "P_w",
+                "P_atm",
+                "K_yy",
+                "R",
+                "m",
+                "a",
+                "b",
+                "v",
+                "beta",
+            ]
+        }
+
+
+@dataclass(frozen=True)
+class BlockLayout:
+    P: slice
+    Vg: slice
+    Ug: slice
+    s: slice
+    Vs: slice
+    Ul: slice
+    T: slice
+
+
+@dataclass(frozen=True)
+class ReferenceBasis:
+    nodes: np.ndarray
+    values: np.ndarray
+    derivatives: np.ndarray
+
+
+def _lagrange_basis(nodes: np.ndarray, xq: np.ndarray) -> ReferenceBasis:
+    if len(nodes) == 1:
+        values = np.ones((len(xq), 1), dtype=float)
+        derivatives = np.zeros_like(values)
+        return ReferenceBasis(nodes=nodes, values=values, derivatives=derivatives)
+
+    values = np.zeros((len(xq), len(nodes)), dtype=float)
+    derivatives = np.zeros_like(values)
+    for i, node_i in enumerate(nodes):
+        poly = np.poly1d([1.0])
+        for j, node_j in enumerate(nodes):
+            if i == j:
+                continue
+            poly *= np.poly1d([1.0, -node_j]) / (node_i - node_j)
+        values[:, i] = poly(xq)
+        derivatives[:, i] = np.polyder(poly)(xq)
+    return ReferenceBasis(nodes=nodes, values=values, derivatives=derivatives)
+
+
+def _cg_coordinates(vertices: np.ndarray, degree: int) -> np.ndarray:
+    coords = [vertices[0]]
+    ref_nodes = np.linspace(0.0, 1.0, degree + 1)
+    for left, right in zip(vertices[:-1], vertices[1:]):
+        local = left + (right - left) * ref_nodes
+        coords.extend(local[1:])
+    return np.asarray(coords, dtype=float)
+
+
+def _dg_coordinates(vertices: np.ndarray, degree: int) -> np.ndarray:
+    coords = []
+    if degree == 0:
+        ref_nodes = np.array([0.5], dtype=float)
+    else:
+        ref_nodes = np.linspace(0.0, 1.0, degree + 1)
+    for left, right in zip(vertices[:-1], vertices[1:]):
+        coords.extend(left + (right - left) * ref_nodes)
+    return np.asarray(coords, dtype=float)
+
+
+class FlowCellPETSc1D:
+    """Hand-assembled 1D mixed flow-cell solver using PETSc SNES."""
+
+    def __init__(
+        self,
+        N: int = 10,
+        k: int = 1,
+        v: Optional[float] = None,
+        K_yy: Optional[float] = None,
+        P_w: float = 0.28,
+        P_atm: float = 0.1,
+        P_gw: float = 0.01,
+        R: float = 0.0089,
+        petsc_options: Optional[dict] = None,
+        varphi: float = 1.0 / 10.0,
+        structured: bool = False,
+        num_refinements: int = 0,
+        m: float = 0.59,
+        beta: Optional[float] = None,
+        a: float = 0.5,
+        b: float = 0.5,
+        quadrature_degree: Optional[int] = None,
+        pressure_floor: float = DEFAULT_PRESSURE_FLOOR,
+        saturation_floor: float = DEFAULT_SATURATION_FLOOR,
+        boundary_stabilization_delta: float = DEFAULT_BOUNDARY_STABILIZATION_DELTA,
+        line_search_type: str = "bt",
+    ) -> None:
+        if k < 1:
+            raise ValueError("k must be at least 1")
+        if v is None:
+            raise ValueError("v must be provided, e.g. via Parameters().make_kwargs()")
+
+        self.k = int(k)
+        self.p = self.k - 1
+        self.N = int(N)
+        self.N_eff = self.N * 2 ** int(num_refinements)
+        self.varphi = float(varphi)
+        self.structured = bool(structured)
+        self.K_yy = 1.0 if K_yy is None else float(K_yy)
+        self.P_w = float(P_w)
+        self.P_atm = float(P_atm)
+        self.P_gw = float(P_gw)
+        self.R = float(R)
+        self.v = float(v)
+        self.beta = 1.0 if beta is None else float(beta)
+        self.line_search_type = line_search_type
+        self.pressure_floor = float(pressure_floor)
+        self.saturation_floor = float(saturation_floor)
+        self.boundary_stabilization_delta = float(boundary_stabilization_delta)
+        self.outlet_regularization_shift = float(boundary_stabilization_delta)
+        self.petsc_options = dict(petsc_options or {})
+
+        self.vgm = VGM_Expressions(R=R, m=m, a=a, b=b)
+        self.a = float(self.vgm.a)
+        self.b = float(self.vgm.b)
+        self.m = float(self.vgm.m)
+        self._lambda_g_b = -0.1
+
+        self.vertices = (
+            make_structured_vertices(
+                N=self.N,
+                phi=self.varphi,
+                num_refinements=num_refinements,
+            )
+            if self.structured
+            else make_unstructured_vertices(
+                N=self.N,
+                phi=self.varphi,
+                num_refinements=num_refinements,
+            )
+        )
+        self.num_elements = len(self.vertices) - 1
+        self.element_lengths = np.diff(self.vertices)
+        self.h = float(np.min(self.element_lengths))
+        self.active_cells = np.arange(self.num_elements) < self.N_eff
+
+        self.cg_coords = _cg_coordinates(self.vertices, self.k)
+        self.dg_coords = _dg_coordinates(self.vertices, self.p)
+        self.n_cg = len(self.cg_coords)
+        self.n_dg = len(self.dg_coords)
+        self.num_dofs = 3 * self.n_dg + 3 * self.n_cg + 1
+        self.layout = BlockLayout(
+            P=slice(0, self.n_dg),
+            Vg=slice(self.n_dg, self.n_dg + self.n_cg),
+            Ug=slice(self.n_dg + self.n_cg, self.n_dg + 2 * self.n_cg),
+            s=slice(self.n_dg + 2 * self.n_cg, 2 * self.n_dg + 2 * self.n_cg),
+            Vs=slice(2 * self.n_dg + 2 * self.n_cg, 3 * self.n_dg + 2 * self.n_cg),
+            Ul=slice(3 * self.n_dg + 2 * self.n_cg, 3 * self.n_dg + 3 * self.n_cg),
+            T=slice(3 * self.n_dg + 3 * self.n_cg, 3 * self.n_dg + 3 * self.n_cg + 1),
+        )
+
+        if quadrature_degree is None:
+            quadrature_degree = max(2 * self.k + 4, 8)
+        self.quadrature_degree = int(quadrature_degree)
+        xq, wq = np.polynomial.legendre.leggauss(self.quadrature_degree)
+        self.quad_x = 0.5 * (xq + 1.0)
+        self.quad_w = 0.5 * wq
+        self.cg_basis = _lagrange_basis(np.linspace(0.0, 1.0, self.k + 1), self.quad_x)
+        dg_nodes = np.array([0.5], dtype=float) if self.p == 0 else np.linspace(0.0, 1.0, self.p + 1)
+        self.dg_basis = _lagrange_basis(dg_nodes, self.quad_x)
+
+        self._residual_buffer = np.zeros(self.num_dofs, dtype=float)
+        self._jacobian_buffer = np.zeros((self.num_dofs, self.num_dofs), dtype=float)
+
+        self._solution_vec: Optional[PETSc.Vec] = None
+        self._residual_vec: Optional[PETSc.Vec] = None
+        self._jacobian_mat: Optional[PETSc.Mat] = None
+        self.snes: Optional[PETSc.SNES] = None
+        self.options_prefix = f"flow_cell_petsc_{id(self)}_"
+        self.iteration_history = []
+
+        self.Eg_mixed: Optional[float] = None
+        self.El_mixed: Optional[float] = None
+        self.Eg_mixed_bot: Optional[float] = None
+        self.Ug_out: Optional[float] = None
+        self.Ul_out: Optional[float] = None
+        self.s_out: Optional[float] = None
+
+    def print_dimensionless_parameters(self) -> None:
+        print(
+            f"K_yy = {self.K_yy}, beta = {self.beta}, v = {self.v}, "
+            f"P_w = {self.P_w}, P_atm = {self.P_atm}, P_gw = {self.P_gw}, "
+            f"R = {self.R}, m = {self.m}, varphi = {self.varphi}, "
+            f"boundary_stabilization_delta = {self.boundary_stabilization_delta}"
+        )
+
+    def _cg_element_dofs(self, cell: int) -> np.ndarray:
+        start = cell * self.k
+        return np.arange(start, start + self.k + 1, dtype=int)
+
+    def _dg_element_dofs(self, cell: int) -> np.ndarray:
+        width = self.p + 1
+        start = cell * width
+        return np.arange(start, start + width, dtype=int)
+
+    def _split(self, x: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, float]:
+        return (
+            x[self.layout.P],
+            x[self.layout.Vg],
+            x[self.layout.Ug],
+            x[self.layout.s],
+            x[self.layout.Vs],
+            x[self.layout.Ul],
+            float(x[self.layout.T][0]),
+        )
+
+    def _get_lmlbar_and_D(self, s: np.ndarray | float) -> tuple[np.ndarray, np.ndarray]:
+        values = np.asarray(s, dtype=float)
+        lml = np.empty_like(values)
+        D = np.empty_like(values)
+        mask = values <= self.vgm.sc
+        safe = np.maximum(values[mask], self.saturation_floor)
+        lml[mask] = lm_l_below_cut(safe, self.a, self.m)
+        D[mask] = -lm_l_below_cut(safe, self.a, self.m) * p_c_prime_below_cut(safe, self.R, self.m)
+        lml[~mask] = self.vgm.ps(values[~mask])
+        D[~mask] = self.vgm.qs(values[~mask])
+        return lml, D
+
+    def _get_lmlbar_and_D_prime(self, s: np.ndarray | float) -> tuple[np.ndarray, np.ndarray]:
+        values = np.asarray(s, dtype=float)
+        lml_p = np.empty_like(values)
+        D_p = np.empty_like(values)
+        mask = values <= self.vgm.sc
+        safe = np.maximum(values[mask], self.saturation_floor)
+        lml_p[mask] = lm_l_prime_below_cut(safe, self.a, self.m)
+        D_p[mask] = negative_lmlpcp_p_below_cut(safe, self.a, self.m, self.R)
+        lml_p[~mask] = np.polyder(self.vgm.ps)(values[~mask])
+        D_p[~mask] = np.polyder(self.vgm.qs)(values[~mask])
+        return lml_p, D_p
+
+    def _get_lmgbar(self, s: np.ndarray | float) -> np.ndarray:
+        values = np.asarray(s, dtype=float)
+        one_minus_s = 1.0 - values
+        denom = 1.0 + self._lambda_g_b * one_minus_s
+        return (1.0 + self._lambda_g_b) * one_minus_s / denom
+
+    def _get_lmgbar_prime(self, s: np.ndarray | float) -> np.ndarray:
+        values = np.asarray(s, dtype=float)
+        one_minus_s = 1.0 - values
+        denom = 1.0 + self._lambda_g_b * one_minus_s
+        return -(1.0 + self._lambda_g_b) / (denom * denom)
+
+    def _safe_F(self, P: np.ndarray | float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        values = np.asarray(P, dtype=float)
+        denom = np.maximum(values - self.P_gw, self.pressure_floor)
+        F = 1.0 / denom - 1.0
+        F_p = -(1.0 / (denom * denom))
+        PF_p = F + values * F_p
+        return F, F_p, PF_p
+
+    def assemble(self) -> None:
+        if self.snes is not None:
+            return
+
+        self._solution_vec = PETSc.Vec().createSeq(self.num_dofs, comm=PETSc.COMM_SELF)
+        self._residual_vec = PETSc.Vec().createSeq(self.num_dofs, comm=PETSc.COMM_SELF)
+        self._jacobian_mat = PETSc.Mat().createDense([self.num_dofs, self.num_dofs], comm=PETSc.COMM_SELF)
+        self._jacobian_mat.setUp()
+
+        self.snes = PETSc.SNES().create(comm=PETSc.COMM_SELF)
+        self.snes.setType("newtonls")
+        self.snes.setFunction(self._petsc_residual, self._residual_vec)
+        self.snes.setJacobian(self._petsc_jacobian, self._jacobian_mat, self._jacobian_mat)
+        self.snes.setConvergenceHistory()
+        self.snes.setOptionsPrefix(self.options_prefix)
+
+        defaults = {
+            "ksp_type": "preonly",
+            "pc_type": "lu",
+            "snes_type": "newtonls",
+            "snes_linesearch_type": self.line_search_type,
+            "snes_max_it": 50,
+            "snes_rtol": 1.0e-10,
+            "snes_atol": 1.0e-8,
+            "snes_stol": 1.0e-10,
+        }
+        opts = PETSc.Options()
+        opts.prefixPush(self.options_prefix)
+        for key, value in {**defaults, **self.petsc_options}.items():
+            opts[key] = value
+        opts.prefixPop()
+        self.snes.setFromOptions()
+
+    def _make_initial_guess(self) -> np.ndarray:
+        x0 = np.zeros(self.num_dofs, dtype=float)
+        P0 = self.P_w - self.dg_coords * (self.P_w - self.P_atm)
+        s0 = 0.99 - 0.3 * self.dg_coords
+        Pcg = self.P_w - self.cg_coords * (self.P_w - self.P_atm)
+        scg = 0.99 - 0.3 * self.cg_coords
+        Vg0 = np.full_like(self.cg_coords, self.P_w - self.P_atm)
+        Vs0 = np.full_like(self.dg_coords, 0.3)
+        lambda_g = self._get_lmgbar(scg)
+        lambda_l, D = self._get_lmlbar_and_D(scg)
+        Ug0 = self.K_yy * Pcg * lambda_g * Vg0
+        Ul0 = self.v * self.K_yy * (lambda_l * Vg0 + D * 0.3)
+        x0[self.layout.P] = P0
+        x0[self.layout.Vg] = Vg0
+        x0[self.layout.Ug] = Ug0
+        x0[self.layout.s] = s0
+        x0[self.layout.Vs] = Vs0
+        x0[self.layout.Ul] = Ul0
+        x0[self.layout.T] = np.array([0.69], dtype=float)
+        return x0
+
+    def _assemble_system(
+        self,
+        x: np.ndarray,
+        residual: Optional[np.ndarray] = None,
+        jacobian: Optional[np.ndarray] = None,
+    ) -> None:
+        if residual is not None:
+            residual.fill(0.0)
+        if jacobian is not None:
+            jacobian.fill(0.0)
+
+        P, Vg, Ug, s, Vs, Ul, T = self._split(x)
+        phi = self.cg_basis.values
+        dphi = self.cg_basis.derivatives
+        psi = self.dg_basis.values
+        weights = self.quad_w
+        nuK = self.v * self.K_yy
+
+        for cell in range(self.num_elements):
+            h = self.element_lengths[cell]
+            cg_dofs = self._cg_element_dofs(cell)
+            dg_dofs = self._dg_element_dofs(cell)
+
+            rows_P = self.layout.P.start + dg_dofs
+            rows_Vg = self.layout.Vg.start + cg_dofs
+            rows_Ug = self.layout.Ug.start + cg_dofs
+            rows_s = self.layout.s.start + dg_dofs
+            rows_Vs = self.layout.Vs.start + dg_dofs
+            rows_Ul = self.layout.Ul.start + cg_dofs
+
+            P_loc = P[dg_dofs]
+            Vg_loc = Vg[cg_dofs]
+            Ug_loc = Ug[cg_dofs]
+            s_loc = s[dg_dofs]
+            Vs_loc = Vs[dg_dofs]
+            Ul_loc = Ul[cg_dofs]
+            active = self.active_cells[cell]
+
+            for q, weight in enumerate(weights):
+                phi_q = phi[q]
+                dphi_q = dphi[q]
+                psi_q = psi[q]
+                mass = h * weight
+                grad = weight
+
+                P_q = float(psi_q @ P_loc)
+                s_q = float(psi_q @ s_loc)
+                Vs_q = float(psi_q @ Vs_loc)
+                Vg_q = float(phi_q @ Vg_loc)
+                Ug_q = float(phi_q @ Ug_loc)
+                Ul_q = float(phi_q @ Ul_loc)
+                dUg_q = float(dphi_q @ Ug_loc) / h
+                dUl_q = float(dphi_q @ Ul_loc) / h
+
+                F_q, Fp_q, PFp_q = self._safe_F(P_q)
+                lambda_g_q = float(self._get_lmgbar(s_q))
+                lambda_g_p_q = float(self._get_lmgbar_prime(s_q))
+                lambda_l_q = float(self._get_lmlbar_and_D(s_q)[0])
+                D_q = float(self._get_lmlbar_and_D(s_q)[1])
+                lambda_l_p_q = float(self._get_lmlbar_and_D_prime(s_q)[0])
+                D_p_q = float(self._get_lmlbar_and_D_prime(s_q)[1])
+
+                if residual is not None:
+                    residual[rows_P] += mass * dUg_q * psi_q
+                    residual[rows_Vg] += mass * (Ug_q - self.K_yy * P_q * lambda_g_q * Vg_q) * phi_q
+                    residual[rows_Ug] += mass * Vg_q * phi_q - grad * P_q * dphi_q
+                    residual[rows_s] += mass * dUl_q * psi_q
+                    residual[rows_Vs] += mass * (Ul_q - nuK * (lambda_l_q * Vg_q + D_q * Vs_q)) * psi_q
+                    residual[rows_Ul] += mass * Vs_q * phi_q - grad * s_q * dphi_q
+                    if active:
+                        residual[rows_P] -= mass * P_q * F_q * psi_q
+                        residual[rows_s] += mass * self.P_gw * F_q * psi_q
+
+                if jacobian is not None:
+                    jacobian[np.ix_(rows_P, self.layout.Ug.start + cg_dofs)] += grad * np.outer(psi_q, dphi_q)
+                    jacobian[np.ix_(rows_Vg, self.layout.Ug.start + cg_dofs)] += mass * np.outer(phi_q, phi_q)
+                    jacobian[np.ix_(rows_Vg, self.layout.P.start + dg_dofs)] -= (
+                        mass * self.K_yy * lambda_g_q * Vg_q * np.outer(phi_q, psi_q)
+                    )
+                    jacobian[np.ix_(rows_Vg, self.layout.s.start + dg_dofs)] -= (
+                        mass * self.K_yy * P_q * lambda_g_p_q * Vg_q * np.outer(phi_q, psi_q)
+                    )
+                    jacobian[np.ix_(rows_Vg, self.layout.Vg.start + cg_dofs)] -= (
+                        mass * self.K_yy * P_q * lambda_g_q * np.outer(phi_q, phi_q)
+                    )
+
+                    jacobian[np.ix_(rows_Ug, self.layout.P.start + dg_dofs)] -= grad * np.outer(dphi_q, psi_q)
+                    jacobian[np.ix_(rows_Ug, self.layout.Vg.start + cg_dofs)] += mass * np.outer(phi_q, phi_q)
+
+                    jacobian[np.ix_(rows_s, self.layout.Ul.start + cg_dofs)] += grad * np.outer(psi_q, dphi_q)
+
+                    jacobian[np.ix_(rows_Vs, self.layout.Ul.start + cg_dofs)] += mass * np.outer(psi_q, phi_q)
+                    jacobian[np.ix_(rows_Vs, self.layout.Vg.start + cg_dofs)] -= (
+                        mass * nuK * lambda_l_q * np.outer(psi_q, phi_q)
+                    )
+                    jacobian[np.ix_(rows_Vs, self.layout.s.start + dg_dofs)] -= (
+                        mass * nuK * (lambda_l_p_q * Vg_q + D_p_q * Vs_q) * np.outer(psi_q, psi_q)
+                    )
+                    jacobian[np.ix_(rows_Vs, self.layout.Vs.start + dg_dofs)] -= (
+                        mass * nuK * D_q * np.outer(psi_q, psi_q)
+                    )
+
+                    jacobian[np.ix_(rows_Ul, self.layout.s.start + dg_dofs)] -= grad * np.outer(dphi_q, psi_q)
+                    jacobian[np.ix_(rows_Ul, self.layout.Vs.start + dg_dofs)] += mass * np.outer(phi_q, psi_q)
+
+                    if active:
+                        jacobian[np.ix_(rows_P, self.layout.P.start + dg_dofs)] -= (
+                            mass * PFp_q * np.outer(psi_q, psi_q)
+                        )
+                        jacobian[np.ix_(rows_s, self.layout.P.start + dg_dofs)] += (
+                            mass * self.P_gw * Fp_q * np.outer(psi_q, psi_q)
+                        )
+
+        if residual is not None:
+            residual[self.layout.Ug.start] -= self.P_w
+            residual[self.layout.Ug.stop - 1] += self.P_atm
+            residual[self.layout.Ul.start] -= 1.0
+            residual[self.layout.Ul.stop - 1] += T
+            lambda_l_T = float(self._get_lmlbar_and_D(T)[0])
+            residual[self.layout.T.start] = Ul[-1] - nuK * lambda_l_T * Vg[-1]
+
+        if jacobian is not None:
+            # Match the manuscript semantics: outlet stabilization regularizes the
+            # Newton Jacobian only, not the nonlinear residual.
+            jacobian[self.layout.Vg.stop - 1, self.layout.Vg.stop - 1] += self.outlet_regularization_shift
+            jacobian[self.layout.Ul.stop - 1, self.layout.T.start] += 1.0
+            lambda_l_T = float(self._get_lmlbar_and_D(T)[0])
+            lambda_l_T_p = float(self._get_lmlbar_and_D_prime(T)[0])
+            jacobian[self.layout.T.start, self.layout.Ul.stop - 1] += 1.0
+            jacobian[self.layout.T.start, self.layout.Vg.stop - 1] -= nuK * lambda_l_T
+            jacobian[self.layout.T.start, self.layout.T.start] -= nuK * lambda_l_T_p * Vg[-1]
+
+    def _petsc_residual(self, snes: PETSc.SNES, x: PETSc.Vec, f: PETSc.Vec) -> None:
+        x_arr = x.getArray(readonly=True)
+        self._assemble_system(x_arr, residual=self._residual_buffer, jacobian=None)
+        f_arr = f.getArray(readonly=False)
+        f_arr[:] = self._residual_buffer
+
+    def _petsc_jacobian(self, snes: PETSc.SNES, x: PETSc.Vec, J: PETSc.Mat, Pmat: PETSc.Mat) -> None:
+        x_arr = x.getArray(readonly=True)
+        self._assemble_system(x_arr, residual=None, jacobian=self._jacobian_buffer)
+        J_arr = J.getDenseArray()
+        J_arr[:, :] = self._jacobian_buffer
+        J.assemble()
+        if Pmat.handle != J.handle:
+            P_arr = Pmat.getDenseArray()
+            P_arr[:, :] = self._jacobian_buffer
+            Pmat.assemble()
+
+    def residual_array(self, x: Optional[np.ndarray] = None) -> np.ndarray:
+        if x is None:
+            x = self.solution_array()
+        residual = np.zeros(self.num_dofs, dtype=float)
+        self._assemble_system(np.asarray(x, dtype=float), residual=residual, jacobian=None)
+        return residual
+
+    def solution_array(self) -> np.ndarray:
+        if self._solution_vec is None:
+            raise RuntimeError("Call assemble() and solve_iteratively() first")
+        return self._solution_vec.getArray(readonly=True).copy()
+
+    def solve_iteratively(self, initial_guess: Optional[np.ndarray] = None) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, float]:
+        self.assemble()
+        assert self._solution_vec is not None
+        assert self.snes is not None
+
+        x0 = self._make_initial_guess() if initial_guess is None else np.asarray(initial_guess, dtype=float).copy()
+        if x0.shape != (self.num_dofs,):
+            raise ValueError(f"initial_guess must have shape {(self.num_dofs,)}, got {x0.shape}")
+        self._solution_vec.setArray(x0)
+        self.snes.solve(None, self._solution_vec)
+
+        reason = self.snes.getConvergedReason()
+        fnorms, lit_counts = self.snes.getConvergenceHistory()
+        self.iteration_history = [
+            {"iteration": i, "fnorm": fnorm, "linear_its": int(lits)}
+            for i, (fnorm, lits) in enumerate(zip(fnorms, lit_counts))
+        ]
+        if reason <= 0:
+            raise RuntimeError(f"SNES did not converge (reason {reason}). History: {fnorms}")
+
+        solution = self.solution_array()
+        result = self._split(solution)
+        self.compute_dimensionless_outlet_velocities(result[2], result[5])
+        self.compute_s_out(result[6])
+        self.get_mass_balance_error_mixed(*result)
+        return result
+
+    def compute_dimensionless_outlet_velocities(self, Ug: np.ndarray, Ul: np.ndarray) -> None:
+        self.Ug_out = float(Ug[-1])
+        self.Ul_out = float(Ul[-1])
+
+    def compute_s_out(self, T: float) -> None:
+        self.s_out = float(T)
+
+    def _integrate_active(self, element_values: np.ndarray) -> float:
+        total = 0.0
+        for cell, active in enumerate(self.active_cells):
+            if not active:
+                continue
+            h = self.element_lengths[cell]
+            total += h * np.sum(self.quad_w * element_values[cell])
+        return total
+
+    def get_mass_balance_error_mixed(
+        self,
+        P: np.ndarray,
+        Vg: np.ndarray,
+        Ug: np.ndarray,
+        s: np.ndarray,
+        Vs: np.ndarray,
+        Ul: np.ndarray,
+        T: float,
+    ) -> None:
+        del Vg, s, Vs, T
+        F_vals = np.zeros((self.num_elements, len(self.quad_w)), dtype=float)
+        PF_vals = np.zeros_like(F_vals)
+        psi = self.dg_basis.values
+        for cell in range(self.num_elements):
+            dg_dofs = self._dg_element_dofs(cell)
+            P_loc = P[dg_dofs]
+            for q in range(len(self.quad_w)):
+                P_q = float(psi[q] @ P_loc)
+                F_q, _, _ = self._safe_F(P_q)
+                F_vals[cell, q] = F_q
+                PF_vals[cell, q] = P_q * F_q
+
+        gas_entering = self._integrate_active(PF_vals)
+        gas_exiting = float(Ug[-1])
+        self.Eg_mixed = (gas_exiting - gas_entering) / gas_entering
+
+        liquid_evaporating = self.P_gw * self._integrate_active(F_vals)
+        liquid_entering = float(Ul[0])
+        liquid_exiting = float(Ul[-1])
+        self.El_mixed = (liquid_exiting + liquid_evaporating - liquid_entering) / liquid_entering
+        self.Eg_mixed_bot = float(Ug[0])

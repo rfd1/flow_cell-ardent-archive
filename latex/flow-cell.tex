@@ -1936,41 +1936,46 @@
 
 \section{Mixed Finite Element Method}\label{sec:fem}
 
-We employ a mixed-expanded variational formulation to obtain
-accurate representations of the velocity fields.  This approach is
-preferred because of its superior behaviour in the presence of
-nonlinearities and its local mass-conservation properties.
+    In this work, we utilize a discretization
+    of a mixed expanded variational
+    form to obtain an accurate representation of the velocity
+    fields of gas and liquid water. 
+    We employ the mixed-expanded
+    method in particular because of its suggested superior
+    behavior in the presence of nonlinearities.
 
-\subsection{Variational Formulation and Linearization}
+\subsection{Discrete Variational Formulation and Linearization}
 \label{sec:varform}
-
-\subsubsection*{Function spaces and norms}
-
-Define the function spaces
+We consider an unstructured mesh $\mathcal{L}_h$ of $2N$ line segments
+on $[0,1]$ and define
+\begin{align*}
+  \mathcal{H}_d &= \{v\in H^1(0,1) : v|_L\in\mathcal{P}_d,\;
+                   \forall\,L\in\mathcal{L}_h\},\\
+  \mathcal{X}_d &= \{v\in L^2(0,1) : v|_L\in\mathcal{P}_d,\;
+                   \forall\,L\in\mathcal{L}_h\}.
+\end{align*}
+for polynomial degree $d\ge 1$.
+We introduce the product spaces
 \[
-  W = H^1(0,1)^2, \qquad
-  Q = L^2(0,1)^2 \times H^1(0,1) \times L^2(0,1) \times \mathbb{R},
+  W_h = \mathcal{H}_d\times\mathcal{H}_d,\qquad
+  Q_h = \mathcal{X}_{d-1}^2\times\mathcal{H}_d\times\mathcal{X}_{d-1}
+        \times\mathbb{R}
 \]
 with norms
-\begin{align*}
-  \|w\|_W^2 &= \|u_1\|_{H^1}^2 + \|u_2\|_{H^1}^2,
-    \quad w=(u_1,u_2)\in W,\\
-  \|q\|_Q^2 &= \|P\|_{L^2}^2 + \|S\|_{L^2}^2
-             + \|V_g\|_{H^1}^2 + \|V_s\|_{L^2}^2 + T^2,
-    \quad q=(P,S,V_g,V_s,T)\in Q.
-\end{align*}
-The space $H^1(0,1)$ is used for $V_g$ so that the outlet trace
-$V_g(1)$ is well defined; this is needed to impose the Lagrange
-multiplier boundary condition in~\eqref{eq:vform-e} below.
-The discrete analysis in Section~\ref{sec:discrete} uses a different,
-mesh-dependent norm tailored to this boundary trace.
+\begin{align}
+  \|w\|_{W_h}^2 &= \|u_1\|_{H^1}^2 + \|u_2\|_{H^1}^2,
+    \quad w=(u_1,u_2)\in W_h,\\
+  \|q_h\|_{Q_h}^2 &= \|P_h\|_{L^2}^2 + \|S_h\|_{L^2}^2
+    + \|V_{g,h}\|_{L^2}^2 + |V_{g,h}(1)|^2 + \|V_{s,h}\|_{L^2}^2 + T_h^2,
+    \quad q=\left(P, S, V_g, V_s, T\right) \in Q_h. \label{eq:Qh-norm}
+\end{align}
 
-\subsubsection*{Variational form of the one-dimensional problem}
+
 
 After dropping the subscript $y$, multiplying the scaled
 one-dimensional equations~(33)--(34) by test functions,
-integrating, and integrating the gradient equations by parts, the
-variational problem is: find $((P,S,V_g,V_s,T),(U_g,U_L))\in Q\times W$
+integrating, and integrating~\eqref{eq:33c} and~\eqref{eq:34c} by parts, the
+discrete variational problem is: find $((P,S,V_g,V_s,T),(U_g,U_L))\in Q_h\times W_h$
 such that
 \begin{align}
   (V_g,\hat{u}_g) - \bigl(P,\hat{u}_g'\bigr)
@@ -1992,17 +1997,15 @@ such that
     \label{eq:vform-e}
 \end{align}
 for all $(\hat{p},\hat{s},\hat{v}_g,\hat{v}_s,\hat{t}),(\hat{u}_g,\hat{u}_L)
-\in Q\times W$, where $(f,g):=\int_0^1 f(y)g(y)\,dy$.
+\in Q_h\times W_h$, where $(f,g):=\int_0^1 f(y)g(y)\,dy$.
 Equation~\eqref{eq:vform-e} with the unknown $T$ appearing in~\eqref{eq:vform-b}
 implements the outlet boundary condition $U_L(1)=\nu K\lambda_L(T)V_g(1)$
 as a Lagrange multiplier condition; the remaining boundary conditions
 arise naturally through integration by parts.
 
-\subsubsection*{Linearization}
-
 We solve~\eqref{eq:vform-a}--\eqref{eq:vform-e} by Newton's method.
 Linearizing about the iterate
-$q^k=(P^k,S^k,V_g^k,V_s^k,T^k)\in Q$ in the direction
+$q^k=(P^k,S^k,V_g^k,V_s^k,T^k)\in Q_h$ in the direction
 $(P-P^k,S-S^k,V_g-V_g^k,V_s-V_s^k,T-T^k)$
 yields the approximations
 \begin{align}
@@ -2033,19 +2036,17 @@ where $\delta X := X - X^k$ and the iterate-dependent coefficients are
   \alpha_{11}^k &:= \nu K\lambda_L'(T^k)V_g^k(1). \label{eq:coef-f}
 \end{align}
 
-\subsubsection*{Linearized variational problem and bilinear forms}
-
 Adding and subtracting the linearized and original equations yields the
-following saddle-point problem: given $q^k\in Q$, find
-$(q,w)=((P,S,V_g,V_s,T),(U_L,U_g))\in Q\times W$ such that
+following saddle-point problem: given $q^k\in Q_h$, find
+$(q,w)=((P,S,V_g,V_s,T),(U_L,U_g))\in Q_h\times W_h$ such that
 \begin{align}
   a_k(q,\hat{q}) + b(\hat{q},w) &= \ell_k(\hat{q})
-    &&\forall\,\hat{q}\in Q, \label{eq:saddle-a}\\
+    &&\forall\,\hat{q}\in Q_h, \label{eq:saddle-a}\\
   b(q,\hat{w}) &= g(\hat{w})
-    &&\forall\,\hat{w}\in W, \label{eq:saddle-b}
+    &&\forall\,\hat{w}\in W_h, \label{eq:saddle-b}
 \end{align}
-where the bilinear forms $a_k:Q\times Q\to\mathbb{R}$ and
-$b:Q\times W\to\mathbb{R}$ are
+where the bilinear forms $a_k:Q_h\times Q_h\to\mathbb{R}$ and
+$b:Q_h\times W_h\to\mathbb{R}$ are
 \begin{align}
   a_k(q,\hat{q})
     &= -\int_0^\varphi\alpha_1^k P\hat{p}\,dy
@@ -2060,8 +2061,8 @@ $b:Q\times W\to\mathbb{R}$ are
        - (V_g,\hat{u}_g) - (V_s,\hat{u}_L) - T\hat{u}_L(1).
     \label{eq:b}
 \end{align}
-The right-hand side functionals $g:W\to\mathbb{R}$ and
-$\ell_k:Q\to\mathbb{R}$ are
+The right-hand side functionals $g:W_h\to\mathbb{R}$ and
+$\ell_k:Q_h\to\mathbb{R}$ are
 \begin{align}
   g(\hat{w}) &:= -P_{\mathrm{in}}\hat{u}_g(0)
                  + P_{\mathrm{out}}\hat{u}_g(1) - \hat{u}_L(0),
@@ -2073,92 +2074,182 @@ $\ell_k:Q\to\mathbb{R}$ are
     + \alpha_{11}^k\hat{t}\,T^k.
   \label{eq:ellk}
 \end{align}
-
-\begin{remark}[Sign of $\alpha_1^k$]
-  For the source law $F(P) = (P-P^w_G)^{-1}-1$ used in the membrane model,
-  Assumption~2.6 keeps $P^k$ away from the singular pressure $P^w_G$, giving
-  $\alpha_1^k = -(P^w_G + (P^k-P^w_G)^2)/(P^k-P^w_G)^2 < 0$.
-  Consequently the first term in $a_k(q,q)$ contributes
-  $-\int_0^\varphi\alpha_1^k|P|^2\,dy\ge 0$, which is consistent with the
-  sign structure exploited in the coercivity arguments below.
-\end{remark}
-
-\subsubsection*{Lower-bound decomposition}
-
-We assume throughout that the Newton iterate lies in the physical
-two-phase regime; specifically,
-\begin{equation}\label{eq:twophase}
-  0 < S < 1 \text{ a.e.\ on }(0,1), \quad 0 < T^k < 1,
-  \quad V_g(1), V_g^k(1) > 0.
-\end{equation}
-Under~\eqref{eq:twophase} and $F>0$, the self-adjoint evaluation
-$a_k(q,q)$ satisfies
-\begin{equation}\label{eq:lower-decomp}
-  a_k(q,q) \ge
-    \bigl(\alpha_5^k V_g,V_g\bigr)
-    + \bigl(\alpha_9^k V_s,V_s\bigr)
-    + \alpha_{11}^k T^2
-    + t_1^k(P,S,V_s)
-    + t_2^k(P,S,V_s,V_g)
-    + t_b^k(T,V_g),
-\end{equation}
-where the mixed contributions are
-\begin{align}
-  t_1^k(P,S,V_s) &:= \int_0^\varphi\alpha_6^k PS\,dy
-                     + \bigl(\alpha_8^k V_s,S\bigr),
-    \label{eq:t1}\\
-  t_2^k(P,S,V_s,V_g) &:= \bigl(\alpha_3^k P+\alpha_4^k S
-                            +\alpha_7^k V_s,\,V_g\bigr),
-    \label{eq:t2}\\
-  t_b^k(T,V_g) &:= \alpha_{10}^k T\,V_g(1).
-    \label{eq:tb}
-\end{align}
-Here $t_1^k$ and $t_2^k$ collect the volumetric cross-coupling terms,
-while $t_b^k$ is the boundary cross-term arising from the Lagrange
-multiplier row of $a_k$.  The three diagonal terms in~\eqref{eq:lower-decomp}
-are positive by the coefficient signs; the remaining analysis must control
-$t_1^k+t_2^k+t_b^k$.  Note that $\alpha_{10}^k=\nu K\lambda_L(T^k)>0$
-in the two-phase regime~\eqref{eq:twophase}, so on the admissible cone
-$C_h$ (Definition~\ref{def:cone}), where $T_h\ge 0$ and $V_{g,h}(1)\ge 0$,
-one has $t_b^k\ge 0$.  On the full kernel $Z_h$, where $T_h$ may be
-negative, $t_b^k$ requires additional treatment via the stabilization
-term (Route~A, Theorem~\ref{thm:coercA}).
-
-% ---------------------------------------------------------------
-\subsection{Discrete Spaces and Kernel}\label{sec:discrete}
-% ---------------------------------------------------------------
-
-We consider an unstructured mesh $\mathcal{L}_h$ of $2N$ line segments
-on $[0,1]$ with a geometric refinement towards $y=\varphi$; the mesh
-parameters are determined by~(62)--(64).  Define
-\begin{align*}
-  \mathcal{H}_d &= \{v\in H^1(0,1) : v|_L\in\mathcal{P}_d,\;
-                   \forall\,L\in\mathcal{L}_h\},\\
-  \mathcal{X}_d &= \{v\in L^2(0,1) : v|_L\in\mathcal{P}_d,\;
-                   \forall\,L\in\mathcal{L}_h\},
-\end{align*}
-for polynomial degree $d\ge 1$, and set
-\[
-  W_h = \mathcal{H}_d^2,\qquad
-  Q_h = \mathcal{X}_{d-1}^2\times\mathcal{H}_d\times\mathcal{X}_{d-1}
-        \times\mathbb{R}.
-\]
-The discrete unregularized linearized subproblem is:
-find $(q_h,w_h)\in Q_h\times W_h$ such that
-\begin{align}
-  a_k(q_h,\hat{q}_h) + b(\hat{q}_h,w_h) &= \ell_k(\hat{q}_h)
-    &&\forall\,\hat{q}_h\in Q_h, \label{eq:disc-a}\\
-  b(q_h,\hat{w}_h) &= g(\hat{w}_h)
-    &&\forall\,\hat{w}_h\in W_h. \label{eq:disc-b}
-\end{align}
-
 The discrete kernel of the constraint operator is
 \[
   Z_h := \{q_h\in Q_h : b(q_h,\hat{w}_h)=0\;\forall\,\hat{w}_h\in W_h\}.
 \]
 
-The following characterisation of $Z_h$ is the discrete analogue of the
-continuous kernel and follows by the same testing argument.
+{\color{red}
+\subsection{Standing Assumptions, Stabilization, and Route Structure}
+\label{sec:assumptions}
+
+We collect here the hypotheses used throughout the remainder of
+Section~\ref{sec:fem}.  Both coercivity routes share the same iterate
+assumptions, coefficient bounds, stabilized form, admissible cone, and
+consistency-defect functional.
+
+\begin{assumption}[Admissible Newton iterate and source term]
+\label{ass:iterate}
+  There exists $\delta_P>0$ such that the Newton iterate
+  $q^k=(P^k,S^k,V_g^k,V_s^k,T^k)$ satisfies
+  \begin{equation}\label{eq:twophase}
+    P^k \ge P^w_G + \delta_P \text{ a.e.\ on }(0,1), \qquad
+    0 < S^k < 1 \text{ a.e.\ on }(0,1), \qquad
+    0 < T^k < 1, \qquad V_g^k(1) > 0.
+  \end{equation}
+  We also set
+  \[
+    f^k := P^w_G F(P^k)-\alpha_6^k P^k
+  \]
+  and assume $f^k\in L^2(0,1)$.
+\end{assumption}
+
+\begin{assumption}[Uniform coefficient bounds]
+\label{ass:coeff}
+  The interior coefficients $\alpha_j^k\in L^\infty(0,1)$ for
+  $j=1,\ldots,9$ are uniformly bounded in the Newton iteration index,
+  and the boundary coefficients $\alpha_{10}^k,\alpha_{11}^k\in\mathbb{R}$
+  are uniformly bounded.  We write
+  \[
+    \Lambda_j := \sup_k\|\alpha_j^k\|_{L^\infty}, \quad j=1,\ldots,9,
+    \qquad
+    A_{10} := \sup_k|\alpha_{10}^k|,
+    \qquad
+    A_{11} := \sup_k|\alpha_{11}^k|.
+  \]
+\end{assumption}
+
+\begin{assumption}[Sign and coercivity of the diagonal terms]
+\label{ass:signs}
+  The iterate-dependent coefficients satisfy
+  \[
+    \alpha_1^k \le 0 \text{ a.e.\ on }(0,\varphi),
+    \qquad
+    \alpha_{10}^k \ge 0,
+  \]
+  and there exist positive constants
+  $\underline{\alpha}_5,\underline{\alpha}_9,\underline{\alpha}_{11}>0$
+  such that
+  \[
+    \alpha_5^k \ge \underline{\alpha}_5 \text{ a.e.\ on }(0,1),\qquad
+    \alpha_9^k \ge \underline{\alpha}_9 \text{ a.e.\ on }(0,1),\qquad
+    \alpha_{11}^k \ge \underline{\alpha}_{11}.
+  \]
+\end{assumption}
+
+\begin{assumption}[Stabilization scale]
+\label{ass:delta}
+  The stabilization parameter satisfies
+  \[
+    0 < \delta_h \le \delta_{\max},
+  \]
+  where $\delta_{\max}$ is independent of $h$.
+\end{assumption}
+
+\begin{definition}[Boundary-stabilized form]\label{def:stab}
+  For a stabilization parameter $\delta_h>0$, define
+  \begin{equation}\label{eq:adkh}
+    a_k^{\delta_h}(q_h,\hat{q}_h)
+    := a_k(q_h,\hat{q}_h) + \delta_h V_{g,h}(1)\,\hat{v}_{g,h}(1).
+  \end{equation}
+  The stabilized linearized subproblem replaces
+  \eqref{eq:saddle-a}--\eqref{eq:saddle-b}: find
+  $(q_h,w_h)\in Q_h\times W_h$ such that
+  \begin{align}
+    a_k^{\delta_h}(q_h,\hat{q}_h)+b(\hat{q}_h,w_h)
+      &= \ell_k(\hat{q}_h)
+      &&\forall\,\hat{q}_h\in Q_h, \label{eq:stab-a}\\
+    b(q_h,\hat{w}_h) &= g(\hat{w}_h)
+      &&\forall\,\hat{w}_h\in W_h. \label{eq:stab-b}
+  \end{align}
+\end{definition}
+
+\begin{definition}[Admissible cone]\label{def:cone}
+  \[
+    C_h := \{q_h\in Q_h : V_{g,h}\ge 0,\;V_{s,h}\ge 0
+      \text{ on }(0,1),\;T_h\ge 0\}.
+  \]
+\end{definition}
+
+\begin{definition}[Mixed contributions in $a_k(q_h,q_h)$]
+\label{def:mixed}
+  For $q_h=(P_h,S_h,V_{g,h},V_{s,h},T_h)\in Q_h$, define
+  \begin{align}
+    t_1^k(P_h,S_h,V_{s,h})
+      &:= \int_0^\varphi\alpha_6^k P_hS_h\,dy
+          + \bigl(\alpha_8^k V_{s,h},S_h\bigr), \label{eq:t1}\\
+    t_2^k(P_h,S_h,V_{s,h},V_{g,h})
+      &:= \bigl(\alpha_3^k P_h+\alpha_4^k S_h+\alpha_7^k V_{s,h},V_{g,h}\bigr),
+      \label{eq:t2}\\
+    t_b^k(T_h,V_{g,h})
+      &:= \alpha_{10}^k T_hV_{g,h}(1). \label{eq:tb}
+  \end{align}
+\end{definition}
+
+For later consistency estimates we write
+\begin{equation}\label{eq:rh}
+  r_h(q;\hat{q}_h)
+  := a_k(q,\hat{q}_h)-a_k^{\delta_h}(q,\hat{q}_h)
+  = -\delta_h V_g(1)\hat{v}_{g,h}(1).
+\end{equation}
+If $(q,w)$ solves the unstabilized linearized problem
+\eqref{eq:saddle-a}--\eqref{eq:saddle-b}, then $r_h(q;\cdot)$ is exactly
+the residual introduced by replacing $a_k$ with $a_k^{\delta_h}$.
+
+\begin{remark}[The two coercivity routes]\label{rem:routes}
+  Route~A seeks coercivity of $a_k^{\delta_h}$ on the full linear kernel
+  $Z_h$ by proving that the mixed volumetric contribution
+  $t_1^k+t_2^k$ is nonnegative for every kernel state.  Route~B instead
+  restricts the unknown to $Z_h\cap C_h$, where the sign of the mixed
+  terms and the boundary term is enforced directly by the admissible
+  cone.  The two routes therefore share all continuity and inf-sup
+  arguments and differ only in how $t_1^k+t_2^k$ is controlled.
+\end{remark}
+
+\begin{remark}[Sign of $\alpha_1^k$]
+  For the source law $F(P)=(P-P^w_G)^{-1}-1$ used in the membrane model,
+  Assumption~\ref{ass:iterate} keeps $P^k$ away from the singular
+  pressure $P^w_G$, and therefore
+  \[
+    \alpha_1^k
+    = F(P^k) + P^k(F')^k
+    = -\frac{P^w_G + (P^k-P^w_G)^2}{(P^k-P^w_G)^2}
+    < 0.
+  \]
+  Consequently the term
+  $-\int_0^\varphi\alpha_1^k|P_h|^2\,dy$ is nonnegative in the diagonal
+  evaluation of $a_k$.
+\end{remark}
+
+Substituting $\hat{q}_h=q_h$ into~\eqref{eq:ak} and regrouping the
+mixed terms from Definition~\ref{def:mixed} gives the exact identity
+\begin{align}
+  a_k(q_h,q_h)
+  &= -\int_0^\varphi \alpha_1^k |P_h|^2\,dy
+    + \bigl(\alpha_5^k V_{g,h},V_{g,h}\bigr)
+    + \bigl(\alpha_9^k V_{s,h},V_{s,h}\bigr) \notag\\
+  &\quad
+    + \alpha_{11}^k T_h^2
+    + t_1^k(P_h,S_h,V_{s,h})
+    + t_2^k(P_h,S_h,V_{s,h},V_{g,h})
+    + t_b^k(T_h,V_{g,h}). \label{eq:diag-ak}
+\end{align}
+Under Assumption~\ref{ass:signs}, the first term on the right-hand side
+is nonnegative and may be dropped, so
+\begin{equation}\label{eq:lower-decomp}
+  a_k(q_h,q_h) \ge
+    \bigl(\alpha_5^k V_{g,h},V_{g,h}\bigr)
+    + \bigl(\alpha_9^k V_{s,h},V_{s,h}\bigr)
+    + \alpha_{11}^k T_h^2
+    + t_1^k(P_h,S_h,V_{s,h})
+    + t_2^k(P_h,S_h,V_{s,h},V_{g,h})
+    + t_b^k(T_h,V_{g,h}).
+\end{equation}
+This is the only step behind the lower bound: \eqref{eq:lower-decomp}
+is simply \eqref{eq:diag-ak} with a nonnegative term omitted.  In
+addition, Assumption~\ref{ass:iterate} gives
+$\alpha_{10}^k=\nu K\lambda_L(T^k)>0$, so on the cone $C_h$ one has
+$t_b^k(T_h,V_{g,h})\ge 0$ whenever $T_h\ge0$ and $V_{g,h}(1)\ge0$.
 
 \begin{lemma}[Characterisation of $Z_h$]\label{lem:Zh}
   A state $q_h=(P_h,S_h,V_{g,h},V_{s,h},T_h)\in Q_h$ belongs to $Z_h$
@@ -2171,14 +2262,32 @@ continuous kernel and follows by the same testing argument.
   \end{align}
 \end{lemma}
 
+\begin{proof}
+  By definition, $q_h\in Z_h$ if and only if
+  $b(q_h,\hat{w}_h)=0$ for all
+  $\hat{w}_h=(\hat{u}_{g,h},\hat{u}_{L,h})\in W_h$.  Using
+  \eqref{eq:b},
+  \[
+    b(q_h,\hat{w}_h)
+    = \underbrace{(P_h,\hat{u}_{g,h}')-(V_{g,h},\hat{u}_{g,h})}_{=:R_g}
+      + \underbrace{(S_h,\hat{u}_{L,h}')-(V_{s,h},\hat{u}_{L,h})
+        - T_h\hat{u}_{L,h}(1)}_{=:R_s}.
+  \]
+  If $q_h\in Z_h$, choosing $\hat{u}_{L,h}=0$ gives $R_g=0$ for all
+  $\hat{u}_{g,h}\in\mathcal{H}_d$, which is \eqref{eq:Zh-a}.  Choosing
+  $\hat{u}_{g,h}=0$ gives $R_s=0$ for all
+  $\hat{u}_{L,h}\in\mathcal{H}_d$, which is \eqref{eq:Zh-b}.  The
+  converse is immediate.
+\end{proof}
+
 % ---------------------------------------------------------------
 \subsection{Continuity, Inf-Sup Stability, and Bounded
   Right-Hand Sides}\label{sec:infsup}
 % ---------------------------------------------------------------
 
-This section establishes the three mesh-independent properties of $b$,
-$a_k$, and the right-hand side functionals that are shared by both
-coercivity routes.
+This section establishes the mesh-independent properties of $b$,
+$a_k$, $a_k^{\delta_h}$, and the right-hand side functionals that are
+shared by both coercivity routes.
 
 \subsubsection*{Trace inequalities}
 
@@ -2193,7 +2302,24 @@ coercivity routes.
 \end{lemma}
 
 \begin{proof}
-  See Appendix, Lemmas~10 and~11.
+  For $u\in H^1(0,1)$,
+  \[
+    u(1) = \int_0^1 u(x)\,dx + \int_0^1 x\,u'(x)\,dx,
+  \]
+  so
+  \[
+    |u(1)|
+    \le \|u\|_{L^2} + \|x\|_{L^2(0,1)}\|u'\|_{L^2}
+    = \|u\|_{L^2} + \frac{1}{\sqrt{3}}\|u'\|_{L^2}
+    \le \frac{2}{\sqrt{3}}\|u\|_{H^1}.
+  \]
+  Likewise,
+  \[
+    u(0) = u(x) - \int_0^x u'(t)\,dt
+  \]
+  for every $x\in(0,1)$, hence
+  $|u(0)|\le |u(x)|+\|u'\|_{L^2}$.  Integrating over $x\in(0,1)$ gives
+  $|u(0)|\le \|u\|_{L^2}+\|u'\|_{L^2}\le \sqrt{2}\|u\|_{H^1}$.
 \end{proof}
 
 \subsubsection*{Continuity of $b$}
@@ -2240,18 +2366,6 @@ coercivity routes.
   \end{equation}
   The constant $\beta$ is independent of $h$ and $d$.
 \end{theorem}
-
-\begin{remark}[Why the constant differs from the continuous case]
-  The continuous inf-sup~(45) gives $\beta=\sqrt{3}/2$ using $\|\cdot\|_Q$,
-  in which $V_g$ is measured in $H^1$.  The discrete norm $\|\cdot\|_{Q_h}$
-  replaces $\|V_{g,h}\|_{H^1}^2$ with $\|V_{g,h}\|_{L^2}^2+|V_{g,h}(1)|^2$.
-  The test state $q_h^{(1)}$ below has $\|q_h^{(1)}\|_{Q_h}^2=
-  \|\hat{u}_{g,h}\|_{H^1}^2+|\hat{u}_{g,h}(1)|^2\le(1+C_{\mathrm{tr}}^2)
-  \|\hat{u}_{g,h}\|_{H^1}^2$, which inflates the denominator and reduces $\beta$
-  to $\sqrt{3/14}\approx 0.463$.
-  The key point is that $\beta$ is still mesh-independent.
-\end{remark}
-
 \begin{proof}
   Fix $\hat{w}_h=(\hat{u}_{g,h},\hat{u}_{L,h})\in W_h\setminus\{0\}$.
 
@@ -2312,11 +2426,7 @@ coercivity routes.
 \subsubsection*{Continuity of $a_k$ and $a_k^{\delta_h}$}
 
 \begin{lemma}[Continuity of $a_k$]\label{lem:contak}
-  Assume the linearization coefficients $\alpha_j^k\in L^\infty(0,1)$
-  for $j=1,\ldots,9$ are bounded with
-  $\Lambda_j:=\sup_k\|\alpha_j^k\|_{L^\infty}$, and let
-  $A_{10}:=\sup_k|\alpha_{10}^k|$, $A_{11}:=\sup_k|\alpha_{11}^k|$.
-  Then
+  Under Assumption~\ref{ass:coeff},
   \begin{equation}\label{eq:contak}
     |a_k(q_h,\hat{q}_h)| \;\le\; C_a\,\|q_h\|_{Q_h}\|\hat{q}_h\|_{Q_h}
     \qquad\forall\,q_h,\hat{q}_h\in Q_h,
@@ -2332,19 +2442,26 @@ coercivity routes.
 \begin{proof}
   Every interior term in~\eqref{eq:ak} is bounded by Cauchy--Schwarz
   and the $L^\infty$ bounds.  For example,
-  $|\int_0^\varphi\alpha_1^k P_h\hat{p}_h\,dy|\le\Lambda_1\|P_h\|_{L^2}\|\hat{p}_h\|_{L^2}
-  \le\Lambda_1\|q_h\|_{Q_h}\|\hat{q}_h\|_{Q_h}$,
-  and the same applies to all terms involving $\alpha_3^k,\ldots,\alpha_9^k$.
-  For the boundary terms, $|V_{g,h}(1)|\le\|q_h\|_{Q_h}$,
-  $|T_h|\le\|q_h\|_{Q_h}$, $|\hat{v}_{g,h}(1)|\le\|\hat{q}_h\|_{Q_h}$,
-  $|\hat{t}_h|\le\|\hat{q}_h\|_{Q_h}$ by definition of $\|\cdot\|_{Q_h}$,
-  so $|\hat{t}_h(\alpha_{10}^k V_{g,h}(1)+\alpha_{11}^k T_h)|
-  \le(A_{10}+A_{11})\|q_h\|_{Q_h}\|\hat{q}_h\|_{Q_h}$.
+  \[
+    \left|\int_0^\varphi\alpha_1^k P_h\hat{p}_h\,dy\right|
+    \le \Lambda_1\|P_h\|_{L^2}\|\hat{p}_h\|_{L^2}
+    \le \Lambda_1\|q_h\|_{Q_h}\|\hat{q}_h\|_{Q_h},
+  \]
+  and the same applies to all terms involving
+  $\alpha_3^k,\ldots,\alpha_9^k$.  For the boundary terms,
+  $|V_{g,h}(1)|\le\|q_h\|_{Q_h}$,
+  $|T_h|\le\|q_h\|_{Q_h}$,
+  $|\hat{v}_{g,h}(1)|\le\|\hat{q}_h\|_{Q_h}$, and
+  $|\hat{t}_h|\le\|\hat{q}_h\|_{Q_h}$, so
+  \[
+    |\hat{t}_h(\alpha_{10}^k V_{g,h}(1)+\alpha_{11}^k T_h)|
+    \le (A_{10}+A_{11})\|q_h\|_{Q_h}\|\hat{q}_h\|_{Q_h}.
+  \]
   Collecting the bounds yields~\eqref{eq:contak}.
 \end{proof}
 
 \begin{lemma}[Continuity of $a_k^{\delta_h}$]\label{lem:contadkh}
-  Under the same assumptions, and with $\delta_h\le\delta_{\max}$,
+  Under Assumptions~\ref{ass:coeff} and~\ref{ass:delta},
   \begin{equation}\label{eq:contadkh}
     |a_k^{\delta_h}(q_h,\hat{q}_h)|
     \;\le\; C_a^{\delta}\,\|q_h\|_{Q_h}\|\hat{q}_h\|_{Q_h}
@@ -2355,16 +2472,17 @@ coercivity routes.
 
 \begin{proof}
   By Definition~\ref{def:stab} and Lemma~\ref{lem:contak},
-  $|a_k^{\delta_h}(q_h,\hat{q}_h)|\le|a_k(q_h,\hat{q}_h)|
-  +\delta_h|V_{g,h}(1)||\hat{v}_{g,h}(1)|
-  \le(C_a+\delta_{\max})\|q_h\|_{Q_h}\|\hat{q}_h\|_{Q_h}$.
+  \[
+    |a_k^{\delta_h}(q_h,\hat{q}_h)|
+    \le |a_k(q_h,\hat{q}_h)|
+      + \delta_h|V_{g,h}(1)||\hat{v}_{g,h}(1)|
+    \le (C_a+\delta_{\max})\|q_h\|_{Q_h}\|\hat{q}_h\|_{Q_h}.
+  \]
 \end{proof}
 
-\subsubsection*{Bounded right-hand side functionals}
-
 \begin{lemma}[Boundedness of $g$ and $\ell_k$]\label{lem:rhs}
-  Let $f^k:=P^w_G F(P^k)-\alpha_6^k P^k\in L^2(0,1)$.
-  There exist constants $C_g>0$ and $C_{\ell,k}>0$ such that
+  Under Assumptions~\ref{ass:iterate} and~\ref{ass:coeff}, there exist
+  constants $C_g>0$ and $C_{\ell,k}>0$ such that
   \begin{equation}\label{eq:rhs}
     |g(\hat{w}_h)| \le C_g\|\hat{w}_h\|_{W_h},\qquad
     |\ell_k(\hat{q}_h)| \le C_{\ell,k}\|\hat{q}_h\|_{Q_h},
@@ -2383,80 +2501,137 @@ coercivity routes.
 \end{lemma}
 
 \begin{proof}
-  For $g$: Lemma~\ref{lem:trace} gives
-  $|P_{\mathrm{in}}\hat{u}_{g,h}(0)|\le
-  |P_{\mathrm{in}}|C_{\mathrm{tr},0}\|\hat{u}_{g,h}\|_{H^1}$
-  and $|P_{\mathrm{out}}\hat{u}_{g,h}(1)|\le
-  |P_{\mathrm{out}}|C_{\mathrm{tr}}\|\hat{u}_{g,h}\|_{H^1}$,
-  and $|\hat{u}_{L,h}(0)|\le C_{\mathrm{tr},0}\|\hat{u}_{L,h}\|_{H^1}$;
+  For $g$, Lemma~\ref{lem:trace} gives
+  $|P_{\mathrm{in}}\hat{u}_{g,h}(0)|
+  \le |P_{\mathrm{in}}|C_{\mathrm{tr},0}\|\hat{u}_{g,h}\|_{H^1}$,
+  $|P_{\mathrm{out}}\hat{u}_{g,h}(1)|
+  \le |P_{\mathrm{out}}|C_{\mathrm{tr}}\|\hat{u}_{g,h}\|_{H^1}$, and
+  $|\hat{u}_{L,h}(0)|\le C_{\mathrm{tr},0}\|\hat{u}_{L,h}\|_{H^1}$;
   collecting with $C_{\mathrm{tr},0}=\sqrt{2}$ gives $C_g$.
-  For $\ell_k$: each term in~\eqref{eq:ellk} is bounded by
-  Cauchy--Schwarz and the $L^\infty$ coefficient bounds, giving $C_{\ell,k}$.
+  For $\ell_k$, each term in~\eqref{eq:ellk} is bounded by
+  Cauchy--Schwarz together with the $L^\infty$ coefficient bounds from
+  Assumption~\ref{ass:coeff}, giving $C_{\ell,k}$.
 \end{proof}
 
 % ---------------------------------------------------------------
-\subsection{Discrete Kernel Bounds in a Mesh-Dependent Norm}
+\subsection{Discrete Kernel Bounds}
 \label{sec:kernelbounds}
 % ---------------------------------------------------------------
 
-The discrete coercivity argument uses a norm that replaces the full
-$H^1$-seminorm of $V_{g,h}$ (present in $\|\cdot\|_Q$) with $L^2$
-control together with an explicit outlet trace term.  Define
-\begin{equation}\label{eq:Qh-norm}
-  \|q_h\|_{Q_h}^2 := \|P_h\|_{L^2}^2 + \|S_h\|_{L^2}^2
-    + \|V_{g,h}\|_{L^2}^2 + |V_{g,h}(1)|^2 + \|V_{s,h}\|_{L^2}^2 + T_h^2.
-\end{equation}
-
 \begin{lemma}[Local inverse trace inequality]\label{lem:invtrace}
-  Let $L_e\subset\mathcal{L}_h$ be the terminal element containing $y=1$,
-  with length $\ell_e$.  Then for every $v_h\in\mathcal{H}_d$,
+  Let $L_e\subset\mathcal{L}_h$ be the terminal element containing
+  $y=1$, with length $\ell_e$.  Then for every
+  $v_h\in\mathcal{H}_d$,
   \[
     |v_h(1)|^2 \;\le\; \frac{c_d}{\ell_e}\|v_h\|_{L^2(0,1)}^2,
     \qquad c_d:=(d+1)^2.
   \]
 \end{lemma}
 
+\begin{proof}
+  Let $y_e$ denote the left endpoint of $L_e$, so that
+  $L_e=(y_e,1)$.  Since $v_h\in\mathcal{H}_d$, its restriction to
+  $L_e$ is a polynomial of degree at most $d$.  Introduce the affine map
+  $\xi=(y-y_e)/\ell_e$ and define
+  $\hat{v}(\xi):=v_h(y_e+\ell_e\xi)$.  Then
+  $\hat{v}\in\mathbb{P}_d[0,1]$ and $\hat{v}(1)=v_h(1)$.
+  The change of variables $y=y_e+\ell_e\xi$ gives
+  \[
+    \|\hat{v}\|_{L^2(0,1)}^2
+    = \frac{1}{\ell_e}\|v_h\|_{L^2(L_e)}^2
+    \le \frac{1}{\ell_e}\|v_h\|_{L^2(0,1)}^2.
+  \]
+  Let $\{\phi_k\}_{k=0}^d$ be the $L^2(0,1)$-orthonormal basis of
+  shifted Legendre polynomials
+  $\phi_k(\xi)=\sqrt{2k+1}\,P_k(2\xi-1)$.  Since $P_k(1)=1$,
+  $\phi_k(1)=\sqrt{2k+1}$ for all $k$.  Writing
+  $\hat{v}=\sum_{k=0}^d (\hat{v},\phi_k)\phi_k$ and applying
+  Cauchy--Schwarz,
+  \[
+    |\hat{v}(1)|^2
+    = \left|\sum_{k=0}^d (\hat{v},\phi_k)\phi_k(1)\right|^2
+    \le \|\hat{v}\|_{L^2(0,1)}^2\sum_{k=0}^d (2k+1)
+    = (d+1)^2\|\hat{v}\|_{L^2(0,1)}^2.
+  \]
+  Combining the two estimates yields the claim.
+\end{proof}
+
 \begin{lemma}[Discrete kernel bounds]\label{lem:kerbounds}
-  Let $q_h\in Z_h$.  Then
+  Let $q_h=(P_h,S_h,V_{g,h},V_{s,h},T_h)\in Z_h$.  Then
+  \begin{equation}\label{eq:ker-bounds-linear}
+    \|P_h\|_{L^2}\le C_P\|V_{g,h}\|_{L^2},\qquad
+    \|S_h\|_{L^2}\le C_P\|V_{s,h}\|_{L^2}+|T_h|,
+    \qquad C_P:=\frac{2}{\pi}.
+  \end{equation}
+  Consequently,
   \begin{equation}\label{eq:ker-bounds}
     \|P_h\|_{L^2}^2\le C_P^2\|V_{g,h}\|_{L^2}^2,\qquad
-    \|S_h\|_{L^2}^2\le C_P^2\bigl(\|V_{s,h}\|_{L^2}^2+T_h^2\bigr),
+    \|S_h\|_{L^2}^2\le (1+C_P^2)\bigl(\|V_{s,h}\|_{L^2}^2+T_h^2\bigr),
   \end{equation}
-  where $C_P=2/\pi$, and $|V_{g,h}(1)|^2\le (c_d/\ell_e)\|V_{g,h}\|_{L^2}^2$.
-  The squared bounds~\eqref{eq:ker-bounds} are discrete Poincar\'e inequalities
-  for the mixed saddle-point system; see the stability note for detailed proofs.
-  Consequently,
+  and, together with Lemma~\ref{lem:invtrace},
   \begin{equation}\label{eq:CQtilde}
     \|q_h\|_{Q_h}^2 \;\le\; \widetilde{C}_Q\!
     \left(\|V_{g,h}\|_{L^2}^2+\|V_{s,h}\|_{L^2}^2+T_h^2\right),
-    \quad
-    \widetilde{C}_Q := 1+C_P^2+c_d/\ell_e.
+    \qquad
+    \widetilde{C}_Q := 2+C_P^2+c_d/\ell_e.
   \end{equation}
 \end{lemma}
 
 \begin{proof}
-  Substituting~\eqref{eq:ker-bounds} and the inverse trace into~\eqref{eq:Qh-norm},
-  \begin{align*}
-    \|q_h\|_{Q_h}^2
-    &\le C_P^2\|V_{g,h}\|_{L^2}^2 + C_P^2\bigl(\|V_{s,h}\|_{L^2}^2+T_h^2\bigr)
-       + \|V_{g,h}\|_{L^2}^2 + \tfrac{c_d}{\ell_e}\|V_{g,h}\|_{L^2}^2
-       + \|V_{s,h}\|_{L^2}^2 + T_h^2\\
-    &= \bigl(1+C_P^2+\tfrac{c_d}{\ell_e}\bigr)\|V_{g,h}\|_{L^2}^2
-      + (1+C_P^2)\bigl(\|V_{s,h}\|_{L^2}^2+T_h^2\bigr)\\
-    &\le \widetilde{C}_Q\bigl(\|V_{g,h}\|_{L^2}^2+\|V_{s,h}\|_{L^2}^2+T_h^2\bigr).
-        \qedhere
-  \end{align*}
+  Define
+  \[
+    \hat{u}_{g,h}(y) := \int_0^y P_h(x)\,dx,
+    \qquad
+    \hat{u}_{L,h}(y) := \int_0^y S_h(x)\,dx.
+  \]
+  Since $P_h,S_h\in\mathcal{X}_{d-1}$, both antiderivatives belong to
+  $\mathcal{H}_d$, satisfy
+  $\hat{u}_{g,h}(0)=\hat{u}_{L,h}(0)=0$, and obey
+  $\hat{u}_{g,h}'=P_h$, $\hat{u}_{L,h}'=S_h$.  Testing
+  \eqref{eq:Zh-a} with $\hat{u}_{g,h}$ gives
+  \[
+    \|P_h\|_{L^2}^2
+    = (V_{g,h},\hat{u}_{g,h})
+    \le \|V_{g,h}\|_{L^2}\|\hat{u}_{g,h}\|_{L^2}
+    \le C_P\|V_{g,h}\|_{L^2}\|P_h\|_{L^2},
+  \]
+  hence $\|P_h\|_{L^2}\le C_P\|V_{g,h}\|_{L^2}$.  Likewise, testing
+  \eqref{eq:Zh-b} with $\hat{u}_{L,h}$ yields
+  \[
+    \|S_h\|_{L^2}^2
+    = (V_{s,h},\hat{u}_{L,h}) + T_h\hat{u}_{L,h}(1)
+    \le \|V_{s,h}\|_{L^2}\|\hat{u}_{L,h}\|_{L^2}
+      + |T_h|\,|\hat{u}_{L,h}(1)|.
+  \]
+  Since $\hat{u}_{L,h}(0)=0$, the Poincar\'e inequality gives
+  $\|\hat{u}_{L,h}\|_{L^2}\le C_P\|S_h\|_{L^2}$, and
+  $|\hat{u}_{L,h}(1)| = |\int_0^1 S_h(x)\,dx|
+  \le \|S_h\|_{L^2}$.  Therefore
+  \[
+    \|S_h\|_{L^2}^2
+    \le \bigl(C_P\|V_{s,h}\|_{L^2}+|T_h|\bigr)\|S_h\|_{L^2},
+  \]
+  which proves~\eqref{eq:ker-bounds-linear}.  The first part of
+  \eqref{eq:ker-bounds} is immediate.  For the second,
+  \[
+    \|S_h\|_{L^2}^2
+    \le \bigl(C_P\|V_{s,h}\|_{L^2}+|T_h|\bigr)^2
+    \le (1+C_P^2)\bigl(\|V_{s,h}\|_{L^2}^2+T_h^2\bigr).
+  \]
+  Lemma~\ref{lem:invtrace} gives
+  $|V_{g,h}(1)|^2\le (c_d/\ell_e)\|V_{g,h}\|_{L^2}^2$.  Substituting
+  these bounds into~\eqref{eq:Qh-norm} yields~\eqref{eq:CQtilde}.
 \end{proof}
 
 \begin{remark}[Mesh-dependence of $\widetilde{C}_Q$]
   The constant $\widetilde{C}_Q$ grows as $\ell_e\to 0$ through the
-  inverse trace term $c_d/\ell_e$.  Estimate~\eqref{eq:CQtilde} is
-  used only by Theorem~\ref{thm:coercBunstab} (unstabilized cone
-  coercivity).  Both stabilized routes use instead the mesh-independent
-  comparison in Lemma~\ref{lem:kercompB} below.
+  inverse trace term $c_d/\ell_e$.  Estimate~\eqref{eq:CQtilde} is used
+  only by Theorem~\ref{thm:coercBunstab}.  Both stabilized routes use
+  instead the mesh-independent comparison in
+  Lemma~\ref{lem:kercompB}.
 \end{remark}
 
-\begin{lemma}[Mesh-independent kernel comparison for Route~B]
+\begin{lemma}[Mesh-independent kernel comparison for the stabilized routes]
 \label{lem:kercompB}
   Define the reduced norm
   \[
@@ -2473,70 +2648,68 @@ control together with an explicit outlet trace term.  Define
 
 \begin{proof}
   The left inequality is immediate from the definitions.
-  For the right inequality, substitute the kernel bounds~\eqref{eq:ker-bounds}
-  into~\eqref{eq:Qh-norm}:
+  For the right inequality, substitute the kernel bounds
+  \eqref{eq:ker-bounds} into~\eqref{eq:Qh-norm}:
   \begin{align*}
     \|q_h\|_{Q_h}^2
     &\le C_P^2\|V_{g,h}\|_{L^2}^2
-       + C_P^2\bigl(\|V_{s,h}\|_{L^2}^2+T_h^2\bigr)
+       + (1+C_P^2)\bigl(\|V_{s,h}\|_{L^2}^2+T_h^2\bigr)
        + \|V_{g,h}\|_{L^2}^2 + |V_{g,h}(1)|^2
        + \|V_{s,h}\|_{L^2}^2 + T_h^2\\
-    &= (1+C_P^2)\|V_{g,h}\|_{L^2}^2 + |V_{g,h}(1)|^2
-       + (1+C_P^2)\|V_{s,h}\|_{L^2}^2 + (1+C_P^2)T_h^2.
+    &\le (1+C_P^2)\|V_{g,h}\|_{L^2}^2 + |V_{g,h}(1)|^2
+       + (2+C_P^2)\|V_{s,h}\|_{L^2}^2 + (2+C_P^2)T_h^2\\
+    &\le C_0\|q_h\|_r^2.
   \end{align*}
-  Since $1+C_P^2\le 2+C_P^2$, each coefficient is bounded by $C_0=2+C_P^2$,
-  giving $\|q_h\|_{Q_h}^2\le C_0\|q_h\|_r^2$.
-  No inverse trace is used; $|V_{g,h}(1)|^2$ appears in both norms.
-  If $\|q_h\|_r=0$ then $V_{g,h}=V_{s,h}=0$ a.e.\ and $T_h=V_{g,h}(1)=0$;
-  applying~\eqref{eq:ker-bounds} gives $P_h=S_h=0$, so $\|\cdot\|_r$
-  is a norm on $Z_h$.
+  No inverse trace is used; $|V_{g,h}(1)|^2$ already appears in both
+  norms.  If $\|q_h\|_r=0$, then $V_{g,h}=V_{s,h}=0$ a.e. and
+  $T_h=V_{g,h}(1)=0$; applying~\eqref{eq:ker-bounds} gives $P_h=S_h=0$,
+  so $\|\cdot\|_r$ is a norm on $Z_h$.
 \end{proof}
 
 \begin{remark}[Why the two kernel comparisons differ]
   Lemma~\ref{lem:kerbounds} bounds $\|q_h\|_{Q_h}^2$ in terms of
-  $\|V_{g,h}\|_{L^2}^2+\|V_{s,h}\|_{L^2}^2+T_h^2$ only---without
-  $|V_{g,h}(1)|^2$---using the inverse trace to absorb the outlet term;
-  this introduces the mesh-dependent factor $c_d/\ell_e$ in $\widetilde{C}_Q$.
-  Lemma~\ref{lem:kercompB} bounds $\|q_h\|_{Q_h}^2$ in terms of
-  $\|q_h\|_r^2$, which already contains $|V_{g,h}(1)|^2$; no inverse
-  trace is needed and $C_0=2+C_P^2$ is mesh-independent.
-  The stabilized bilinear form $a_k^{\delta_h}$ supplies $|V_{g,h}(1)|^2$
-  directly in the lower bound, making Lemma~\ref{lem:kercompB} applicable
-  to both Route~A and the stabilized form of Route~B.
-  The unstabilized cone coercivity (Theorem~\ref{thm:coercBunstab}) lacks
-  this direct trace control and must fall back on Lemma~\ref{lem:kerbounds},
-  hence inheriting the mesh-dependent $\widetilde{C}_Q$.
+  $\|V_{g,h}\|_{L^2}^2+\|V_{s,h}\|_{L^2}^2+T_h^2$ only, so the outlet
+  term $|V_{g,h}(1)|^2$ must be recovered by the inverse trace
+  inequality; this introduces the mesh-dependent factor $c_d/\ell_e$ in
+  $\widetilde{C}_Q$.  Lemma~\ref{lem:kercompB} instead keeps
+  $|V_{g,h}(1)|^2$ inside the reduced norm $\|\cdot\|_r$, so no inverse
+  trace is needed and $C_0=2+C_P^2$ is mesh-independent.  This is why
+  both stabilized routes use Lemma~\ref{lem:kercompB}, whereas the
+  unstabilized cone argument must use Lemma~\ref{lem:kerbounds}.
 \end{remark}
 
 % ---------------------------------------------------------------
-\subsection{Route~A: Coercivity via Coefficient Dominance}
+\subsection{Route~A: Coercivity on the Full Discrete Kernel}
 \label{sec:routeA}
 % ---------------------------------------------------------------
 
-Route~A establishes coercivity of the \emph{boundary-stabilized} bilinear
-form $a_k^{\delta_h}$ on the \emph{full discrete kernel} $Z_h$ by requiring
-the diagonal coefficients to dominate the mixed coupling terms.
-The stabilization term supplies $|V_{g,h}(1)|^2$ directly to the lower
-bound, enabling use of the mesh-independent $C_0=2+C_P^2$ from
-Lemma~\ref{lem:kercompB} and yielding a coercivity constant that is
-uniform in $h$ for fixed $\delta_h>0$.
+Route~A establishes coercivity of the stabilized form
+$a_k^{\delta_h}$ on the full linear kernel $Z_h$.  The key point is
+that the sign condition is required to hold for \emph{every} state in
+$Z_h$, so the conclusion remains a coercivity statement on a linear
+subspace rather than on a nonlinear admissible set.
 
 \begin{theorem}[Discrete coercivity on $Z_h$ --- Route~A]
   \label{thm:coercA}
-  Assume~\eqref{eq:twophase}, that the mixed contributions satisfy
-  $t_1^k+t_2^k\ge 0$ for all $q_h\in Z_h$, and that $\delta_h$ satisfies
-  \begin{equation}\label{eq:deltacond}
-    \delta_h \;>\; \frac{A_{10}^2}{2\,\underline{\alpha}_{11}^k},
-    \qquad A_{10}:=\sup_k|\alpha_{10}^k|,
+  Assume Assumptions~\ref{ass:coeff}, \ref{ass:signs}, and~\ref{ass:delta},
+  and suppose that
+  \begin{equation}\label{eq:routeA-sign}
+    t_1^k(P_h,S_h,V_{s,h}) + t_2^k(P_h,S_h,V_{s,h},V_{g,h}) \;\ge\; 0
+    \qquad\forall\,q_h\in Z_h.
   \end{equation}
-  where $\underline{\alpha}_{11}^k:=\inf_k\alpha_{11}^k>0$.
-  Define
+  If
+  \begin{equation}\label{eq:deltacond}
+    \delta_h \;>\; \frac{A_{10}^2}{2\,\underline{\alpha}_{11}},
+  \end{equation}
+  define
   \begin{equation}\label{eq:tildalpha}
-    \tilde{\alpha} \;:=\; \min\!\left\{
-      \mathrm{ess\,inf}_{(0,1)}\alpha_5^k,\;
-      \mathrm{ess\,inf}_{(0,1)}\alpha_9^k,\;
-      \underline{\alpha}_{11}^k - \frac{A_{10}^2}{2\delta_h}
-    \right\} \;>\; 0.
+    \tilde{\alpha}
+    := \min\!\left\{
+      \underline{\alpha}_5,\;
+      \underline{\alpha}_9,\;
+      \underline{\alpha}_{11} - \frac{A_{10}^2}{2\delta_h}
+    \right\}
+    \;>\; 0.
   \end{equation}
   Then
   \begin{equation}\label{eq:coercA}
@@ -2548,32 +2721,30 @@ uniform in $h$ for fixed $\delta_h>0$.
     \alpha_h^A \;:=\; \frac{\min\{\tilde{\alpha},\,\delta_h/2\}}{C_0},
     \qquad C_0 = 2+C_P^2.
   \end{equation}
-  The constant $C_0$ is independent of $h$, $d$, and $\ell_e$;
-  for fixed $\delta_h>0$ satisfying~\eqref{eq:deltacond} the bound
-  is \emph{uniform in $h$}.
+  The constant $C_0$ is independent of $h$, $d$, and $\ell_e$; for
+  fixed $\delta_h>0$ satisfying~\eqref{eq:deltacond} the bound is
+  uniform in $h$.
 \end{theorem}
 
 \begin{proof}
-  Let $q_h\in Z_h$.  The lower-bound decomposition~\eqref{eq:lower-decomp}
-  and the sign hypothesis $t_1^k+t_2^k\ge 0$ give
+  Let $q_h\in Z_h$.  The lower-bound decomposition
+  \eqref{eq:lower-decomp} and the full-kernel sign hypothesis
+  \eqref{eq:routeA-sign} give
   \[
     a_k(q_h,q_h) \;\ge\;
       \bigl(\alpha_5^k V_{g,h},V_{g,h}\bigr)
       + \bigl(\alpha_9^k V_{s,h},V_{s,h}\bigr)
       + \alpha_{11}^k T_h^2
-      + \alpha_{10}^k T_h V_{g,h}(1).
+      + \alpha_{10}^k T_hV_{g,h}(1).
   \]
   Adding the stabilization from Definition~\ref{def:stab} and applying
-  Young's inequality to the boundary cross-term $t_b^k$,
+  Young's inequality to the boundary cross-term,
   \[
-    \alpha_{10}^k T_h V_{g,h}(1) + \delta_h|V_{g,h}(1)|^2
-    \;\ge\;
-    -\frac{(\alpha_{10}^k)^2}{2\delta_h}T_h^2
-    + \frac{\delta_h}{2}|V_{g,h}(1)|^2,
+    \alpha_{10}^k T_hV_{g,h}(1) + \delta_h|V_{g,h}(1)|^2
+    \ge -\frac{(\alpha_{10}^k)^2}{2\delta_h}T_h^2
+      + \frac{\delta_h}{2}|V_{g,h}(1)|^2.
   \]
-  where the last step uses $ab\le\frac{\epsilon a^2}{2}+\frac{b^2}{2\epsilon}$
-  with $a=|V_{g,h}(1)|$, $b=|\alpha_{10}^k||T_h|$, $\epsilon=\delta_h$.
-  Therefore
+  Hence
   \[
     a_k^{\delta_h}(q_h,q_h) \;\ge\;
       \bigl(\alpha_5^k V_{g,h},V_{g,h}\bigr)
@@ -2581,72 +2752,27 @@ uniform in $h$ for fixed $\delta_h>0$.
       + \Bigl(\alpha_{11}^k-\frac{(\alpha_{10}^k)^2}{2\delta_h}\Bigr)T_h^2
       + \frac{\delta_h}{2}|V_{g,h}(1)|^2.
   \]
-  By~\eqref{eq:deltacond}, the coefficient of $T_h^2$ is at least
-  $\underline\alpha_{11}^k - A_{10}^2/(2\delta_h) > 0$.  Hence
+  By~\eqref{eq:deltacond},
+  $\alpha_{11}^k-(\alpha_{10}^k)^2/(2\delta_h)
+  \ge \underline{\alpha}_{11}-A_{10}^2/(2\delta_h)>0$, so
   \[
     a_k^{\delta_h}(q_h,q_h)
-    \;\ge\;
-      \tilde\alpha\bigl(\|V_{g,h}\|_{L^2}^2+\|V_{s,h}\|_{L^2}^2+T_h^2\bigr)
+    \ge
+      \tilde{\alpha}\bigl(\|V_{g,h}\|_{L^2}^2
+        +\|V_{s,h}\|_{L^2}^2+T_h^2\bigr)
       + \frac{\delta_h}{2}|V_{g,h}(1)|^2
-    \;\ge\;
-      \min\!\bigl\{\tilde\alpha,\,\tfrac{\delta_h}{2}\bigr\}\|q_h\|_r^2.
+    \ge \min\!\bigl\{\tilde{\alpha},\tfrac{\delta_h}{2}\bigr\}\|q_h\|_r^2.
   \]
-  Since $\|q_h\|_{Q_h}^2\le C_0\|q_h\|_r^2$ by Lemma~\ref{lem:kercompB},
-  dividing through by $C_0$ yields~\eqref{eq:coercA}.
+  Lemma~\ref{lem:kercompB} gives
+  $\|q_h\|_{Q_h}^2\le C_0\|q_h\|_r^2$, and
+  \eqref{eq:coercA} follows.
 \end{proof}
 
-\begin{remark}[Consistency defect of Route~A]
-  \label{rem:consistencyA}
-  Because Route~A now uses $a_k^{\delta_h}$, it carries the same
-  $O(\delta_h)$ consistency defect as Route~B
-  (Remark~\ref{rem:consistency}):
-  \[
-    \|r_h\|_{Q_h'} \;\le\; \delta_h C_{\mathrm{tr}}\|V_g\|_{H^1}.
-  \]
-  This is the only price paid for mesh-uniform coercivity on the full
-  kernel.
-\end{remark}
-
-\subsection{Discrete Sufficient Condition for Route~A}
-\label{sec:sufficient}
-
-Theorem~\ref{thm:coercA} requires the sign condition
-$t_1^k+t_2^k\ge 0$ on all of $Z_h$.  The following lemma replaces
-this with an algebraic criterion computable directly from the Newton
-iterate coefficients.  The criterion applies equally to $a_k$ and
-$a_k^{\delta_h}$, since the stabilization term does not affect the
-mixed contributions.
-
-\begin{lemma}[Algebraic sufficient condition]\label{lem:sufficient}
-  Assume~\eqref{eq:twophase} and the positivity condition
-  \begin{equation}\label{eq:pos}
-    V_g^k,\,V_s^k,\,V_{s,h},\,V_{g,h} \;\ge\; 0.
-  \end{equation}
-  Define
-  \[
-    B_h^k := \|\alpha_4^k\|_{L^\infty}
-             + C_P\|\alpha_6^k\|_{L^\infty,(0,\varphi)}.
-  \]
-  Then there exists $\alpha>0$ such that
-  $a_k(q_h,q_h)\ge\alpha\|q_h\|_{Q_h}^2$ for all $q_h\in Z_h$
-  if and only if
-  \begin{equation}\label{eq:suffcond}
-    \underline{\alpha}_5^k \;>\;
-    \frac{(B_h^k)^2}{4}
-    \left(\frac{C_P^2}{\underline{\alpha}_9^k}
-         +\frac{1}{\alpha_{11}^k}\right).
-  \end{equation}
-\end{lemma}
-
-\begin{remark}[Numerical evaluation of condition~\eqref{eq:suffcond}]
-  Figure~2 tracks the terms $t_1^k$ and $t_2^k$ as functions of Newton
-  iteration $k$.  The figure shows that, while both terms may be
-  negative in early iterations, they become positive after a small
-  number of iterations and remain so throughout the converged phase.
-  The terms $(\alpha_3^k P, V_g)$ and $(\alpha_7^k V_s, V_g)$ within $t_2^k$
-  are always negative, indicating that condition~\eqref{eq:suffcond} is
-  conservative relative to the actual behaviour of $a_k$ on the
-  discrete solution.
+\begin{remark}[Why Route~A is a full-kernel theorem]
+  The sign hypothesis~\eqref{eq:routeA-sign} is imposed on all of $Z_h$.
+  It is therefore a property of the coefficient field on the linear
+  kernel, not a restriction to a nonlinear subset of admissible
+  states.  This is the distinction between Route~A and Route~B.
 \end{remark}
 
 % ---------------------------------------------------------------
@@ -2654,36 +2780,19 @@ mixed contributions.
 \label{sec:routeB}
 % ---------------------------------------------------------------
 
-Route~A requires condition~\eqref{eq:suffcond} on the full kernel
-$Z_h$ and fails when the coupling terms involving $\alpha_3^k$ and
-$\alpha_7^k$ within $t_2^k$ are persistently negative.
-Route~B replaces the coefficient condition with a sign condition on
-the admissible cone.  The cone and the boundary stabilization are
-\emph{independent} ideas: the cone alone already gives coercivity,
-but at the same mesh-dependent cost as Route~A; boundary
-stabilization is a separate upgrade that buys a mesh-independent
-constant, at the price of a consistency defect.
-
-\subsubsection*{Admissible cone}
-
-\begin{definition}[Admissible cone]\label{def:cone}
-  \[
-    C_h \;:=\; \{q_h\in Q_h : V_{g,h}\ge 0,\;V_{s,h}\ge 0
-      \text{ a.e.\ on }(0,1),\;T_h\ge 0\}.
-  \]
-\end{definition}
-
-The cone reflects the physical two-phase regime: gas and liquid
-velocities are nonnegative in the membrane flow direction and the
-outlet liquid fraction is positive.
-
-\subsubsection*{Cone coercivity on the unmodified form}
+Route~B is used when the full-kernel sign condition
+\eqref{eq:routeA-sign} is unavailable.  The admissible cone enforces the
+required signs directly, at the price that coercivity is then obtained
+only on $Z_h\cap C_h$ rather than on all of $Z_h$.
 
 \begin{theorem}[Admissible-cone coercivity, unmodified $a_k$]
   \label{thm:coercBunstab}
-  Assume~\eqref{eq:twophase}.  Let $\alpha_{\min}>0$ be a common
-  essential lower bound for $\alpha_5^k$, $\alpha_9^k$ and
-  $\alpha_{11}^k$, and suppose
+  Assume Assumptions~\ref{ass:iterate} and~\ref{ass:signs}, and let
+  \[
+    \alpha_{\min}
+    := \min\{\underline{\alpha}_5,\underline{\alpha}_9,\underline{\alpha}_{11}\}.
+  \]
+  Suppose
   \begin{equation}\label{eq:mixed-nonneg}
     t_1^k(P_h,S_h,V_{s,h}) + t_2^k(P_h,S_h,V_{s,h},V_{g,h}) \;\ge\; 0
     \qquad\forall\,q_h\in Z_h\cap C_h.
@@ -2693,61 +2802,39 @@ outlet liquid fraction is positive.
     a_k(q_h,q_h) \;\ge\; \tilde{\alpha}_h^B\,\|q_h\|_{Q_h}^2
     \qquad\forall\,q_h\in Z_h\cap C_h,
   \end{equation}
-  where $\tilde{\alpha}_h^B := \alpha_{\min}/\widetilde{C}_Q$,
-  $\widetilde{C}_Q = 1+C_P^2+c_d/\ell_e$.
-  The constant is mesh-dependent; $\tilde\alpha_h^B\to 0$ as $h\to 0$.
+  where
+  $\tilde{\alpha}_h^B := \alpha_{\min}/\widetilde{C}_Q$ and
+  $\widetilde{C}_Q = 2+C_P^2+c_d/\ell_e$.
+  The constant is mesh-dependent; $\tilde{\alpha}_h^B\to 0$ as $h\to 0$.
 \end{theorem}
 
 \begin{proof}
-  The lower-bound decomposition~\eqref{eq:lower-decomp}
-  and~\eqref{eq:mixed-nonneg} give
-  $a_k(q_h,q_h) \ge \alpha_{\min}(\|V_{g,h}\|_{L^2}^2
-  +\|V_{s,h}\|_{L^2}^2+T_h^2)$.
-  The trace $|V_{g,h}(1)|^2$ is not directly controlled; the inverse
-  trace inequality (Lemma~\ref{lem:invtrace}) and
-  estimate~\eqref{eq:CQtilde} then give
-  $\|q_h\|_{Q_h}^2\le\widetilde{C}_Q(\|V_{g,h}\|_{L^2}^2
-  +\|V_{s,h}\|_{L^2}^2+T_h^2)$,
-  and~\eqref{eq:routeBunstab} follows.
+  Let $q_h\in Z_h\cap C_h$.  Since $V_{g,h}\in\mathcal{H}_d$ is
+  continuous and $V_{g,h}\ge 0$ a.e., we have $V_{g,h}(1)\ge 0$.
+  Together with $T_h\ge 0$ and $\alpha_{10}^k>0$, this gives
+  $t_b^k(T_h,V_{g,h})\ge 0$.  The lower-bound decomposition
+  \eqref{eq:lower-decomp} and the cone sign assumption
+  \eqref{eq:mixed-nonneg} therefore yield
+  \[
+    a_k(q_h,q_h)
+    \ge \alpha_{\min}\bigl(\|V_{g,h}\|_{L^2}^2
+      + \|V_{s,h}\|_{L^2}^2 + T_h^2\bigr).
+  \]
+  Applying~\eqref{eq:CQtilde} from Lemma~\ref{lem:kerbounds} gives
+  \eqref{eq:routeBunstab}.
 \end{proof}
 
 \begin{remark}[Unstabilized cone coercivity uses $\widetilde{C}_Q$]
   Theorem~\ref{thm:coercBunstab} is the only result that uses the
-  mesh-dependent $\widetilde{C}_Q=1+C_P^2+c_d/\ell_e$.  The stabilized
-  Route~A (Theorem~\ref{thm:coercA}) and stabilized Route~B
-  (Theorem~\ref{thm:coercB}) both use the mesh-independent
-  $C_0=2+C_P^2$, made possible by the boundary stabilization term which
-  supplies $|V_{g,h}(1)|^2$ directly in the lower bound and renders the
-  inverse trace inequality unnecessary.
+  mesh-dependent constant $\widetilde{C}_Q$.  Both stabilized routes use
+  instead the mesh-independent $C_0=2+C_P^2$, because the added boundary
+  term contributes $|V_{g,h}(1)|^2$ directly in the lower bound.
 \end{remark}
-
-\subsubsection*{Boundary stabilization upgrades the constant}
-
-Adding a rank-one boundary term to $a_k$ supplies $|V_{g,h}(1)|^2$
-directly in the lower bound, bypassing the inverse trace and replacing
-$\widetilde{C}_Q$ with the mesh-independent $C_0=2+C_P^2$.
-
-\begin{definition}[Boundary-stabilized form]\label{def:stab}
-  For a stabilization parameter $\delta_h>0$, define
-  \begin{equation}\label{eq:adkh}
-    a_k^{\delta_h}(q_h,\hat{q}_h) \;:=\;
-      a_k(q_h,\hat{q}_h) + \delta_h V_{g,h}(1)\,\hat{v}_{g,h}(1).
-  \end{equation}
-  The stabilized discrete subproblem replaces~\eqref{eq:disc-a}:
-  find $(q_h,w_h)\in Q_h\times W_h$ such that
-  \begin{align}
-    a_k^{\delta_h}(q_h,\hat{q}_h)+b(\hat{q}_h,w_h)
-      &= \ell_k(\hat{q}_h) &&\forall\,\hat{q}_h\in Q_h,
-      \label{eq:stab-a}\\
-    b(q_h,\hat{w}_h) &= g(\hat{w}_h) &&\forall\,\hat{w}_h\in W_h.
-      \label{eq:stab-b}
-  \end{align}
-\end{definition}
 
 \begin{theorem}[Admissible-cone coercivity, stabilized $a_k^{\delta_h}$]
   \label{thm:coercB}
-  Under the same hypotheses as Theorem~\ref{thm:coercBunstab}, for
-  any $\delta_h>0$,
+  Under the same hypotheses as Theorem~\ref{thm:coercBunstab}, for any
+  $\delta_h>0$,
   \begin{equation}\label{eq:routeB}
     a_k^{\delta_h}(q_h,q_h) \;\ge\; \alpha_h^B\,\|q_h\|_{Q_h}^2
     \qquad\forall\,q_h\in Z_h\cap C_h,
@@ -2758,232 +2845,65 @@ $\widetilde{C}_Q$ with the mesh-independent $C_0=2+C_P^2$.
     \qquad C_0 = 2+C_P^2.
   \end{equation}
   The constant $C_0$ is independent of $h$, $d$, and $\ell_e$; for
-  fixed $\delta_h>0$ the bound is \emph{uniform in $h$}.
+  fixed $\delta_h>0$ the bound is uniform in $h$.
 \end{theorem}
 
 \begin{proof}
-  Let $q_h\in Z_h\cap C_h$.  Since $V_{g,h}\in\mathcal{H}_d$ is
-  continuous and $V_{g,h}\ge 0$ a.e., we have $V_{g,h}(1)\ge 0$.
-  Combined with $T_h\ge 0$ and $\alpha_{10}^k>0$
-  (from~\eqref{eq:twophase}), the boundary cross-term satisfies
-  $t_b^k = \alpha_{10}^k T_h V_{g,h}(1)\ge 0$.
-  The lower-bound decomposition~\eqref{eq:lower-decomp}
-  and hypothesis~\eqref{eq:mixed-nonneg} therefore give
+  Let $q_h\in Z_h\cap C_h$.  Since $t_b^k(T_h,V_{g,h})\ge0$ on $C_h$,
+  the proof of Theorem~\ref{thm:coercBunstab} gives
   \[
-    a_k(q_h,q_h) \;\ge\;
-      \alpha_{\min}\bigl(\|V_{g,h}\|_{L^2}^2+\|V_{s,h}\|_{L^2}^2+T_h^2\bigr).
+    a_k(q_h,q_h)
+    \ge \alpha_{\min}\bigl(\|V_{g,h}\|_{L^2}^2
+      + \|V_{s,h}\|_{L^2}^2 + T_h^2\bigr).
   \]
-  Adding the stabilization from Definition~\ref{def:stab} (all terms nonneg
-  on $C_h$, so no Young inequality is needed here),
+  Adding the stabilization from Definition~\ref{def:stab},
   \[
-    a_k^{\delta_h}(q_h,q_h) \;\ge\;
-      \alpha_{\min}\bigl(\|V_{g,h}\|_{L^2}^2+\|V_{s,h}\|_{L^2}^2+T_h^2\bigr)
+    a_k^{\delta_h}(q_h,q_h)
+    \ge \alpha_{\min}\bigl(\|V_{g,h}\|_{L^2}^2
+      + \|V_{s,h}\|_{L^2}^2 + T_h^2\bigr)
       + \delta_h|V_{g,h}(1)|^2
-    \;\ge\;
-      \min\!\bigl\{\alpha_{\min},\delta_h\bigr\}\|q_h\|_r^2.
+    \ge \min\!\bigl\{\alpha_{\min},\delta_h\bigr\}\|q_h\|_r^2.
   \]
-  Lemma~\ref{lem:kercompB} gives $\|q_h\|_{Q_h}^2\le C_0\|q_h\|_r^2$,
-  and~\eqref{eq:routeB} follows.
+  Lemma~\ref{lem:kercompB} gives
+  $\|q_h\|_{Q_h}^2\le C_0\|q_h\|_r^2$, and \eqref{eq:routeB} follows.
 \end{proof}
 
-\begin{remark}[What stabilization does and costs]
-  Comparing the two theorems, boundary stabilization promotes
-  $|V_{g,h}(1)|^2$ from a term estimated by inverse trace (cost
-  $c_d/\ell_e$) to a term directly in the lower bound (cost $\delta_h$).
-  The result is $\widetilde{C}_Q\mapsto C_0$, i.e.\ the mesh-dependent
-  term $c_d/\ell_e$ is absorbed into the computable parameter $\delta_h$.
-  The price is an $O(\delta_h)$ consistency defect (Remark~\ref{rem:consistency})
-  and the loss of a direct Babuska--Brezzi argument.
-\end{remark}
-
-\subsubsection*{Consistency defect}
-
-\begin{remark}[Consistency defect of boundary stabilization]
+\begin{remark}[Consistency defect of the boundary stabilization]
   \label{rem:consistency}
-  If $(q,w)$ with $V_g\in H^1(0,1)$ satisfies the unstabilized
-  problem, the stabilized form introduces residual
-  $r_h(\hat{q}_h) := -\delta_h V_g(1)\hat{v}_{g,h}(1)$.
-  By Lemma~\ref{lem:trace},
-  $\sup_{\hat{q}_h\neq 0}|r_h(\hat{q}_h)|/\|\hat{q}_h\|_{Q_h}
-  \le \delta_h C_{\mathrm{tr}}\|V_g\|_{H^1}$.
-  As $\delta_h\to 0$, the defect vanishes but $\alpha_h^B\to
-  \tilde\alpha_h^B$ (the mesh-dependent bound of
-  Theorem~\ref{thm:coercBunstab}).
-\end{remark}
-
-% ---------------------------------------------------------------
-\subsection{Stability Summary --- Route~A}
-\label{sec:stabilityA}
-% ---------------------------------------------------------------
-
-\begin{theorem}[Discrete stability, Route~A]\label{thm:stabilityA}
-  Assume the coefficient bounds of Lemma~\ref{lem:contak}, the
-  two-phase regime~\eqref{eq:twophase}, condition~\eqref{eq:suffcond},
-  the lower bound~\eqref{eq:deltacond} on $\delta_h$, and
-  $f^k\in L^2(0,1)$.  Then the
-  stabilized problem~\eqref{eq:stab-a}--\eqref{eq:stab-b} satisfies:
-  \begin{enumerate}
-    \item \emph{Bounded right-hand sides:} \eqref{eq:rhs} holds with
-          $C_g$ and $C_{\ell,k}$ from Lemma~\ref{lem:rhs};
-    \item \emph{Continuity of $b$:} \eqref{eq:contb} holds with
-          constant $\sqrt{1+C_{\mathrm{tr}}^2}$;
-    \item \emph{Discrete inf-sup:} \eqref{eq:infsup} holds with
-          $\beta=\sqrt{3/14}$; both constants are independent of $h$;
-    \item \emph{Continuity of $a_k^{\delta_h}$:} \eqref{eq:contadkh}
-          holds with $C_a^\delta=C_a+\delta_{\max}$, independent of $h$;
-    \item \emph{Coercivity on $Z_h$:} \eqref{eq:coercA} holds with
-          $\alpha_h^A=\min\{\tilde\alpha,\delta_h/2\}/C_0>0$,
-          where $\tilde\alpha$ is defined in~\eqref{eq:tildalpha} and
-          $C_0=2+C_P^2$ is \emph{independent of $h$};
-          for fixed $\delta_h$ satisfying~\eqref{eq:deltacond} the bound
-          is uniform in $h$;
-    \item \emph{Consistency defect:} $\|r_h\|_{Q_h'}\le
-          \delta_h C_{\mathrm{tr}}\|V_g\|_{H^1}$
-          (Remark~\ref{rem:consistencyA}).
-  \end{enumerate}
-  All constants in items~(1)--(4) and (6) are independent of $h$.
-  The coercivity constant in item~(5) uses $C_0=2+C_P^2$ and is
-  uniform in $h$ for fixed $\delta_h>0$.
-\end{theorem}
-
-\begin{remark}[Well-posedness for Route~A]
-  Items~(2)--(5) are the Babuska--Brezzi conditions for the
-  stabilized saddle-point problem~\eqref{eq:stab-a}--\eqref{eq:stab-b}.
-  They imply a unique solution $(q_h,w_h)$ for each fixed $h$ with
-  stability bound
+  If $(q,w)$ solves the unstabilized linearized problem
+  \eqref{eq:saddle-a}--\eqref{eq:saddle-b} and $V_g\in H^1(0,1)$, then
   \[
-    \|q_h\|_{Q_h}+\|w_h\|_{W_h}
-    \;\lesssim\;
-    \frac{C_g+C_{\ell,k}}{\min\{\beta,\alpha_h^A\}}.
+    a_k^{\delta_h}(q,\hat{q}_h) + b(\hat{q}_h,w)
+    = \ell_k(\hat{q}_h) - r_h(q;\hat{q}_h)
+    \qquad\forall\,\hat{q}_h\in Q_h,
   \]
-  For fixed $\delta_h$ satisfying~\eqref{eq:deltacond}, both $\beta$
-  and $\alpha_h^A=\min\{\tilde\alpha,\delta_h/2\}/C_0$ are bounded
-  away from zero uniformly in $h$, so the stability bound is
-  $h$-uniform.
+  where $r_h$ is defined in~\eqref{eq:rh}.  By Lemma~\ref{lem:trace},
+  \begin{equation}\label{eq:consistency-bound}
+    \|r_h(q;\cdot)\|_{Q_h'}
+    := \sup_{\hat{q}_h\ne 0}
+    \frac{|r_h(q;\hat{q}_h)|}{\|\hat{q}_h\|_{Q_h}}
+    \le \delta_h C_{\mathrm{tr}}\|V_g\|_{H^1}.
+  \end{equation}
+  Thus the stabilization improves the coercivity constant from the
+  mesh-dependent $\widetilde{C}_Q$ to the mesh-independent $C_0$, at the
+  price of an $O(\delta_h)$ defect against the unstabilized problem.
 \end{remark}
 
-% ---------------------------------------------------------------
-\subsection{Stability Summary --- Route~B}
-\label{sec:stabilityB}
-% ---------------------------------------------------------------
-
-\begin{theorem}[Discrete stability, Route~B]\label{thm:stabilityB}
-  Assume the coefficient bounds of Lemma~\ref{lem:contak}, the
-  two-phase regime~\eqref{eq:twophase}, $\delta_h\le\delta_{\max}$,
-  hypothesis~\eqref{eq:mixed-nonneg}, and $f^k\in L^2(0,1)$.  Then
-  the stabilized problem~\eqref{eq:stab-a}--\eqref{eq:stab-b} satisfies:
-  \begin{enumerate}
-    \item \emph{Bounded right-hand sides:} \eqref{eq:rhs}, constants
-          as in Lemma~\ref{lem:rhs};
-    \item \emph{Continuity of $b$:} \eqref{eq:contb};
-    \item \emph{Discrete inf-sup of $b$:} \eqref{eq:infsup} with
-          $\beta=\sqrt{3/14}$, independent of $h$;
-    \item \emph{Continuity of $a_k^{\delta_h}$:} \eqref{eq:contadkh}
-          with $C_a^\delta=C_a+\delta_{\max}$, independent of $h$;
-    \item \emph{Admissible-cone coercivity:} \eqref{eq:routeB} holds on
-          $Z_h\cap C_h$ with $\alpha_h^B=\min\{\alpha_{\min},\delta_h\}
-          /C_0>0$, where $C_0=2+C_P^2$ is \emph{independent of $h$};
-          for fixed $\delta_h>0$ the bound is uniform in $h$;
-    \item \emph{Consistency defect:} $\|r_h\|_{Q_h'}\le
-          \delta_h C_{\mathrm{tr}}\|V_g\|_{H^1}$ (Remark~\ref{rem:consistency}).
-  \end{enumerate}
-  Items~(1)--(4) and (6) are independent of $h$.  The coercivity
-  constant in~(5) uses $C_0=2+C_P^2$ (mesh-independent), so for
-  fixed $\delta_h>0$ the coercivity bound is uniform in $h$.
-  If $\delta_h\to 0$, coercivity is lost.
-\end{theorem}
-
-\begin{remark}[What Route~B does and does not provide]
-  Because coercivity in item~(5) holds only on the cone $Z_h\cap C_h$
-  and not on the full linear kernel $Z_h$, the standard
-  Babuska--Brezzi well-posedness theorem does not apply directly.
-  Items~(1)--(5) nonetheless guarantee that, for each fixed $h$, the
-  stabilized system is non-singular on the physically admissible cone
-  and the solution is bounded.  No Cea or Strang quasi-optimality
-  result is claimed, and a separate argument would be needed to extend
-  existence to states outside $C_h$.
+\begin{remark}[How the two routes fit together]
+  Lemmas~\ref{lem:contb}, \ref{lem:contak}, \ref{lem:contadkh},
+  and~\ref{lem:rhs}, together with Theorem~\ref{thm:infsup}, provide the
+  common Babu\v{s}ka--Brezzi infrastructure used by both routes.
+  Route~A adds coercivity on the full kernel $Z_h$ once the full-kernel
+  sign condition~\eqref{eq:routeA-sign} holds, so the stabilized
+  saddle-point problem falls under the standard Babu\v{s}ka--Brezzi
+  argument.  Route~B is the fallback when that sign condition fails
+  along a Newton step: the admissible cone enforces the needed signs, but
+  coercivity then holds only on the nonlinear set $Z_h\cap C_h$.  The
+  diagnostics plotted in Figure~2 are therefore interpreted only as a
+  numerical indicator of which route is relevant for a given iterate,
+  not as a separate analytical ingredient.
 \end{remark}
-
-% ---------------------------------------------------------------
-\subsection{Comparison of the Two Routes}
-\label{sec:comparison}
-% ---------------------------------------------------------------
-
-Table~\ref{tab:routes} summarises all stability properties side by side.
-
-\begin{table}[h]
-\centering
-\renewcommand{\arraystretch}{1.3}
-\begin{tabular}{lcc}
-\toprule
-\textbf{Property}
-& \textbf{Route~A} (Thm.~\ref{thm:coercA}/\ref{thm:stabilityA})
-& \textbf{Route~B} (Thm.~\ref{thm:coercB}/\ref{thm:stabilityB}) \\
-\midrule
-Bilinear form used
-  & $a_k^{\delta_h}$ & $a_k^{\delta_h}$ \\
-Restricts to cone $C_h$?
-  & No (full $Z_h$) & Yes ($Z_h\cap C_h$) \\
-Inf-sup constant $\beta$
-  & $\sqrt{3/14}$ (Thm.~\ref{thm:infsup}) & same \\
-Continuity of $b$
-  & $\sqrt{1+C_{\mathrm{tr}}^2}$ (Lem.~\ref{lem:contb}) & same \\
-Continuity of $a_k^{\delta_h}$
-  & $C_a+\delta_{\max}$ (Lem.~\ref{lem:contadkh}) & same \\
-Requires condition~\eqref{eq:suffcond}?
-  & Yes & No \\
-Requires lower bound on $\delta_h$?
-  & Yes~\eqref{eq:deltacond}: $\delta_h>A_{10}^2/(2\underline\alpha_{11}^k)$
-  & No \\
-Handles $(\alpha_3^k,\alpha_7^k)$ coupling in $t_2^k$?
-  & Via sufficiency condition~\eqref{eq:suffcond} & Via cone sign on $Z_h\cap C_h$ \\
-Coercivity constant
-  & $\min\{\tilde\alpha,\delta_h/2\}/C_0$ & $\min\{\alpha_{\min},\delta_h\}/C_0$ \\
-$C_0=2+C_P^2$, uniform in $h$?
-  & Yes, for fixed $\delta_h>0$ & Yes, for fixed $\delta_h>0$ \\
-BB well-posedness?
-  & Yes (coercivity on subspace $Z_h$) & Not directly (cone $\ne$ subspace) \\
-Consistency defect
-  & $O(\delta_h C_{\mathrm{tr}}\|V_g\|_{H^1})$ & same \\
-\bottomrule
-\end{tabular}
-\caption{Stability properties of Route~A (coefficient dominance) and
-Route~B (admissible cone).  Both routes use $a_k^{\delta_h}$ and share
-the same mesh-independent $C_0=2+C_P^2$ coercivity structure, the same
-inf-sup and continuity constants, and the same $O(\delta_h)$ consistency
-defect.  The single structural difference is how the mixed terms
-$t_1^k+t_2^k$ are controlled: algebraic coefficient condition on all of
-$Z_h$ (Route~A) or cone sign on $Z_h\cap C_h$ (Route~B).}
-\label{tab:routes}
-\end{table}
-
-The two routes share all stability infrastructure and differ in exactly
-one dimension: how the mixed coupling terms $t_1^k+t_2^k$ are
-controlled.  Route~A imposes the algebraic condition~\eqref{eq:suffcond}
-and retains the full linear kernel $Z_h$, giving a clean Babuska--Brezzi
-argument with $h$-uniform stability.  Route~B restricts to $Z_h\cap C_h$
-instead, where cone positivity makes the mixed terms nonnegative directly
-without any algebraic condition.  The persistently negative coupling terms involving $\alpha_3^k$ and
-$\alpha_7^k$ within $t_2^k$ mean condition~\eqref{eq:suffcond} fails
-for some iterates, which is precisely where Route~B is needed.  For iterates where~\eqref{eq:suffcond}
-holds, both routes apply and Route~A is preferred for its full-kernel
-scope.
-
-\begin{remark}[Both routes without stabilization]
-  Either route can be carried out with the \emph{unmodified} form $a_k$
-  ($\delta_h=0$).  In that case the lower bound controls only
-  $\|V_{g,h}\|_{L^2}^2$, not $|V_{g,h}(1)|^2$, and one must fall back on
-  the inverse trace inequality $|V_{g,h}(1)|^2\le(c_d/\ell_e)\|V_{g,h}\|_{L^2}^2$
-  to close the estimate.  This replaces $C_0=2+C_P^2$ by
-  $\widetilde{C}_Q=1+C_P^2+c_d/\ell_e$ in the coercivity constant, which
-  grows without bound as $h\to 0$ through the $c_d/\ell_e$ term.
-  The stabilization parameter $\delta_h$ thus serves a single purpose in
-  both routes: it purchases mesh-uniform coercivity at the cost of an
-  $O(\delta_h)$ consistency defect.  The choice of $\delta_h$ is
-  consequently a balance between coercivity quality and consistency
-  accuracy, and is independent of which route is used to handle the mixed
-  terms.
-\end{remark}
+}
 
 \bigskip
 \noindent\textbf{Initialization and solution procedure.}
@@ -2991,7 +2911,7 @@ For $k=0$, the discrete fields are initialized by $S_h^0(y)=0.99-0.3y$,
 $P_h^0(y)=P_{\mathrm{in}}-y(P_{\mathrm{in}}-P_{\mathrm{out}})$,
 $T_h^0=S_h^0(1)$, $V_{g,h}^0(y)=0.1$, $U_{L,h}^0(y)=10$, with
 remaining fields set to zero.  At each accepted iterate
-$(q_h^k,w_h^k)$, the coefficients in~\eqref{eq:disc-a}--\eqref{eq:disc-b}
+$(q_h^k,w_h^k)$, the coefficients in~\eqref{eq:saddle-a}--\eqref{eq:saddle-b}
 are evaluated at $q_h^k$ and the linearized system is solved twice: once
 without damping (full Newton step $\tilde{q}_h^{k+1}$) and once with
 backtracking line search to produce the accepted iterate $q_h^{k+1}$.

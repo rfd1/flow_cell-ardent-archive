@@ -2006,97 +2006,74 @@ implements the outlet boundary condition $U_L(1)=\nu K\lambda_L(T)V_g(1)$
 as a Lagrange multiplier condition; the remaining boundary conditions
 arise naturally through integration by parts.
 
-\chg{If $\mathcal{F}_h:Q_h\times W_h\to(Q_h\times W_h)'$ denotes the nonlinear
-residual associated with~\eqref{eq:vform-a}--\eqref{eq:vform-e}, then at an
-accepted iterate $(q_h^k,w_h^k)$ with
-$q_h^k=(P^k,S^k,V_g^k,V_s^k,T^k)$ the discrete Jacobian is}
-\[
-  \chg{\mathcal{J}_h^k := D\mathcal{F}_h(q_h^k,w_h^k).}
-\]
-\chg{We write the modified Newton correction in the abstract form}
-\begin{equation}\label{eq:newton-regularized}
-  \chg{\bigl(\mathcal{J}_h^k+\eta_k\mathcal{B}_h\bigr)d_h^k
-  = -\mathcal{F}_h(q_h^k,w_h^k),}
-\end{equation}
-\chg{where $\eta_k\ge 0$. Writing
+\chg{To compress~\eqref{eq:vform-a}--\eqref{eq:vform-e}, write
 $q=(P,S,V_g,V_s,T)\in Q_h$, $\hat{q}=(\hat{p},\hat{s},\hat{v}_g,\hat{v}_s,\hat{t})\in Q_h$,
-$w=(U_g,U_L)\in W_h$, and $\hat{w}=(\hat{u}_g,\hat{u}_L)\in W_h$,
-the operator in~\eqref{eq:newton-regularized} is represented variationally by
-the $Q_h$-block $a_k$, the boundary stabilization $c_h^\delta$, and the
-coupling form $b$, where}
+$w=(U_g,U_L)\in W_h$, and $\hat{w}=(\hat{u}_g,\hat{u}_L)\in W_h$, and define}
 \begin{align}
-  a_k(q,\hat{q})
-    &= -\int_0^\varphi\alpha_1^k P\hat{p}\,dy
-       + \bigl(\alpha_5^k V_g,\,\hat{v}_g\bigr)
-       + t_1^k\left(P, S; \hat{s}, \hat{v}_s\right)
-       \notag \\
-    &\quad
-       + t_2^k\left(P, S, V_s;\hat{v}_g\right)
-       + \bigl(\alpha_9^k V_s,\,\hat{v}_s\bigr)
-       + t_b^k\left(T, V_g;\hat{t}\right)
-       + \hat{t}\alpha_{11}^k T,
-    \label{eq:ak}\\
-  b(q,\hat{w})
-    &= \bigl(P,\hat{u}_g'\bigr) + \bigl(S,\hat{u}_L'\bigr)
-       - (V_g,\hat{u}_g) - (V_s,\hat{u}_L) - T\hat{u}_L(1),
-    \label{eq:b}
+  \chg{b(q,\hat{w})}
+    &\chg{{}:= \bigl(P,\hat{u}_g'\bigr) + \bigl(S,\hat{u}_L'\bigr)
+       - (V_g,\hat{u}_g) - (V_s,\hat{u}_L) - T\hat{u}_L(1),}
+    \label{eq:b}\\
+  \chg{g(\hat{w})}
+    &\chg{{}:= -P_{\mathrm{in}}\hat{u}_g(0)
+       + P_{\mathrm{out}}\hat{u}_g(1) - \hat{u}_L(0),}
+    \label{eq:g}\\
+  \chg{\ell(\hat{q})}
+    &\chg{{}:= 0.}
 \end{align}
-and
+\chg{Next split the nonlinear part of~\eqref{eq:vform-c}--\eqref{eq:vform-e} into}
 \begin{align}
-  t_1^k(P,S;\hat{s},\hat{v}_s)
-    &\coloneqq \int_0^\varphi \alpha_6^k P\hat{s}\,dy
-       + \bigl(\alpha_8^k S,\hat{v}_s\bigr), \label{eq:t1}\\
-  t_2^k(P,S,V_s;\hat{v}_g)
-    &\coloneqq \bigl(\alpha_3^k P+\alpha_4^k S+\alpha_7^k V_s,\hat{v}_g\bigr),
-       \label{eq:t2}\\
-  t_b^k(T,V_g;\hat{t})
-    &\coloneqq \alpha_{10}^k \hat{t}\,V_g(1). \label{eq:tb}
+  \chg{\mathcal{A}_h^{\mathrm{ps}}(q;\hat{q})}
+    &\chg{{}:= -\int_0^\varphi P F(P)\,\hat{p}\,dy,} \notag\\
+  \chg{\mathcal{A}_h^{\mathrm{gf}}(q;\hat{q})}
+    &\chg{{}:= \bigl(KP\lambda_G(S)V_g,\hat{v}_g\bigr),} \notag\\
+  \chg{\mathcal{A}_h^{\mathrm{ls}}(q;\hat{q})}
+    &\chg{{}:= P^w_G\int_0^\varphi F(P)\,\hat{s}\,dy,} \notag\\
+  \chg{\mathcal{A}_h^{\mathrm{lf}}(q;\hat{q})}
+    &\chg{{}:= \nu K\bigl(\lambda_L(S)V_g + D(S)V_s,\hat{v}_s\bigr),} \notag\\
+  \chg{\mathcal{A}_h^{\mathrm{bd}}(q;\hat{q})}
+    &\chg{{}:= \hat{t}\,\nu K\lambda_L(T)V_g(1),} \notag
 \end{align}
-The right-hand side functionals $g:W_h\to\mathbb{R}$ and
-$\ell_k:Q_h\to\mathbb{R}$ are
+\[
+  \chg{\mathcal{A}_h(q;\hat{q})
+  := \mathcal{A}_h^{\mathrm{ps}}(q;\hat{q})
+   + \mathcal{A}_h^{\mathrm{gf}}(q;\hat{q})
+   + \mathcal{A}_h^{\mathrm{ls}}(q;\hat{q})
+   + \mathcal{A}_h^{\mathrm{lf}}(q;\hat{q})
+   + \mathcal{A}_h^{\mathrm{bd}}(q;\hat{q}).}
+\]
+\chg{Then~\eqref{eq:vform-a}--\eqref{eq:vform-e} is equivalent to the nonlinear mixed problem}
 \begin{align}
-  g(\hat{w}) &:= -P_{\mathrm{in}}\hat{u}_g(0)
-                 + P_{\mathrm{out}}\hat{u}_g(1) - \hat{u}_L(0),
-  \label{eq:g}\\
-  \ell_k(\hat{q}) &:= \int_0^\varphi\alpha_2^k\hat{p}\,dy
-    + \bigl(\alpha_4^k S^k+\alpha_5^k V_g^k,\,\hat{v}_g\bigr)
-    - \int_0^\varphi P^w_G F(P^k)\hat{s}\,dy \notag\\
-  &\quad + t_1^k(P^k,S^k;\hat{s},\hat{v}_s)
-    + \alpha_{11}^k\hat{t}\,T^k.
-  \label{eq:ellk}
+  \chg{\mathcal{A}_h(q_h,\hat{q}_h) + b(\hat{q}_h,w_h)}
+    &\chg{{}= \ell(\hat{q}_h)}
+    &&\chg{\forall\,\hat{q}_h\in Q_h,} \label{eq:nl-mixed-a}\\
+  \chg{b(q_h,\hat{w}_h)}
+    &\chg{{}= g(\hat{w}_h)}
+    &&\chg{\forall\,\hat{w}_h\in W_h.} \label{eq:nl-mixed-b}
 \end{align}
-\begin{definition}[Boundary-stabilized form]\label{def:stab}
-  \chg{Define}
-  \begin{equation}\label{eq:adkh}
-    \chg{c_h^\delta(q,\hat{q}) := \delta_h V_g(1)\,\hat{v}_g(1),\qquad
-    a_k^{\delta_h}(q,\hat{q}) := a_k(q,\hat{q}) + c_h^\delta(q,\hat{q}).}
-  \end{equation}
-  \chg{Equivalently, the boundary operator in~\eqref{eq:newton-regularized} is
-  $\mathcal{B}_h(q,\hat{q}) := V_g(1)\,\hat{v}_g(1)$, so
-  $c_h^\delta = \delta_h\mathcal{B}_h$. The stabilized linearized subproblem
-  associated with~\eqref{eq:newton-regularized} is: find
-  $(q_h,w_h)\in Q_h\times W_h$ such that}
-  \begin{align}
-    a_k^{\delta_h}(q_h,\hat{q}_h)+b(\hat{q}_h,w_h)
-      &= \ell_k(\hat{q}_h)
-      &&\forall\,\hat{q}_h\in Q_h, \label{eq:stab-a}\\
-    b(q_h,\hat{w}_h) &= g(\hat{w}_h)
-      &&\forall\,\hat{w}_h\in W_h. \label{eq:stab-b}
-  \end{align}
-\end{definition}
-\chg{The Jacobian coefficients appearing in $a_k$ and $\ell_k$ come from
-differentiating the nonlinear terms in~\eqref{eq:vform-c}--\eqref{eq:vform-e}:
-$\alpha_1^k,\alpha_2^k$ from $PF(P)$ in~\eqref{eq:vform-c};
-$\alpha_3^k,\alpha_4^k,\alpha_5^k$ from $KP\lambda_G(S)V_g$ in~\eqref{eq:vform-d};
-$\alpha_6^k$ from $P^w_GF(P)$ in~\eqref{eq:vform-e-s};
-$\alpha_7^k,\alpha_8^k,\alpha_9^k$ from
-$\nu K\bigl(\lambda_L(S)V_g + D(S)V_s\bigr)$ in~\eqref{eq:vform-f};
-and $\alpha_{10}^k,\alpha_{11}^k$ from the boundary term
-$\nu K\lambda_L(T)V_g(1)$ in~\eqref{eq:vform-e}. We therefore set}
+\chg{At an accepted iterate $(q_h^k,w_h^k)$ with
+$q_h^k=(P^k,S^k,V_g^k,V_s^k,T^k)$, we linearize only the nonlinear form
+$\mathcal{A}_h$:}
+\begin{equation}\label{eq:Ah-linearized}
+  \chg{\mathcal{A}_h(q_h^k+q,\hat{q})
+  = \mathcal{A}_h(q_h^k,\hat{q}) + a_k(q,\hat{q}) + o(\|q\|_{Q_h}).}
+\end{equation}
+\chg{The five nonlinear pieces contribute to the $Q_h$-block of the Jacobian according to}
+\[
+  \chg{\begin{array}{c|ccccc}
+   & P & S & V_g & V_s & T \\ \hline
+  \mathrm{ps} & \alpha_1^k & 0 & 0 & 0 & 0 \\
+  \mathrm{gf} & \alpha_3^k & \alpha_4^k & \alpha_5^k & 0 & 0 \\
+  \mathrm{ls} & \alpha_6^k & 0 & 0 & 0 & 0 \\
+  \mathrm{lf} & 0 & \alpha_8^k & \alpha_7^k & \alpha_9^k & 0 \\
+  \mathrm{bd} & 0 & 0 & \alpha_{10}^k & 0 & \alpha_{11}^k
+  \end{array}}
+\]
+\chg{with}
 \begin{align}
   \alpha_1^k &:= F^k + P^k(F')^k, &
   \alpha_2^k &:= -(P^k)^2(F')^k, \label{eq:coef-a}\\
-  \alpha_3^k &:= K(\lambda_G')^k V_g^k, &
+  \alpha_3^k &:= K\lambda_G^k V_g^k, &
   \alpha_4^k &:= KP^k V_g^k(\lambda_G')^k, \label{eq:coef-b}\\
   \alpha_5^k &:= KP^k\lambda_G^k, &
   \alpha_6^k &:= P^w_G(F')^k, \label{eq:coef-c}\\
@@ -2107,6 +2084,46 @@ $\nu K\lambda_L(T)V_g(1)$ in~\eqref{eq:vform-e}. We therefore set}
   \alpha_{10}^k &:= \nu K\lambda_L(T^k), \label{eq:coef-e}\\
   \alpha_{11}^k &:= \nu K\lambda_L'(T^k)V_g^k(1). \label{eq:coef-f}
 \end{align}
+\chg{The coefficient $\alpha_2^k$ does not belong to the Jacobian block itself; it is the affine remainder from the pressure-source linearization when~\eqref{eq:Ah-linearized} is rewritten in full-state form. This gives}
+\begin{align}
+  \chg{a_k(q,\hat{q})}
+    &\chg{{}= -\int_0^\varphi\alpha_1^k P\hat{p}\,dy
+       + \bigl(\alpha_3^k P+\alpha_4^k S+\alpha_5^k V_g,\,\hat{v}_g\bigr)
+       + \int_0^\varphi \alpha_6^k P\hat{s}\,dy} \notag\\
+    &\chg{\quad
+       + \bigl(\alpha_7^k V_g+\alpha_8^k S+\alpha_9^k V_s,\,\hat{v}_s\bigr)
+       + \hat{t}\bigl(\alpha_{10}^k V_g(1)+\alpha_{11}^k T\bigr),}
+    \label{eq:ak}\\
+  \chg{\ell_k(\hat{q})}
+    &\chg{{}:= \ell(\hat{q}) - \mathcal{A}_h(q_h^k,\hat{q}) + a_k(q_h^k,\hat{q})} \notag\\
+  \chg{}&\chg{{}= \int_0^\varphi\alpha_2^k\hat{p}\,dy
+    + \bigl(\alpha_4^k S^k+\alpha_5^k V_g^k,\,\hat{v}_g\bigr)
+    - \int_0^\varphi\bigl(P^w_G F(P^k)-\alpha_6^k P^k\bigr)\hat{s}\,dy} \notag\\
+  \chg{}&\chg{\quad
+    + \bigl(\alpha_8^k S^k,\,\hat{v}_s\bigr)
+    + \alpha_{11}^k\hat{t}\,T^k.}
+  \label{eq:ellk}
+\end{align}
+\begin{definition}[Boundary-stabilized linearized problem]\label{def:stab}
+  \chg{Define}
+  \begin{equation}\label{eq:adkh}
+    \chg{c_h^\delta(q,\hat{q}) := \delta_h V_g(1)\,\hat{v}_g(1).}
+  \end{equation}
+  \chg{The stabilized Newton subproblem is: find
+  $(q_h,w_h)\in Q_h\times W_h$ such that}
+  \begin{align}
+    \chg{a_k(q_h,\hat{q}_h) + c_h^\delta(q_h,\hat{q}_h) + b(\hat{q}_h,w_h)}
+      &\chg{{}= \ell_k(\hat{q}_h)}
+      &&\chg{\forall\,\hat{q}_h\in Q_h,} \label{eq:stab-a}\\
+    \chg{b(q_h,\hat{w}_h)}
+      &\chg{{}= g(\hat{w}_h)}
+      &&\chg{\forall\,\hat{w}_h\in W_h.} \label{eq:stab-b}
+  \end{align}
+  \chg{For the later coercivity arguments we use the shorthand}
+  \begin{equation}\label{eq:adelta}
+    \chg{a_k^{\delta_h}(q,\hat{q}) := a_k(q,\hat{q}) + c_h^\delta(q,\hat{q}).}
+  \end{equation}
+\end{definition}
 For the numerical experiments below, the nonlinear system is solved by
 Newton's method with backtracking.  At $k=0$ we initialize the discrete
 fields by $S_h^0(y)=0.99-0.3y$,
@@ -2114,8 +2131,9 @@ $P_h^0(y)=P_{\mathrm{in}}-y(P_{\mathrm{in}}-P_{\mathrm{out}})$,
 $T_h^0=S_h^0(1)$, $V_{g,h}^0(y)=0.1$, and $U_{L,h}^0(y)=10$, with the
 remaining fields set to zero.  Given an accepted iterate
 $(q_h^k,w_h^k)$, we evaluate the coefficients
-\eqref{eq:coef-a}--\eqref{eq:coef-f} at $q_h^k$ and solve
-\eqref{eq:newton-regularized} for the Newton correction $d_h^k$. \chg{We then set the undamped Newton state}
+\chg{\eqref{eq:coef-a}--\eqref{eq:coef-f} at $q_h^k$ and solve
+\eqref{eq:stab-a}--\eqref{eq:stab-b} for the Newton correction
+$d_h^k=(\delta q_h^k,\delta w_h^k)$. We then set the undamped Newton state}
 \[
   \chg{(\widetilde{q}_h^{k+1},\widetilde{w}_h^{k+1})
     := (q_h^k,w_h^k) + d_h^k.}
@@ -2301,8 +2319,19 @@ residual introduced by replacing $a_k$ with $a_k^{\delta_h}$.}
   where the admissible cone enforces the needed signs directly.}
 \end{remark}
 
-Substituting $\hat{q}_h=q_h$ into~\eqref{eq:ak} and regrouping the
-mixed terms from~\eqref{eq:t1}--\eqref{eq:tb} gives the exact identity
+\chg{For the diagonal evaluation of $a_k$, we group the mixed terms as}
+\begin{align}
+  \chg{t_1^k(P,S,V_s)}
+    &\chg{{}:= \int_0^\varphi \alpha_6^k P S\,dy
+       + \bigl(\alpha_8^k S,V_s\bigr),} \label{eq:t1}\\
+  \chg{t_2^k(P,S,V_g,V_s)}
+    &\chg{{}:= \bigl(\alpha_3^k P+\alpha_4^k S,V_g\bigr)
+       + \bigl(\alpha_7^k V_g,V_s\bigr),} \label{eq:t2}\\
+  \chg{t_b^k(T,V_g)}
+    &\chg{{}:= \alpha_{10}^k T\,V_g(1).} \label{eq:tb}
+\end{align}
+\chg{Substituting $\hat{q}_h=q_h$ into~\eqref{eq:ak} and regrouping the
+mixed terms from~\eqref{eq:t1}--\eqref{eq:tb} gives the exact identity}
 \begin{align}
   a_k(q_h,q_h)
   &= -\int_0^\varphi \alpha_1^k |P_h|^2\,dy
@@ -2311,7 +2340,7 @@ mixed terms from~\eqref{eq:t1}--\eqref{eq:tb} gives the exact identity
   &\quad
     + \alpha_{11}^k T_h^2
     + t_1^k(P_h,S_h,V_{s,h})
-    + t_2^k(P_h,S_h,V_{s,h},V_{g,h})
+    + t_2^k(P_h,S_h,V_{g,h},V_{s,h})
     + t_b^k(T_h,V_{g,h}). \label{eq:diag-ak}
 \end{align}
 Lemma~\ref{lem:diagcoeff} shows that the first term on the right-hand side
@@ -2322,7 +2351,7 @@ is nonnegative and may be dropped, so
     + \bigl(\alpha_9^k V_{s,h},V_{s,h}\bigr)
     + \alpha_{11}^k T_h^2
     + t_1^k(P_h,S_h,V_{s,h})
-    + t_2^k(P_h,S_h,V_{s,h},V_{g,h})
+    + t_2^k(P_h,S_h,V_{g,h},V_{s,h})
     + t_b^k(T_h,V_{g,h}).
 \end{equation}
 This is the only step behind the lower bound: \eqref{eq:lower-decomp}
@@ -2791,7 +2820,7 @@ that hypothesis.}
   $\delta_h$ satisfy~\eqref{eq:delta-scale}.  {Assume further the
   full-kernel sign condition}
   \begin{equation}\label{eq:routeA-sign}
-    t_1^k(P_h,S_h,V_{s,h}) + t_2^k(P_h,S_h,V_{s,h},V_{g,h}) \;\ge\; 0
+    \chg{t_1^k(P_h,S_h,V_{s,h}) + t_2^k(P_h,S_h,V_{g,h},V_{s,h}) \;\ge\; 0}
     \qquad\forall\,q_h\in Z_h.
   \end{equation}
   If
@@ -2897,7 +2926,7 @@ provides the needed signs directly.}
   \]
   Suppose
   \begin{equation}\label{eq:mixed-nonneg}
-    t_1^k(P_h,S_h,V_{s,h}) + t_2^k(P_h,S_h,V_{s,h},V_{g,h}) \;\ge\; 0
+    \chg{t_1^k(P_h,S_h,V_{s,h}) + t_2^k(P_h,S_h,V_{g,h},V_{s,h}) \;\ge\; 0}
     \qquad\forall\,q_h\in Z_h\cap C_h.
   \end{equation}
   Then
@@ -3084,7 +3113,7 @@ full-kernel sign hypothesis required by Route~A.}
         \includegraphics[width=0.5\textwidth]{test-results-k1_plot.png}
         \caption{
             (top) Values of $t_1^k\left(P, S, V_s\right)$,
-            $t_2^k\left(P, S, V_s, V_g\right)$,
+            \chg{$t_2^k\left(P, S, V_g, V_s\right)$,}
             $t_3^k$, and $t_4^k$
             as a function of Newton iteration for the
             unregularized Newton subproblem with $\varepsilon = 0$
@@ -3105,7 +3134,7 @@ full-kernel sign hypothesis required by Route~A.}
 
     We first assessed the validity of the conditions
     $t_1^k\left(P, S, V_s\right) \ge 0$
-    and $t_2^k\left(P, S, V_s, V_g\right) \ge 0$
+    and \chg{$t_2^k\left(P, S, V_g, V_s\right) \ge 0$}
     from~\eqref{eq:t1} and~\eqref{eq:t2}, respectively,
     for the unregularized Newton subproblem.
     Here, $t_1^k$ and $t_2^k$ are evaluated on the undamped
@@ -3123,7 +3152,7 @@ full-kernel sign hypothesis required by Route~A.}
     and $N=10$ are shown in Figure~\ref{fig:iterate-k1}.
     The results illustrate that,
     while $t_1^k\left(P, S, V_s\right)$
-    and $t_2^k\left(P, S, V_s, V_g\right)$,
+    and \chg{$t_2^k\left(P, S, V_g, V_s\right)$,}
     are not positive for all $k$,
     they become positive after a few iterations
     and remain positive thereafter
@@ -3140,7 +3169,7 @@ full-kernel sign hypothesis required by Route~A.}
     for $t_3^k$ are too conservative.
     {Nevertheless, the eventual positivity of
     $t_1^k\left(P, S, V_s\right)$
-    and $t_2^k\left(P, S, V_s, V_g\right)$
+    and \chg{$t_2^k\left(P, S, V_g, V_s\right)$}
     suggests that the computed Newton states enter a regime where the
     cone-based coercivity picture is favorable and where the
     Route~A sign assumption may become plausible.  It should not be

@@ -1,5 +1,5 @@
 from src.flow_cell import (
-    DEFAULT_FLUX_REGULARIZATION_EPS,
+    DEFAULT_BOUNDARY_STABILIZATION_DELTA,
     FlowCell,
     Parameters,
 )
@@ -20,7 +20,7 @@ if __name__ == '__main__':
         k=1,
         varphi=0.1,
         structured=True,
-        flux_regularization_eps=DEFAULT_FLUX_REGULARIZATION_EPS,
+        boundary_stabilization_delta=DEFAULT_BOUNDARY_STABILIZATION_DELTA,
         **params.make_kwargs(),
     )
     kls = FlowCell(num_refinements=3, **kwargs)

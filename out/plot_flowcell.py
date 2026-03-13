@@ -1,3 +1,4 @@
+import argparse
 import pandas as pd
 import matplotlib.pyplot as plt
 import os
@@ -7,6 +8,17 @@ import numpy as np
 
 BASE_DIR = os.path.dirname(__file__)
 PROJECT_ROOT = os.path.dirname(BASE_DIR)
+num_refinements = np.array(list(range(3, 10)))
+
+
+def get_refinement_levels(df: pd.DataFrame) -> np.ndarray:
+    if "refinement" in df.columns:
+        return df["refinement"].to_numpy()
+    return num_refinements[:len(df)]
+
+
+def get_reference_level(df: pd.DataFrame) -> int:
+    return int(get_refinement_levels(df)[-1] + 1)
 
 
 def get_anni_string(var: str, slope, slope_error):
@@ -19,10 +31,11 @@ def get_anni_string(var: str, slope, slope_error):
 
 def main_fig1(file: str, k: int, axs=None, fig=None):
     df = pd.read_csv(file)
+    reference_level = get_reference_level(df)
     if axs is None:
         fig, axs = plt.subplots(figsize=(5.0, 5.0))
     P, s = df['P'], df['s']
-    x = num_refinements[:]
+    x = get_refinement_levels(df)
     slp, err = compute_rate_and_plot(
         x, P, symbol='o', color='C0', label="$P_r$",
         f_plot=axs.plot)
@@ -58,7 +71,7 @@ def main_fig1(file: str, k: int, axs=None, fig=None):
 
     if fig is not None:
         axs.set_xlabel("Number of standard refinements, $r$")
-        axs.set_ylabel("$\\left\\| X_r - X_{8}\\right\\|_2$")
+        axs.set_ylabel(f"$\\left\\| X_r - X_{{{reference_level}}}\\right\\|_2$")
         axs.annotate("$\\left(P_r, S_r\\right)\\in \\mathcal{V}_{%i}^{\\mathsf{P_w,P_{out}}}\\times \\mathcal{V}_{%i}^1$" % (k, k),
                      xy=(0.4, 0.85), xycoords='axes fraction',
                      color='black', fontsize=12)
@@ -71,7 +84,7 @@ def main_fignodal(file: str, k: int):
     df = pd.read_csv(file)
     fig, axs = plt.subplots(figsize=(5.0, 5.0))
     P, s = df['Pgnodal'], df['snodal']
-    x = num_refinements[:]
+    x = get_refinement_levels(df)
     slp, err = compute_rate_and_plot(
         x, P, symbol='o', color='C0', label="$P_r$",
         f_plot=axs.plot)
@@ -101,7 +114,7 @@ def main_mbe(file: str, k: int):
     fig, axs = plt.subplots(figsize=(5.0, 5.0))
     E_G = df['E_MBG']
     E_L = df['E_MBL']
-    x = num_refinements[:]
+    x = get_refinement_levels(df)
     U_gbot = df['E_Ugbot']
     # slp, err = compute_rate_and_plot(
     #     x, E_G, symbol='o', color='C0', label="$\\mathcal{E}_\\mathrm{g,r}^\\mathrm{N}$ - bottom velocity",
@@ -131,10 +144,11 @@ def main_mbe(file: str, k: int):
 
 def main_figgradients(file: str, k: int, axs=None, fig=None):
     df = pd.read_csv(file)
+    reference_level = get_reference_level(df)
     if axs is None:
         fig, axs = plt.subplots(figsize=(5.0, 5.0))
     Vg, Vs = df['Vg'], df['Vs']
-    x = num_refinements[:]
+    x = get_refinement_levels(df)
     slp, err = compute_rate_and_plot(
         x, Vg, symbol='o', color='C0', label="$V_g$",
         f_plot=axs.plot)
@@ -174,7 +188,7 @@ def main_figgradients(file: str, k: int, axs=None, fig=None):
     axs.set_yscale('log', base=2)
     if fig is not None:
         axs.set_xlabel("Number of standard refinements, $r$")
-        axs.set_ylabel("$\\left\\| X_r - X_{8}\\right\\|_2$")
+        axs.set_ylabel(f"$\\left\\| X_r - X_{{{reference_level}}}\\right\\|_2$")
         fig.subplots_adjust(left=0.15, bottom=0.1, top=0.98, right=0.98)
         file_saving = os.path.join(PROJECT_ROOT, "latex", os.path.basename(file)[:-4] + "-gradients.png") 
         fig.savefig(file_saving)
@@ -182,10 +196,11 @@ def main_figgradients(file: str, k: int, axs=None, fig=None):
 
 def main_figdvelocities(file: str, k: int, axs=None, fig=None):
     df = pd.read_csv(file)
+    reference_level = get_reference_level(df)
     if axs is None:
         fig, axs = plt.subplots(figsize=(5.0, 5.0))
     dUg, dUl = df['dUg'], df['dUl']
-    x = num_refinements[:]
+    x = get_refinement_levels(df)
     slp, err = compute_rate_and_plot(
         x, dUg, symbol='o', color='C0', label="$U_g^\\prime$",
         f_plot=axs.plot)
@@ -221,7 +236,7 @@ def main_figdvelocities(file: str, k: int, axs=None, fig=None):
     axs.set_yscale('log', base=2)
     if fig is not None:
         axs.set_xlabel("Number of standard refinements, $r$")
-        axs.set_ylabel("$\\left\\| X_r - X_{8}\\right\\|_2$")
+        axs.set_ylabel(f"$\\left\\| X_r - X_{{{reference_level}}}\\right\\|_2$")
         fig.subplots_adjust(left=0.15, bottom=0.1, top=0.98, right=0.98)
         file_saving = os.path.join(PROJECT_ROOT, "latex", os.path.basename(file)[:-4] + "-dvelocities.png") 
         fig.savefig(file_saving)
@@ -229,10 +244,11 @@ def main_figdvelocities(file: str, k: int, axs=None, fig=None):
 
 def main_figvelocities(file: str, k: int, axs=None, fig=None):
     df = pd.read_csv(file)
+    reference_level = get_reference_level(df)
     if axs is None:
         fig, axs = plt.subplots(figsize=(5.0, 5.0))
     Ug, Ul = df['Ug'], df['Ul']
-    x = num_refinements[:]
+    x = get_refinement_levels(df)
     slp, err = compute_rate_and_plot(
         x, Ug, symbol='o', color='C0', label="$U_g$",
         f_plot=axs.plot)
@@ -278,7 +294,7 @@ def main_figvelocities(file: str, k: int, axs=None, fig=None):
                      xy=(0.4, 0.85), xycoords='axes fraction',
                      color='black', fontsize=12)
         axs.set_xlabel("Number of standard refinements, $r$")
-        axs.set_ylabel("$\\left\\| X_r - X_{8}\\right\\|_2$")
+        axs.set_ylabel(f"$\\left\\| X_r - X_{{{reference_level}}}\\right\\|_2$")
         fig.subplots_adjust(left=0.15, bottom=0.1, top=0.98, right=0.98)
         file_saving = os.path.join(PROJECT_ROOT, "latex", os.path.basename(file)[:-4] + "-velocities.png") 
         fig.savefig(file_saving)
@@ -361,33 +377,29 @@ def main_velocities(file: str):
         transparent=True)
 
 
-num_refinements = np.array(list(range(3, 10)))
-
-
-if __name__ == "__main__":
-    # file = os.path.join(BASE_DIR, "output-flowcell-phi=0.10-k=1.csv")
-    # main(file)
-    # main_velocities(file)
-
-    for k in [1, 2, 3, 4]:
-        file = os.path.join(BASE_DIR, f"output-flowcell-phi=0.10-k={k}-unstructured.csv")
+def build_manuscript_plots(
+    file_template: str = "output-flowcell-phi=0.10-k={k}-unstructured.csv",
+    output_template: str = "convergence-flow-cell-varphi0.10-k={k}-all.png",
+    ks: tuple[int, ...] = (1, 2, 3, 4),
+    csv_dir: str = BASE_DIR,
+    output_dir: str = os.path.join(PROJECT_ROOT, "latex"),
+):
+    for k in ks:
+        file = os.path.join(csv_dir, file_template.format(k=k))
+        reference_level = get_reference_level(pd.read_csv(file))
         fig, axs = plt.subplots(figsize=(5.0, 5.0), nrows=2, ncols=2, sharex=True)
         main_fig1(file, k, axs=axs[0, 0])
-        # main_fignodal(file, k)
-        # main_fig2(file, k)
-        # main_fig3(file, k)
         main_figvelocities(file, k, axs=axs[1, 0])
         main_figgradients(file, k, axs=axs[0, 1])
         main_figdvelocities(file, k, axs=axs[1, 1])
 
         axs[1, 0].set_xlabel("Num. std. refinements, $r$")
         axs[1, 1].set_xlabel("Num. std. refinements, $r$")
-        axs[0, 0].set_ylabel("$\\left\\| X_r - X_{10}\\right\\|_{L^2}$")
-        axs[1, 0].set_ylabel("$\\left\\| X_r - X_{10}\\right\\|_{L^2}$")
+        axs[0, 0].set_ylabel(f"$\\left\\| X_r - X_{{{reference_level}}}\\right\\|_{{L^2}}$")
+        axs[1, 0].set_ylabel(f"$\\left\\| X_r - X_{{{reference_level}}}\\right\\|_{{L^2}}$")
         fig.subplots_adjust(wspace=0.3, hspace=0.1, right=0.98, top=0.97, left=0.14)
 
         for ax in axs.flat:
-            ylabels = ax.get_yticks()
             y_lim = ax.get_ylim()
             y_ticks = [2**i for i in range(
                 int(np.log2(y_lim[0])), int(np.log2(y_lim[1])) + 1, 2)]
@@ -396,7 +408,35 @@ if __name__ == "__main__":
             xlims = ax.get_xlim()
             ax.set_xticks(list(range(int(xlims[0])+1, int(xlims[-1])+1, 2)))
 
-        output_file = os.path.join(PROJECT_ROOT, "latex", f"convergence-flow-cell-varphi0.10-k={k}-all.png")
+        output_file = os.path.join(output_dir, output_template.format(k=k))
         fig.savefig(output_file, dpi=300, transparent=True)
+        plt.close(fig)
 
         main_mbe(file, k)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Build manuscript convergence plots from flow-cell CSV outputs.")
+    parser.add_argument(
+        "--file-template",
+        default="output-flowcell-phi=0.10-k={k}-unstructured.csv",
+        help="CSV filename template relative to the out/ directory. Must contain '{k}'.",
+    )
+    parser.add_argument(
+        "--output-template",
+        default="convergence-flow-cell-varphi0.10-k={k}-all.png",
+        help="Output filename template relative to the latex/ directory. Must contain '{k}'.",
+    )
+    parser.add_argument(
+        "--ks",
+        default="1,2,3,4",
+        help="Comma-separated polynomial degrees to plot.",
+    )
+    args = parser.parse_args()
+
+    ks = tuple(int(k.strip()) for k in args.ks.split(",") if k.strip())
+    build_manuscript_plots(
+        file_template=args.file_template,
+        output_template=args.output_template,
+        ks=ks,
+    )

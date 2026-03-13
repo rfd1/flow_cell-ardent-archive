@@ -2,9 +2,11 @@ import matplotlib.pyplot as plt
 import os
 
 
-def file_to_flux_regularization_eps(filename: str) -> float | None:
+def file_to_boundary_stabilization_delta(filename: str) -> float | None:
     with open(filename, "r") as f:
         for line in f:
+            if line.startswith("boundary_stabilization_delta:"):
+                return float(line.split(":")[1].strip())
             if line.startswith("flux_regularization_eps:"):
                 return float(line.split(":")[1].strip())
     return None
@@ -133,14 +135,14 @@ def file_to_SNES_function_norms(filename: str, dataset: int = 1) -> list[float]:
 
 
 def main(filename: str, dataset=1):
-    flux_regularization_eps = file_to_flux_regularization_eps(filename)
+    boundary_stabilization_delta = file_to_boundary_stabilization_delta(filename)
     t1ks, t2ks = file_to_tjks(filename, dataset)
     linesearch_norms, full_step_norms, lambdas = file_to_SNES_function_norms(filename, dataset)
     coeffs_Vg, coeffs_Vs = file_to_coeffs(filename, dataset)
 
     fig, ax = plt.subplots(3, 1, figsize=(5, 7), sharex=True)
-    if flux_regularization_eps is not None:
-        fig.suptitle(rf"FlowCell Diagnostics ($\varepsilon={flux_regularization_eps:.1e}$)")
+    if boundary_stabilization_delta is not None:
+        fig.suptitle(rf"FlowCell Diagnostics ($\delta_h={boundary_stabilization_delta:.1e}$)")
 
     ax[0].plot(range(len(t1ks)), t1ks, marker='o', label='$t_1^k$')
     ax[0].plot(range(len(t2ks)), t2ks, marker='s', label='$t_2^k$')
@@ -165,7 +167,7 @@ def main(filename: str, dataset=1):
     ax[2].legend()
     ax[2].grid()
 
-    if flux_regularization_eps is not None:
+    if boundary_stabilization_delta is not None:
         fig.tight_layout(rect=(0., 0., 1., 0.97))
     else:
         fig.tight_layout()

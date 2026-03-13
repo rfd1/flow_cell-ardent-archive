@@ -1,5 +1,5 @@
 from src.flow_cell import (
-    DEFAULT_FLUX_REGULARIZATION_EPS,
+    DEFAULT_BOUNDARY_STABILIZATION_DELTA,
     FlowCell,
     Parameters,
 )
@@ -22,6 +22,8 @@ import os
 params = Parameters()
 params.scale()
 
+os.environ.setdefault("HDF5_USE_FILE_LOCKING", "FALSE")
+
 
 # better error handling
 PETSc.Sys.pushErrorHandler('python')
@@ -29,16 +31,31 @@ PETSc.Sys.pushErrorHandler('python')
 
 BASE_DIR = os.path.dirname(__file__)
 PROJECT_ROOT = os.path.dirname(BASE_DIR)
+BOUNDARY_STABILIZATION_DELTA = float(
+    os.environ.get(
+        "FLOW_CELL_BOUNDARY_STABILIZATION_DELTA",
+        str(DEFAULT_BOUNDARY_STABILIZATION_DELTA),
+    )
+)
 
 
 def make_errors_unstructured(**kwargs):
     num_refinements_min = 3
     num_refinements_max = 10
-    kls_refined = FlowCell(
-        num_refinements=num_refinements_max, **kwargs)
-    kls_refined.print_dimensionless_parameters()
-    kls_refined.assemble()
-    P_r, Vg_r, Ug_r, s_r, Vs_r, Ul_r, Lr = kls_refined.solve_iteratively()
+    solved_levels = []
+    previous_solution = None
+    for refinement in range(num_refinements_min, num_refinements_max + 1):
+        print(f"Solving refinement {refinement}")
+        kls = FlowCell(num_refinements=refinement, **kwargs)
+        if refinement == num_refinements_min:
+            kls.print_dimensionless_parameters()
+        kls.assemble()
+        solution = kls.solve_iteratively(initial_guess=previous_solution)
+        solved_levels.append((refinement, kls, solution))
+        previous_solution = solution
+
+    _, kls_refined, refined_solution = solved_levels[-1]
+    P_r, Vg_r, Ug_r, s_r, Vs_r, Ul_r, Lr = refined_solution
     plot_solution.main(P_r, Vg_r, Ug_r, s_r, Vs_r, Ul_r)
     zero_r = Function(kls_refined.V_Ug)
     zero_r.x.array[:] = 0.0
@@ -61,36 +78,33 @@ def make_errors_unstructured(**kwargs):
     E_Ugbot = E_P.copy()
     hs = E_P.copy()
     num_nodes = E_P.copy()
-    for i in range(num_refinements_min, num_refinements_max):
-        kls = FlowCell(num_refinements=i, **kwargs)
-        kls.assemble()
-        P, Vg, Ug, s, Vs, Ul, Lr = kls.solve_iteratively()
+    for index, (refinement, kls, solution) in enumerate(solved_levels[:-1]):
+        P, Vg, Ug, s, Vs, Ul, Lr = solution
         result = kls.assess_wp_t2k(s, P, Vs, Vg)
-        print("Refinement %i: Well-posedness result: %s" % (i, result))
-        time.sleep(2.)
+        print("Refinement %i: Well-posedness result: %s" % (refinement, result))
         result = kls.assess_wp_t1k(s, P, Vs, Vg)
-        print("Refinement %i: Well-posedness2 result: %s" % (i, result))
+        print("Refinement %i: Well-posedness2 result: %s" % (refinement, result))
 
         # kls.get_mass_balance_error(s, Pg)
         # E_N[i] = kls.E_N
         # E_W[i] = kls.E_W
         # Ug, Ul = kls.solve_mixed_iteratively(s, Pg)
         kls.get_mass_balance_error_mixed(Ul, Ug, s, P)
-        E_MBG[i - num_refinements_min] = kls.Eg_mixed
-        E_MBL[i - num_refinements_min] = kls.El_mixed
-        E_Ugbot[i - num_refinements_min] = kls.Eg_mixed_bot
-        E_P[i-num_refinements_min] = error_L2_refined(P, P_r)
-        E_Vg[i-num_refinements_min] = error_L2_refined(Vg, Vg_r)
-        E_Ug[i-num_refinements_min] = error_L2_refined(Ug, Ug_r)
-        E_dUg[i-num_refinements_min] = error_H1_refined(Ug, Ug_r)
-        E_s[i-num_refinements_min] = error_L2_refined(s, s_r)
-        E_Vs[i-num_refinements_min] = error_L2_refined(Vs, Vs_r)
-        E_Ul[i-num_refinements_min] = error_L2_refined(Ul, Ul_r)
-        E_dUl[i-num_refinements_min] = error_H1_refined(Ul, Ul_r)
-        hs[i-num_refinements_min] = kls.h
+        E_MBG[index] = kls.Eg_mixed
+        E_MBL[index] = kls.El_mixed
+        E_Ugbot[index] = kls.Eg_mixed_bot
+        E_P[index] = error_L2_refined(P, P_r)
+        E_Vg[index] = error_L2_refined(Vg, Vg_r)
+        E_Ug[index] = error_L2_refined(Ug, Ug_r)
+        E_dUg[index] = error_H1_refined(Ug, Ug_r)
+        E_s[index] = error_L2_refined(s, s_r)
+        E_Vs[index] = error_L2_refined(Vs, Vs_r)
+        E_Ul[index] = error_L2_refined(Ul, Ul_r)
+        E_dUl[index] = error_H1_refined(Ul, Ul_r)
+        hs[index] = kls.h
         imap = Ul.function_space.dofmap.index_map  # Index map
-        num_nodes[i-num_refinements_min] = imap.size_global  # Number of global nodes
-        Ul_norm[i - num_refinements_min] = error_H1_refined(Ul, zero_r)
+        num_nodes[index] = imap.size_global  # Number of global nodes
+        Ul_norm[index] = error_H1_refined(Ul, zero_r)
 
     return (E_P, E_Vg, E_Ug, E_dUg, E_s, E_Vs, E_Ul, E_dUl, hs, num_nodes,
             E_MBG, E_MBL, E_Ugbot, Ul_norm)
@@ -103,7 +117,7 @@ def test_unstructured(varphi=0.1, k=1):
         k=k,
         varphi=varphi,
         structured=False,
-        flux_regularization_eps=DEFAULT_FLUX_REGULARIZATION_EPS,
+        boundary_stabilization_delta=BOUNDARY_STABILIZATION_DELTA,
         **params.make_kwargs(),
     )
     (E_P, E_Vg, E_Ug, E_dUg, E_s, E_Vs, E_Ul, E_dUl, hs, num_nodes,
@@ -113,10 +127,11 @@ def test_unstructured(varphi=0.1, k=1):
         PROJECT_ROOT, "out", "output-flowcell-phi=%3.2f-k=%i-unstructured.csv" % (varphi, k)
     )
     with open(file, "w") as f:
-        f.write("h-min,P,Vg,Ug,dUg,s,Vs,Ul,dUl,Nv,E_MBG,E_MBL,E_Ugbot,Ul_norm\n")
+        f.write("refinement,h-min,P,Vg,Ug,dUg,s,Vs,Ul,dUl,Nv,E_MBG,E_MBL,E_Ugbot,Ul_norm\n")
         for i in range(len(hs)):
             f.write(
-                "%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e\n" % (
+                "%i,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e\n" % (
+                    i + 3,
                     hs[i], E_P[i], E_Vg[i], E_Ug[i], E_dUg[i],
                     E_s[i], E_Vs[i], E_Ul[i], E_dUl[i],
                     num_nodes[i], E_MBG[i], E_MBL[i], E_Ugbot[i], Ul_norm[i]
@@ -150,6 +165,7 @@ def test_unstructured(varphi=0.1, k=1):
 if __name__ == '__main__':
     # test_init_gas_pressure()
     print("Testing iterative...............")
+    print(f"boundary_stabilization_delta = {BOUNDARY_STABILIZATION_DELTA:.5e}")
     # test_iterative()
     test_unstructured(k=1)
     test_unstructured(k=2)

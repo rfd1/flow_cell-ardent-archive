@@ -16,7 +16,7 @@ sys.path.insert(0, PROJECT_ROOT)
 from src.units import R_SI_UNITS
 from src.units import psig_to_Pa
 from src.flow_cell import (
-    DEFAULT_FLUX_REGULARIZATION_EPS,
+    DEFAULT_BOUNDARY_STABILIZATION_DELTA,
     FlowCell,
     Parameters,
 )
@@ -52,7 +52,7 @@ def objective(x, k=3, varphi=0.1, num_refinements=4):
         kls = FlowCell(
             num_refinements=num_refinements,
             structured=False,
-            flux_regularization_eps=DEFAULT_FLUX_REGULARIZATION_EPS,
+            boundary_stabilization_delta=DEFAULT_BOUNDARY_STABILIZATION_DELTA,
             **kwargs,
         )
         kls.assemble()

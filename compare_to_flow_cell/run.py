@@ -15,7 +15,7 @@ PROJECT_ROOT = os.path.dirname(BASE_DIR)
 sys.path.insert(0, PROJECT_ROOT)
 
 from src.flow_cell import (
-    DEFAULT_FLUX_REGULARIZATION_EPS,
+    DEFAULT_BOUNDARY_STABILIZATION_DELTA,
     FlowCell,
     Parameters,
 )
@@ -58,7 +58,7 @@ def main(file, num_points=10, k=3,
         kwargs = dict(k=k, varphi=varphi, **params.make_kwargs())
         kls = FlowCell(num_refinements=num_refinements,
                        structured=False,
-                       flux_regularization_eps=DEFAULT_FLUX_REGULARIZATION_EPS,
+                       boundary_stabilization_delta=DEFAULT_BOUNDARY_STABILIZATION_DELTA,
                        **kwargs)
         kls.assemble()
 

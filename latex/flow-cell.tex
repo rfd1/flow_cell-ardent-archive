@@ -2006,49 +2006,24 @@ implements the outlet boundary condition $U_L(1)=\nu K\lambda_L(T)V_g(1)$
 as a Lagrange multiplier condition; the remaining boundary conditions
 arise naturally through integration by parts.
 
-Linearizing the nonlinear terms about the iterate
-$q^k=(P^k,S^k,V_g^k,V_s^k,T^k)\in Q_h$ in the direction
-$(P-P^k,S-S^k,V_g-V_g^k,V_s-V_s^k,T-T^k)$
-yields the approximations
-\begin{align}
-  PF(P) &\approx \alpha_1^k P + \alpha_2^k, \label{eq:lin-a}\\
-  KP\lambda_G(S)V_g &\approx \alpha_3^k P + \alpha_4^k\delta S + \alpha_5^k\delta V_g,
-    \label{eq:lin-b}\\
-  F(P) &\approx F^k + (F')^k\delta P, \label{eq:lin-c}\\
-  \nu K\bigl(\lambda_L(S)V_g + D(S)V_s\bigr)
-    &\approx \alpha_7^k V_g + \alpha_8^k\delta S + \alpha_9^k V_s,
-    \label{eq:lin-d}\\
-  \nu K\lambda_L(T)V_g(1)
-    &\approx \alpha_{10}^k V_g(1) + \alpha_{11}^k\delta T,
-    \label{eq:lin-e}
-\end{align}
-where $\delta X := X - X^k$ and the iterate-dependent coefficients are
-\begin{align}
-  \alpha_1^k &:= F^k + P^k(F')^k, &
-  \alpha_2^k &:= -(P^k)^2(F')^k, \label{eq:coef-a}\\
-  \alpha_3^k &:= K(\lambda_G')^k V_g^k, &
-  \alpha_4^k &:= KP^k V_g^k(\lambda_G')^k, \label{eq:coef-b}\\
-  \alpha_5^k &:= KP^k\lambda_G^k, &
-  \alpha_6^k &:= P^w_G(F')^k, \label{eq:coef-c}\\
-  \alpha_7^k &:= \nu K\lambda_L^k, &
-  \alpha_8^k &:= \nu K\bigl((\lambda_L')^k V_g^k + (D')^k V_s^k\bigr),
-    \label{eq:coef-d}\\
-  \alpha_9^k &:= \nu K D^k, &
-  \alpha_{10}^k &:= \nu K\lambda_L(T^k), \label{eq:coef-e}\\
-  \alpha_{11}^k &:= \nu K\lambda_L'(T^k)V_g^k(1). \label{eq:coef-f}
-\end{align}
-
-Adding and subtracting the linearized and original equations yields the
-following saddle-point problem: given $q^k\in Q_h$, find
-$(q,w)=((P,S,V_g,V_s,T),(U_L,U_g))\in Q_h\times W_h$ such that
-\begin{align}
-  a_k(q,\hat{q}) + b(\hat{q},w) &= \ell_k(\hat{q})
-    &&\forall\,\hat{q}\in Q_h, \label{eq:saddle-a}\\
-  b(q,\hat{w}) &= g(\hat{w})
-    &&\forall\,\hat{w}\in W_h, \label{eq:saddle-b}
-\end{align}
-where the bilinear forms $a_k:Q_h\times Q_h\to\mathbb{R}$ and
-$b:Q_h\times W_h\to\mathbb{R}$ are
+\chg{If $\mathcal{F}_h:Q_h\times W_h\to(Q_h\times W_h)'$ denotes the nonlinear
+residual associated with~\eqref{eq:vform-a}--\eqref{eq:vform-e}, then at an
+accepted iterate $(q_h^k,w_h^k)$ with
+$q_h^k=(P^k,S^k,V_g^k,V_s^k,T^k)$ the discrete Jacobian is}
+\[
+  \chg{\mathcal{J}_h^k := D\mathcal{F}_h(q_h^k,w_h^k).}
+\]
+\chg{We write the modified Newton correction in the abstract form}
+\begin{equation}\label{eq:newton-regularized}
+  \chg{\bigl(\mathcal{J}_h^k+\eta_k\mathcal{B}_h\bigr)d_h^k
+  = -\mathcal{F}_h(q_h^k,w_h^k),}
+\end{equation}
+\chg{where $\eta_k\ge 0$. Writing
+$q=(P,S,V_g,V_s,T)\in Q_h$, $\hat{q}=(\hat{p},\hat{s},\hat{v}_g,\hat{v}_s,\hat{t})\in Q_h$,
+$w=(U_g,U_L)\in W_h$, and $\hat{w}=(\hat{u}_g,\hat{u}_L)\in W_h$,
+the operator in~\eqref{eq:newton-regularized} is represented variationally by
+the $Q_h$-block $a_k$, the boundary stabilization $c_h^\delta$, and the
+coupling form $b$, where}
 \begin{align}
   a_k(q,\hat{q})
     &= -\int_0^\varphi\alpha_1^k P\hat{p}\,dy
@@ -2090,23 +2065,48 @@ $\ell_k:Q_h\to\mathbb{R}$ are
     + \alpha_{11}^k\hat{t}\,T^k.
   \label{eq:ellk}
 \end{align}
-If $\mathcal{F}_h:Q_h\times W_h\to(Q_h\times W_h)'$ denotes the nonlinear
-residual associated with~\eqref{eq:vform-a}--\eqref{eq:vform-e}, then the
-linearized system~\eqref{eq:saddle-a}--\eqref{eq:saddle-b} is the action of
-the discrete Newton Jacobian
-\[
-  \mathcal{J}_h^k := D\mathcal{F}_h(q_h^k,w_h^k).
-\]
-The iterate-dependent coefficients~\eqref{eq:coef-a}--\eqref{eq:coef-f}
-are precisely the scalar coefficient fields entering the
-$Q_h$-block $a_k$ of this Jacobian.  We therefore write the Newton
-correction in the regularized form
-\begin{equation}\label{eq:newton-regularized}
-  \bigl(\mathcal{J}_h^k+\eta_k\mathcal{B}_h\bigr)d_h^k
-  = -\mathcal{F}_h(q_h^k,w_h^k),
-\end{equation}
-where $\eta_k\ge 0$ and the stabilization operator $\mathcal{B}_h$ will be
-specified later when the outlet regularization is introduced.
+\begin{definition}[Boundary-stabilized form]\label{def:stab}
+  \chg{Define}
+  \begin{equation}\label{eq:adkh}
+    \chg{c_h^\delta(q,\hat{q}) := \delta_h V_g(1)\,\hat{v}_g(1),\qquad
+    a_k^{\delta_h}(q,\hat{q}) := a_k(q,\hat{q}) + c_h^\delta(q,\hat{q}).}
+  \end{equation}
+  \chg{Equivalently, the boundary operator in~\eqref{eq:newton-regularized} is
+  $\mathcal{B}_h(q,\hat{q}) := V_g(1)\,\hat{v}_g(1)$, so
+  $c_h^\delta = \delta_h\mathcal{B}_h$. The stabilized linearized subproblem
+  associated with~\eqref{eq:newton-regularized} is: find
+  $(q_h,w_h)\in Q_h\times W_h$ such that}
+  \begin{align}
+    a_k^{\delta_h}(q_h,\hat{q}_h)+b(\hat{q}_h,w_h)
+      &= \ell_k(\hat{q}_h)
+      &&\forall\,\hat{q}_h\in Q_h, \label{eq:stab-a}\\
+    b(q_h,\hat{w}_h) &= g(\hat{w}_h)
+      &&\forall\,\hat{w}_h\in W_h. \label{eq:stab-b}
+  \end{align}
+\end{definition}
+\chg{The Jacobian coefficients appearing in $a_k$ and $\ell_k$ come from
+differentiating the nonlinear terms in~\eqref{eq:vform-c}--\eqref{eq:vform-e}:
+$\alpha_1^k,\alpha_2^k$ from $PF(P)$ in~\eqref{eq:vform-c};
+$\alpha_3^k,\alpha_4^k,\alpha_5^k$ from $KP\lambda_G(S)V_g$ in~\eqref{eq:vform-d};
+$\alpha_6^k$ from $P^w_GF(P)$ in~\eqref{eq:vform-e-s};
+$\alpha_7^k,\alpha_8^k,\alpha_9^k$ from
+$\nu K\bigl(\lambda_L(S)V_g + D(S)V_s\bigr)$ in~\eqref{eq:vform-f};
+and $\alpha_{10}^k,\alpha_{11}^k$ from the boundary term
+$\nu K\lambda_L(T)V_g(1)$ in~\eqref{eq:vform-e}. We therefore set}
+\begin{align}
+  \alpha_1^k &:= F^k + P^k(F')^k, &
+  \alpha_2^k &:= -(P^k)^2(F')^k, \label{eq:coef-a}\\
+  \alpha_3^k &:= K(\lambda_G')^k V_g^k, &
+  \alpha_4^k &:= KP^k V_g^k(\lambda_G')^k, \label{eq:coef-b}\\
+  \alpha_5^k &:= KP^k\lambda_G^k, &
+  \alpha_6^k &:= P^w_G(F')^k, \label{eq:coef-c}\\
+  \alpha_7^k &:= \nu K\lambda_L^k, &
+  \alpha_8^k &:= \nu K\bigl((\lambda_L')^k V_g^k + (D')^k V_s^k\bigr),
+    \label{eq:coef-d}\\
+  \alpha_9^k &:= \nu K D^k, &
+  \alpha_{10}^k &:= \nu K\lambda_L(T^k), \label{eq:coef-e}\\
+  \alpha_{11}^k &:= \nu K\lambda_L'(T^k)V_g^k(1). \label{eq:coef-f}
+\end{align}
 For the numerical experiments below, the nonlinear system is solved by
 Newton's method with backtracking.  At $k=0$ we initialize the discrete
 fields by $S_h^0(y)=0.99-0.3y$,
@@ -2114,12 +2114,11 @@ $P_h^0(y)=P_{\mathrm{in}}-y(P_{\mathrm{in}}-P_{\mathrm{out}})$,
 $T_h^0=S_h^0(1)$, $V_{g,h}^0(y)=0.1$, and $U_{L,h}^0(y)=10$, with the
 remaining fields set to zero.  Given an accepted iterate
 $(q_h^k,w_h^k)$, we evaluate the coefficients
-\eqref{eq:coef-a}--\eqref{eq:coef-f} at $q_h^k$, solve
-\eqref{eq:newton-regularized} once to obtain the undamped Newton state
-$(\widetilde{q}_h^{k+1},\widetilde{w}_h^{k+1})$, and define
+\eqref{eq:coef-a}--\eqref{eq:coef-f} at $q_h^k$ and solve
+\eqref{eq:newton-regularized} for the Newton correction $d_h^k$. \chg{We then set the undamped Newton state}
 \[
-  d_h^k := (\widetilde{q}_h^{k+1},\widetilde{w}_h^{k+1})
-    - (q_h^k,w_h^k).
+  \chg{(\widetilde{q}_h^{k+1},\widetilde{w}_h^{k+1})
+    := (q_h^k,w_h^k) + d_h^k.}
 \]
 We then apply the backtracking line search
 \begin{equation}\label{eq:newton-linesearch}
@@ -2136,7 +2135,7 @@ The discrete kernel of the constraint operator is
 \subsection{Standing Assumptions, Stabilization, and Route Structure}
 \label{sec:assumptions}
 
-\chg{We collect here the single iterate hypothesis used throughout the
+{We collect here the single iterate hypothesis used throughout the
 remainder of Section~\ref{sec:fem}, together with the stabilization and
 the bookkeeping for the two coercivity routes.  The coefficient bounds
 and the favorable signs of the diagonal terms follow from the
@@ -2179,9 +2178,9 @@ to the admissible cone.}
 
 \begin{lemma}[Coefficient bounds inherited from the constitutive data]
 \label{lem:coeffdata}
-  Assume Assumption~\ref{ass:iterate}.  Then the interior coefficients
-  $\alpha_j^k\in L^\infty(0,1)$ for $j=1,\ldots,9$ are uniformly
-  bounded in the Newton iteration index, and the boundary coefficients
+  Assume Assumption~\ref{ass:iterate}.  Then the interior Jacobian
+  coefficients $\alpha_j^k\in L^\infty(0,1)$ for $j=1,\ldots,9$ are
+  uniformly bounded in the Newton iteration index, and the boundary coefficients
   $\alpha_{10}^k,\alpha_{11}^k\in\mathbb{R}$ are uniformly bounded.  We
   therefore write
   \[
@@ -2210,7 +2209,7 @@ to the admissible cone.}
 
 \begin{lemma}[Derived sign and coercivity properties of the diagonal coefficients]
 \label{lem:diagcoeff}
-  Assume Assumption~\ref{ass:iterate}.  Then the iterate-dependent
+  Assume Assumption~\ref{ass:iterate}.  Then the diagonal Jacobian
   coefficients satisfy
   \[
     \alpha_1^k < 0 \text{ a.e.\ on }(0,\varphi),
@@ -2273,31 +2272,6 @@ to the admissible cone.}
   where $\delta_{\max}$ is independent of $h$.
 \end{definition}
 
-\begin{definition}[Boundary-stabilized form]\label{def:stab}
-  For a stabilization parameter $\delta_h>0$, define
-  \begin{equation}\label{eq:adkh}
-    a_k^{\delta_h}(q_h,\hat{q}_h)
-    := a_k(q_h,\hat{q}_h) + \delta_h V_{g,h}(1)\,\hat{v}_{g,h}(1).
-  \end{equation}
-  In the operator notation of~\eqref{eq:newton-regularized}, this
-  boundary contribution is
-  \[
-    \mathcal{B}_h(q_h,\hat{q}_h) := V_{g,h}(1)\,\hat{v}_{g,h}(1),
-  \]
-  so that $a_k^{\delta_h} = a_k + \delta_h\mathcal{B}_h$ on the
-  $Q_h$-block of the Jacobian.
-  The stabilized linearized subproblem replaces
-  \eqref{eq:saddle-a}--\eqref{eq:saddle-b}: find
-  $(q_h,w_h)\in Q_h\times W_h$ such that
-  \begin{align}
-    a_k^{\delta_h}(q_h,\hat{q}_h)+b(\hat{q}_h,w_h)
-      &= \ell_k(\hat{q}_h)
-      &&\forall\,\hat{q}_h\in Q_h, \label{eq:stab-a}\\
-    b(q_h,\hat{w}_h) &= g(\hat{w}_h)
-      &&\forall\,\hat{w}_h\in W_h. \label{eq:stab-b}
-  \end{align}
-\end{definition}
-
 \begin{definition}[Admissible cone]\label{def:cone}
   \[
     C_h := \{q_h\in Q_h : V_{g,h}\ge 0,\;V_{s,h}\ge 0
@@ -2311,12 +2285,12 @@ For later consistency estimates we write
   := a_k(q,\hat{q}_h)-a_k^{\delta_h}(q,\hat{q}_h)
   = -\delta_h V_g(1)\hat{v}_{g,h}(1).
 \end{equation}
-If $(q,w)$ solves the unstabilized linearized problem
-\eqref{eq:saddle-a}--\eqref{eq:saddle-b}, then $r_h(q;\cdot)$ is exactly
-the residual introduced by replacing $a_k$ with $a_k^{\delta_h}$.
+\chg{If $(q,w)$ solves the corresponding unstabilized linearized problem,
+obtained by omitting $c_h^\delta$, then $r_h(q;\cdot)$ is exactly the
+residual introduced by replacing $a_k$ with $a_k^{\delta_h}$.}
 
 \begin{remark}[The two coercivity routes]\label{rem:routes}
-  \chg{Both routes use the same splitting of $a_k(q_h,q_h)$ into
+  {Both routes use the same splitting of $a_k(q_h,q_h)$ into
   diagonal and mixed pieces, so they share the same continuity and
   inf-sup framework.
   The real fork in the argument is the treatment of the mixed
@@ -2356,7 +2330,7 @@ is simply \eqref{eq:diag-ak} with a nonnegative term omitted.  In
 addition, Lemma~\ref{lem:diagcoeff} gives $\alpha_{10}^k\ge0$, so on
 the cone $C_h$ one has
 $t_b^k(T_h,V_{g,h})\ge 0$ whenever $T_h\ge0$ and $V_{g,h}(1)\ge0$.
-\chg{This decomposition is the structural pivot for both routes: once
+{This decomposition is the structural pivot for both routes: once
 the diagonal terms and the boundary term are understood, the only
 unresolved interior issue is the sign of $t_1^k+t_2^k$.  Route~A treats
 that issue by hypothesis on $Z_h$, whereas Route~B treats it by
@@ -2802,7 +2776,7 @@ shared by both coercivity routes.
 \label{sec:routeA}
 % ---------------------------------------------------------------
 
-\chg{Route~A is the strongest coercivity statement available in this
+{Route~A is the strongest coercivity statement available in this
 framework.  If the mixed volumetric contribution is assumed
 nonnegative on every state in the full kernel $Z_h$, then the
 stabilization controls the remaining boundary coupling and yields
@@ -2814,7 +2788,7 @@ that hypothesis.}
 \begin{theorem}[Discrete coercivity on $Z_h$ --- Route~A]
   \label{thm:coercA}
   Assume Assumption~\ref{ass:iterate} and let
-  $\delta_h$ satisfy~\eqref{eq:delta-scale}.  \chg{Assume further the
+  $\delta_h$ satisfy~\eqref{eq:delta-scale}.  {Assume further the
   full-kernel sign condition}
   \begin{equation}\label{eq:routeA-sign}
     t_1^k(P_h,S_h,V_{s,h}) + t_2^k(P_h,S_h,V_{s,h},V_{g,h}) \;\ge\; 0
@@ -2850,7 +2824,7 @@ that hypothesis.}
 \end{theorem}
 
 \begin{proof}
-  Let $q_h\in Z_h$.  \chg{This is precisely where Route~A uses its extra
+  Let $q_h\in Z_h$.  {This is precisely where Route~A uses its extra
   hypothesis: once \eqref{eq:routeA-sign} is assumed, the mixed
   volumetric terms drop out of the lower bound.}  The lower-bound decomposition
   \eqref{eq:lower-decomp} and the full-kernel sign hypothesis
@@ -2894,7 +2868,7 @@ that hypothesis.}
 \end{proof}
 
 \begin{remark}[Why Route~A is a full-kernel theorem]
-  \chg{The benefit of Route~A is that coercivity holds on the linear
+  {The benefit of Route~A is that coercivity holds on the linear
   kernel $Z_h$ itself.  The price is that the sign
   hypothesis~\eqref{eq:routeA-sign} must already be available on all of
   $Z_h$.  In particular, Theorem~\ref{thm:coercA} is not a proof of
@@ -2907,7 +2881,7 @@ that hypothesis.}
 \label{sec:routeB}
 % ---------------------------------------------------------------
 
-\chg{Route~B is the fallback when the full-kernel sign
+{Route~B is the fallback when the full-kernel sign
 condition~\eqref{eq:routeA-sign} is unavailable, unjustified, or simply
 too strong for the iterate under study.  Instead of asking for
 nonnegativity of $t_1^k+t_2^k$ on all of $Z_h$, it restricts the
@@ -2999,8 +2973,8 @@ provides the needed signs directly.}
 
 \begin{remark}[Consistency defect of the boundary stabilization]
   \label{rem:consistency}
-  If $(q,w)$ solves the unstabilized linearized problem
-  \eqref{eq:saddle-a}--\eqref{eq:saddle-b} and $V_g\in H^1(0,1)$, then
+  \chg{If $(q,w)$ solves the corresponding unstabilized linearized problem,
+  obtained by omitting $c_h^\delta$, and $V_g\in H^1(0,1)$, then}
   \[
     a_k^{\delta_h}(q,\hat{q}_h) + b(\hat{q}_h,w)
     = \ell_k(\hat{q}_h) - r_h(q;\hat{q}_h)
@@ -3019,7 +2993,7 @@ provides the needed signs directly.}
 \end{remark}
 
 \begin{remark}[How the two routes fit together]
-  \chg{Lemmas~\ref{lem:contb}, \ref{lem:contak}, \ref{lem:contadkh},
+  {Lemmas~\ref{lem:contb}, \ref{lem:contak}, \ref{lem:contadkh},
   and~\ref{lem:rhs}, together with Theorem~\ref{thm:infsup}, provide the
   common Babu\v{s}ka--Brezzi backbone used by both routes.  Route~A is
   the cleaner linear-space theorem, but only after assuming the
@@ -3044,7 +3018,7 @@ The
 coercivity diagnostics reported below are evaluated on the undamped
 state $(\widetilde{q}_h^{k+1},\widetilde{w}_h^{k+1})$, whereas the
 convergence studies use the accepted line-search iterate.
-\chg{Accordingly, these diagnostics should be read as measurements on
+{Accordingly, these diagnostics should be read as measurements on
 computed Newton states, not as an analytic verification of the
 full-kernel sign hypothesis required by Route~A.}
 
@@ -3164,7 +3138,7 @@ full-kernel sign hypothesis required by Route~A.}
     This suggests that the bounds
     developed in the analysis
     for $t_3^k$ are too conservative.
-    \chg{Nevertheless, the eventual positivity of
+    {Nevertheless, the eventual positivity of
     $t_1^k\left(P, S, V_s\right)$
     and $t_2^k\left(P, S, V_s, V_g\right)$
     suggests that the computed Newton states enter a regime where the

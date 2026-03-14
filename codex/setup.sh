@@ -313,14 +313,14 @@ verify_environment() {
 import adios2
 import adios4dolfinx
 import dolfinx
-import gen3
+import src 
 import multiphenicsx
 
 print("adios2", getattr(adios2, "__version__", "unknown"))
 print("dolfinx", dolfinx.__version__)
 print("adios4dolfinx", adios4dolfinx.__version__)
 print("multiphenicsx", multiphenicsx.__file__)
-print("gen3", gen3.__file__)
+print("src", gen3.__file__)
 PY
 }
 

@@ -1,3 +1,5 @@
+"""Mesh-generation helpers for structured and unstructured flow-cell runs."""
+
 from pathlib import Path
 
 from mpi4py import MPI

@@ -1,3 +1,5 @@
+"""Drive the main compare-to-flow-cell simulation sweep."""
+
 from pathlib import Path
 import sys
 

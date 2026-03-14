@@ -1,7 +1,7 @@
-"""See the following:
+"""Custom nonlinear problem wrappers used by the DOLFINx solver stack.
 
-https://github.com/FEniCS/dolfinx/blob/main/python/test/unit/nls/test_newton.py
-
+The implementation follows the structure of the DOLFINx nonlinear solver tests
+and adapts it to the residual and Jacobian assembly patterns used in this repo.
 """
 
 

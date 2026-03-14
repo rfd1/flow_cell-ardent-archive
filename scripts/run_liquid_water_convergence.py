@@ -1,3 +1,5 @@
+"""Run the liquid-water-only convergence study and summarize errors."""
+
 from flowcell.flow_cell import FlowCell, Parameters
 from dolfinx import fem
 import pytest

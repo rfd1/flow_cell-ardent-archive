@@ -1,3 +1,5 @@
+"""Regenerate liquid-flow comparison figures from tracked experiment data."""
+
 import pandas as pd
 import sys
 from pathlib import Path

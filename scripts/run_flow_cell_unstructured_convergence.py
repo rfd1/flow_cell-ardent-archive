@@ -1,3 +1,5 @@
+"""Run the legacy unstructured convergence study for the full model."""
+
 from flowcell.flow_cell import (
     DEFAULT_BOUNDARY_STABILIZATION_DELTA,
     FlowCell,

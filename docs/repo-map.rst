@@ -1,0 +1,68 @@
+Repo Map
+========
+
+Top-Level Layout
+----------------
+
+.. list-table::
+   :header-rows: 1
+
+   * - Path
+     - Purpose
+   * - ``README.md``
+     - Short human-facing repo overview and common commands.
+   * - ``pyproject.toml``
+     - Python packaging metadata, optional dependencies, and pytest
+       configuration.
+   * - ``Makefile``
+     - Convenience targets for paper builds and Sphinx docs.
+   * - ``src/flowcell/``
+     - Reusable Python package.
+   * - ``tests/``
+     - Unit and integration coverage.
+   * - ``scripts/``
+     - Stable workflow entrypoints.
+   * - ``research/``
+     - Versioned data, experiments, and paper sources.
+   * - ``tools/``
+     - Environment/bootstrap helpers.
+   * - ``artifacts/``
+     - Generated output root.
+
+Repository Conventions
+----------------------
+
+Package code vs. workflow code
+   Reusable logic belongs in ``src/flowcell``. One-off orchestration and batch
+   runs stay under ``scripts`` or ``research/experiments``.
+
+Tracked assets vs. generated assets
+   Hand-maintained figures, CSV snapshots, manuscripts, and slide sources stay
+   under ``research``. Generated meshes, plots, logs, and PDFs belong in
+   ``artifacts``.
+
+Fast tests vs. solver tests
+   Pure logic and symbolic checks live under ``tests/unit``. Solver-heavy or
+   PETSc-backed coverage lives under ``tests/integration`` and may use the
+   ``slow`` marker.
+
+Primary Entry Points
+--------------------
+
+The repo is designed around a few stable commands:
+
+``make latex``
+   Build ``research/papers/manuscripts/flow-cell.tex`` into
+   ``artifacts/papers``.
+
+``make docs``
+   Build the Sphinx site into ``artifacts/docs/html``.
+
+``pytest tests/unit -q``
+   Run the fast correctness checks.
+
+``pytest tests/integration/test_flow_cell_petsc.py -q``
+   Run a representative solver-backed regression test.
+
+``./scripts/run_flow_cell_petsc_convergence.py``
+   Generate convergence data and figures for the 1D PETSc solver path.

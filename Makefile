@@ -1,6 +1,8 @@
 DOC ?= flow-cell.tex
+SPHINX_BUILD ?= python -m sphinx.cmd.build
+DOCS_BUILD_DIR ?= artifacts/docs
 
-.PHONY: latex latex-docker paper paper-docker latex-flow-cell latex-wellposedness
+.PHONY: latex latex-docker paper paper-docker latex-flow-cell latex-wellposedness docs docs-clean
 
 latex:
 	./scripts/build_paper.sh "$(DOC)"
@@ -19,3 +21,11 @@ latex-flow-cell:
 
 latex-wellposedness:
 	./scripts/build_paper.sh wellposedness_final.tex
+
+docs:
+	mkdir -p "$(DOCS_BUILD_DIR)/doctrees" "$(DOCS_BUILD_DIR)/html"
+	export PYTHONPATH="src$${PYTHONPATH:+:$${PYTHONPATH}}"; \
+	$(SPHINX_BUILD) -b html -d "$(DOCS_BUILD_DIR)/doctrees" docs "$(DOCS_BUILD_DIR)/html" -W --keep-going
+
+docs-clean:
+	rm -rf "$(DOCS_BUILD_DIR)"

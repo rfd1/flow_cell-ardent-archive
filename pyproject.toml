@@ -21,6 +21,10 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+docs = [
+    "furo>=2024.8.6",
+    "sphinx>=8,<9",
+]
 
 [tool.setuptools]
 package-dir = {"" = "src"}

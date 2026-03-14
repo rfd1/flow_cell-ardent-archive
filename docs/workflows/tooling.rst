@@ -1,0 +1,60 @@
+Tooling
+=======
+
+This page documents the repo-level files that support packaging, automation,
+and environment setup.
+
+Root Configuration
+------------------
+
+.. list-table::
+   :header-rows: 1
+
+   * - File
+     - Role
+   * - ``README.md``
+     - Short front door to the project for humans browsing the repo.
+   * - ``pyproject.toml``
+     - Packaging metadata, dependency groups, and pytest configuration.
+   * - ``Makefile``
+     - Thin wrappers around paper and docs builds.
+   * - ``.github/workflows/python-app.yml``
+     - Continuous-integration entrypoint for test automation.
+   * - ``.gitignore``
+     - Keeps generated outputs, caches, and LaTeX intermediates out of Git.
+
+Bootstrap Helpers
+-----------------
+
+.. list-table::
+   :header-rows: 1
+
+   * - File
+     - Role
+   * - ``tools/setup.sh``
+     - Bootstraps a local micromamba-based solver environment with the DOLFINx
+       stack and Python dependencies.
+   * - ``tools/build_latex.sh``
+     - Installs the LaTeX toolchain used for paper and slide builds.
+
+Documentation Build
+-------------------
+
+The Sphinx source lives in ``docs/`` and the HTML build is written to
+``artifacts/docs/html``.
+
+.. code-block:: bash
+
+   python -m pip install -e ".[docs]"
+   make docs
+
+Paper Build
+-----------
+
+The paper build is intentionally separate from the docs build so the Sphinx
+site stays light and reproducible:
+
+.. code-block:: bash
+
+   make latex
+   ./scripts/build_paper.sh wellposedness_final.tex

@@ -1,3 +1,5 @@
+"""Plot convergence studies and solver diagnostics for flow-cell runs."""
+
 import argparse
 import pandas as pd
 import matplotlib.pyplot as plt

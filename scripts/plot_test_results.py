@@ -1,3 +1,5 @@
+"""Plot timing and stabilization trends from saved convergence-suite logs."""
+
 import matplotlib.pyplot as plt
 import os
 

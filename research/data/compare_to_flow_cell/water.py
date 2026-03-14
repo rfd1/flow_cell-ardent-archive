@@ -1,3 +1,5 @@
+"""Tracked water-flow datasets and plotting helpers for comparison studies."""
+
 import numpy as np
 from scipy.stats import linregress
 import matplotlib.pyplot as plt

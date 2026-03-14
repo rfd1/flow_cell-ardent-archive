@@ -1,3 +1,5 @@
+"""Fit and plot capillary-pressure relationships against reference data."""
+
 import pandas as pd
 from scipy.optimize import minimize
 from scipy import sparse

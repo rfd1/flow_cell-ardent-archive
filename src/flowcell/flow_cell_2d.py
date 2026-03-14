@@ -1,3 +1,5 @@
+"""Older 2D mixed flow-cell implementation retained for experiments."""
+
 from pathlib import Path
 
 import numpy as np

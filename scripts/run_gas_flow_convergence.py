@@ -1,3 +1,5 @@
+"""Run the gas-only convergence study and save derived error tables."""
+
 from flowcell.flow_cell import FlowCell, Parameters
 from dolfinx import fem
 import pytest

@@ -1,3 +1,5 @@
+"""Visualize the saturation-source term for a representative solve."""
+
 from flowcell.flow_cell import (
     DEFAULT_BOUNDARY_STABILIZATION_DELTA,
     FlowCell,

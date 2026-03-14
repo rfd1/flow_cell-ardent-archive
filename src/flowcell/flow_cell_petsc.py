@@ -1,3 +1,5 @@
+"""Lightweight PETSc-based 1D flow-cell solver and supporting utilities."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass

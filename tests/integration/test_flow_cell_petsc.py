@@ -1,3 +1,5 @@
+"""Integration tests for the PETSc-backed 1D flow-cell solver."""
+
 import numpy as np
 import pytest
 

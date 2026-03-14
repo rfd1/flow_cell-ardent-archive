@@ -1,3 +1,5 @@
+"""Run convergence studies for the lightweight PETSc 1D solver."""
+
 import argparse
 import os
 import subprocess

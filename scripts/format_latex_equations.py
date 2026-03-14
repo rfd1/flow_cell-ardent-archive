@@ -1,3 +1,5 @@
+"""Renumber and normalize equation labels within a LaTeX source file."""
+
 eq_label = "\\label{eq:"
 subeq_label = "\\label{eqs:"
 sub_names = tuple('abcdefghijklmnopqrstuvwxyz')

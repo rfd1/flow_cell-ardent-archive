@@ -1,3 +1,5 @@
+"""Utilities for fitting and plotting convergence-rate data."""
+
 import numpy as np
 from scipy.stats import t, linregress
 

@@ -1,3 +1,5 @@
+"""Gas-only flow model used for reduced convergence studies."""
+
 import numpy as np
 from petsc4py import PETSc
 from mpi4py import MPI

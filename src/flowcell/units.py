@@ -1,3 +1,5 @@
+"""Unit-conversion helpers and shared physical constants."""
+
 R_SI_UNITS = 8.314
 
 

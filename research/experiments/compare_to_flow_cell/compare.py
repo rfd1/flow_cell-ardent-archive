@@ -78,3 +78,4 @@ if __name__ == '__main__':
     mean_relative_error_water_flow /= 3.
     print("Mean relative error gas flow:", mean_relative_error_gas_flow)
     print("Mean relative error water flow:", mean_relative_error_water_flow)
+"""Scratch helpers for comparing experiment and simulation outputs."""

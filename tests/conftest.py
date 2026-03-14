@@ -1,3 +1,5 @@
+"""Shared pytest path setup and environment defaults for the test suite."""
+
 from __future__ import annotations
 
 import os

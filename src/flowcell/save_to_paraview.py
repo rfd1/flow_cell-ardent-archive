@@ -1,3 +1,5 @@
+"""Paraview export helpers for scalar, mixed, and time-series outputs."""
+
 from mpi4py import MPI
 from pathlib import Path
 from dolfinx.io import VTXWriter, XDMFFile

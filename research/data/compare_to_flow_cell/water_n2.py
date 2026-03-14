@@ -1,3 +1,5 @@
+"""Helpers for the nitrogen-and-water comparison datasets."""
+
 import os
 from pathlib import Path
 import matplotlib.pyplot as plt

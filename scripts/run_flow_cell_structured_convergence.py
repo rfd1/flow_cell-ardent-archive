@@ -1,3 +1,5 @@
+"""Run the legacy structured-mesh convergence study for the full model."""
+
 from flowcell.flow_cell import FlowCell, Parameters
 import flowcell.plot_solution as plot_solution
 import matplotlib.pyplot as plt

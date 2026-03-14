@@ -1,3 +1,5 @@
+"""Unit tests for the conversion helpers in :mod:`flowcell.units`."""
+
 import doctest
 from flowcell import units
 # from flowcell.units import (psig_to_Pa,

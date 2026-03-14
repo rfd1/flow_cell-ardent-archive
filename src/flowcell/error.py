@@ -1,3 +1,5 @@
+"""Error norms and refinement-based comparison helpers for solver outputs."""
+
 from dolfinx import default_scalar_type
 from dolfinx.fem import (Function, functionspace, form, assemble_scalar,
                          create_interpolation_data)

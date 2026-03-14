@@ -12,6 +12,7 @@ dist/
 *.egg-info/
 
 artifacts/
+docs/_build/
 results/
 scratch/
 visualization/

@@ -1,3 +1,5 @@
+"""PyVista visualizations for scalar and vector finite-element fields."""
+
 import pyvista
 from dolfinx.fem import functionspace, Function
 from dolfinx.plot import vtk_mesh

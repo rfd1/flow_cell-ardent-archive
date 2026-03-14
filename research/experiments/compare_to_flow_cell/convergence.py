@@ -62,3 +62,4 @@ ax.set_ylabel("Function norm")
 
 fig.subplots_adjust(left=0.15, right=0.95, top=0.95)
 fig.savefig(FIGURE_DIR / "convergence-nonlinear.png", transparent=True)
+"""Ad hoc convergence analysis helpers for the comparison study."""

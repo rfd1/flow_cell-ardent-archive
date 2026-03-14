@@ -1,3 +1,5 @@
+"""Van Genuchten constitutive laws and derivative helpers."""
+
 import numpy as np
 
 

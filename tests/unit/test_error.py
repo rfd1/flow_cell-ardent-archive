@@ -1,3 +1,5 @@
+"""Unit tests for interpolation-based error helpers."""
+
 from flowcell.error import error_L2nodal_refined
 import numpy as np
 from dolfinx.mesh import create_unit_square, CellType

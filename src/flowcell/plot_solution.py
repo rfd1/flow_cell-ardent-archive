@@ -1,3 +1,5 @@
+"""Matplotlib-based plotting helpers for mixed flow-cell solution fields."""
+
 from pathlib import Path
 
 import dolfinx

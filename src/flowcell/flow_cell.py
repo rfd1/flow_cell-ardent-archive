@@ -1,3 +1,5 @@
+"""Full mixed flow-cell model based on DOLFINx and multiphenicsx."""
+
 import numpy as np
 import time
 from functools import partial

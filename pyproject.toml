@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flowcell"
+version = "0.0.0"
+description = "Flow-cell simulation and analysis tools."
+readme = "README.md"
+requires-python = ">=3.10"
+# The finite-element solver stack is provided by the devcontainer image:
+# dolfinx, mpi4py, petsc4py, ufl, gmsh, and multiphenicsx are not managed here.
+dependencies = [
+    "matplotlib>=3.8",
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "pyvista>=0.43",
+    "scipy>=1.12",
+    "sympy>=1.12",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools]
+packages = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

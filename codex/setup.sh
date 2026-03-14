@@ -320,7 +320,7 @@ print("adios2", getattr(adios2, "__version__", "unknown"))
 print("dolfinx", dolfinx.__version__)
 print("adios4dolfinx", adios4dolfinx.__version__)
 print("multiphenicsx", multiphenicsx.__file__)
-print("src", gen3.__file__)
+print("src", src.__file__)
 PY
 }
 

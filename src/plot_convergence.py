@@ -3,31 +3,59 @@ from scipy.stats import t, linregress
 
 
 def calculate_slope_error(x, y, slope, intercept, conf=0.95):
+    if len(x) < 3:
+        return np.inf
     e = y - (intercept + slope * x)
     ssr = (e * e).sum()
 
     mean_squared_error = ssr / (len(e) - 2)
 
     xr = x - x.mean()
+    if np.allclose(xr, 0.0):
+        return np.inf
     m = t.ppf((1 + conf) / 2., len(e) - 1)
 
     return m * np.sqrt(mean_squared_error / (xr * xr).sum())
 
 
-def compute_rate_and_plot(hs: np.array, Es: np.array, f_plot=None,
-                          symbol='o', n_ignore=0, **kwargs):
-    slope, intercept, *_ = linregress(hs[n_ignore:], np.log2(Es[n_ignore:]))
-    d_line = np.linspace(hs.min(), hs.max())
+def compute_rate_and_plot(rate_x: np.array, Es: np.array, f_plot=None,
+                          symbol='o', n_ignore=0, x_plot=None, ax=None,
+                          **kwargs):
+    rate_x = np.asarray(rate_x, dtype=float)
+    Es = np.asarray(Es, dtype=float)
+    if x_plot is None:
+        x_plot = rate_x
+    x_plot = np.asarray(x_plot, dtype=float)
+
+    mask = np.isfinite(rate_x) & np.isfinite(Es) & np.isfinite(x_plot)
+    mask &= (rate_x > 0.0) & (Es > 0.0)
+    rate_x = rate_x[mask]
+    Es = Es[mask]
+    x_plot = x_plot[mask]
+
+    if n_ignore:
+        rate_x = rate_x[n_ignore:]
+        Es = Es[n_ignore:]
+        x_plot = x_plot[n_ignore:]
+
+    if len(rate_x) < 2:
+        return np.nan, np.inf
+
+    log_rate_x = np.log2(rate_x)
+    log_Es = np.log2(Es)
+    slope, intercept, *_ = linregress(log_rate_x, log_Es)
 
     slope_error = calculate_slope_error(
-        hs, np.log2(Es), slope, intercept
+        log_rate_x, log_Es, slope, intercept
     )
+    if f_plot is None and ax is not None:
+        f_plot = ax.plot
     if f_plot is not None:
-        f_plot(hs, Es, symbol, mfc='None', **kwargs)
-        # kwargs['label'] = "$\\mathrm{slp}\\approx%3.2f\\pm{%3.2f}$" % (slope, slope_error)
+        order = np.argsort(x_plot)
+        f_plot(x_plot[order], Es[order], symbol, mfc='None', **kwargs)
         if 'label' in kwargs:
             kwargs.pop('label')
-        vals = 2**(d_line*slope + intercept)
-        f_plot(d_line, vals, '-', **kwargs)
+        vals = 2 ** (log_rate_x[order] * slope + intercept)
+        f_plot(x_plot[order], vals, '-', **kwargs)
 
     return slope, slope_error

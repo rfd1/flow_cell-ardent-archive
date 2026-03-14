@@ -38,4 +38,5 @@ def test_adaptive_outlet_regularization_history():
     assert len(flow_cell.adaptive_iteration_history) > 0
     assert all(entry["accepted"] for entry in flow_cell.adaptive_iteration_history)
     assert flow_cell.adaptive_iteration_history[0]["eta_shift"] >= 1.0e-4
+    assert flow_cell.adaptive_iteration_history[0]["epsilon_shift"] >= 0.0
     assert flow_cell.problem._snes.getConvergedReason() > 0

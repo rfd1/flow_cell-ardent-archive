@@ -39,9 +39,20 @@ BOUNDARY_STABILIZATION_DELTA = float(
 )
 
 
-def make_errors_unstructured(**kwargs):
-    num_refinements_min = 3
-    num_refinements_max = 10
+def convergence_refinement_window(k: int) -> tuple[int, int]:
+    # Higher-order solutions hit the fine-mesh reference floor much sooner,
+    # so use a coarser window where the asymptotic slope is still visible.
+    if k >= 3:
+        return 1, 5
+    return 3, 10
+
+
+def make_errors_unstructured(
+    *,
+    num_refinements_min: int,
+    num_refinements_max: int,
+    **kwargs,
+):
     solved_levels = []
     previous_solution = None
     for refinement in range(num_refinements_min, num_refinements_max + 1):
@@ -78,6 +89,7 @@ def make_errors_unstructured(**kwargs):
     E_Ugbot = E_P.copy()
     hs = E_P.copy()
     num_nodes = E_P.copy()
+    refinements = np.zeros_like(E_P, dtype=np.int32)
     for index, (refinement, kls, solution) in enumerate(solved_levels[:-1]):
         P, Vg, Ug, s, Vs, Ul, Lr = solution
         result = kls.assess_wp_t2k(s, P, Vs, Vg)
@@ -105,14 +117,16 @@ def make_errors_unstructured(**kwargs):
         imap = Ul.function_space.dofmap.index_map  # Index map
         num_nodes[index] = imap.size_global  # Number of global nodes
         Ul_norm[index] = error_H1_refined(Ul, zero_r)
+        refinements[index] = refinement
 
     return (E_P, E_Vg, E_Ug, E_dUg, E_s, E_Vs, E_Ul, E_dUl, hs, num_nodes,
-            E_MBG, E_MBL, E_Ugbot, Ul_norm)
+            E_MBG, E_MBL, E_Ugbot, Ul_norm, refinements)
 
 
 def test_unstructured(varphi=0.1, k=1):
     params = Parameters()
     params.scale()
+    num_refinements_min, num_refinements_max = convergence_refinement_window(k)
     kwargs = dict(
         k=k,
         varphi=varphi,
@@ -121,7 +135,12 @@ def test_unstructured(varphi=0.1, k=1):
         **params.make_kwargs(),
     )
     (E_P, E_Vg, E_Ug, E_dUg, E_s, E_Vs, E_Ul, E_dUl, hs, num_nodes,
-     E_MBG, E_MBL, E_Ugbot, Ul_norm) = make_errors_unstructured(N=8, **kwargs)
+     E_MBG, E_MBL, E_Ugbot, Ul_norm, refinements) = make_errors_unstructured(
+         N=8,
+         num_refinements_min=num_refinements_min,
+         num_refinements_max=num_refinements_max,
+         **kwargs,
+     )
 
     file = os.path.join(
         PROJECT_ROOT, "out", "output-flowcell-phi=%3.2f-k=%i-unstructured.csv" % (varphi, k)
@@ -131,7 +150,7 @@ def test_unstructured(varphi=0.1, k=1):
         for i in range(len(hs)):
             f.write(
                 "%i,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e\n" % (
-                    i + 3,
+                    int(refinements[i]),
                     hs[i], E_P[i], E_Vg[i], E_Ug[i], E_dUg[i],
                     E_s[i], E_Vs[i], E_Ul[i], E_dUl[i],
                     num_nodes[i], E_MBG[i], E_MBL[i], E_Ugbot[i], Ul_norm[i]
@@ -149,11 +168,12 @@ def test_unstructured(varphi=0.1, k=1):
         (E_dUl, "dUl"),
     ]:
         fig, ax = plt.subplots()
-        slope, error = compute_rate_and_plot(num_nodes, err, ax=ax)
-        print(f"Slope of {name} is {slope}, error is {error}")
+        slope, error = compute_rate_and_plot(hs, err, x_plot=refinements, ax=ax)
+        print(f"Slope of {name} with respect to h is {slope}, error is {error}")
 
+        ax.set_yscale('log', base=2)
         ax.grid()
-        ax.set_xlabel("$h:=1/N$")
+        ax.set_xlabel("Refinement level, $r$")
         ax.set_ylabel("Error")
         fig.subplots_adjust(left=0.18)
         name = "convergence-flow-cell-varphi%3.2f-%s.png" % (varphi, name)

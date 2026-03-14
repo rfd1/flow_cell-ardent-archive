@@ -1,4 +1,4 @@
-Solving refinement 3
+Solving refinement 1
 K_yy = 60.01745162631245, beta = 0.1, v = 2.2872119005712372
 P_w = 0.35357078673648007, P_atm = 0.0949991014310721, P_gw = 0.003285912438447482
 R = 0.009281923223098126, m = 0.59
@@ -6,72 +6,73 @@ sc = 0.995
 varphi = 0.1
 boundary_stabilization_delta = 0.0
 boundary_stabilization_delta: 0.00000e+00
-k = 0, alpha_Vsk: 2.08401, alpha_Vgk: 0.20567
-k = 0, coeffs: -3.88113, -2.94196
-k = 0, t1k: -6.98544, t2k: -1.91758
-k = 1, alpha_Vsk: 2.37691, alpha_Vgk: 0.22953
-k = 1, coeffs: -3.64021, -2.56652
-k = 1, t1k: -1.65234, t2k: -1.23475
-k = 2, alpha_Vsk: 2.66672, alpha_Vgk: 0.25380
-k = 2, coeffs: -3.46424, -2.25778
-k = 2, t1k: 1.05073, t2k: -0.86321
-k = 3, alpha_Vsk: 2.95758, alpha_Vgk: 0.27886
-k = 3, coeffs: -3.34528, -2.00592
-k = 3, t1k: 2.81125, t2k: -0.62151
-k = 4, alpha_Vsk: 3.25115, alpha_Vgk: 0.30488
-k = 4, coeffs: -3.27981, -1.80668
-k = 4, t1k: 4.10429, t2k: -0.45096
-k = 5, alpha_Vsk: 3.54802, alpha_Vgk: 0.33194
-k = 5, coeffs: -3.23277, -1.62473
-k = 5, t1k: 5.12661, t2k: -0.32482
-k = 6, alpha_Vsk: 3.84821, alpha_Vgk: 0.36004
-k = 6, coeffs: -3.19480, -1.45071
-k = 6, t1k: 5.97772, t2k: -0.22853
-k = 7, alpha_Vsk: 4.15133, alpha_Vgk: 0.38924
-k = 7, coeffs: -3.16400, -1.28295
-k = 7, t1k: 6.71455, t2k: -0.15332
-k = 8, alpha_Vsk: 4.45677, alpha_Vgk: 0.41953
-k = 8, coeffs: -3.13887, -1.12025
-k = 8, t1k: 7.37215, t2k: -0.09348
-k = 9, alpha_Vsk: 4.76370, alpha_Vgk: 0.45078
-k = 9, coeffs: -3.11824, -0.96178
-k = 9, t1k: 7.97436, t2k: -0.04506
-k = 10, alpha_Vsk: 5.07114, alpha_Vgk: 0.48307
-k = 10, coeffs: -3.10105, -0.80701
-k = 10, t1k: 8.53706, t2k: -0.00521
-k = 11, alpha_Vsk: 5.37797, alpha_Vgk: 0.51616
-k = 11, coeffs: -3.08659, -0.65568
-k = 11, t1k: 9.06958, t2k: 0.02811
-k = 12, alpha_Vsk: 5.68298, alpha_Vgk: 0.55000
-k = 12, coeffs: -3.07417, -0.50768
-k = 12, t1k: 9.57675, t2k: 0.05635
-k = 13, alpha_Vsk: 5.98491, alpha_Vgk: 0.58450
-k = 13, coeffs: -3.06327, -0.36307
-k = 13, t1k: 10.06071, t2k: 0.08058
-k = 14, alpha_Vsk: 6.28251, alpha_Vgk: 0.61939
-k = 14, coeffs: -3.05355, -0.22199
-k = 14, t1k: 10.52209, t2k: 0.10158
-k = 15, alpha_Vsk: 6.60533, alpha_Vgk: 0.65836
-k = 15, coeffs: -3.04362, -0.07014
-k = 15, t1k: 11.00638, t2k: 0.12180
-k = 16, alpha_Vsk: 6.99083, alpha_Vgk: 0.70659
-k = 16, coeffs: -3.03205, 0.11007
-k = 16, t1k: 11.56375, t2k: 0.14317
-k = 17, alpha_Vsk: 7.46577, alpha_Vgk: 0.76847
-k = 17, coeffs: -3.01774, 0.33091
-k = 17, t1k: 12.22056, t2k: 0.16627
-k = 18, alpha_Vsk: 8.07805, alpha_Vgk: 0.85315
-k = 18, coeffs: -2.99802, 0.61443
-k = 18, t1k: 13.02126, t2k: 0.19208
-k = 19, alpha_Vsk: 8.91938, alpha_Vgk: 0.98039
-k = 19, coeffs: -2.96648, 1.00301
-k = 19, t1k: 14.04386, t2k: 0.22237
-k = 20, alpha_Vsk: 11.20723, alpha_Vgk: 1.74314
-k = 20, coeffs: -2.66455, 2.06749
-k = 20, t1k: 16.45485, t2k: 0.28710
-k = 21, alpha_Vsk: 11.19565, alpha_Vgk: 1.71132
-k = 21, coeffs: -2.69730, 2.04487
-k = 21, t1k: 16.44993, t2k: 0.28722
+k = 0, alpha_Vsk: 2.08401, alpha_Vgk: 0.19145
+k = 0, coeffs: -3.88824, -2.94196
+k = 0, t1k: -6.99737, t2k: -1.91910
+k = 1, alpha_Vsk: 2.37691, alpha_Vgk: 0.21354
+k = 1, coeffs: -3.64821, -2.56652
+k = 1, t1k: -1.66714, t2k: -1.23691
+k = 2, alpha_Vsk: 2.66672, alpha_Vgk: 0.23624
+k = 2, coeffs: -3.47302, -2.25778
+k = 2, t1k: 1.03568, t2k: -0.86555
+k = 3, alpha_Vsk: 2.95758, alpha_Vgk: 0.25967
+k = 3, coeffs: -3.35486, -2.00590
+k = 3, t1k: 2.79614, t2k: -0.62392
+k = 4, alpha_Vsk: 3.25115, alpha_Vgk: 0.28366
+k = 4, coeffs: -3.29032, -1.80658
+k = 4, t1k: 4.08904, t2k: -0.45344
+k = 5, alpha_Vsk: 3.54802, alpha_Vgk: 0.30875
+k = 5, coeffs: -3.24424, -1.62460
+k = 5, t1k: 5.11111, t2k: -0.32736
+k = 6, alpha_Vsk: 3.84820, alpha_Vgk: 0.33494
+k = 6, coeffs: -3.20719, -1.45056
+k = 6, t1k: 5.96186, t2k: -0.23113
+k = 7, alpha_Vsk: 4.15133, alpha_Vgk: 0.36226
+k = 7, coeffs: -3.17730, -1.28277
+k = 7, t1k: 6.69825, t2k: -0.15598
+k = 8, alpha_Vsk: 4.45677, alpha_Vgk: 0.39063
+k = 8, coeffs: -3.15310, -1.12003
+k = 8, t1k: 7.35534, t2k: -0.09622
+k = 9, alpha_Vsk: 4.76370, alpha_Vgk: 0.41948
+k = 9, coeffs: -3.13364, -0.96153
+k = 9, t1k: 7.95698, t2k: -0.04787
+k = 10, alpha_Vsk: 5.07406, alpha_Vgk: 0.44955
+k = 10, coeffs: -3.11751, -0.80526
+k = 10, t1k: 8.52430, t2k: -0.00774
+k = 11, alpha_Vsk: 5.45638, alpha_Vgk: 0.48789
+k = 11, coeffs: -3.10090, -0.61665
+k = 11, t1k: 9.18347, t2k: 0.03296
+k = 12, alpha_Vsk: 5.93864, alpha_Vgk: 0.53832
+k = 12, coeffs: -3.08344, -0.38328
+k = 12, t1k: 9.96838, t2k: 0.07435
+k = 13, alpha_Vsk: 6.56716, alpha_Vgk: 0.60774
+k = 13, coeffs: -3.06406, -0.08435
+k = 13, t1k: 10.92893, t2k: 0.11687
+k = 14, alpha_Vsk: 7.42503, alpha_Vgk: 0.70995
+k = 14, coeffs: -3.03964, 0.31790
+k = 14, t1k: 12.14117, t2k: 0.16157
+k = 15, alpha_Vsk: 8.66558, alpha_Vgk: 0.87568
+k = 15, coeffs: -3.00113, 0.89382
+k = 15, t1k: 13.71520, t2k: 0.21037
+k = 16, alpha_Vsk: 11.20984, alpha_Vgk: 1.55088
+k = 16, coeffs: -2.75518, 2.07430
+k = 16, t1k: 16.42324, t2k: 0.28279
+k = 17, alpha_Vsk: 11.19557, alpha_Vgk: 1.52169
+k = 17, coeffs: -2.79101, 2.04594
+k = 17, t1k: 16.41714, t2k: 0.28299
+Solving refinement 2
+boundary_stabilization_delta: 0.00000e+00
+k = 0, alpha_Vsk: 11.19582, alpha_Vgk: 1.63377
+k = 0, coeffs: -2.73497, 2.04605
+k = 0, t1k: 16.43578, t2k: 0.28559
+k = 1, alpha_Vsk: 11.19567, alpha_Vgk: 1.63454
+k = 1, coeffs: -2.73552, 2.04505
+k = 1, t1k: 16.43715, t2k: 0.28556
+Solving refinement 3
+boundary_stabilization_delta: 0.00000e+00
+k = 0, alpha_Vsk: 11.19569, alpha_Vgk: 1.70956
+k = 0, coeffs: -2.69801, 2.04505
+k = 0, t1k: 16.44955, t2k: 0.28723
 Solving refinement 4
 boundary_stabilization_delta: 0.00000e+00
 k = 0, alpha_Vsk: 11.19569, alpha_Vgk: 1.76450
@@ -82,50 +83,19 @@ boundary_stabilization_delta: 0.00000e+00
 k = 0, alpha_Vsk: 11.19570, alpha_Vgk: 1.80750
 k = 0, coeffs: -2.64924, 2.04486
 k = 0, t1k: 16.45706, t2k: 0.28814
-Solving refinement 6
-boundary_stabilization_delta: 0.00000e+00
-k = 0, alpha_Vsk: 11.19570, alpha_Vgk: 1.84316
-k = 0, coeffs: -2.63141, 2.04486
-k = 0, t1k: 16.45732, t2k: 0.28817
-Solving refinement 7
-boundary_stabilization_delta: 0.00000e+00
-k = 0, alpha_Vsk: 11.19570, alpha_Vgk: 1.87384
-k = 0, coeffs: -2.61607, 2.04486
-k = 0, t1k: 16.45732, t2k: 0.28817
-Solving refinement 8
-boundary_stabilization_delta: 0.00000e+00
-k = 0, alpha_Vsk: 11.19570, alpha_Vgk: 1.90067
-k = 0, coeffs: -2.60266, 2.04486
-k = 0, t1k: 16.45732, t2k: 0.28817
-Solving refinement 9
-boundary_stabilization_delta: 0.00000e+00
-k = 0, alpha_Vsk: 11.19570, alpha_Vgk: 1.92431
-k = 0, coeffs: -2.59084, 2.04486
-k = 0, t1k: 16.45732, t2k: 0.28817
-Solving refinement 10
-boundary_stabilization_delta: 0.00000e+00
-k = 0, alpha_Vsk: 11.19570, alpha_Vgk: 1.94500
-k = 0, coeffs: -2.58049, 2.04486
-k = 0, t1k: 16.45732, t2k: 0.28817
-Refinement 3: Well-posedness result: 0.2872253201888719
-Refinement 3: Well-posedness2 result: 16.45000257022644
-Refinement 4: Well-posedness result: 0.28795241508312946
-Refinement 4: Well-posedness2 result: 16.45560873039904
-Refinement 5: Well-posedness result: 0.28814423644590115
-Refinement 5: Well-posedness2 result: 16.457088955177593
-Refinement 6: Well-posedness result: 0.28817488023973037
-Refinement 6: Well-posedness2 result: 16.457325604832054
-Refinement 7: Well-posedness result: 0.2881747900293362
-Refinement 7: Well-posedness2 result: 16.45732425116975
-Refinement 8: Well-posedness result: 0.28817479002654184
-Refinement 8: Well-posedness2 result: 16.457324251205517
-Refinement 9: Well-posedness result: 0.28817479001142454
-Refinement 9: Well-posedness2 result: 16.457324251240404
-Slope of P is -0.0010269417329915565, error is 0.0008756333822837484
-Slope of Vg is -0.00105033255014374, error is 0.001312489969604033
-Slope of Ug is -0.0008159926907660654, error is 0.001011067838516568
-Slope of dUg is -0.0002983337284371125, error is 0.00038707980671218384
-Slope of s is -0.0010637568177083738, error is 0.0008870316086455292
-Slope of Vs is -0.0014089597837023814, error is 0.0011743486042008868
-Slope of Ul is -0.0009261017186254513, error is 0.0011499287546917086
-Slope of dUl is -1.611136783932227e-05, error is 3.8936556849221794e-06
+Refinement 1: Well-posedness result: 0.28298899039205794
+Refinement 1: Well-posedness2 result: 16.4172696192643
+Refinement 2: Well-posedness result: 0.2855587902771295
+Refinement 2: Well-posedness2 result: 16.4371540550309
+Refinement 3: Well-posedness result: 0.28722574259859546
+Refinement 3: Well-posedness2 result: 16.45000556961347
+Refinement 4: Well-posedness result: 0.287952414805457
+Refinement 4: Well-posedness2 result: 16.455608729156424
+Slope of P with respect to h is 1.5839823817528322, error is 0.6299548181074167
+Slope of Vg with respect to h is 1.5672843347178034, error is 0.6941524676478974
+Slope of Ug with respect to h is 2.045154685560794, error is 0.24300963053466837
+Slope of dUg with respect to h is 1.6007921427374654, error is 0.6011277617529105
+Slope of s with respect to h is 1.7173947390540152, error is 0.675345440485608
+Slope of Vs with respect to h is 1.532209092326162, error is 0.7591364752761288
+Slope of Ul with respect to h is 1.5668185761814735, error is 0.6467425300064411
+Slope of dUl with respect to h is 1.515390786157678, error is 0.45776835172379565

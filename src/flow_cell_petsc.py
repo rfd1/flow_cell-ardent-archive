@@ -31,6 +31,17 @@ PETSc.Sys.pushErrorHandler("python")
 DEFAULT_PRESSURE_FLOOR = 1.0e-8
 DEFAULT_SATURATION_FLOOR = 1.0e-8
 DEFAULT_BOUNDARY_STABILIZATION_DELTA = 0.0
+DEFAULT_VELOCITY_H1_REGULARIZATION_EPSILON = 0.0
+DEFAULT_JACOBIAN_MASS_SHIFT = 0.0
+DEFAULT_FRACTION_TO_BOUNDARY_SAFETY = 0.99
+ADAPTIVE_OUTLET_REGULARIZATION_MAX_STAGES = 12
+ADAPTIVE_OUTLET_REGULARIZATION_STAGE_MAX_IT = 25
+ADAPTIVE_OUTLET_REGULARIZATION_CLEANUP_MAX_IT = 80
+ADAPTIVE_OUTLET_REGULARIZATION_FINAL_ATOL = 1.0e-6
+ADAPTIVE_OUTLET_REGULARIZATION_DECREASE_FACTOR = 0.5
+ADAPTIVE_OUTLET_REGULARIZATION_INCREASE_FACTOR = 2.0
+ADAPTIVE_OUTLET_REGULARIZATION_MAX_FACTOR = 10.0
+ADAPTIVE_OUTLET_REGULARIZATION_ACCEPT_EPS = 1.0e-4
 
 
 def get_p_wg(T: float) -> float:
@@ -191,6 +202,14 @@ class FlowCellPETSc1D:
         pressure_floor: float = DEFAULT_PRESSURE_FLOOR,
         saturation_floor: float = DEFAULT_SATURATION_FLOOR,
         boundary_stabilization_delta: float = DEFAULT_BOUNDARY_STABILIZATION_DELTA,
+        velocity_h1_regularization_epsilon: float = DEFAULT_VELOCITY_H1_REGULARIZATION_EPSILON,
+        jacobian_mass_shift: float = DEFAULT_JACOBIAN_MASS_SHIFT,
+        enable_fraction_to_boundary: bool = True,
+        enforce_cone_constraints: bool = False,
+        enforce_saturation_upper_bound: bool = False,
+        enforce_trace_bounds: bool = False,
+        fraction_to_boundary_safety: float = DEFAULT_FRACTION_TO_BOUNDARY_SAFETY,
+        use_adaptive_regularization: bool = False,
         line_search_type: str = "bt",
     ) -> None:
         if k < 1:
@@ -216,6 +235,15 @@ class FlowCellPETSc1D:
         self.saturation_floor = float(saturation_floor)
         self.boundary_stabilization_delta = float(boundary_stabilization_delta)
         self.outlet_regularization_shift = float(boundary_stabilization_delta)
+        self.velocity_h1_regularization_epsilon = float(velocity_h1_regularization_epsilon)
+        self.velocity_h1_regularization_shift = float(velocity_h1_regularization_epsilon)
+        self.jacobian_mass_shift = float(jacobian_mass_shift)
+        self.enable_fraction_to_boundary = bool(enable_fraction_to_boundary)
+        self.enforce_cone_constraints = bool(enforce_cone_constraints)
+        self.enforce_saturation_upper_bound = bool(enforce_saturation_upper_bound)
+        self.enforce_trace_bounds = bool(enforce_trace_bounds)
+        self.fraction_to_boundary_safety = float(fraction_to_boundary_safety)
+        self.use_adaptive_regularization = bool(use_adaptive_regularization)
         self.petsc_options = dict(petsc_options or {})
 
         self.vgm = VGM_Expressions(R=R, m=m, a=a, b=b)
@@ -276,6 +304,8 @@ class FlowCellPETSc1D:
         self.snes: Optional[PETSc.SNES] = None
         self.options_prefix = f"flow_cell_petsc_{id(self)}_"
         self.iteration_history = []
+        self.adaptive_iteration_history = []
+        self._last_fraction_to_boundary_scale = 1.0
 
         self.Eg_mixed: Optional[float] = None
         self.El_mixed: Optional[float] = None
@@ -289,7 +319,9 @@ class FlowCellPETSc1D:
             f"K_yy = {self.K_yy}, beta = {self.beta}, v = {self.v}, "
             f"P_w = {self.P_w}, P_atm = {self.P_atm}, P_gw = {self.P_gw}, "
             f"R = {self.R}, m = {self.m}, varphi = {self.varphi}, "
-            f"boundary_stabilization_delta = {self.boundary_stabilization_delta}"
+            f"boundary_stabilization_delta = {self.boundary_stabilization_delta}, "
+            f"velocity_h1_regularization_epsilon = {self.velocity_h1_regularization_epsilon}, "
+            f"jacobian_mass_shift = {self.jacobian_mass_shift}"
         )
 
     def _cg_element_dofs(self, cell: int) -> np.ndarray:
@@ -356,6 +388,170 @@ class FlowCellPETSc1D:
         PF_p = F + values * F_p
         return F, F_p, PF_p
 
+    def _adaptive_regularization_active(self) -> bool:
+        return (
+            self.boundary_stabilization_delta > 0.0
+            or self.velocity_h1_regularization_epsilon > 0.0
+        )
+
+    def _any_jacobian_regularization_active(self) -> bool:
+        return (
+            self.outlet_regularization_shift > 0.0
+            or self.velocity_h1_regularization_shift > 0.0
+            or self.jacobian_mass_shift > 0.0
+        )
+
+    def _set_outlet_regularization_shift(self, eta: float) -> None:
+        self.outlet_regularization_shift = float(eta)
+
+    def _set_velocity_h1_regularization_shift(self, epsilon: float) -> None:
+        self.velocity_h1_regularization_shift = float(epsilon)
+
+    @staticmethod
+    def _fraction_to_boundary_bound(
+        current: np.ndarray,
+        step: np.ndarray,
+        *,
+        lower: Optional[float] = None,
+        upper: Optional[float] = None,
+        safety: float,
+    ) -> float:
+        alpha = 1.0
+        if lower is not None:
+            margin = current - lower
+            if np.any(margin < 0.0):
+                return 0.0
+            mask = step < 0.0
+            if np.any(mask):
+                alpha = min(alpha, float(np.min(safety * margin[mask] / (-step[mask]))))
+        if upper is not None:
+            margin = upper - current
+            if np.any(margin < 0.0):
+                return 0.0
+            mask = step > 0.0
+            if np.any(mask):
+                alpha = min(alpha, float(np.min(safety * margin[mask] / step[mask])))
+        return max(0.0, min(1.0, alpha))
+
+    def _fraction_to_boundary_scale(self, x: np.ndarray, step: np.ndarray) -> float:
+        alpha = 1.0
+        safety = self.fraction_to_boundary_safety
+        pressure_lower = self.P_gw + self.pressure_floor
+        saturation_lower = self.saturation_floor
+        saturation_upper = 1.0 - self.saturation_floor
+
+        alpha = min(
+            alpha,
+            self._fraction_to_boundary_bound(
+                x[self.layout.P],
+                step[self.layout.P],
+                lower=pressure_lower,
+                safety=safety,
+            ),
+        )
+        alpha = min(
+            alpha,
+            self._fraction_to_boundary_bound(
+                x[self.layout.s],
+                step[self.layout.s],
+                lower=saturation_lower,
+                upper=saturation_upper if self.enforce_saturation_upper_bound else None,
+                safety=safety,
+            ),
+        )
+        if self.enforce_trace_bounds:
+            alpha = min(
+                alpha,
+                self._fraction_to_boundary_bound(
+                    x[self.layout.T],
+                    step[self.layout.T],
+                    lower=saturation_lower,
+                    upper=saturation_upper if self.enforce_saturation_upper_bound else None,
+                    safety=safety,
+                ),
+            )
+        if self.enforce_cone_constraints:
+            alpha = min(
+                alpha,
+                self._fraction_to_boundary_bound(
+                    x[self.layout.Vg],
+                    step[self.layout.Vg],
+                    lower=0.0,
+                    safety=safety,
+                ),
+            )
+            alpha = min(
+                alpha,
+                self._fraction_to_boundary_bound(
+                    x[self.layout.Vs],
+                    step[self.layout.Vs],
+                    lower=0.0,
+                    safety=safety,
+                ),
+            )
+
+        return max(0.0, min(1.0, alpha))
+
+    def _line_search_precheck(self, x: PETSc.Vec, y: PETSc.Vec) -> None:
+        self._last_fraction_to_boundary_scale = 1.0
+        if not self.enable_fraction_to_boundary:
+            return
+
+        x_arr = x.getArray(readonly=True)
+        y_arr = y.getArray(readonly=False)
+        alpha = self._fraction_to_boundary_scale(x_arr, y_arr)
+        if alpha < 1.0:
+            y_arr[:] *= alpha
+        self._last_fraction_to_boundary_scale = alpha
+
+    def _state_margins(self, x: np.ndarray) -> dict[str, float]:
+        margins = {
+            "pressure_gap_min": float(np.min(x[self.layout.P] - self.P_gw)),
+            "saturation_min": float(np.min(x[self.layout.s])),
+        }
+        margins["trace_min"] = float(np.min(x[self.layout.T]))
+        if self.enforce_saturation_upper_bound:
+            margins["saturation_upper_margin"] = float(np.min(1.0 - x[self.layout.s]))
+            if self.enforce_trace_bounds:
+                margins["trace_upper_margin"] = float(np.min(1.0 - x[self.layout.T]))
+        if self.enforce_cone_constraints:
+            margins["vg_min"] = float(np.min(x[self.layout.Vg]))
+            margins["vs_min"] = float(np.min(x[self.layout.Vs]))
+        return margins
+
+    def _state_is_admissible(self, x: np.ndarray) -> bool:
+        margins = self._state_margins(x)
+        if margins["pressure_gap_min"] < self.pressure_floor:
+            return False
+        if margins["saturation_min"] < self.saturation_floor:
+            return False
+        if self.enforce_saturation_upper_bound:
+            if margins["saturation_upper_margin"] < self.saturation_floor:
+                return False
+            if self.enforce_trace_bounds and margins["trace_upper_margin"] < self.saturation_floor:
+                return False
+        if self.enforce_trace_bounds and margins["trace_min"] < self.saturation_floor:
+            return False
+        if self.enforce_cone_constraints:
+            if margins["vg_min"] < 0.0 or margins["vs_min"] < 0.0:
+                return False
+        return True
+
+    def _latest_snes_fnorm(self) -> float:
+        assert self.snes is not None
+        fnorms, _ = self.snes.getConvergenceHistory()
+        if len(fnorms) == 0:
+            return np.inf
+        return float(fnorms[-1])
+
+    def _current_residual_norm(self, x: np.ndarray) -> float:
+        return float(np.linalg.norm(self.residual_array(x)))
+
+    def _set_solution_array(self, x: np.ndarray) -> None:
+        assert self._solution_vec is not None
+        sol = self._solution_vec.getArray(readonly=False)
+        sol[:] = np.asarray(x, dtype=float)
+
     def assemble(self) -> None:
         if self.snes is not None:
             return
@@ -388,6 +584,7 @@ class FlowCellPETSc1D:
             opts[key] = value
         opts.prefixPop()
         self.snes.setFromOptions()
+        self.snes.setLineSearchPreCheck(self._line_search_precheck)
 
     def _make_initial_guess(self) -> np.ndarray:
         x0 = np.zeros(self.num_dofs, dtype=float)
@@ -427,6 +624,9 @@ class FlowCellPETSc1D:
         psi = self.dg_basis.values
         weights = self.quad_w
         nuK = self.v * self.K_yy
+        outlet_shift = self.outlet_regularization_shift
+        velocity_h1_shift = self.velocity_h1_regularization_shift
+        mass_shift = self.jacobian_mass_shift
 
         for cell in range(self.num_elements):
             h = self.element_lengths[cell]
@@ -522,6 +722,17 @@ class FlowCellPETSc1D:
                         jacobian[np.ix_(rows_s, self.layout.P.start + dg_dofs)] += (
                             mass * self.P_gw * Fp_q * np.outer(psi_q, psi_q)
                         )
+                    if mass_shift > 0.0:
+                        dg_mass = mass_shift * mass * np.outer(psi_q, psi_q)
+                        cg_mass = mass_shift * mass * np.outer(phi_q, phi_q)
+                        jacobian[np.ix_(rows_P, self.layout.P.start + dg_dofs)] += dg_mass
+                        jacobian[np.ix_(rows_Vg, self.layout.Vg.start + cg_dofs)] += cg_mass
+                        jacobian[np.ix_(rows_s, self.layout.s.start + dg_dofs)] += dg_mass
+                        jacobian[np.ix_(rows_Vs, self.layout.Vs.start + dg_dofs)] += dg_mass
+                    if velocity_h1_shift > 0.0:
+                        jacobian[np.ix_(rows_Vg, self.layout.Vg.start + cg_dofs)] += (
+                            velocity_h1_shift * (weight / h) * np.outer(dphi_q, dphi_q)
+                        )
 
         if residual is not None:
             residual[self.layout.Ug.start] -= self.P_w
@@ -534,7 +745,9 @@ class FlowCellPETSc1D:
         if jacobian is not None:
             # Match the manuscript semantics: outlet stabilization regularizes the
             # Newton Jacobian only, not the nonlinear residual.
-            jacobian[self.layout.Vg.stop - 1, self.layout.Vg.stop - 1] += self.outlet_regularization_shift
+            jacobian[self.layout.Vg.stop - 1, self.layout.Vg.stop - 1] += outlet_shift
+            if mass_shift > 0.0:
+                jacobian[self.layout.T.start, self.layout.T.start] += mass_shift
             jacobian[self.layout.Ul.stop - 1, self.layout.T.start] += 1.0
             lambda_l_T = float(self._get_lmlbar_and_D(T)[0])
             lambda_l_T_p = float(self._get_lmlbar_and_D_prime(T)[0])
@@ -571,6 +784,198 @@ class FlowCellPETSc1D:
             raise RuntimeError("Call assemble() and solve_iteratively() first")
         return self._solution_vec.getArray(readonly=True).copy()
 
+    def _store_final_history(self) -> None:
+        assert self.snes is not None
+        fnorms, lit_counts = self.snes.getConvergenceHistory()
+        self.iteration_history = [
+            {
+                "iteration": i,
+                "fnorm": fnorm,
+                "linear_its": int(lits),
+                "outlet_regularization_shift": self.outlet_regularization_shift,
+                "velocity_h1_regularization_shift": self.velocity_h1_regularization_shift,
+                "jacobian_mass_shift": self.jacobian_mass_shift,
+            }
+            for i, (fnorm, lits) in enumerate(zip(fnorms, lit_counts))
+        ]
+
+    def _solve_direct_snes(self, x0: np.ndarray) -> np.ndarray:
+        assert self.snes is not None
+        self._set_solution_array(x0)
+        self.snes.solve(None, self._solution_vec)
+        reason = self.snes.getConvergedReason()
+        self._store_final_history()
+        if reason <= 0:
+            fnorms, _ = self.snes.getConvergenceHistory()
+            raise RuntimeError(f"SNES did not converge (reason {reason}). History: {fnorms}")
+        return self.solution_array()
+
+    def _cleanup_direct_solution(self, solution: np.ndarray) -> np.ndarray:
+        if not self._adaptive_regularization_active():
+            return solution
+
+        assert self.snes is not None
+        best_x = np.asarray(solution, dtype=float).copy()
+        best_norm = self._current_residual_norm(best_x)
+        cleanup_pairs: list[tuple[float, float]] = []
+        if self.velocity_h1_regularization_epsilon > 0.0:
+            cleanup_pairs.append((self.boundary_stabilization_delta, 0.0))
+        cleanup_pairs.append((0.0, 0.0))
+
+        for eta_cleanup, epsilon_cleanup in cleanup_pairs:
+            self._set_outlet_regularization_shift(eta_cleanup)
+            self._set_velocity_h1_regularization_shift(epsilon_cleanup)
+            self.snes.setTolerances(max_it=ADAPTIVE_OUTLET_REGULARIZATION_CLEANUP_MAX_IT)
+            try:
+                trial_x = self._solve_direct_snes(best_x)
+            except RuntimeError:
+                continue
+            trial_norm = self._current_residual_norm(trial_x)
+            if (
+                self._state_is_admissible(trial_x)
+                and np.isfinite(trial_norm)
+                and trial_norm < best_norm
+            ):
+                best_x = trial_x
+                best_norm = trial_norm
+
+        self._set_solution_array(best_x)
+        return best_x
+
+    def _solve_with_adaptive_regularization(self, x0: np.ndarray) -> np.ndarray:
+        assert self.snes is not None
+        target_delta = float(self.boundary_stabilization_delta)
+        target_epsilon = float(self.velocity_h1_regularization_epsilon)
+        eta_floor = max(target_delta, np.finfo(float).eps) if target_delta > 0.0 else 0.0
+        epsilon_floor = max(target_epsilon, np.finfo(float).eps) if target_epsilon > 0.0 else 0.0
+        eta = eta_floor
+        epsilon = epsilon_floor
+        eta_max = (
+            ADAPTIVE_OUTLET_REGULARIZATION_MAX_FACTOR * eta_floor
+            if target_delta > 0.0
+            else 0.0
+        )
+        epsilon_max = (
+            ADAPTIVE_OUTLET_REGULARIZATION_MAX_FACTOR * epsilon_floor
+            if target_epsilon > 0.0
+            else 0.0
+        )
+
+        self.adaptive_iteration_history = []
+        self._set_solution_array(x0)
+        residual_norm = self._current_residual_norm(x0)
+        if residual_norm < ADAPTIVE_OUTLET_REGULARIZATION_FINAL_ATOL:
+            self._set_outlet_regularization_shift(target_delta)
+            self._set_velocity_h1_regularization_shift(target_epsilon)
+            return self._solve_direct_snes(x0)
+
+        best_x = np.asarray(x0, dtype=float).copy()
+        best_norm = residual_norm
+
+        for stage in range(ADAPTIVE_OUTLET_REGULARIZATION_MAX_STAGES):
+            self._set_solution_array(best_x)
+            self._set_outlet_regularization_shift(eta)
+            self._set_velocity_h1_regularization_shift(epsilon)
+            self.snes.setTolerances(max_it=ADAPTIVE_OUTLET_REGULARIZATION_STAGE_MAX_IT)
+            self.snes.solve(None, self._solution_vec)
+
+            trial_x = self.solution_array()
+            trial_norm = self._current_residual_norm(trial_x)
+            admissible = self._state_is_admissible(trial_x)
+            snes_reason = int(self.snes.getConvergedReason())
+            accepted = (
+                admissible
+                and np.isfinite(trial_norm)
+                and (
+                    trial_norm < best_norm * (1.0 - ADAPTIVE_OUTLET_REGULARIZATION_ACCEPT_EPS)
+                    or trial_norm < ADAPTIVE_OUTLET_REGULARIZATION_FINAL_ATOL
+                )
+            )
+            self.adaptive_iteration_history.append(
+                {
+                    "iteration": stage,
+                    "eta_shift": eta,
+                    "epsilon_shift": epsilon,
+                    "jacobian_mass_shift": self.jacobian_mass_shift,
+                    "fnorm_before": best_norm,
+                    "fnorm_after": trial_norm,
+                    "accepted": accepted,
+                    "admissible": admissible,
+                    "snes_reason": snes_reason,
+                    "fraction_to_boundary_scale": self._last_fraction_to_boundary_scale,
+                    **self._state_margins(trial_x),
+                }
+            )
+
+            if accepted:
+                best_x = trial_x
+                best_norm = trial_norm
+                if best_norm < ADAPTIVE_OUTLET_REGULARIZATION_FINAL_ATOL:
+                    break
+                if snes_reason > 0:
+                    if target_delta > 0.0:
+                        eta = max(
+                            eta_floor,
+                            eta * ADAPTIVE_OUTLET_REGULARIZATION_DECREASE_FACTOR,
+                        )
+                    if target_epsilon > 0.0:
+                        epsilon = max(
+                            epsilon_floor,
+                            epsilon * ADAPTIVE_OUTLET_REGULARIZATION_DECREASE_FACTOR,
+                        )
+                continue
+
+            if target_delta > 0.0:
+                eta = min(
+                    eta_max,
+                    max(eta_floor, eta * ADAPTIVE_OUTLET_REGULARIZATION_INCREASE_FACTOR),
+                )
+            if target_epsilon > 0.0:
+                epsilon = min(
+                    epsilon_max,
+                    max(
+                        epsilon_floor,
+                        epsilon * ADAPTIVE_OUTLET_REGULARIZATION_INCREASE_FACTOR,
+                    ),
+                )
+
+        cleanup_pairs: list[tuple[float, float]] = []
+        if target_epsilon > 0.0:
+            cleanup_pairs.append((target_delta, 0.0))
+        cleanup_pairs.append((0.0, 0.0))
+
+        cleanup_success = False
+        for eta_cleanup, epsilon_cleanup in cleanup_pairs:
+            self._set_solution_array(best_x)
+            self._set_outlet_regularization_shift(eta_cleanup)
+            self._set_velocity_h1_regularization_shift(epsilon_cleanup)
+            self.snes.setTolerances(max_it=ADAPTIVE_OUTLET_REGULARIZATION_CLEANUP_MAX_IT)
+            self.snes.solve(None, self._solution_vec)
+            trial_x = self.solution_array()
+            trial_norm = self._current_residual_norm(trial_x)
+            if (
+                self._state_is_admissible(trial_x)
+                and np.isfinite(trial_norm)
+                and trial_norm < best_norm
+            ):
+                best_x = trial_x
+                best_norm = trial_norm
+            if (
+                self.snes.getConvergedReason() > 0
+                and trial_norm < ADAPTIVE_OUTLET_REGULARIZATION_FINAL_ATOL
+                and self._state_is_admissible(trial_x)
+            ):
+                cleanup_success = True
+                break
+
+        self._set_solution_array(best_x)
+        self._set_outlet_regularization_shift(0.0)
+        self._set_velocity_h1_regularization_shift(0.0)
+        self._store_final_history()
+        if not (cleanup_success or best_norm < ADAPTIVE_OUTLET_REGULARIZATION_FINAL_ATOL):
+            raise RuntimeError(f"Adaptive regularized Newton failed: best residual is {best_norm:.6e}")
+        return best_x
+
     def solve_iteratively(self, initial_guess: Optional[np.ndarray] = None) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, float]:
         self.assemble()
         assert self._solution_vec is not None
@@ -579,19 +984,15 @@ class FlowCellPETSc1D:
         x0 = self._make_initial_guess() if initial_guess is None else np.asarray(initial_guess, dtype=float).copy()
         if x0.shape != (self.num_dofs,):
             raise ValueError(f"initial_guess must have shape {(self.num_dofs,)}, got {x0.shape}")
-        self._solution_vec.setArray(x0)
-        self.snes.solve(None, self._solution_vec)
 
-        reason = self.snes.getConvergedReason()
-        fnorms, lit_counts = self.snes.getConvergenceHistory()
-        self.iteration_history = [
-            {"iteration": i, "fnorm": fnorm, "linear_its": int(lits)}
-            for i, (fnorm, lits) in enumerate(zip(fnorms, lit_counts))
-        ]
-        if reason <= 0:
-            raise RuntimeError(f"SNES did not converge (reason {reason}). History: {fnorms}")
+        if self.use_adaptive_regularization and self._adaptive_regularization_active():
+            solution = self._solve_with_adaptive_regularization(x0)
+        else:
+            self._set_outlet_regularization_shift(self.boundary_stabilization_delta)
+            self._set_velocity_h1_regularization_shift(self.velocity_h1_regularization_epsilon)
+            solution = self._solve_direct_snes(x0)
+            solution = self._cleanup_direct_solution(solution)
 
-        solution = self.solution_array()
         result = self._split(solution)
         self.compute_dimensionless_outlet_velocities(result[2], result[5])
         self.compute_s_out(result[6])

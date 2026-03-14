@@ -3,7 +3,7 @@
 \usepackage[margin=1in]{geometry}
 \usepackage{mathtools}
 
-\title{Adaptive Outlet-Regularized Newton for the Flow-Cell Discretization}
+\title{Adaptive Jacobian-Regularized Newton for the Flow-Cell Discretization}
 \author{}
 \date{\today}
 
@@ -11,172 +11,127 @@
 \newcommand{\Fh}{\mathcal{F}_h}
 \newcommand{\Jh}{\mathcal{J}_h}
 \newcommand{\Bh}{\mathcal{B}_h}
+\newcommand{\Kh}{\mathcal{K}_h}
+\newcommand{\Mh}{\mathcal{M}_h}
 \newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
 
 \begin{document}
 \maketitle
 
 \section*{Purpose}
-This note describes the adaptive outlet-regularized Newton method implemented in
-\texttt{src/flow\_cell.py}.  The manuscript outlet stabilization is applied only
-to the Newton Jacobian, not to the nonlinear residual.  The adaptive controller
-varies the \emph{total} outlet trace shift used in the Jacobian while all
-acceptance and stopping tests are performed on the original manuscript residual.
+This note records the Jacobian-regularized Newton strategy now implemented in
+\texttt{src/flow\_cell.py}.  The nonlinear residual remains the original
+manuscript residual \(\Fh\).  Only the Newton Jacobian is modified, using the
+manuscript outlet term as the primary regularizer together with two optional
+extras: an $H^1$-seminorm on the $V_g$ block and a small $Q_h$-block mass
+shift.
 
 \section*{1. Target Nonlinear Problem}
-Let $u_h \in \Uh$ denote the full discrete state
+Let
 \[
-  u_h = (P_h, V_{g,h}, U_{g,h}, S_h, V_{s,h}, U_{l,h}, T_h).
+  u_h = (P_h, V_{g,h}, U_{g,h}, S_h, V_{s,h}, U_{l,h}, T_h) \in \Uh.
 \]
-The target nonlinear problem is the unstabilized discrete system
+The target nonlinear problem is
 \[
-  \Fh(u_h) = 0
-  \qquad \text{in } \Uh',
-\]
-and its Jacobian is
-\[
+  \Fh(u_h) = 0,
+  \qquad
   \Jh(u_h) = D\Fh(u_h).
 \]
-Thus the outlet trace term from the manuscript is \emph{not} included in
-\(\Fh\); it is used only to regularize the Newton linearization.
+Thus the regularization terms below are \emph{not} added to \(\Fh\); they are
+used only to regularize the Newton linearization.
 
-\section*{2. Outlet Regularization Operator}
-Define the outlet trace bilinear form
+\section*{2. Jacobian Regularizers}
+The outlet trace form is
 \[
-  \Bh(d_h,\hat q_h)
-  := d_{V_g}(1)\,\hat v_{g,h}(1),
+  \Bh(d_h,\hat q_h) := d_{V_g}(1)\,\hat v_{g,h}(1).
 \]
-where $d_h \in \Uh$ is a Newton increment and $d_{V_g}$ is its $V_g$
-component.  In block form, $\Bh$ acts only on the $(V_g,V_g)$ Jacobian block
-at the outlet.
+The optional $V_g$ stiffness form is
+\[
+  \Kh(d_h,\hat q_h) := (d_{V_g}',\hat v_{g,h}').
+\]
+The optional $Q_h$-block mass shift is
+\[
+  \Mh(d_h,\hat q_h)
+  := (d_P,\hat p_h) + (d_{V_g},\hat v_{g,h})
+   + (d_S,\hat s_h) + (d_{V_s},\hat v_{s,h}) + d_T \hat t_h.
+\]
 
 \section*{3. Regularized Newton Step}
-Fix a nominal manuscript stabilization scale $\delta_* > 0$.  During the
-adaptive stage loop, the code chooses a \emph{total} Jacobian outlet shift
+Given nominal scales \(\delta_* \ge 0\), \(\varepsilon_* \ge 0\), and a fixed
+mass shift \(\mu_Q \ge 0\), the Newton direction \(d_h^k\) at stage \(k\) is
+computed from
+\begin{equation}
+  \bigl(\Jh(u_h^k) + \eta_k \Bh + \varepsilon_k \Kh + \mu_Q \Mh \bigr)d_h^k
+  = -\Fh(u_h^k),
+  \label{eq:regularized-newton}
+\end{equation}
+where
 \[
-  \eta_k \in [\eta_{\min}, \eta_{\max}],
+  \eta_k \in [\eta_{\min},\eta_{\max}],
   \qquad
   \eta_{\min} = \max\{\delta_*,\varepsilon_{\mathrm{mach}}\},
   \qquad
   \eta_{\max} = 10\,\eta_{\min},
 \]
-and computes a Newton direction $d_h^k \in \Uh$ from
-\begin{equation}
-  \bigl(\Jh(u_h^k) + \eta_k \Bh \bigr) d_h^k
-  = -\Fh(u_h^k).
-  \label{eq:regularized-newton}
-\end{equation}
-The linear solve in \eqref{eq:regularized-newton} is passed to PETSc SNES with
-its backtracking line search.  SNES therefore returns a trial iterate
+and, when the $H^1(V_g)$ term is enabled,
 \[
-  u_{h,\mathrm{trial}}^{k+1}
-  = u_h^k + \lambda_k d_h^k,
-  \qquad 0 < \lambda_k \le 1,
+  \varepsilon_k \in [\varepsilon_{\min},\varepsilon_{\max}],
+  \qquad
+  \varepsilon_{\min} = \max\{\varepsilon_*,\varepsilon_{\mathrm{mach}}\},
+  \qquad
+  \varepsilon_{\max} = 10\,\varepsilon_{\min}.
 \]
-where $\lambda_k$ is chosen internally by the SNES line search.
 
-\section*{4. Acceptance Test}
-Let
+\section*{4. Acceptance and Globalization}
+All acceptance and stopping tests are performed on the original residual
 \[
-  r_k := \norm{\Fh(u_h^k)},
-  \qquad
-  r_{k,\mathrm{trial}} := \norm{\Fh(u_{h,\mathrm{trial}}^{k+1})}.
+  r_k := \norm{\Fh(u_h^k)}.
 \]
-The code accepts the trial iterate if either
-\begin{equation}
-  r_{k,\mathrm{trial}} < (1-\varepsilon_{\mathrm{acc}})\,r_k
-  \qquad\text{with}\qquad
-  \varepsilon_{\mathrm{acc}} = 10^{-4},
-  \label{eq:accept-relative}
-\end{equation}
-or
-\begin{equation}
-  r_{k,\mathrm{trial}} < \tau_{\mathrm{acc}},
-  \qquad
-  \tau_{\mathrm{acc}} = 10^{-6}.
-  \label{eq:accept-absolute}
-\end{equation}
-If neither \eqref{eq:accept-relative} nor \eqref{eq:accept-absolute} holds, the
-trial step is rejected, the iterate is restored, and the Jacobian shift is
-increased before retrying.
+A trial state is accepted if it lowers the true residual by the same relative
+or absolute thresholds used in the earlier outlet-only implementation.
 
-\section*{5. Adaptive Update of {$\eta_k$}}
-The implemented controller is stage-based.  Each stage solves the original
-residual \(\Fh\) with a fixed Jacobian shift \(\eta_k\) for several Newton
-iterations.  The update rules are:
+The hand-assembled PETSc solver also supports a fraction-to-boundary precheck
+for the SNES line search.  In the current implementation this safeguard is used
+to keep the pressure and interior saturation away from the singular set, while
+cone and trace guards are optional because they are discretization-dependent.
+
+\section*{5. Adaptive Controller}
+When \((\delta_*,\varepsilon_*) \neq (0,0)\), the controller is stage-based.
+Each stage solves the original residual \(\Fh\) with fixed
+\((\eta_k,\varepsilon_k)\) for several Newton iterations.
 
 \begin{itemize}
-  \item If the trial stage is accepted and SNES reports convergence, then
-  \[
-    \eta_{k+1} = \max\{\eta_{\min},\,0.5\,\eta_k\}.
-  \]
-
-  \item If the trial stage is accepted but SNES has not yet converged, then
-  \[
-    \eta_{k+1} = \eta_k.
-  \]
-
-  \item If the trial stage is rejected, then the iterate is restored and
-  \[
-    \eta_{k+1} = \min\{\eta_{\max},\,2\,\eta_k\}.
-  \]
+  \item If a stage is accepted and SNES reports convergence, the active shifts
+  are decreased by a factor of \(1/2\), but never below their nominal floors.
+  \item If a stage is accepted without full SNES convergence, the active shifts
+  are kept unchanged.
+  \item If a stage is rejected, the iterate is restored and the active shifts
+  are doubled, up to their prescribed maxima.
 \end{itemize}
 
-\section*{6. Full Algorithm}
-For $\delta_* > 0$, the implemented algorithm is:
+\section*{6. Cleanup}
+After the stage loop, the best accepted state is used to solve the original
+nonlinear problem again while peeling off the auxiliary regularization:
 
 \begin{enumerate}
-  \item Initialize $u_h^0$ from either the analytic startup guess or the
-  interpolated solution from the previous mesh.
-  \item Set $\eta_0 = \eta_{\min}$.
-  \item Set $u_{h,\mathrm{best}} = u_h^0$ and
-  $r_{\mathrm{best}} = \norm{\Fh(u_h^0)}$.
-  \item For $k=0,1,\dots,11$:
-  \begin{enumerate}
-    \item Restore the current best state $u_{h,\mathrm{best}}$.
-    \item Solve \eqref{eq:regularized-newton} with the current $\eta_k$ and
-    SNES backtracking line search, using at most $25$ Newton iterations inside
-    the stage.
-    \item Form the trial norm $r_{k,\mathrm{trial}}$.
-    \item If \eqref{eq:accept-relative} or \eqref{eq:accept-absolute} holds,
-    then replace
-    \[
-      u_{h,\mathrm{best}} \leftarrow u_{h,\mathrm{trial}}^{k+1},
-      \qquad
-      r_{\mathrm{best}} \leftarrow r_{k,\mathrm{trial}},
-    \]
-    and update $\eta_k$ by the rules above.
-    \item Otherwise reject the stage, restore $u_{h,\mathrm{best}}$, and
-    replace $\eta_k$ by $\min\{\eta_{\max},2\eta_k\}$.
-    \item If $r_{\mathrm{best}} < 10^{-6}$, stop.
-  \end{enumerate}
-  \item After the stage loop, restore the best state and perform two cleanup
-  solves for the original nonlinear problem \(\Fh(u_h)=0\): first with
-  \(\eta=\eta_{\min}\) and then with \(\eta=0\), each with at most $80$
-  Newton iterations.  Any cleanup state that lowers the original residual is
-  kept as the new best state.
-  \item Declare success if the best residual satisfies
-  $r_{\mathrm{best}} < 10^{-6}$.
+  \item remove the $H^1(V_g)$ shift,
+  \item remove the outlet shift,
+  \item keep any cleanup state that lowers the true residual.
 \end{enumerate}
 
+This preserves the separation between the nonlinear problem and the Jacobian
+regularization: the solver measures success against \(\Fh\), while difficult
+Newton stages are computed with a more coercive linearization.
+
 \section*{7. Interpretation}
-The method separates the nonlinear problem from the linear regularization:
-
 \begin{itemize}
-  \item \(\Fh\) is the original manuscript residual.
-  \item \(\delta_*\) sets the minimum manuscript-consistent outlet shift used in
-  the adaptive stage loop.
-  \item \(\eta_k\) is the total outlet shift actually added to the Newton
-  Jacobian at stage \(k\).
+  \item \(\delta_*\) is the manuscript-consistent outlet regularization scale.
+  \item \(\varepsilon_*\) is an optional $H^1(V_g)$ regularization scale used
+  only in the Jacobian.
+  \item \(\mu_Q\) is an optional fixed mass shift used only as a globalization
+  aid.
+  \item The outlet term remains the primary regularizer because it directly
+  controls the missing trace quantity \(|V_g(1)|^2\).
 \end{itemize}
-
-Thus the solver evaluates convergence against the unstabilized manuscript
-equations, while difficult Newton stages are computed with a more coercive
-linearization.
-
-\section*{8. Scope}
-The present code uses this adaptive strategy only when $\delta_* > 0$.  When
-$\delta_*=0$, the implementation reverts to the pre-existing unstabilized outer
-iteration.
 
 \end{document}

@@ -21,6 +21,14 @@ def get_reference_level(df: pd.DataFrame) -> int:
     return int(get_refinement_levels(df)[-1] + 1)
 
 
+def get_mesh_scale(df: pd.DataFrame) -> np.ndarray:
+    if "h-max" in df.columns:
+        return df["h-max"].to_numpy()
+    if "h-min" in df.columns:
+        return df["h-min"].to_numpy()
+    raise KeyError("Expected a mesh-scale column such as 'h-min' or 'h-max'.")
+
+
 def get_anni_string(var: str, slope, slope_error):
     str = "$%s: %3.2f\\pm" % (var, slope)
     if np.isinf(slope_error) or np.isnan(slope_error):
@@ -36,8 +44,9 @@ def main_fig1(file: str, k: int, axs=None, fig=None):
         fig, axs = plt.subplots(figsize=(5.0, 5.0))
     P, s = df['P'], df['s']
     x = get_refinement_levels(df)
+    h = get_mesh_scale(df)
     slp, err = compute_rate_and_plot(
-        x, P, symbol='o', color='C0', label="$P_r$",
+        h, P, x_plot=x, symbol='o', color='C0', label="$P_r$",
         f_plot=axs.plot)
     if k == 1:
         axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
@@ -52,7 +61,7 @@ def main_fig1(file: str, k: int, axs=None, fig=None):
                      xy=(0.2, 0.08), xycoords='axes fraction', rotation=-40,
                      color='C0')
     slp, err = compute_rate_and_plot(
-        x, s, f_plot=axs.plot, symbol='x', color='C1', label="$S_r$")
+        h, s, x_plot=x, f_plot=axs.plot, symbol='x', color='C1', label="$S_r$")
     if k == 1:
         axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
                      xy=(0.12, 0.08), xycoords='axes fraction', rotation=-38,
@@ -85,14 +94,15 @@ def main_fignodal(file: str, k: int):
     fig, axs = plt.subplots(figsize=(5.0, 5.0))
     P, s = df['Pgnodal'], df['snodal']
     x = get_refinement_levels(df)
+    h = get_mesh_scale(df)
     slp, err = compute_rate_and_plot(
-        x, P, symbol='o', color='C0', label="$P_r$",
+        h, P, x_plot=x, symbol='o', color='C0', label="$P_r$",
         f_plot=axs.plot)
     axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
                  xy=(0.32, 0.17), xycoords='axes fraction', rotation=-35,
                  color='C0')
     slp, err = compute_rate_and_plot(
-        x, s, f_plot=axs.plot, symbol='x', color='C1', label="$S_r$")
+        h, s, x_plot=x, f_plot=axs.plot, symbol='x', color='C1', label="$S_r$")
     axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
                  xy=(0.55, 0.5), xycoords='axes fraction', rotation=-35,
                  color='C1')
@@ -115,7 +125,8 @@ def main_mbe(file: str, k: int):
     E_G = df['E_MBG']
     E_L = df['E_MBL']
     x = get_refinement_levels(df)
-    U_gbot = df['E_Ugbot']
+    h = get_mesh_scale(df)
+    U_gbot = np.abs(df['E_Ugbot'])
     # slp, err = compute_rate_and_plot(
     #     x, E_G, symbol='o', color='C0', label="$\\mathcal{E}_\\mathrm{g,r}^\\mathrm{N}$ - bottom velocity",
     #     f_plot=axs.plot)
@@ -129,14 +140,14 @@ def main_mbe(file: str, k: int):
     #              color='C1')
     # Add reference lines
     slp, err = compute_rate_and_plot(
-        x, U_gbot, f_plot=axs.plot, symbol='x', color='C3', label="$U_g(0)$")
+        h, U_gbot, x_plot=x, f_plot=axs.plot, symbol='x', color='C3', label="$|U_g(0)|$")
     axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
                  xy=(0.2, 0.2), xycoords='axes fraction',
                  color='C3')
     axs.legend()
     axs.set_yscale('log', base=2)
     axs.set_xlabel("Number of standard refinements, $r$")
-    axs.set_ylabel("$U_{g,h}(0)$")
+    axs.set_ylabel("$|U_{g,h}(0)|$")
     fig.subplots_adjust(left=0.15, bottom=0.1, top=0.92, right=0.98)
     file_saving = os.path.join(PROJECT_ROOT, "latex", os.path.basename(file)[:-4] + "-velocity-bottom.png") 
     fig.savefig(file_saving)
@@ -149,8 +160,9 @@ def main_figgradients(file: str, k: int, axs=None, fig=None):
         fig, axs = plt.subplots(figsize=(5.0, 5.0))
     Vg, Vs = df['Vg'], df['Vs']
     x = get_refinement_levels(df)
+    h = get_mesh_scale(df)
     slp, err = compute_rate_and_plot(
-        x, Vg, symbol='o', color='C0', label="$V_g$",
+        h, Vg, x_plot=x, symbol='o', color='C0', label="$V_g$",
         f_plot=axs.plot)
     if k == 1:
         axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
@@ -169,7 +181,7 @@ def main_figgradients(file: str, k: int, axs=None, fig=None):
                      xy=(0.32, 0.17), xycoords='axes fraction', rotation=-35,
                      color='C0')
     slp, err = compute_rate_and_plot(
-        x, Vs, f_plot=axs.plot, symbol='x', color='C1', label="$V_s$")
+        h, Vs, x_plot=x, f_plot=axs.plot, symbol='x', color='C1', label="$V_s$")
     if k == 1:
         axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
                      xy=(0.25, 0.25), xycoords='axes fraction', rotation=-38,
@@ -201,8 +213,9 @@ def main_figdvelocities(file: str, k: int, axs=None, fig=None):
         fig, axs = plt.subplots(figsize=(5.0, 5.0))
     dUg, dUl = df['dUg'], df['dUl']
     x = get_refinement_levels(df)
+    h = get_mesh_scale(df)
     slp, err = compute_rate_and_plot(
-        x, dUg, symbol='o', color='C0', label="$U_g^\\prime$",
+        h, dUg, x_plot=x, symbol='o', color='C0', label="$U_g^\\prime$",
         f_plot=axs.plot)
 
     if k == 1:
@@ -222,7 +235,7 @@ def main_figdvelocities(file: str, k: int, axs=None, fig=None):
                      xy=(0.32, 0.17), xycoords='axes fraction', rotation=-35,
                      color='C0')
     slp, err = compute_rate_and_plot(
-        x, dUl, f_plot=axs.plot, symbol='x', color='C1', label="$U_L^\\prime$")
+        h, dUl, x_plot=x, f_plot=axs.plot, symbol='x', color='C1', label="$U_L^\\prime$")
 
     if k == 1:
         axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
@@ -249,8 +262,9 @@ def main_figvelocities(file: str, k: int, axs=None, fig=None):
         fig, axs = plt.subplots(figsize=(5.0, 5.0))
     Ug, Ul = df['Ug'], df['Ul']
     x = get_refinement_levels(df)
+    h = get_mesh_scale(df)
     slp, err = compute_rate_and_plot(
-        x, Ug, symbol='o', color='C0', label="$U_g$",
+        h, Ug, x_plot=x, symbol='o', color='C0', label="$U_g$",
         f_plot=axs.plot)
     if k == 1:
         axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
@@ -269,7 +283,7 @@ def main_figvelocities(file: str, k: int, axs=None, fig=None):
                      xy=(0.32, 0.17), xycoords='axes fraction', rotation=-35,
                      color='C0')
     slp, err = compute_rate_and_plot(
-        x, Ul, f_plot=axs.plot, symbol='x', color='C1', label="$U_l$")
+        h, Ul, x_plot=x, f_plot=axs.plot, symbol='x', color='C1', label="$U_l$")
     if k == 1:
         axs.annotate("$\\mathrm{slp}\\approx %3.2f\\pm{%3.2f}$" % (slp, err),
                      xy=(0.3, 0.4), xycoords='axes fraction', rotation=-30,

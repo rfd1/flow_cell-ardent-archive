@@ -1,5 +1,6 @@
 import numpy as np
 import time
+from functools import partial
 import dolfinx
 from dolfinx.fem import (Function, functionspace, Expression,
                          dirichletbc, locate_dofs_geometrical,
@@ -32,6 +33,11 @@ from src.van_genuchten_m import (
 PETSc.Sys.pushErrorHandler('python')
 
 DEFAULT_BOUNDARY_STABILIZATION_DELTA = 0.0
+DEFAULT_PRESSURE_FLOOR = 1.0e-8
+DEFAULT_SATURATION_FLOOR = 1.0e-8
+DEFAULT_VELOCITY_H1_REGULARIZATION_EPSILON = 0.0
+DEFAULT_JACOBIAN_MASS_SHIFT = 0.0
+DEFAULT_FRACTION_TO_BOUNDARY_SAFETY = 0.99
 ADAPTIVE_OUTLET_REGULARIZATION_MAX_STAGES = 12
 ADAPTIVE_OUTLET_REGULARIZATION_STAGE_MAX_IT = 25
 ADAPTIVE_OUTLET_REGULARIZATION_CLEANUP_MAX_IT = 80
@@ -128,7 +134,16 @@ class FlowCell:
                  R=0.0089, petsc_options=None, varphi=1./10.,
                  structured=False, num_refinements=0, m=0.59, beta=None,
                  a=0.5, b=0.5,
-                 boundary_stabilization_delta: float = DEFAULT_BOUNDARY_STABILIZATION_DELTA):
+                 boundary_stabilization_delta: float = DEFAULT_BOUNDARY_STABILIZATION_DELTA,
+                 velocity_h1_regularization_epsilon: float = DEFAULT_VELOCITY_H1_REGULARIZATION_EPSILON,
+                 jacobian_mass_shift: float = DEFAULT_JACOBIAN_MASS_SHIFT,
+                 pressure_floor: float = DEFAULT_PRESSURE_FLOOR,
+                 saturation_floor: float = DEFAULT_SATURATION_FLOOR,
+                 enable_fraction_to_boundary: bool = False,
+                 enforce_cone_constraints: bool = False,
+                 enforce_saturation_upper_bound: bool = False,
+                 enforce_trace_bounds: bool = False,
+                 fraction_to_boundary_safety: float = DEFAULT_FRACTION_TO_BOUNDARY_SAFETY):
 
         # assert that varphi is consistent with N
         self.k = k
@@ -177,9 +192,26 @@ class FlowCell:
         self.v = Constant(self.mesh, default_scalar_type(v))
         self.beta = Constant(self.mesh, default_scalar_type(beta))
         self.boundary_stabilization_delta = float(boundary_stabilization_delta)
+        self.velocity_h1_regularization_epsilon = float(velocity_h1_regularization_epsilon)
+        self.jacobian_mass_shift = float(jacobian_mass_shift)
+        self.pressure_floor = float(pressure_floor)
+        self.saturation_floor = float(saturation_floor)
+        self.enable_fraction_to_boundary = bool(enable_fraction_to_boundary)
+        self.enforce_cone_constraints = bool(enforce_cone_constraints)
+        self.enforce_saturation_upper_bound = bool(enforce_saturation_upper_bound)
+        self.enforce_trace_bounds = bool(enforce_trace_bounds)
+        self.fraction_to_boundary_safety = float(fraction_to_boundary_safety)
         self.outlet_regularization_shift = Constant(
             self.mesh,
             default_scalar_type(self.boundary_stabilization_delta)
+        )
+        self.velocity_h1_regularization_shift = Constant(
+            self.mesh,
+            default_scalar_type(self.velocity_h1_regularization_epsilon)
+        )
+        self.jacobian_mass_shift_constant = Constant(
+            self.mesh,
+            default_scalar_type(self.jacobian_mass_shift)
         )
         self.vgm = VGM_Expressions(R=R, m=m, a=a, b=b)
         self.m = Constant(self.mesh, default_scalar_type(self.vgm.m))
@@ -226,6 +258,25 @@ class FlowCell:
         dofs_V_R = dolfinx.fem.locate_dofs_topological(
             self.V_R, self.mesh.topology.dim - 1,
             self.facets_top)
+        block_sizes = [
+            len(dofs_V_P),
+            len(dofs_V_Vg),
+            len(dofs_V_Ug),
+            len(dofs_V_s),
+            len(dofs_V_Vs),
+            len(dofs_V_Ul),
+            len(dofs_V_R),
+        ]
+        block_offsets = np.cumsum([0] + block_sizes)
+        self.vector_slices = {
+            "P": slice(block_offsets[0], block_offsets[1]),
+            "Vg": slice(block_offsets[1], block_offsets[2]),
+            "Ug": slice(block_offsets[2], block_offsets[3]),
+            "s": slice(block_offsets[3], block_offsets[4]),
+            "Vs": slice(block_offsets[4], block_offsets[5]),
+            "Ul": slice(block_offsets[5], block_offsets[6]),
+            "T": slice(block_offsets[6], block_offsets[7]),
+        }
         self.restrictions = [
             multiphenicsx.fem.DofMapRestriction(
                 self.V_P.dofmap, dofs_V_P),
@@ -244,6 +295,7 @@ class FlowCell:
         ]
 
         self.n_y = ufl.unit_vector(1, 2)
+        self._last_fraction_to_boundary_scale = 1.0
         self.init_iterative()
 
     def print_dimensionless_parameters(self):
@@ -254,6 +306,8 @@ class FlowCell:
         print(f"sc = {self.sc.value}")
         print(f"varphi = {self.varphi}")
         print(f"boundary_stabilization_delta = {self.boundary_stabilization_delta}")
+        print(f"velocity_h1_regularization_epsilon = {self.velocity_h1_regularization_epsilon}")
+        print(f"jacobian_mass_shift = {self.jacobian_mass_shift}")
 
     def get_lmlbar_and_D(self, s, below_cut=False):
         coeffs = [self.one, s, s*s, s*s*s, s*s*s*s]
@@ -366,7 +420,20 @@ class FlowCell:
         problem.solver.setConvergenceHistory()
         return problem
 
-    def _compile_outlet_regularization_jacobian(self):
+    def _adaptive_regularization_active(self):
+        return (
+            self.boundary_stabilization_delta > 0.0
+            or self.velocity_h1_regularization_epsilon > 0.0
+        )
+
+    def _any_jacobian_regularization_active(self):
+        return (
+            float(self.outlet_regularization_shift.value) > 0.0
+            or float(self.velocity_h1_regularization_shift.value) > 0.0
+            or self.jacobian_mass_shift > 0.0
+        )
+
+    def _compile_jacobian_regularization(self):
         trials = [
             TrialFunction(self.V_P),
             TrialFunction(self.V_Vg),
@@ -392,47 +459,61 @@ class FlowCell:
             ]
             for row in range(7)
         ]
-        # The manuscript stabilization acts only on the Newton Jacobian.
-        J_reg[1][1] = self.outlet_regularization_shift * trials[1] * tests[1] * self.dGt
+        # These regularizers act only on the Newton Jacobian, never the residual.
+        J_reg[0][0] = self.jacobian_mass_shift_constant * trials[0] * tests[0] * self.dx
+        J_reg[1][1] = (
+            self.outlet_regularization_shift * trials[1] * tests[1] * self.dGt
+            + self.velocity_h1_regularization_shift
+            * ufl.dot(ufl.grad(trials[1]), self.n_y)
+            * ufl.dot(ufl.grad(tests[1]), self.n_y)
+            * self.dx
+            + self.jacobian_mass_shift_constant * trials[1] * tests[1] * self.dx
+        )
+        J_reg[3][3] = self.jacobian_mass_shift_constant * trials[3] * tests[3] * self.dx
+        J_reg[4][4] = self.jacobian_mass_shift_constant * trials[4] * tests[4] * self.dx
+        J_reg[6][6] = self.jacobian_mass_shift_constant * trials[6] * tests[6] * self.dGt
         return dolfinx.fem.form(
             J_reg,
             dtype=PETSc.ScalarType,
         )
 
-    def _configure_adaptive_outlet_regularization(self):
-        self._adaptive_outlet_jacobian = self._compile_outlet_regularization_jacobian()
-        self.problem.A.setOption(PETSc.Mat.Option.NEW_NONZERO_ALLOCATION_ERR, False)
-        if self.problem.P_mat is not None:
-            self.problem.P_mat.setOption(
+    def _configure_problem_jacobian(self, problem):
+        problem.A.setOption(PETSc.Mat.Option.NEW_NONZERO_ALLOCATION_ERR, False)
+        if problem.P_mat is not None:
+            problem.P_mat.setOption(
                 PETSc.Mat.Option.NEW_NONZERO_ALLOCATION_ERR,
                 False,
             )
-        self.problem.solver.setJacobian(
-            self._assemble_adaptive_jacobian,
-            self.problem.A,
-            self.problem.P_mat,
+        problem.solver.setJacobian(
+            partial(self._assemble_regularized_jacobian, problem),
+            problem.A,
+            problem.P_mat,
         )
 
-    def _assemble_adaptive_jacobian(self, _snes, x, J, P_mat):
+    def _configure_line_search_guard(self, problem):
+        if self.enable_fraction_to_boundary:
+            problem.solver.setLineSearchPreCheck(self._line_search_precheck)
+
+    def _assemble_regularized_jacobian(self, problem, _snes, x, J, P_mat):
         dolfinx.la.petsc._ghost_update(
             x,
             PETSc.InsertMode.INSERT,
             PETSc.ScatterMode.FORWARD,
         )
-        multiphenicsx.fem.petsc.assign(x, self.problem.u, restriction=self.restrictions)
+        multiphenicsx.fem.petsc.assign(x, problem.u, restriction=self.restrictions)
 
         J.zeroEntries()
         multiphenicsx.fem.petsc.assemble_matrix(
             J,
-            self.problem.J,
+            problem.J,
             [],
             diag=1.0,
             restriction=(self.restrictions, self.restrictions),
         )
-        if float(self.outlet_regularization_shift.value) > 0.0:
+        if self._any_jacobian_regularization_active():
             multiphenicsx.fem.petsc.assemble_matrix(
                 J,
-                self._adaptive_outlet_jacobian,
+                self._jacobian_regularization_form,
                 [],
                 diag=0.0,
                 restriction=(self.restrictions, self.restrictions),
@@ -443,15 +524,15 @@ class FlowCell:
             P_mat.zeroEntries()
             multiphenicsx.fem.petsc.assemble_matrix(
                 P_mat,
-                self.problem.J,
+                problem.J,
                 [],
                 diag=1.0,
                 restriction=(self.restrictions, self.restrictions),
             )
-            if float(self.outlet_regularization_shift.value) > 0.0:
+            if self._any_jacobian_regularization_active():
                 multiphenicsx.fem.petsc.assemble_matrix(
                     P_mat,
-                    self._adaptive_outlet_jacobian,
+                    self._jacobian_regularization_form,
                     [],
                     diag=0.0,
                     restriction=(self.restrictions, self.restrictions),
@@ -531,7 +612,7 @@ class FlowCell:
         return F, (P, Vg, Ug, s, Vs, Ul, L)
 
     def assemble(self):
-        nonlinear_max_it = 100 if self.boundary_stabilization_delta > 0.0 else 1
+        nonlinear_max_it = 100 if self._adaptive_regularization_active() else 1
         self.problem = self._build_problem(
             self._solver_options("bt", max_it=nonlinear_max_it),
             petsc_options_prefix="flow_cell_bt_"
@@ -540,8 +621,16 @@ class FlowCell:
             self._solver_options("basic", max_it=1),
             petsc_options_prefix="flow_cell_basic_"
         )
-        if self.boundary_stabilization_delta > 0.0:
-            self._configure_adaptive_outlet_regularization()
+        self._jacobian_regularization_form = self._compile_jacobian_regularization()
+        self._configure_line_search_guard(self.problem)
+        self._configure_line_search_guard(self.problem_newton)
+        if (
+            self.boundary_stabilization_delta > 0.0
+            or self.velocity_h1_regularization_epsilon > 0.0
+            or self.jacobian_mass_shift > 0.0
+        ):
+            self._configure_problem_jacobian(self.problem)
+            self._configure_problem_jacobian(self.problem_newton)
 
     def _interpolation_cells(self, function_space):
         mesh = function_space.mesh
@@ -628,6 +717,128 @@ class FlowCell:
         )
         return float(problem.b.norm())
 
+    @staticmethod
+    def _fraction_to_boundary_bound(current, step, *, lower=None, upper=None, safety):
+        alpha = 1.0
+        if lower is not None:
+            margin = current - lower
+            if np.any(margin < 0.0):
+                return 0.0
+            mask = step < 0.0
+            if np.any(mask):
+                alpha = min(alpha, float(np.min(safety * margin[mask] / (-step[mask]))))
+        if upper is not None:
+            margin = upper - current
+            if np.any(margin < 0.0):
+                return 0.0
+            mask = step > 0.0
+            if np.any(mask):
+                alpha = min(alpha, float(np.min(safety * margin[mask] / step[mask])))
+        return max(0.0, min(1.0, alpha))
+
+    def _fraction_to_boundary_scale(self, x, step):
+        alpha = 1.0
+        safety = self.fraction_to_boundary_safety
+        pressure_lower = self.P_gw.value + self.pressure_floor
+        saturation_lower = self.saturation_floor
+        saturation_upper = 1.0 - self.saturation_floor
+
+        alpha = min(
+            alpha,
+            self._fraction_to_boundary_bound(
+                x[self.vector_slices["P"]],
+                step[self.vector_slices["P"]],
+                lower=pressure_lower,
+                safety=safety,
+            ),
+        )
+        alpha = min(
+            alpha,
+            self._fraction_to_boundary_bound(
+                x[self.vector_slices["s"]],
+                step[self.vector_slices["s"]],
+                lower=saturation_lower,
+                upper=saturation_upper if self.enforce_saturation_upper_bound else None,
+                safety=safety,
+            ),
+        )
+        if self.enforce_trace_bounds:
+            alpha = min(
+                alpha,
+                self._fraction_to_boundary_bound(
+                    x[self.vector_slices["T"]],
+                    step[self.vector_slices["T"]],
+                    lower=saturation_lower,
+                    upper=saturation_upper if self.enforce_saturation_upper_bound else None,
+                    safety=safety,
+                ),
+            )
+        if self.enforce_cone_constraints:
+            alpha = min(
+                alpha,
+                self._fraction_to_boundary_bound(
+                    x[self.vector_slices["Vg"]],
+                    step[self.vector_slices["Vg"]],
+                    lower=0.0,
+                    safety=safety,
+                ),
+            )
+            alpha = min(
+                alpha,
+                self._fraction_to_boundary_bound(
+                    x[self.vector_slices["Vs"]],
+                    step[self.vector_slices["Vs"]],
+                    lower=0.0,
+                    safety=safety,
+                ),
+            )
+        return max(0.0, min(1.0, alpha))
+
+    def _line_search_precheck(self, x, y):
+        self._last_fraction_to_boundary_scale = 1.0
+        if not self.enable_fraction_to_boundary:
+            return
+
+        x_arr = x.getArray(readonly=True)
+        y_arr = y.getArray(readonly=False)
+        alpha = self._fraction_to_boundary_scale(x_arr, y_arr)
+        if alpha < 1.0:
+            y_arr[:] *= alpha
+        self._last_fraction_to_boundary_scale = alpha
+
+    def _state_margins_from_fields(self, u):
+        margins = {
+            "pressure_gap_min": float(np.min(u[0].x.array) - self.P_gw.value),
+            "saturation_min": float(np.min(u[3].x.array)),
+        }
+        margins["trace_min"] = float(np.min(u[6].x.array))
+        if self.enforce_saturation_upper_bound:
+            margins["saturation_upper_margin"] = float(np.min(1.0 - u[3].x.array))
+            if self.enforce_trace_bounds:
+                margins["trace_upper_margin"] = float(np.min(1.0 - u[6].x.array))
+        if self.enforce_cone_constraints:
+            margins["vg_min"] = float(np.min(u[1].x.array))
+            margins["vs_min"] = float(np.min(u[4].x.array))
+        return margins
+
+    def _state_is_admissible(self, u):
+        margins = self._state_margins_from_fields(u)
+        if margins["pressure_gap_min"] < self.pressure_floor:
+            return False
+        if margins["saturation_min"] < self.saturation_floor:
+            return False
+        if self.enforce_saturation_upper_bound:
+            if margins["saturation_upper_margin"] < self.saturation_floor:
+                return False
+            if self.enforce_trace_bounds and margins["trace_upper_margin"] < self.saturation_floor:
+                return False
+        if self.enforce_trace_bounds and margins["trace_min"] < self.saturation_floor:
+            return False
+        if self.enforce_cone_constraints:
+            if margins["vg_min"] < 0.0 or margins["vs_min"] < 0.0:
+                return False
+        return True
+
     def _set_boundary_stabilization(self, delta_h: float):
         self.boundary_stabilization_delta = float(delta_h)
         self.outlet_regularization_shift.value = default_scalar_type(delta_h)
@@ -635,6 +846,9 @@ class FlowCell:
     def _set_outlet_regularization_shift(self, eta: float):
         # eta is the total outlet trace shift added to the Newton Jacobian.
         self.outlet_regularization_shift.value = default_scalar_type(eta)
+
+    def _set_velocity_h1_regularization_shift(self, epsilon: float):
+        self.velocity_h1_regularization_shift.value = default_scalar_type(epsilon)
 
     def _continuation_deltas(self, target_delta: float) -> list[float]:
         if target_delta <= 0.0:
@@ -653,6 +867,8 @@ class FlowCell:
             {
                 "iteration": i,
                 "boundary_stabilization_delta": self.boundary_stabilization_delta,
+                "velocity_h1_regularization_epsilon": self.velocity_h1_regularization_epsilon,
+                "jacobian_mass_shift": self.jacobian_mass_shift,
                 "fnorm": fnorm,
                 "linear_its": int(lits),
             }
@@ -667,6 +883,7 @@ class FlowCell:
         if self.iteration_history:
             self.iteration_history[-1]["t1k"] = t1k
             self.iteration_history[-1]["t2k"] = t2k
+            self.iteration_history[-1].update(self._state_margins_from_fields(problem.u))
 
     def _solve_with_outer_iteration(self):
         count = 0
@@ -746,9 +963,25 @@ class FlowCell:
 
     def _solve_with_adaptive_outlet_regularized_newton(self, initial_guess=None):
         target_delta = float(self.boundary_stabilization_delta)
-        eta_floor = max(target_delta, np.finfo(float).eps)
+        target_epsilon = float(self.velocity_h1_regularization_epsilon)
+        eta_floor = max(target_delta, np.finfo(float).eps) if target_delta > 0.0 else 0.0
+        epsilon_floor = (
+            max(target_epsilon, np.finfo(float).eps)
+            if target_epsilon > 0.0
+            else 0.0
+        )
         eta = eta_floor
-        eta_max = ADAPTIVE_OUTLET_REGULARIZATION_MAX_FACTOR * eta_floor
+        epsilon = epsilon_floor
+        eta_max = (
+            ADAPTIVE_OUTLET_REGULARIZATION_MAX_FACTOR * eta_floor
+            if target_delta > 0.0
+            else 0.0
+        )
+        epsilon_max = (
+            ADAPTIVE_OUTLET_REGULARIZATION_MAX_FACTOR * epsilon_floor
+            if target_epsilon > 0.0
+            else 0.0
+        )
         self.adaptive_iteration_history = []
 
         self._initialize_solution_guess(self.problem.u, initial_guess=initial_guess)
@@ -760,6 +993,7 @@ class FlowCell:
         residual_norm = self._current_problem_residual_norm(self.problem)
         if residual_norm < ADAPTIVE_OUTLET_REGULARIZATION_FINAL_ATOL:
             self._set_outlet_regularization_shift(target_delta)
+            self._set_velocity_h1_regularization_shift(target_epsilon)
             self.problem._snes.setTolerances(max_it=5)
             self.problem.solve()
             self._copy_solution_state(self.problem.u, self.problem_newton.u)
@@ -772,30 +1006,39 @@ class FlowCell:
         for stage in range(ADAPTIVE_OUTLET_REGULARIZATION_MAX_STAGES):
             self._restore_solution_state(self.problem.u, best_state)
             self._set_outlet_regularization_shift(eta)
+            self._set_velocity_h1_regularization_shift(epsilon)
             self.problem._snes.setTolerances(
                 max_it=ADAPTIVE_OUTLET_REGULARIZATION_STAGE_MAX_IT
             )
             self.problem.solve()
 
             trial_norm = self._current_problem_residual_norm(self.problem)
+            admissible = self._state_is_admissible(self.problem.u)
             snes_reason = int(self.problem._snes.getConvergedReason())
             accepted = (
-                np.isfinite(trial_norm)
+                admissible
+                and np.isfinite(trial_norm)
                 and (
                     trial_norm < best_norm * (1.0 - ADAPTIVE_OUTLET_REGULARIZATION_ACCEPT_EPS)
                     or trial_norm < ADAPTIVE_OUTLET_REGULARIZATION_FINAL_ATOL
                 )
             )
-            self.adaptive_iteration_history.append({
-                "iteration": stage,
-                "rejection": 0,
-                "eta_shift": eta,
-                "fnorm_before": best_norm,
-                "fnorm_after": trial_norm,
-                "lambda": np.nan,
-                "accepted": accepted,
-                "snes_reason": snes_reason,
-            })
+            self.adaptive_iteration_history.append(
+                {
+                    "iteration": stage,
+                    "rejection": 0,
+                    "eta_shift": eta,
+                    "epsilon_shift": epsilon,
+                    "jacobian_mass_shift": self.jacobian_mass_shift,
+                    "fnorm_before": best_norm,
+                    "fnorm_after": trial_norm,
+                    "fraction_to_boundary_scale": self._last_fraction_to_boundary_scale,
+                    "accepted": accepted,
+                    "admissible": admissible,
+                    "snes_reason": snes_reason,
+                    **self._state_margins_from_fields(self.problem.u),
+                }
+            )
 
             if accepted:
                 best_state = self._snapshot_solution_state(self.problem.u)
@@ -803,37 +1046,66 @@ class FlowCell:
                 if best_norm < ADAPTIVE_OUTLET_REGULARIZATION_FINAL_ATOL:
                     break
                 if snes_reason > 0:
-                    eta = max(
-                        eta_floor,
-                        eta * ADAPTIVE_OUTLET_REGULARIZATION_DECREASE_FACTOR,
-                    )
+                    if target_delta > 0.0:
+                        eta = max(
+                            eta_floor,
+                            eta * ADAPTIVE_OUTLET_REGULARIZATION_DECREASE_FACTOR,
+                        )
+                    if target_epsilon > 0.0:
+                        epsilon = max(
+                            epsilon_floor,
+                            epsilon * ADAPTIVE_OUTLET_REGULARIZATION_DECREASE_FACTOR,
+                        )
                 continue
 
             self._restore_solution_state(self.problem.u, best_state)
-            eta = min(eta_max, eta * ADAPTIVE_OUTLET_REGULARIZATION_INCREASE_FACTOR)
+            if target_delta > 0.0:
+                eta = min(
+                    eta_max,
+                    max(eta_floor, eta * ADAPTIVE_OUTLET_REGULARIZATION_INCREASE_FACTOR),
+                )
+            if target_epsilon > 0.0:
+                epsilon = min(
+                    epsilon_max,
+                    max(
+                        epsilon_floor,
+                        epsilon * ADAPTIVE_OUTLET_REGULARIZATION_INCREASE_FACTOR,
+                    ),
+                )
 
         self._restore_solution_state(self.problem.u, best_state)
         cleanup_success = False
-        for eta_cleanup in (eta_floor, 0.0):
+        cleanup_pairs = []
+        if target_epsilon > 0.0:
+            cleanup_pairs.append((target_delta, 0.0))
+        cleanup_pairs.append((0.0, 0.0))
+        for eta_cleanup, epsilon_cleanup in cleanup_pairs:
             self._restore_solution_state(self.problem.u, best_state)
             self._set_outlet_regularization_shift(eta_cleanup)
+            self._set_velocity_h1_regularization_shift(epsilon_cleanup)
             self.problem._snes.setTolerances(
                 max_it=ADAPTIVE_OUTLET_REGULARIZATION_CLEANUP_MAX_IT
             )
             self.problem.solve()
             trial_norm = self._current_problem_residual_norm(self.problem)
-            if np.isfinite(trial_norm) and trial_norm < best_norm:
+            if (
+                self._state_is_admissible(self.problem.u)
+                and np.isfinite(trial_norm)
+                and trial_norm < best_norm
+            ):
                 best_state = self._snapshot_solution_state(self.problem.u)
                 best_norm = trial_norm
             if (
                 self.problem._snes.getConvergedReason() > 0
                 and trial_norm < ADAPTIVE_OUTLET_REGULARIZATION_FINAL_ATOL
+                and self._state_is_admissible(self.problem.u)
             ):
                 cleanup_success = True
                 break
 
         self._restore_solution_state(self.problem.u, best_state)
         self._set_outlet_regularization_shift(0.0)
+        self._set_velocity_h1_regularization_shift(0.0)
         assert cleanup_success or best_norm < ADAPTIVE_OUTLET_REGULARIZATION_FINAL_ATOL, \
             "didnt converge: best residual is {:.6e}".format(best_norm)
         self._copy_solution_state(self.problem.u, self.problem_newton.u)
@@ -1130,9 +1402,12 @@ class FlowCell:
         self.assemble_alpha_Vg(self.old_values)
         self.iteration_history = []
         target_delta = float(self.boundary_stabilization_delta)
+        target_epsilon = float(self.velocity_h1_regularization_epsilon)
         print(f"boundary_stabilization_delta: {target_delta:.5e}")
+        print(f"velocity_h1_regularization_epsilon: {target_epsilon:.5e}")
+        print(f"jacobian_mass_shift: {self.jacobian_mass_shift:.5e}")
 
-        if target_delta <= 0.0:
+        if target_delta <= 0.0 and target_epsilon <= 0.0:
             self._initialize_solution_guess(self.problem.u, initial_guess=initial_guess)
             self._initialize_solution_guess(
                 self.problem_newton.u,

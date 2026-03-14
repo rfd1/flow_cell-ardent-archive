@@ -233,6 +233,8 @@ def _make_solver(
     structured: bool,
     num_refinements: int,
     boundary_stabilization_delta: float,
+    velocity_h1_regularization_epsilon: float,
+    jacobian_mass_shift: float,
     max_dense_gb: float,
     kwargs: dict,
 ) -> FlowCellPETSc1D:
@@ -243,6 +245,8 @@ def _make_solver(
         structured=structured,
         num_refinements=num_refinements,
         boundary_stabilization_delta=boundary_stabilization_delta,
+        velocity_h1_regularization_epsilon=velocity_h1_regularization_epsilon,
+        jacobian_mass_shift=jacobian_mass_shift,
         **kwargs,
     )
     dense_gb = _dense_jacobian_gb(solver.num_dofs)
@@ -266,6 +270,8 @@ def make_errors_unstructured(
     num_refinements_min: int,
     num_refinements_max: int,
     boundary_stabilization_delta: float,
+    velocity_h1_regularization_epsilon: float,
+    jacobian_mass_shift: float,
     max_dense_gb: float,
     kwargs: dict,
 ):
@@ -276,6 +282,8 @@ def make_errors_unstructured(
         structured=structured,
         num_refinements=num_refinements_max,
         boundary_stabilization_delta=boundary_stabilization_delta,
+        velocity_h1_regularization_epsilon=velocity_h1_regularization_epsilon,
+        jacobian_mass_shift=jacobian_mass_shift,
         max_dense_gb=max_dense_gb,
         kwargs=kwargs,
     )
@@ -308,6 +316,8 @@ def make_errors_unstructured(
             structured=structured,
             num_refinements=i,
             boundary_stabilization_delta=boundary_stabilization_delta,
+            velocity_h1_regularization_epsilon=velocity_h1_regularization_epsilon,
+            jacobian_mass_shift=jacobian_mass_shift,
             max_dense_gb=max_dense_gb,
             kwargs=kwargs,
         )
@@ -359,6 +369,8 @@ def run_degree(
     num_refinements_min: int,
     num_refinements_max: int,
     boundary_stabilization_delta: float,
+    velocity_h1_regularization_epsilon: float,
+    jacobian_mass_shift: float,
     max_dense_gb: float,
     kwargs: dict,
 ) -> None:
@@ -386,6 +398,8 @@ def run_degree(
         num_refinements_min=num_refinements_min,
         num_refinements_max=num_refinements_max,
         boundary_stabilization_delta=boundary_stabilization_delta,
+        velocity_h1_regularization_epsilon=velocity_h1_regularization_epsilon,
+        jacobian_mass_shift=jacobian_mass_shift,
         max_dense_gb=max_dense_gb,
         kwargs=kwargs,
     )
@@ -472,6 +486,18 @@ def main() -> None:
         help="Boundary stabilization parameter delta_h.",
     )
     parser.add_argument(
+        "--velocity-h1-regularization-epsilon",
+        type=float,
+        default=0.0,
+        help="Jacobian-only H1 regularization strength on the Vg block.",
+    )
+    parser.add_argument(
+        "--jacobian-mass-shift",
+        type=float,
+        default=0.0,
+        help="Jacobian-only Q-block mass shift used as a globalization aid.",
+    )
+    parser.add_argument(
         "--max-dense-gb",
         type=float,
         default=2.0,
@@ -499,6 +525,11 @@ def main() -> None:
 
     print("Testing iterative PETSc convergence...............")
     print(f"boundary_stabilization_delta = {args.boundary_stabilization_delta:.5e}")
+    print(
+        "velocity_h1_regularization_epsilon = "
+        f"{args.velocity_h1_regularization_epsilon:.5e}"
+    )
+    print(f"jacobian_mass_shift = {args.jacobian_mass_shift:.5e}")
     for k in ks:
         run_degree(
             N=args.N,
@@ -508,6 +539,8 @@ def main() -> None:
             num_refinements_min=args.num_refinements_min,
             num_refinements_max=args.num_refinements_max,
             boundary_stabilization_delta=args.boundary_stabilization_delta,
+            velocity_h1_regularization_epsilon=args.velocity_h1_regularization_epsilon,
+            jacobian_mass_shift=args.jacobian_mass_shift,
             max_dense_gb=args.max_dense_gb,
             kwargs=kwargs,
         )

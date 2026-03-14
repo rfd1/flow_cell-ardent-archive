@@ -8,6 +8,33 @@ SLIDES_DIR="$PROJECT_ROOT/research/papers/slides"
 OUT_DIR=${LATEX_OUT_DIR:-"$PROJECT_ROOT/artifacts/papers"}
 DOC=${1:-flow-cell.tex}
 
+choose_build_locale() {
+  if ! command -v locale >/dev/null 2>&1; then
+    printf '%s\n' C
+    return
+  fi
+
+  AVAILABLE_LOCALES=$(locale -a 2>/dev/null || true)
+  for CANDIDATE in C.UTF-8 C.utf8 en_US.UTF-8 en_US.utf8 C; do
+    if printf '%s\n' "$AVAILABLE_LOCALES" | grep -F -x "$CANDIDATE" >/dev/null 2>&1; then
+      printf '%s\n' "$CANDIDATE"
+      return
+    fi
+  done
+
+  printf '%s\n' C
+}
+
+configure_build_locale() {
+  # latexmk and related tools invoke Perl, which warns if an inherited locale
+  # is unavailable in minimal containers and dev environments.
+  BUILD_LOCALE=$(choose_build_locale)
+  export LANG=$BUILD_LOCALE
+  export LC_ALL=$BUILD_LOCALE
+}
+
+configure_build_locale
+
 resolve_doc() {
   case "$1" in
     "$PROJECT_ROOT"/*)

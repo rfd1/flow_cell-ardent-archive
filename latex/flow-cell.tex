@@ -21,7 +21,8 @@
 \DeclareMathOperator*{\argmin}{arg\,min}
 \newcommand{\vect}[1]{\boldsymbol{#1}}
 \newcommand{\mat}[1]{\boldsymbol{#1}}
-\newcommand{\chg}[1]{\textcolor{red}{#1}}
+\newcommand{\chg}[1]{{\color{blue}#1}}
+\newenvironment{chgblock}{\begingroup\color{blue}}{\endgroup}
 \newcommand{\dvg}{\text{div}}
 \usepackage{amsthm}
 \newtheorem{assumption}{Assumption}
@@ -66,9 +67,10 @@
     near the boundary of pure liquid flow,
     analysis of the linearized numerical scheme
     using Babuska{--}Brezzi theory
-    indentifies useful prognostics for welpossedness, and experiments
-    investigating the linesearch identify the 
-    efficiency of the iterative scheme.
+    \chg{indentifies useful prognostics for welpossedness, while a
+    Jacobian-regularized Newton iteration with outlet-trace
+    regularization and a $Q_h$-block mass shift provides a robust
+    nonlinear solve.}
     A mesh refinement analysis indicates
     convergence rates close to those of polynomial
     interpolation in certain parameter regimes of interest.
@@ -149,11 +151,12 @@
     the solution only depends on the primary direction of flow
     (i.e., it is one-dimensional).
     We then present a mixed-expanded variational form
-    of the problem and derive conditions under which
-    the unregularized discrete linearized problem is well-posed.
-    After performing numerical experiments investigating
-    the discrete iterative solution using Newton's method with
-    a line search, as well as evaluating the discrete
+    of the problem and \chg{derive discrete stability conditions for the
+    linearized problem together with a Jacobian regularization built
+    from an outlet-trace term and a $Q_h$-block mass shift.}
+    \chg{After performing numerical experiments investigating
+    the discrete iterative solution using Jacobian-regularized
+    Newton's method with a line search, as well as evaluating the discrete}
     well-posedness conditions
     \textit{a posteriori}, we perform a mesh-refinement analysis
     and observe convergence rates that are nearly optimal,
@@ -1253,87 +1256,6 @@
 %     continuous problem.}
 
 
-% \subsection{\texorpdfstring{\rcolor{Regularized Continuous Coercivity}}{Regularized Continuous Coercivity}}
-% \label{sec:regularized}
-% {\color{red}We start with a regularized problem because adding an
-% $H^1$-seminorm of $V_g$ restores the missing continuous control while keeping
-% the original mixed structure visible. Define the regularized bilinear form}
-% \begin{equation}
-%     \label{eq:app-regularized-form}
-%     a_k^\varepsilon\left(q, \widetilde{q}\right)
-%     \coloneqq a_k\left(q, \widetilde{q}\right)
-%     + \varepsilon \left(V_g^\prime, \widetilde{V}_g^\prime\right),
-%     \qquad \varepsilon > 0.
-% \end{equation}
-% \begin{lemma}[\rcolor{Regularized continuous coercivity on $Z$}]
-%     \label{lem:regularized-coercivity}
-%     Assume~\eqref{eq:51} and~\eqref{eq:52}.
-%     If $q\in Z$ and
-%     $t_1^k\!\left(P,S,V_s\right) + t_2^k\!\left(P,S,V_s,V_g\right) \ge 0$,
-%     then
-%     \begin{equation}
-%         \label{eq:regularized-coercivity}
-%         a_k^\varepsilon\left(q, q\right)
-%         \ge \alpha^\varepsilon \left\|q\right\|_Q^2,
-%         \qquad
-%         \alpha^\varepsilon
-%         \coloneqq \frac{
-%             \min\!\left\{
-%                 \underline{\alpha}_5^k,\,
-%                 \underline{\alpha}_9^k,\,
-%                 \alpha_{11}^k,\,
-%                 \varepsilon
-%             \right\}
-%         }{1 + C_P^2},
-%     \end{equation}
-%     where $\underline{\alpha}_5^k$ and $\underline{\alpha}_9^k$ are as
-%     in Theorem~\ref{thm:discrete-coercivity}.
-% \end{lemma}
-% \begin{proof}
-%     {\color{red}Using the characterization of $Z$, the regularization term now
-%     provides exactly the missing control of $V_g^\prime$.}
-%     Since $q\in Z$, Lemma~\ref{lem:ker-b} gives
-%     $V_g = -P^\prime$, $P\in H_0^1\!\left(0,1\right)$,
-%     $V_s = -S^\prime$, $S\!\left(0\right)=0$, and $T=S\!\left(1\right)$.
-%     The lower-bound decomposition~\eqref{eq:lower-bound-decomposition} and the
-%     hypothesis on $t_1^k+t_2^k$ give
-%     \[
-%         a_k^\varepsilon\!\left(q,q\right)
-%         \ge \underline{\alpha}_5^k\left\|V_g\right\|_{L^2}^2
-%         + \underline{\alpha}_9^k\left\|V_s\right\|_{L^2}^2
-%         + \alpha_{11}^k T^2
-%         + \varepsilon\left\|V_g^\prime\right\|_{L^2}^2.
-%     \]
-%     Since $V_g = -P^\prime$ and $V_s = -S^\prime$, Poincar\'{e} gives
-%     \[
-%         \left\|P\right\|_{L^2} \le C_P\left\|V_g\right\|_{L^2},
-%         \qquad
-%         \left\|S\right\|_{L^2} \le C_P\left\|V_s\right\|_{L^2},
-%     \]
-%     so, using also $\left\|V_g\right\|_{H^1}^2
-%     = \left\|V_g\right\|_{L^2}^2 + \left\|V_g^\prime\right\|_{L^2}^2$,
-%     \[
-%         \left\|q\right\|_Q^2
-%         = \left\|P\right\|_{L^2}^2 + \left\|S\right\|_{L^2}^2
-%         + \left\|V_g\right\|_{H^1}^2 + \left\|V_s\right\|_{L^2}^2 + T^2
-%         \le \left(1+C_P^2\right)\!\left(
-%             \left\|V_g\right\|_{H^1}^2
-%             + \left\|V_s\right\|_{L^2}^2
-%             + T^2
-%         \right).
-%     \]
-%     Combining these two bounds
-%     yields~\eqref{eq:regularized-coercivity}.
-% \end{proof}
-
-% \subsection{\texorpdfstring{\rcolor{Unregularized Continuous Coercivity}}{Unregularized Continuous Coercivity}}
-%     {\color{red}We now return to the unregularized problem and ask when the
-%     mixed terms in the lower-bound decomposition can be absorbed without the
-%     auxiliary $\varepsilon$-term.}
-
-% \begin{lemma}[\rcolor{Continuous coercivity on $Z$}]
-%     \label{lem:continuous-coercivity}
-%     Assume~\eqref{eq:51},~\eqref{eq:52}, and~\eqref{eq:57}.
 %     Define
 %     \begin{equation}
 %         \label{eq:alpha-Vg-Vs}
@@ -1379,58 +1301,6 @@
 %         \label{eq:Poincare-applied}
 %         \left(\alpha_9^k V_s, V_s\right) \ge \alpha_{V_s}^k \left\|S\right\|_{L^2}^2.
 %     \end{equation}
-%     The negative cross-terms are bounded using Cauchy{--}Schwarz,
-%     $V_g = -P^\prime$, and Young's inequality with $\varepsilon_1, \varepsilon_2 > 0$:
-%     \[
-%         \begin{aligned}
-%             \left|\left(\alpha_4^k S, V_g\right)\right|
-%             &= \left|\left(\alpha_4^k S, -P^\prime\right)\right|
-%             \le \frac{\varepsilon_1}{2}\left\|S\right\|_{L^2}^2
-%             + \frac{\left\|\alpha_4^k\right\|_{L^\infty}^2}{2\varepsilon_1}
-%               \left\|P^\prime\right\|_{L^2}^2, \\
-%             \left|\int_0^\varphi \alpha_6^k P S\,dy\right|
-%             &\le \frac{\varepsilon_2}{2}\left\|P\right\|_{L^2,(0,\varphi)}^2
-%             + \frac{\left\|\alpha_6^k\right\|_{L^\infty,(0,\varphi)}^2}{2\varepsilon_2}
-%               \left\|S\right\|_{L^2,(0,\varphi)}^2.
-%         \end{aligned}
-%     \]
-%     Using $\left\|P\right\|_{L^2} \le C_P\left\|P^\prime\right\|_{L^2}$
-%     and combining with~\eqref{eq:HP-applied}--\eqref{eq:Poincare-applied},
-%     \begin{equation}
-%         \label{eq:cont-route-B-combined}
-%         a_k\!\left(q,q\right)
-%         \ge \left(\alpha_{V_g}^k - \frac{\left\|\alpha_4^k\right\|_{L^\infty}^2}{2\varepsilon_1 C_P^2}
-%             - \frac{\varepsilon_2}{2}\right)\left\|P\right\|_{L^2}^2
-%         + \left(\alpha_{V_s}^k - \frac{\varepsilon_1}{2}
-%             - \frac{\left\|\alpha_6^k\right\|_{L^\infty,(0,\varphi)}^2}{2\varepsilon_2}
-%           \right)\left\|S\right\|_{L^2}^2
-%         + \alpha_{11}^k T^2.
-%     \end{equation}
-%     It remains to show that~\eqref{eq:cont-route-B} is necessary and sufficient
-%     for the existence of $\varepsilon_1,\varepsilon_2>0$ making both brackets
-%     in~\eqref{eq:cont-route-B-combined} positive.
-%     Setting $x = \varepsilon_1$, $y = \varepsilon_2$, this requires
-%     \begin{equation}
-%         \label{eq:cont-route-B-scalar}
-%         \alpha_{V_g}^k > \frac{b}{x} + \frac{y}{2},
-%         \qquad
-%         \alpha_{V_s}^k > \frac{x}{2} + \frac{d}{y},
-%         \qquad x, y > 0.
-%     \end{equation}
-%     \textit{Necessity.}
-%     Multiplying the two inequalities in~\eqref{eq:cont-route-B-scalar} gives
-%     $\alpha_{V_g}^k\alpha_{V_s}^k > \tfrac{b+d}{2} + h\!\left(xy\right)$,
-%     where $h\!\left(t\right) \coloneqq bd/t + t/4$.
-%     Since $\min_{t>0} h\!\left(t\right) = h\!\left(2\sqrt{bd}\right) = \sqrt{bd}$,
-%     this yields~\eqref{eq:cont-route-B}.
-%     \textit{Sufficiency.}
-%     Since $h$ is continuous, ~\eqref{eq:cont-route-B} implies existence of
-%     $t > 0$ near $2\sqrt{bd}$ such that $\alpha_{V_g}^k\alpha_{V_s}^k > \tfrac{b+d}{2} + h\!\left(t\right)$.
-%     Setting $y = t/x$ and choosing $x>0$ to satisfy the first
-%     inequality of~\eqref{eq:cont-route-B-scalar}, the second follows immediately.
-% \end{proof}
-
-
 % \section{Mixed Finite Element Method}
 % \label{sec:fem}
 %     We consider an unstructured mesh $\mathcal{L}_h$ of $2N$ line segments in $\left[0, 1\right]$,
@@ -2104,39 +1974,50 @@ $\mathcal{A}_h$:}
     + \alpha_{11}^k\hat{t}\,T^k.}
   \label{eq:ellk}
 \end{align}
-\begin{definition}[Boundary-stabilized linearized problem]\label{def:stab}
-  \chg{Define}
-  \begin{equation}\label{eq:adkh}
-    \chg{c_h^\delta(q,\hat{q}) := \delta_h V_g(1)\,\hat{v}_g(1).}
+\begin{chgblock}
+\begin{definition}[Jacobian-regularized linearized problem]\label{def:stab}
+  Define the outlet-trace form
+  \begin{equation}\label{eq:Bh}
+    B_h(q,\hat{q}) := V_g(1)\,\hat{v}_g(1),
   \end{equation}
-  \chg{The stabilized Newton subproblem is: find
-  $(q_h,w_h)\in Q_h\times W_h$ such that}
-  \begin{align}
-    \chg{a_k(q_h,\hat{q}_h) + c_h^\delta(q_h,\hat{q}_h) + b(\hat{q}_h,w_h)}
-      &\chg{{}= \ell_k(\hat{q}_h)}
-      &&\chg{\forall\,\hat{q}_h\in Q_h,} \label{eq:stab-a}\\
-    \chg{b(q_h,\hat{w}_h)}
-      &\chg{{}= g(\hat{w}_h)}
-      &&\chg{\forall\,\hat{w}_h\in W_h.} \label{eq:stab-b}
-  \end{align}
-  \chg{For the later coercivity arguments we use the shorthand}
+  the $Q_h$-block mass form
+  \begin{equation}\label{eq:Mh}
+    M_h(q,\hat{q})
+    := (P,\hat{p}) + (S,\hat{s}) + (V_g,\hat{v}_g)
+      + (V_s,\hat{v}_s) + T\hat{t},
+  \end{equation}
+  and the regularized bilinear form
   \begin{equation}\label{eq:adelta}
-    \chg{a_k^{\delta_h}(q,\hat{q}) := a_k(q,\hat{q}) + c_h^\delta(q,\hat{q}).}
+    a_k^{\delta_h,\mu_Q}(q,\hat{q})
+    := a_k(q,\hat{q}) + \delta_h B_h(q,\hat{q}) + \mu_Q M_h(q,\hat{q}).
   \end{equation}
+  The Jacobian-regularized Newton subproblem is: find
+  $(q_h,w_h)\in Q_h\times W_h$ such that
+  \begin{align}
+    a_k^{\delta_h,\mu_Q}(q_h,\hat{q}_h) + b(\hat{q}_h,w_h)
+      &= \ell_k(\hat{q}_h)
+      &&\forall\,\hat{q}_h\in Q_h, \label{eq:stab-a}\\
+    b(q_h,\hat{w}_h)
+      &= g(\hat{w}_h)
+      &&\forall\,\hat{w}_h\in W_h. \label{eq:stab-b}
+  \end{align}
 \end{definition}
+The added forms $\delta_h B_h$ and $\mu_Q M_h$ are used only in the
+Jacobian solve for the Newton correction; the nonlinear mixed problem
+\eqref{eq:nl-mixed-a}--\eqref{eq:nl-mixed-b} is unchanged.
 For the numerical experiments below, the nonlinear system is solved by
-Newton's method with backtracking.  At $k=0$ we initialize the discrete
+Jacobian-regularized Newton's method with backtracking.  At $k=0$ we initialize the discrete
 fields by $S_h^0(y)=0.99-0.3y$,
 $P_h^0(y)=P_{\mathrm{in}}-y(P_{\mathrm{in}}-P_{\mathrm{out}})$,
 $T_h^0=S_h^0(1)$, $V_{g,h}^0(y)=0.1$, and $U_{L,h}^0(y)=10$, with the
 remaining fields set to zero.  Given an accepted iterate
 $(q_h^k,w_h^k)$, we evaluate the coefficients
-\chg{\eqref{eq:coef-a}--\eqref{eq:coef-f} at $q_h^k$ and solve
+\eqref{eq:coef-a}--\eqref{eq:coef-f} at $q_h^k$ and solve
 \eqref{eq:stab-a}--\eqref{eq:stab-b} for the Newton correction
-$d_h^k=(\delta q_h^k,\delta w_h^k)$. We then set the undamped Newton state}
+$d_h^k=(\delta q_h^k,\delta w_h^k)$. We then set the undamped Newton state
 \[
-  \chg{(\widetilde{q}_h^{k+1},\widetilde{w}_h^{k+1})
-    := (q_h^k,w_h^k) + d_h^k.}
+  (\widetilde{q}_h^{k+1},\widetilde{w}_h^{k+1})
+    := (q_h^k,w_h^k) + d_h^k.
 \]
 We then apply the backtracking line search
 \begin{equation}\label{eq:newton-linesearch}
@@ -2144,17 +2025,20 @@ We then apply the backtracking line search
   = (q_h^k,w_h^k) + \lambda_k d_h^k,
   \qquad 0 < \lambda_k \le 1,
 \end{equation}
-to accept the next iterate.
+to accept the next iterate.  The step length $\lambda_k$ is chosen using
+the true nonlinear residual of~\eqref{eq:nl-mixed-a}--\eqref{eq:nl-mixed-b};
+the Jacobian regularization is not added to the residual itself.
+\end{chgblock}
 The discrete kernel of the constraint operator is
 \[
   Z_h := \{q_h\in Q_h : b(q_h,\hat{w}_h)=0\;\forall\,\hat{w}_h\in W_h\}.
 \]
 
-\subsection{Standing Assumptions, Stabilization, and Route Structure}
+\subsection{\texorpdfstring{\chg{Standing Assumptions, Jacobian Regularization, and Route Structure}}{Standing Assumptions, Jacobian Regularization, and Route Structure}}
 \label{sec:assumptions}
 
 {We collect here the single iterate hypothesis used throughout the
-remainder of Section~\ref{sec:fem}, together with the stabilization and
+remainder of Section~\ref{sec:fem}, together with \chg{the Jacobian regularization} and
 the bookkeeping for the two coercivity routes.  The coefficient bounds
 and the favorable signs of the diagonal terms follow from the
 constitutive regularity already stated in Section~\ref{sec:model}, the
@@ -2282,13 +2166,18 @@ to the admissible cone.}
   \]
 \end{proof}
 
-\begin{definition}[Admissible stabilization scale]\label{def:delta}
-  The stabilization parameter satisfies
+\begin{chgblock}
+\begin{definition}[Admissible Jacobian-regularization scales]\label{def:delta}
+  The outlet-trace regularization scale and the $Q_h$-block mass shift satisfy
   \begin{equation}\label{eq:delta-scale}
     0 < \delta_h \le \delta_{\max},
   \end{equation}
-  where $\delta_{\max}$ is independent of $h$.
+  \begin{equation}\label{eq:mu-scale}
+    0 \le \mu_Q \le \mu_{Q,\max},
+  \end{equation}
+  where $\delta_{\max}$ and $\mu_{Q,\max}$ are independent of $h$.
 \end{definition}
+\end{chgblock}
 
 \begin{definition}[Admissible cone]\label{def:cone}
   \[
@@ -2297,15 +2186,18 @@ to the admissible cone.}
   \]
 \end{definition}
 
+\begin{chgblock}
 For later consistency estimates we write
 \begin{equation}\label{eq:rh}
   r_h(q;\hat{q}_h)
-  := a_k(q,\hat{q}_h)-a_k^{\delta_h}(q,\hat{q}_h)
-  = -\delta_h V_g(1)\hat{v}_{g,h}(1).
+  := a_k(q,\hat{q}_h)-a_k^{\delta_h,\mu_Q}(q,\hat{q}_h)
+  = -\delta_h B_h(q,\hat{q}_h) - \mu_Q M_h(q,\hat{q}_h).
 \end{equation}
 \chg{If $(q,w)$ solves the corresponding unstabilized linearized problem,
-obtained by omitting $c_h^\delta$, then $r_h(q;\cdot)$ is exactly the
-residual introduced by replacing $a_k$ with $a_k^{\delta_h}$.}
+obtained by omitting $\delta_h B_h$ and $\mu_Q M_h$, then $r_h(q;\cdot)$
+is exactly the residual introduced by replacing $a_k$ with
+$a_k^{\delta_h,\mu_Q}$.}
+\end{chgblock}
 
 \begin{remark}[The two coercivity routes]\label{rem:routes}
   {Both routes use the same splitting of $a_k(q_h,q_h)$ into
@@ -2405,7 +2297,7 @@ restriction to the cone.}
 % ---------------------------------------------------------------
 
 This section establishes the mesh-independent properties of $b$,
-$a_k$, $a_k^{\delta_h}$, and the right-hand side functionals that are
+$a_k$, $a_k^{\delta_h,\mu_Q}$, and the right-hand side functionals that are
 shared by both coercivity routes.
 
 \subsubsection*{Trace inequalities}
@@ -2542,7 +2434,7 @@ shared by both coercivity routes.
   Taking the infimum over $\hat{w}_h\ne 0$ yields~\eqref{eq:infsup}.
 \end{proof}
 
-\subsubsection*{Continuity of $a_k$ and $a_k^{\delta_h}$}
+\subsubsection*{\chg{Continuity of $a_k$ and $a_k^{\delta_h,\mu_Q}$}}
 
 \begin{lemma}[Continuity of $a_k$]\label{lem:contak}
   Under Assumption~\ref{ass:iterate},
@@ -2581,26 +2473,35 @@ shared by both coercivity routes.
   Collecting the bounds yields~\eqref{eq:contak}.
 \end{proof}
 
-\begin{lemma}[Continuity of $a_k^{\delta_h}$]\label{lem:contadkh}
+\begin{chgblock}
+\begin{lemma}[Continuity of $a_k^{\delta_h,\mu_Q}$]\label{lem:contadkh}
   Under Assumption~\ref{ass:iterate} and
-  \eqref{eq:delta-scale},
+  \eqref{eq:delta-scale}--\eqref{eq:mu-scale},
   \begin{equation}\label{eq:contadkh}
-    |a_k^{\delta_h}(q_h,\hat{q}_h)|
-    \;\le\; C_a^{\delta}\,\|q_h\|_{Q_h}\|\hat{q}_h\|_{Q_h}
+    |a_k^{\delta_h,\mu_Q}(q_h,\hat{q}_h)|
+    \;\le\; C_a^{\delta,\mu}\,\|q_h\|_{Q_h}\|\hat{q}_h\|_{Q_h}
     \qquad\forall\,q_h,\hat{q}_h\in Q_h,
   \end{equation}
-  where $C_a^{\delta}:=C_a+\delta_{\max}$.
+  where $C_a^{\delta,\mu}:=C_a+\delta_{\max}+\mu_{Q,\max}$.
 \end{lemma}
 
 \begin{proof}
-  By Definition~\ref{def:stab} and Lemma~\ref{lem:contak},
+  By Definition~\ref{def:stab}, Lemma~\ref{lem:contak}, and
+  Cauchy--Schwarz in $\mathbb{R}^5$,
   \[
-    |a_k^{\delta_h}(q_h,\hat{q}_h)|
+    |M_h(q_h,\hat{q}_h)|
+    \le \|q_h\|_{Q_h}\|\hat{q}_h\|_{Q_h}.
+  \]
+  Therefore
+  \[
+    |a_k^{\delta_h,\mu_Q}(q_h,\hat{q}_h)|
     \le |a_k(q_h,\hat{q}_h)|
       + \delta_h|V_{g,h}(1)||\hat{v}_{g,h}(1)|
-    \le (C_a+\delta_{\max})\|q_h\|_{Q_h}\|\hat{q}_h\|_{Q_h}.
+      + \mu_Q|M_h(q_h,\hat{q}_h)|
+    \le (C_a+\delta_{\max}+\mu_{Q,\max})\|q_h\|_{Q_h}\|\hat{q}_h\|_{Q_h}.
   \]
 \end{proof}
+\end{chgblock}
 
 \begin{lemma}[Boundedness of $g$ and $\ell_k$]\label{lem:rhs}
   Under Assumption~\ref{ass:iterate}, there exist
@@ -2745,13 +2646,17 @@ shared by both coercivity routes.
   these bounds into~\eqref{eq:Qh-norm} yields~\eqref{eq:CQtilde}.
 \end{proof}
 
+\begin{chgblock}
 \begin{remark}[Mesh-dependence of $\widetilde{C}_Q$]
   The constant $\widetilde{C}_Q$ grows as $\ell_e\to 0$ through the
   inverse trace term $c_d/\ell_e$.  Estimate~\eqref{eq:CQtilde} is used
-  only by Theorem~\ref{thm:coercBunstab}.  Both stabilized routes use
-  instead the mesh-independent comparison in
-  Lemma~\ref{lem:kercompB}.
+  only by Theorem~\ref{thm:coercBunstab}.  Once $\mu_Q>0$, both
+  Jacobian-regularized routes control $\|q_h\|_{Q_h}$ directly and do
+  not require Lemma~\ref{lem:kercompB}.  We retain
+  Lemma~\ref{lem:kercompB} as a comparison tool for the boundary-only
+  case $\mu_Q=0$.
 \end{remark}
+\end{chgblock}
 
 \begin{lemma}[Mesh-independent kernel comparison for the stabilized routes]
 \label{lem:kercompB}
@@ -2788,6 +2693,7 @@ shared by both coercivity routes.
   so $\|\cdot\|_r$ is a norm on $Z_h$.
 \end{proof}
 
+\begin{chgblock}
 \begin{remark}[Why the two kernel comparisons differ]
   Lemma~\ref{lem:kerbounds} bounds $\|q_h\|_{Q_h}^2$ in terms of
   $\|V_{g,h}\|_{L^2}^2+\|V_{s,h}\|_{L^2}^2+T_h^2$ only, so the outlet
@@ -2795,20 +2701,24 @@ shared by both coercivity routes.
   inequality; this introduces the mesh-dependent factor $c_d/\ell_e$ in
   $\widetilde{C}_Q$.  Lemma~\ref{lem:kercompB} instead keeps
   $|V_{g,h}(1)|^2$ inside the reduced norm $\|\cdot\|_r$, so no inverse
-  trace is needed and $C_0=2+C_P^2$ is mesh-independent.  This is why
-  both stabilized routes use Lemma~\ref{lem:kercompB}, whereas the
-  unstabilized cone argument must use Lemma~\ref{lem:kerbounds}.
+  trace is needed and $C_0=2+C_P^2$ is mesh-independent.  This reduced
+  norm is useful for comparing the present $\delta_h B_h+\mu_Q M_h$
+  regularization with the older boundary-only case $\mu_Q=0$, whereas
+  the unmodified cone argument must use Lemma~\ref{lem:kerbounds}.
 \end{remark}
+\end{chgblock}
 
 % ---------------------------------------------------------------
 \subsection{Route~A: Coercivity on the Full Discrete Kernel}
 \label{sec:routeA}
 % ---------------------------------------------------------------
 
+\begin{chgblock}
 {Route~A is the strongest coercivity statement available in this
 framework.  If the mixed volumetric contribution is assumed
 nonnegative on every state in the full kernel $Z_h$, then the
-stabilization controls the remaining boundary coupling and yields
+Jacobian regularization controls the remaining boundary coupling and the
+bulk $Q_h$ directions and yields
 coercivity on that entire linear space.  The theorem below should
 therefore be read as a conditional result: it records the consequence
 of the sign hypothesis~\eqref{eq:routeA-sign}; it does not establish
@@ -2817,7 +2727,8 @@ that hypothesis.}
 \begin{theorem}[Discrete coercivity on $Z_h$ --- Route~A]
   \label{thm:coercA}
   Assume Assumption~\ref{ass:iterate} and let
-  $\delta_h$ satisfy~\eqref{eq:delta-scale}.  {Assume further the
+  $\delta_h,\mu_Q$ satisfy~\eqref{eq:delta-scale}--\eqref{eq:mu-scale},
+  with $\mu_Q>0$.  {Assume further the
   full-kernel sign condition}
   \begin{equation}\label{eq:routeA-sign}
     \chg{t_1^k(P_h,S_h,V_{s,h}) + t_2^k(P_h,S_h,V_{g,h},V_{s,h}) \;\ge\; 0}
@@ -2825,31 +2736,27 @@ that hypothesis.}
   \end{equation}
   If
   \begin{equation}\label{eq:deltacond}
-    \delta_h \;>\; \frac{A_{10}^2}{2\,\underline{\alpha}_{11}},
+    \delta_h \;>\; \frac{A_{10}^2}{2\,(\underline{\alpha}_{11}+\mu_Q)},
   \end{equation}
   define
-  \begin{equation}\label{eq:tildalpha}
-    \tilde{\alpha}
+  \begin{equation}\label{eq:alphaA}
+    \alpha_h^A
     := \min\!\left\{
-      \underline{\alpha}_5,\;
-      \underline{\alpha}_9,\;
-      \underline{\alpha}_{11} - \frac{A_{10}^2}{2\delta_h}
+      \mu_Q,\;
+      \underline{\alpha}_5+\mu_Q,\;
+      \underline{\alpha}_9+\mu_Q,\;
+      \underline{\alpha}_{11}+\mu_Q - \frac{A_{10}^2}{2\delta_h},\;
+      \frac{\delta_h}{2}
     \right\}
     \;>\; 0.
   \end{equation}
   Then
   \begin{equation}\label{eq:coercA}
-    a_k^{\delta_h}(q_h,q_h) \;\ge\; \alpha_h^A\,\|q_h\|_{Q_h}^2
+    a_k^{\delta_h,\mu_Q}(q_h,q_h) \;\ge\; \alpha_h^A\,\|q_h\|_{Q_h}^2
     \qquad\forall\,q_h\in Z_h,
   \end{equation}
-  where
-  \begin{equation}\label{eq:alphaA}
-    \alpha_h^A \;:=\; \frac{\min\{\tilde{\alpha},\,\delta_h/2\}}{C_0},
-    \qquad C_0 = 2+C_P^2.
-  \end{equation}
-  The constant $C_0$ is independent of $h$, $d$, and $\ell_e$; for
-  fixed $\delta_h>0$ satisfying~\eqref{eq:deltacond} the bound is
-  uniform in $h$.
+  and for fixed positive $\delta_h,\mu_Q$ satisfying~\eqref{eq:deltacond}
+  the bound is uniform in $h$.
 \end{theorem}
 
 \begin{proof}
@@ -2865,7 +2772,7 @@ that hypothesis.}
       + \alpha_{11}^k T_h^2
       + \alpha_{10}^k T_hV_{g,h}(1).
   \]
-  Adding the stabilization from Definition~\ref{def:stab} and applying
+  Adding the Jacobian regularization from Definition~\ref{def:stab} and applying
   Young's inequality to the boundary cross-term,
   \[
     \alpha_{10}^k T_hV_{g,h}(1) + \delta_h|V_{g,h}(1)|^2
@@ -2874,36 +2781,45 @@ that hypothesis.}
   \]
   Hence
   \[
-    a_k^{\delta_h}(q_h,q_h) \;\ge\;
-      \bigl(\alpha_5^k V_{g,h},V_{g,h}\bigr)
-      + \bigl(\alpha_9^k V_{s,h},V_{s,h}\bigr)
-      + \Bigl(\alpha_{11}^k-\frac{(\alpha_{10}^k)^2}{2\delta_h}\Bigr)T_h^2
-      + \frac{\delta_h}{2}|V_{g,h}(1)|^2.
+    \begin{aligned}
+      a_k^{\delta_h,\mu_Q}(q_h,q_h) \;\ge\;&\;
+        \mu_Q\bigl(\|P_h\|_{L^2}^2+\|S_h\|_{L^2}^2\bigr)
+        + \bigl(\alpha_5^k V_{g,h},V_{g,h}\bigr)
+        + \mu_Q\|V_{g,h}\|_{L^2}^2 \\
+      &+ \bigl(\alpha_9^k V_{s,h},V_{s,h}\bigr)
+        + \mu_Q\|V_{s,h}\|_{L^2}^2
+        + \Bigl(\alpha_{11}^k+\mu_Q-\frac{(\alpha_{10}^k)^2}{2\delta_h}\Bigr)T_h^2 \\
+      &+ \frac{\delta_h}{2}|V_{g,h}(1)|^2.
+    \end{aligned}
   \]
   By~\eqref{eq:deltacond},
-  $\alpha_{11}^k-(\alpha_{10}^k)^2/(2\delta_h)
-  \ge \underline{\alpha}_{11}-A_{10}^2/(2\delta_h)>0$, so
+  $\alpha_{11}^k+\mu_Q-(\alpha_{10}^k)^2/(2\delta_h)
+  \ge \underline{\alpha}_{11}+\mu_Q-A_{10}^2/(2\delta_h)>0$, so
   \[
-    a_k^{\delta_h}(q_h,q_h)
-    \ge
-      \tilde{\alpha}\bigl(\|V_{g,h}\|_{L^2}^2
-        +\|V_{s,h}\|_{L^2}^2+T_h^2\bigr)
-      + \frac{\delta_h}{2}|V_{g,h}(1)|^2
-    \ge \min\!\bigl\{\tilde{\alpha},\tfrac{\delta_h}{2}\bigr\}\|q_h\|_r^2.
+    \begin{aligned}
+      a_k^{\delta_h,\mu_Q}(q_h,q_h)\ge&\;
+        \mu_Q\bigl(\|P_h\|_{L^2}^2+\|S_h\|_{L^2}^2\bigr)
+        + (\underline{\alpha}_5+\mu_Q)\|V_{g,h}\|_{L^2}^2 \\
+      &+ (\underline{\alpha}_9+\mu_Q)\|V_{s,h}\|_{L^2}^2
+        + \Bigl(\underline{\alpha}_{11}+\mu_Q-\frac{A_{10}^2}{2\delta_h}\Bigr)T_h^2 \\
+      &+ \frac{\delta_h}{2}|V_{g,h}(1)|^2
+      \ge \alpha_h^A\|q_h\|_{Q_h}^2.
+    \end{aligned}
   \]
-  Lemma~\ref{lem:kercompB} gives
-  $\|q_h\|_{Q_h}^2\le C_0\|q_h\|_r^2$, and
-  \eqref{eq:coercA} follows.
+\eqref{eq:coercA} follows.
 \end{proof}
 
 \begin{remark}[Why Route~A is a full-kernel theorem]
-  {The benefit of Route~A is that coercivity holds on the linear
-  kernel $Z_h$ itself.  The price is that the sign
-  hypothesis~\eqref{eq:routeA-sign} must already be available on all of
-  $Z_h$.  In particular, Theorem~\ref{thm:coercA} is not a proof of
-  \eqref{eq:routeA-sign}; it is the coercivity theorem that follows once
-  that hypothesis is granted.}
+{The benefit of Route~A is that coercivity holds on the linear
+kernel $Z_h$ itself.  The price is that the sign
+hypothesis~\eqref{eq:routeA-sign} must already be available on all of
+$Z_h$.  In particular, Theorem~\ref{thm:coercA} is not a proof of
+\eqref{eq:routeA-sign}; it is the coercivity theorem that follows once
+that hypothesis is granted.  In the present formulation, $\mu_Q M_h$
+provides the bulk $Q_h$ control while $\delta_h B_h$ handles the outlet
+trace term.}
 \end{remark}
+\end{chgblock}
 
 % ---------------------------------------------------------------
 \subsection{Route~B: Admissible-Cone Coercivity}
@@ -2956,28 +2872,35 @@ provides the needed signs directly.}
   \eqref{eq:routeBunstab}.
 \end{proof}
 
-\begin{remark}[Unstabilized cone coercivity uses $\widetilde{C}_Q$]
+\begin{chgblock}
+\begin{remark}[Comparison with the boundary-only regularization]
   Theorem~\ref{thm:coercBunstab} is the only result that uses the
-  mesh-dependent constant $\widetilde{C}_Q$.  Both stabilized routes use
-  instead the mesh-independent $C_0=2+C_P^2$, because the added boundary
-  term contributes $|V_{g,h}(1)|^2$ directly in the lower bound.
+  mesh-dependent constant $\widetilde{C}_Q$.  When $\mu_Q>0$,
+  Theorem~\ref{thm:coercB} controls $\|q_h\|_{Q_h}$ directly, so no
+  kernel comparison is needed.  If one sets $\mu_Q=0$, then the present
+  argument reverts to the older boundary-only estimate
+  \[
+    a_k^{\delta_h,0}(q_h,q_h)
+    \ge \frac{\min\{\alpha_{\min},\,\delta_h\}}{C_0}\|q_h\|_{Q_h}^2,
+    \qquad C_0=2+C_P^2,
+  \]
+  by combining the lower bound for
+  $a_k^{\delta_h,0}(q_h,q_h)$ with Lemma~\ref{lem:kercompB}.
 \end{remark}
 
-\begin{theorem}[Admissible-cone coercivity, stabilized $a_k^{\delta_h}$]
+\begin{theorem}[Admissible-cone coercivity, regularized $a_k^{\delta_h,\mu_Q}$]
   \label{thm:coercB}
   Under the same hypotheses as Theorem~\ref{thm:coercBunstab}, for any
-  $\delta_h>0$,
+  $\delta_h>0$ and $\mu_Q>0$ satisfying~\eqref{eq:mu-scale},
   \begin{equation}\label{eq:routeB}
-    a_k^{\delta_h}(q_h,q_h) \;\ge\; \alpha_h^B\,\|q_h\|_{Q_h}^2
+    a_k^{\delta_h,\mu_Q}(q_h,q_h) \;\ge\; \alpha_h^B\,\|q_h\|_{Q_h}^2
     \qquad\forall\,q_h\in Z_h\cap C_h,
   \end{equation}
   where
   \begin{equation}\label{eq:alphahB}
-    \alpha_h^B \;:=\; \frac{\min\{\alpha_{\min},\,\delta_h\}}{C_0},
-    \qquad C_0 = 2+C_P^2.
+    \alpha_h^B \;:=\; \min\{\mu_Q,\,\alpha_{\min}+\mu_Q,\,\delta_h\}.
   \end{equation}
-  The constant $C_0$ is independent of $h$, $d$, and $\ell_e$; for
-  fixed $\delta_h>0$ the bound is uniform in $h$.
+  For fixed positive $\delta_h,\mu_Q$ the bound is uniform in $h$.
 \end{theorem}
 
 \begin{proof}
@@ -2988,37 +2911,47 @@ provides the needed signs directly.}
     \ge \alpha_{\min}\bigl(\|V_{g,h}\|_{L^2}^2
       + \|V_{s,h}\|_{L^2}^2 + T_h^2\bigr).
   \]
-  Adding the stabilization from Definition~\ref{def:stab},
+  Adding the Jacobian regularization from Definition~\ref{def:stab},
   \[
-    a_k^{\delta_h}(q_h,q_h)
-    \ge \alpha_{\min}\bigl(\|V_{g,h}\|_{L^2}^2
+    a_k^{\delta_h,\mu_Q}(q_h,q_h)
+    \ge \mu_Q\bigl(\|P_h\|_{L^2}^2+\|S_h\|_{L^2}^2\bigr)
+      + (\alpha_{\min}+\mu_Q)\bigl(\|V_{g,h}\|_{L^2}^2
       + \|V_{s,h}\|_{L^2}^2 + T_h^2\bigr)
-      + \delta_h|V_{g,h}(1)|^2
-    \ge \min\!\bigl\{\alpha_{\min},\delta_h\bigr\}\|q_h\|_r^2.
+      + \delta_h|V_{g,h}(1)|^2.
   \]
-  Lemma~\ref{lem:kercompB} gives
-  $\|q_h\|_{Q_h}^2\le C_0\|q_h\|_r^2$, and \eqref{eq:routeB} follows.
+  Since $\|q_h\|_{Q_h}^2
+  = \|P_h\|_{L^2}^2+\|S_h\|_{L^2}^2+\|V_{g,h}\|_{L^2}^2
+    +|V_{g,h}(1)|^2+\|V_{s,h}\|_{L^2}^2+T_h^2$,
+  the lower bound above gives \eqref{eq:routeB}.
 \end{proof}
 
-\begin{remark}[Consistency defect of the boundary stabilization]
+\begin{remark}[Consistency defect of the Jacobian regularization]
   \label{rem:consistency}
   \chg{If $(q,w)$ solves the corresponding unstabilized linearized problem,
-  obtained by omitting $c_h^\delta$, and $V_g\in H^1(0,1)$, then}
+  obtained by omitting $\delta_h B_h$ and $\mu_Q M_h$, and if
+  $P,S,V_s\in L^2(0,1)$, $V_g\in H^1(0,1)$, and $T\in\mathbb{R}$, then}
   \[
-    a_k^{\delta_h}(q,\hat{q}_h) + b(\hat{q}_h,w)
+    a_k^{\delta_h,\mu_Q}(q,\hat{q}_h) + b(\hat{q}_h,w)
     = \ell_k(\hat{q}_h) - r_h(q;\hat{q}_h)
     \qquad\forall\,\hat{q}_h\in Q_h,
   \]
-  where $r_h$ is defined in~\eqref{eq:rh}.  By Lemma~\ref{lem:trace},
+  where $r_h$ is defined in~\eqref{eq:rh}.  Writing
+  \[
+    \|q\|_M^2
+    := \|P\|_{L^2}^2 + \|S\|_{L^2}^2 + \|V_g\|_{L^2}^2
+      + \|V_s\|_{L^2}^2 + T^2,
+  \]
+  Lemma~\ref{lem:trace} and Cauchy--Schwarz give
   \begin{equation}\label{eq:consistency-bound}
     \|r_h(q;\cdot)\|_{Q_h'}
     := \sup_{\hat{q}_h\ne 0}
     \frac{|r_h(q;\hat{q}_h)|}{\|\hat{q}_h\|_{Q_h}}
-    \le \delta_h C_{\mathrm{tr}}\|V_g\|_{H^1}.
+    \le \delta_h C_{\mathrm{tr}}\|V_g\|_{H^1}
+      + \mu_Q\|q\|_M.
   \end{equation}
-  Thus the stabilization improves the coercivity constant from the
-  mesh-dependent $\widetilde{C}_Q$ to the mesh-independent $C_0$, at the
-  price of an $O(\delta_h)$ defect against the unstabilized problem.
+  Thus the Jacobian regularization improves the discrete coercivity by
+  adding outlet-trace and bulk $Q_h$ control, at the price of an
+  $O(\delta_h+\mu_Q)$ defect against the unstabilized linearized problem.
 \end{remark}
 
 \begin{remark}[How the two routes fit together]
@@ -3029,11 +2962,14 @@ provides the needed signs directly.}
   full-kernel sign condition~\eqref{eq:routeA-sign}.  Route~B is the
   pragmatic fallback when that assumption is unavailable at a given
   Newton iterate: the cone supplies the sign control, but coercivity is
-  then obtained only on $Z_h\cap C_h$.  The diagnostics plotted in
+  then obtained only on $Z_h\cap C_h$.  In both routes,
+  $\delta_h B_h$ supplies the missing outlet-trace control while
+  $\mu_Q M_h$ supplies bulk $Q_h$ control.  The diagnostics plotted in
   Figure~2 are therefore interpreted as iterate-level evidence about
   which route is plausible, not as a proof of the Route~A hypothesis on
   all of $Z_h$.}
 \end{remark}
+\end{chgblock}
 
     \section{Numerical Experiments}
     A variety of numerical experiments
@@ -3050,25 +2986,41 @@ convergence studies use the accepted line-search iterate.
 {Accordingly, these diagnostics should be read as measurements on
 computed Newton states, not as an analytic verification of the
 full-kernel sign hypothesis required by Route~A.}
+\begin{chgblock}
+Throughout this section, the nonlinear system is solved with the
+Jacobian-regularized Newton method from
+Section~\ref{sec:varform}.  The nonlinear residual is the original
+mixed residual from~\eqref{eq:nl-mixed-a}--\eqref{eq:nl-mixed-b},
+whereas each Newton correction is computed with the regularized Jacobian
+$a_k^{\delta_h,\mu_Q}$.  The parameters $\delta_h$ and $\mu_Q$ are
+therefore treated as fixed solver settings rather than physical data.
+\end{chgblock}
 
     \begin{table}
         \centering
-        \caption{Values of parameters used in the numerical experiments.}
-        \begin{tabular}{c|c}
-            Parameter & Value \\
-            \hline
-            $K$ & 60.0175 \\
+	        \caption{Values of parameters used in the numerical experiments.}
+	        \begin{tabular}{c|c}
+	            Parameter & Value \\
+	            \hline
+	            $K$ & 60.0175 \\
             $\mathsf{P_w}$ & 0.3406 \\
             $\mathsf{P_{atm}}$ & 0.0950 \\
             $P_\text{G}^\text{w}$ & 0.0033 \\
-            $R$ & 0.0093 \\
-            $m$ & 0.59 \\
-            $\varphi$ & 0.1 \\
-            $s_\star$ & 0.995 \\
-            \hline
-        \end{tabular}
-        \label{tbl:1}
-    \end{table}
+	            $R$ & 0.0093 \\
+	            $m$ & 0.59 \\
+	            $\varphi$ & 0.1 \\
+	            $s_\star$ & 0.995 \\
+	            {\color{blue}$\delta_h$} & {\color{blue}fixed outlet-trace regularization} \\
+	            {\color{blue}$\mu_Q$} & {\color{blue}fixed $Q_h$-block mass shift} \\
+	            \hline
+	        \end{tabular}
+	        \label{tbl:1}
+	    \end{table}
+	    \begin{chgblock}
+	    The rows for $\delta_h$ and $\mu_Q$ record the solver settings used
+	    in the Jacobian-regularized Newton iteration; unlike the physical
+	    parameters above, they are not constitutive data.
+	    \end{chgblock}
 
     In this work, we express $\lambda_\text{L}$ and $p_\text{c}$
     via the van Genuchten{--}Mualem model~\cite{vanGenuchten1980,Mualem1976}:
@@ -3111,13 +3063,14 @@ full-kernel sign hypothesis required by Route~A.}
     \begin{figure}[h!]
         \centering
         \includegraphics[width=0.5\textwidth]{test-results-k1_plot.png}
-        \caption{
-            (top) Values of $t_1^k\left(P, S, V_s\right)$,
-            \chg{$t_2^k\left(P, S, V_g, V_s\right)$,}
-            $t_3^k$, and $t_4^k$
-            as a function of Newton iteration for the
-            unregularized Newton subproblem with $\varepsilon = 0$
-            for finite element degree $d=1$.
+	        \caption{
+	            (top) Values of $t_1^k\left(P, S, V_s\right)$,
+	            \chg{$t_2^k\left(P, S, V_g, V_s\right)$,}
+	            $t_3^k$, and $t_4^k$
+	            as a function of Newton iteration for the
+	            \chg{Jacobian-regularized Newton solve using
+	            $\delta_h B_h + \mu_Q M_h$
+	            for finite element degree $d=1$.}
             (middle) Residual norm
             as a function of Newton iteration
             $k$, shown for both the undamped full Newton update
@@ -3132,11 +3085,11 @@ full-kernel sign hypothesis required by Route~A.}
         \label{fig:iterate-k1}
     \end{figure}
 
-    We first assessed the validity of the conditions
-    $t_1^k\left(P, S, V_s\right) \ge 0$
-    and \chg{$t_2^k\left(P, S, V_g, V_s\right) \ge 0$}
-    from~\eqref{eq:t1} and~\eqref{eq:t2}, respectively,
-    for the unregularized Newton subproblem.
+	    \chg{We first assessed the validity of the conditions
+	    $t_1^k\left(P, S, V_s\right) \ge 0$
+	    and $t_2^k\left(P, S, V_g, V_s\right) \ge 0$
+	    from~\eqref{eq:t1} and~\eqref{eq:t2}, respectively,
+	    for the Jacobian-regularized Newton solve.}
     Here, $t_1^k$ and $t_2^k$ are evaluated on the undamped
     full-step state
     $\left(\widetilde{q}_h^{k+1}, \widetilde{w}_h^{k+1}\right)$
@@ -3272,9 +3225,12 @@ full-kernel sign hypothesis required by Route~A.}
     is independent of $N_v$.
 
     In interpreting the results in the figures,
-    it is useful to keep in mind that the unstabilized coercivity estimate
+    it is useful to keep in mind that the \chg{unmodified} coercivity estimate
     in Theorem~\ref{thm:coercBunstab} depends on $h$ and $d$
-    through the mesh-dependent factor $\widetilde{C}_Q=1+C_P^2+c_d/\ell_e$.
+    through the mesh-dependent factor $\widetilde{C}_Q=1+C_P^2+c_d/\ell_e$,
+    \chg{whereas the Jacobian-regularized bounds from
+    Theorems~\ref{thm:coercA} and~\ref{thm:coercB} are mesh-independent
+    for fixed positive $\delta_h$ and $\mu_Q$.}
     We therefore do not invoke an $h$-uniform mixed-method
     quasi-optimality theorem here.
     Instead, we use standard approximation estimates as heuristic
@@ -3507,13 +3463,62 @@ full-kernel sign hypothesis required by Route~A.}
     of pressure drop.
     
 
-    \bibliographystyle{unsrt}
-    \bibliography{references}
+	    \bibliographystyle{unsrt}
+	    \bibliography{references}
 
-    \section{Appendix}
-    \begin{lemma}
-        $\mathcal{Q}$ is a dense subset of $\left[0, \beta\right]$.
-    \end{lemma}
+	    \section{Appendix}
+		    \subsection{\texorpdfstring{\chg{Sketch of a full-kernel absorption route for $a_k^{\delta_h,\mu_Q}$}}{Sketch of a full-kernel absorption route for a\_k with delta\_h and mu\_Q}}
+
+	    \begin{chgblock}
+	    The main text separates the two coercivity routes according to the
+	    sign information available on the mixed volumetric contribution.
+	    The combined regularization
+	    $a_k^{\delta_h,\mu_Q}=a_k+\delta_h B_h+\mu_Q M_h$ also suggests a
+	    different full-kernel strategy, which we record only at sketch
+	    level.  Let $q_h\in Z_h$.  By coefficient boundedness and
+	    Cauchy--Young, for any positive parameters $\eta_1,\ldots,\eta_5$,
+	    \[
+	        |(\alpha_3^k P_h,V_{g,h})|
+	        \le \frac{\Lambda_3}{2}\left(
+	            \eta_1\|P_h\|_{L^2}^2 + \eta_1^{-1}\|V_{g,h}\|_{L^2}^2
+	        \right),
+	    \]
+	    \[
+	        |(\alpha_4^k S_h,V_{g,h})|
+	        \le \frac{\Lambda_4}{2}\left(
+	            \eta_2\|S_h\|_{L^2}^2 + \eta_2^{-1}\|V_{g,h}\|_{L^2}^2
+	        \right),
+	    \]
+	    \[
+	        |(\alpha_6^k P_h,S_h)|
+	        \le \frac{\Lambda_6}{2}\left(
+	            \eta_3\|P_h\|_{L^2}^2 + \eta_3^{-1}\|S_h\|_{L^2}^2
+	        \right),
+	    \]
+	    \[
+	        |(\alpha_8^k S_h,V_{s,h})|
+	        \le \frac{\Lambda_8}{2}\left(
+	            \eta_4\|S_h\|_{L^2}^2 + \eta_4^{-1}\|V_{s,h}\|_{L^2}^2
+	        \right),
+	    \]
+	    \[
+	        |\alpha_{10}^k T_hV_{g,h}(1)|
+	        \le \frac{A_{10}}{2}\left(
+	            \eta_5 T_h^2 + \eta_5^{-1}|V_{g,h}(1)|^2
+	        \right).
+	    \]
+	    Together with the diagonal lower bounds and the direct bulk control
+	    from $\mu_Q M_h$, these estimates show that sufficiently large
+	    $\mu_Q$ and $\delta_h$ can absorb the mixed terms and recover a
+	    coercive bound on all of $Z_h$ without appealing to the cone
+	    restriction.  We do not optimize the resulting algebraic threshold
+	    conditions here, since the main text already provides the cleaner
+	    Route~A and Route~B statements used in the analysis.
+	    \end{chgblock}
+
+	    \begin{lemma}
+	        $\mathcal{Q}$ is a dense subset of $\left[0, \beta\right]$.
+	    \end{lemma}
     \begin{proof}
         Pick any $X_0 \in \left[0, \beta\right]$.
         For any $\epsilon > 0$, we can find $i \in \mathbb{N}_0$ such that

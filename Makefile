@@ -1,15 +1,21 @@
 DOC ?= flow-cell.tex
 
-.PHONY: latex latex-docker latex-flow-cell latex-wellposedness
+.PHONY: latex latex-docker paper paper-docker latex-flow-cell latex-wellposedness
 
 latex:
-	./latex/build-latex.sh "$(DOC)"
+	./scripts/build_paper.sh "$(DOC)"
 
 latex-docker:
-	./latex/docker-latex.sh "$(DOC)"
+	./scripts/build_paper_docker.sh "$(DOC)"
+
+paper:
+	./scripts/build_paper.sh "$(DOC)"
+
+paper-docker:
+	./scripts/build_paper_docker.sh "$(DOC)"
 
 latex-flow-cell:
-	./latex/build-latex.sh flow-cell.tex
+	./scripts/build_paper.sh flow-cell.tex
 
 latex-wellposedness:
-	./latex/build-latex.sh wellposedness_final.tex
+	./scripts/build_paper.sh wellposedness_final.tex

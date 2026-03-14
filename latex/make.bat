@@ -1,1 +1,0 @@
-docker run  --rm -v %cd%:/doc/ -t -i thomasweise/texlive pdflatex --output-directory=out/ flow-cell.tex

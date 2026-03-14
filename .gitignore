@@ -1,38 +1,33 @@
-# C programming executables and compiled objects
 *.exe
 *.o
 
-# latex
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+build/
+dist/
+*.egg-info/
+
+artifacts/
+results/
+scratch/
+visualization/
 
 *.log
 *.out
 *.aux
 *.toc
-
-# bibtex
 *.bbl
 *.blg
 *.fdb_latexmk
 *.fls
 *.synctex.gz
-
-# beamer
 *.nav
 *.snm
 
-# python
-__pycache__/
-.pytest_cache
-
-
-build/
-
-# ipython
-.ipynb_checkpoints/
-
-results/
-
-scratch/
-visualization/
-
 unstructured-mesh*
+structured-mesh*
+*.bp

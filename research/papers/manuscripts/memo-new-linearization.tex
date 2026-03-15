@@ -1,0 +1,476 @@
+\documentclass[11pt]{article}
+
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{bm}
+\usepackage{geometry}
+\geometry{margin=1in}
+
+\title{Memo: Lagged-Coefficient and Full Newton Linearizations}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\section{Nonlinear mixed formulation}
+
+This memo records two linearizations of the same mixed nonlinear problem:
+
+\begin{itemize}
+\item a lagged-coefficient linearization for robust global progress,
+\item a full Newton linearization for faster local convergence.
+\end{itemize}
+
+The idea is to use the lagged problem while the iterate is still far from the
+solution, then switch to the full Newton problem once the state is close
+enough that the Jacobian model is reliable.
+
+Let
+\[
+q := (P,S,V_G,V_S,T) \in Q_h,
+\qquad
+u := (U_G,U_L) \in W_h,
+\]
+and write the test variables as
+\[
+\hat q := (\hat P,\hat S,\hat V_G,\hat V_S,\hat t) \in Q_h,
+\qquad
+\hat u := (\hat U_G,\hat U_L) \in W_h.
+\]
+
+The mixed problem is
+\begin{align}
+\mathcal A(q;\hat q) + b(\hat q,u)
+&= 0
+\qquad
+\forall \hat q \in Q_h,
+\label{eq:mixed-a}
+\\
+b(q,\hat u)
+&= \ell(\hat u)
+\qquad
+\forall \hat u \in W_h.
+\label{eq:mixed-b}
+\end{align}
+
+The constraint operator $b$ is linear and does not change under either
+linearization. The nonlinear block splits into gas and liquid pieces:
+\[
+\mathcal A(q;\hat q)
+:=
+\mathcal A_G(q;\hat q_G)
++
+\mathcal A_L(q;\hat q_L),
+\]
+where
+\[
+\hat q_G := (\hat P,\hat V_G),
+\qquad
+\hat q_L := (\hat S,\hat t,\hat V_S).
+\]
+
+\subsection{Gas block}
+
+\[
+\mathcal A_G(q;\hat q_G)
+=
+\bigl(KP\lambda_G(S)V_G,\hat V_G\bigr)
+-
+\int_0^\varphi P F(P)\hat P\,dy.
+\]
+
+\subsection{Liquid block}
+
+\[
+\mathcal A_L(q;\hat q_L)
+=
+\bigl(\nu K(\lambda_L(S)V_G + D(S)V_S),\hat V_S\bigr)
++
+P_G^w\int_0^\varphi F(P)\hat S\,dy
++
+\nu K\lambda_L(T)V_G(1)\hat t.
+\]
+
+The last term is the outlet trace coupling introduced by the Lagrange
+multiplier $T$.
+
+\section{Coefficient maps and derivatives}
+
+For later use define
+\begin{align*}
+M_G(P,S) &:= KP\lambda_G(S), \\
+M_{LG}(S) &:= \nu K\lambda_L(S), \\
+M_{LS}(S) &:= \nu K D(S), \\
+\Phi_G(P) &:= P F(P), \\
+\Phi_L(P) &:= P_G^w F(P), \\
+\beta(T) &:= \nu K\lambda_L(T).
+\end{align*}
+
+Then
+\begin{align*}
+\mathcal A_G(q;\hat q_G)
+&=
+\bigl(M_G(P,S)V_G,\hat V_G\bigr)
+-
+\int_0^\varphi \Phi_G(P)\hat P\,dy,
+\\
+\mathcal A_L(q;\hat q_L)
+&=
+\bigl(M_{LG}(S)V_G + M_{LS}(S)V_S,\hat V_S\bigr)
++
+\int_0^\varphi \Phi_L(P)\hat S\,dy
++
+\beta(T)V_G(1)\hat t.
+\end{align*}
+
+The derivatives needed for the full Newton model are
+\begin{align*}
+\partial_P M_G(P,S) &= K\lambda_G(S), \\
+\partial_S M_G(P,S) &= KP\lambda_G'(S), \\
+M_{LG}'(S) &= \nu K\lambda_L'(S), \\
+M_{LS}'(S) &= \nu K D'(S), \\
+\Phi_G'(P) &= F(P) + P F'(P), \\
+\Phi_L'(P) &= P_G^w F'(P), \\
+\beta'(T) &= \nu K\lambda_L'(T).
+\end{align*}
+
+\section{One linearization operator}
+
+Let $q^n=(P^n,S^n,V_G^n,V_S^n,T^n)$ be the current iterate. The
+construction starts from a lagged base operator that freezes the nonlinear
+constitutive coefficients at $q^n$ and keeps the scalar source terms affine in
+$P$:
+\begin{align*}
+m_G^n &:= M_G(P^n,S^n), \\
+m_{LG}^n &:= M_{LG}(S^n), \\
+m_{LS}^n &:= M_{LS}(S^n), \\
+c_G^n &:= \Phi_G'(P^n) = F(P^n) + P^n F'(P^n), \\
+c_L^n &:= \Phi_L'(P^n) = P_G^w F'(P^n), \\
+\beta^n &:= \beta(T^n) = \nu K\lambda_L(T^n).
+\end{align*}
+
+Define the lagged base bilinear form
+\begin{align}
+a_n^{\mathrm{Lag}}(q,\hat q)
+&=
+-\int_0^\varphi c_G^n P\hat P\,dy
++ \bigl(m_G^n V_G,\hat V_G\bigr)
++ \int_0^\varphi c_L^n P\hat S\,dy \notag\\
+&\quad
++ \bigl(m_{LG}^n V_G + m_{LS}^n V_S,\hat V_S\bigr)
++ \beta^n V_G(1)\hat t.
+\label{eq:a-lag}
+\end{align}
+
+The matching affine right-hand side is
+\begin{align}
+f_n^{\mathrm{Lag}}(\hat q)
+&:=
+-\mathcal A(q^n;\hat q) + a_n^{\mathrm{Lag}}(q^n,\hat q) \notag\\
+&=
+\int_0^\varphi \rho_{G}^n \hat P\,dy
+- \int_0^\varphi \rho_{L}^n \hat S\,dy,
+\label{eq:f-lag}
+\end{align}
+with
+\begin{align*}
+\rho_G^n
+&:= \Phi_G(P^n) - c_G^n P^n
+= -(P^n)^2 F'(P^n),
+\\
+\rho_L^n
+&:= \Phi_L(P^n) - c_L^n P^n
+= P_G^w\bigl(F(P^n) - F'(P^n)P^n\bigr).
+\end{align*}
+
+This is the safer Picard-type core. It retains the positive frozen flux
+coefficients in the $V_G$ and $V_S$ channels while omitting the off-diagonal
+Jacobian couplings in $P$, $S$, and $T$.
+
+To recover full Newton, add the first-order Jacobian corrections. Introduce the
+coefficients
+\begin{align*}
+\alpha_1^n &:= F(P^n) + P^n F'(P^n), \\
+\alpha_2^n &:= -(P^n)^2 F'(P^n), \\
+\alpha_3^n &:= K\lambda_G(S^n)V_G^n, \\
+\alpha_4^n &:= KP^n\lambda_G'(S^n)V_G^n, \\
+\alpha_5^n &:= KP^n\lambda_G(S^n), \\
+\alpha_6^n &:= P_G^w F'(P^n), \\
+\alpha_7^n &:= \nu K\lambda_L(S^n), \\
+\alpha_8^n &:= \nu K\bigl(\lambda_L'(S^n)V_G^n + D'(S^n)V_S^n\bigr), \\
+\alpha_9^n &:= \nu K D(S^n), \\
+\alpha_{10}^n &:= \nu K\lambda_L(T^n), \\
+\alpha_{11}^n &:= \nu K\lambda_L'(T^n)V_G^n(1).
+\end{align*}
+
+Notice that
+\[
+\alpha_1^n = c_G^n,
+\qquad
+\alpha_5^n = m_G^n,
+\qquad
+\alpha_6^n = c_L^n,
+\qquad
+\alpha_7^n = m_{LG}^n,
+\qquad
+\alpha_9^n = m_{LS}^n,
+\qquad
+\alpha_{10}^n = \beta^n.
+\]
+So the lagged operator is already the diagonal part of the full Newton
+operator. The extra Jacobian corrections are
+\begin{equation}
+\label{eq:delta-a-n}
+\Delta a_n^{\mathrm{N}}(q,\hat q)
+:=
+\bigl(\alpha_3^n P + \alpha_4^n S,\hat V_G\bigr)
++
+\bigl(\alpha_8^n S,\hat V_S\bigr)
++
+\alpha_{11}^n T\hat t.
+\end{equation}
+Hence a single operator family covers both lagged and full Newton. For a switch
+parameter $\theta_n \in [0,1]$, define
+\begin{align}
+a_n^{\theta_n}(q,\hat q)
+&:=
+a_n^{\mathrm{Lag}}(q,\hat q)
++
+\theta_n \Delta a_n^{\mathrm{N}}(q,\hat q),
+\label{eq:a-theta}
+\\
+f_n^{\theta_n}(\hat q)
+&:=
+f_n^{\mathrm{Lag}}(\hat q)
++
+\theta_n \Delta f_n^{\mathrm{N}}(\hat q).
+\label{eq:f-theta}
+\end{align}
+
+To match the main manuscript, we wrap this family in the same optional
+regularization:
+\begin{align}
+B_h(q,\hat q) &:= V_G(1)\hat V_G(1),
+\label{eq:Bh-memo}
+\\
+M_h(q,\hat q)
+&:= (P,\hat P) + (S,\hat S) + (V_G,\hat V_G) + (V_S,\hat V_S) + T\hat t,
+\label{eq:Mh-memo}
+\\
+a_{n,\delta_h,\mu_Q}^{\theta_n}(q,\hat q)
+&:=
+a_n^{\theta_n}(q,\hat q)
++
+\delta_h B_h(q,\hat q)
++
+\mu_Q M_h(q,\hat q).
+\label{eq:a-theta-reg}
+\end{align}
+Setting $\delta_h=\mu_Q=0$ recovers the unregularized operator
+$a_n^{\theta_n}$.
+
+The practical linearized mixed problem is: find
+\[
+(q^{n+1},u^{n+1}) \in Q_h \times W_h
+\]
+such that
+\begin{align}
+a_{n,\delta_h,\mu_Q}^{\theta_n}(q^{n+1},\hat q)
++ b(\hat q,u^{n+1})
+&=
+f_n^{\theta_n}(\hat q)
+\qquad
+\forall \hat q \in Q_h,
+\label{eq:theta-a}
+\\
+b(q^{n+1},\hat u)
+&=
+\ell(\hat u)
+\qquad
+\forall \hat u \in W_h.
+\label{eq:theta-b}
+\end{align}
+The right-hand side is unchanged by the regularization, just as in the main
+manuscript: $\delta_h B_h + \mu_Q M_h$ modifies only the linear solve.
+
+The affine defect added by the Newton correction is
+\begin{align}
+\Delta f_n^{\mathrm{N}}(\hat q)
+&:=
+\Delta a_n^{\mathrm{N}}(q^n,\hat q) \notag\\
+&=
+\bigl(\alpha_3^n P^n + \alpha_4^n S^n,\hat V_G\bigr)
++
+\bigl(\alpha_8^n S^n,\hat V_S\bigr)
++
+\alpha_{11}^n T^n \hat t.
+\label{eq:delta-f-n}
+\end{align}
+
+Since $\alpha_3^n P^n = \alpha_5^n V_G^n$, the first term in
+\eqref{eq:delta-f-n} is the same affine defect that appears in the expanded
+Jacobian form from the manuscript.
+
+Now there is only one operator:
+
+\begin{itemize}
+\item $\theta_n = 0$ gives the lagged-coefficient solve,
+\item $\theta_n = 1$ gives the full Newton solve,
+\item $0 < \theta_n < 1$ gives a blended linearization if we want a smoother
+transition.
+\end{itemize}
+
+The Newton correction adds exactly the couplings that the lagged method drops:
+\[
+P \leftrightarrow V_G,
+\qquad
+S \leftrightarrow V_G,
+\qquad
+S \leftrightarrow V_S,
+\qquad
+T \leftrightarrow \hat t.
+\]
+
+\subsection{Correction form}
+
+For switching strategies it is often more natural to solve for a correction
+\[
+\delta q^n := q^{n+1} - q^n,
+\qquad
+\delta u^n := u^{n+1} - u^n.
+\]
+Define the residuals
+\begin{align*}
+\mathcal R_q^n(\hat q)
+&:= \mathcal A(q^n;\hat q) + b(\hat q,u^n), \\
+\mathcal R_u^n(\hat u)
+&:= b(q^n,\hat u) - \ell(\hat u).
+\end{align*}
+Then the correction equation can also be written with the same single operator:
+\begin{align}
+a_{n,\delta_h,\mu_Q}^{\theta_n}(\delta q^n,\hat q)
++ b(\hat q,\delta u^n)
+&=
+-\mathcal R_q^n(\hat q),
+\label{eq:newton-corr-a}
+\\
+b(\delta q^n,\hat u)
+&=
+-\mathcal R_u^n(\hat u).
+\label{eq:newton-corr-b}
+\end{align}
+If the current iterate already satisfies the linear constraints exactly, then
+$\mathcal R_u^n \equiv 0$ and only the nonlinear residual remains.
+
+\section{Analysis of the two linearized problems}
+
+Let
+\[
+Z_h
+:=
+\{ q_h \in Q_h \mid b(q_h,w_h)=0 \ \forall w_h \in W_h \}
+\]
+be the kernel of the constraint operator. Both linearizations share the same
+Babu\v{s}ka--Brezzi backbone because the $b$-block is identical in
+\eqref{eq:theta-b}.
+
+\subsection{Common ingredients}
+
+There are three pieces common to both analyses:
+
+\begin{itemize}
+\item Continuity of $a_n^{\theta_n}$ follows from
+bounded coefficients and bounded derivatives of
+$\lambda_G$, $\lambda_L$, $D$, and $F$ on the admissible iterate range.
+\item The discrete inf-sup constant for $b$ is the same as in the original mixed
+problem.
+\item On $Z_h$, the variables $P$ and $S$ are tied to $V_G$ and $V_S$ through
+the mixed constraints, so the flux terms are the main source of coercivity.
+\end{itemize}
+
+\subsection{Lagged problem}
+
+The lagged form is the easiest place to start. Its diagonal $Q_h$-block is
+\[
+\bigl(m_G^n V_G,\hat V_G\bigr)
++
+\bigl(m_{LG}^n V_G + m_{LS}^n V_S,\hat V_S\bigr)
++
+\beta^n V_G(1)\hat t,
+\]
+and, on $Z_h$, the leading positive terms are
+\[
+\bigl(m_G^n V_G,V_G\bigr)
++
+\bigl(m_{LS}^n V_S,V_S\bigr).
+\]
+If
+\[
+m_G^n \ge m_G^\ast > 0,
+\qquad
+m_{LS}^n \ge m_{LS}^\ast > 0,
+\]
+and the source slopes are bounded, then the lagged problem is the natural
+candidate for a first well-posedness result. In practice it should either be
+coercive on $Z_h$ directly or become so after a small $Q_h$-mass shift.
+
+\subsection{Full Newton problem}
+
+The full Newton problem is a perturbation of the lagged problem by the terms in
+\eqref{eq:delta-a-n}. Those terms are useful for local convergence, but they
+also introduce sign-indefinite couplings. So the cleanest route is:
+
+\begin{itemize}
+\item first prove well-posedness for the lagged problem,
+\item then treat $\Delta a_n^{\mathrm{N}}$ as a bounded perturbation,
+\item or add the same regularization already built into
+$a_{n,\delta_h,\mu_Q}^{\theta_n}$.
+\end{itemize}
+
+This gives a single framework:
+
+\begin{itemize}
+\item for the lagged problem, one can often take $\delta_h=0$ and perhaps only a
+small or zero $\mu_Q$;
+\item for the full Newton problem, $\delta_h$ and $\mu_Q$ provide a direct
+way to control the extra trace and mixed terms.
+\end{itemize}
+
+So if we want to analyze both problems, the most efficient route is:
+
+\begin{enumerate}
+\item establish the inf-sup result once for $b$,
+\item prove kernel coercivity first for $a_n^{\mathrm{Lag}}$,
+\item treat the $\theta_n=1$ case of $a_n^{\theta_n}$ as a perturbation of
+$a_n^{\mathrm{Lag}}$,
+\item add $\delta_h B_h + \mu_Q M_h$ whenever the Newton couplings are too large
+for a direct perturbation argument.
+\end{enumerate}
+
+\section{Solver strategy}
+
+A practical hybrid iteration is:
+
+\begin{enumerate}
+\item Start with $\theta_n=0$ to obtain a stable admissible state.
+\item Monitor either the nonlinear residual or the relative update
+$\|q^{n+1}-q^n\|/\|q^n\|$.
+\item Switch to $\theta_n=1$ and use the correction equation
+\eqref{eq:newton-corr-a}--\eqref{eq:newton-corr-b} once the iterate is close
+enough that the Jacobian couplings are no longer destabilizing.
+\item If a hard switch is too abrupt, increase $\theta_n$ gradually in
+$[0,1]$ instead of jumping directly from $0$ to $1$.
+\item Use damping or line search after the switch, and keep the optional
+regularization $\delta_h B_h + \mu_Q M_h$ available if the Newton step is too
+aggressive.
+\end{enumerate}
+
+This gives the usual tradeoff we want:
+
+\begin{itemize}
+\item lagged coefficients for robustness far from the solution,
+\item full Newton for faster local convergence near the solution,
+\item one common mixed saddle-point structure throughout.
+\end{itemize}
+
+\end{document}

@@ -22,6 +22,9 @@ latex-flow-cell:
 latex-wellposedness:
 	./scripts/build_paper.sh wellposedness_final.tex
 
+latex-new-linearization:
+	./scripts/build_paper.sh memo-new-linearization.tex
+
 docs:
 	mkdir -p "$(DOCS_BUILD_DIR)/doctrees" "$(DOCS_BUILD_DIR)/html"
 	export PYTHONPATH="src$${PYTHONPATH:+:$${PYTHONPATH}}"; \

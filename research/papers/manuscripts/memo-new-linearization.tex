@@ -4,473 +4,285 @@
 \usepackage{bm}
 \usepackage{geometry}
 \geometry{margin=1in}
+\newcommand{\vect}[1]{\boldsymbol{#1}}
+\newcommand{\mat}[1]{\boldsymbol{#1}}
+\usepackage{amsthm}
+\newtheorem{assumption}{Assumption}
+\newtheorem{definition}{Definition}
+\newtheorem{remark}{Remark}
+\newtheorem{lemma}{Lemma}
+\newtheorem{theorem}{Theorem}
 
-\title{Memo: Lagged-Coefficient and Full Newton Linearizations}
+
+\title{Memo: New Newton Linearizations}
 \date{}
 
 \begin{document}
 
 \maketitle
 
-\section{Nonlinear mixed formulation}
+    \section{Problem Setup}\label{sec:problem-setup}
+    Let $\Omega \subset \mathbb{R}^2$ be a bounded Lipschitz domain.
+    We study the system
+    \begin{subequations}
+        \label{eq:20}
+        \begin{align}
+            \nabla \cdot\vect{U}_\text{G} =&
+            \mathbf{1}_{A} F_G\left(P\right), \\
+            \vect{U}_\text{G} =& \Lambda_G\left(P, S\right)\mat{K}_\text{G}\vect{V}_\text{G}, \\
+            \vect{V}_\text{G} =& - \nabla P,
+        \end{align}
+    \end{subequations}
+    and
+    \begin{subequations}
+        \label{eq:21}
+        \begin{align}
+            \nabla \cdot \vect{U}_\text{L} =&
+            - \mathbf{1}_{A} F_L\left(P\right), \\
+            \vect{U}_\text{L} =& \mat{K}_\text{L}\left[
+                \Lambda_\text{L}\left(S\right)\vect{V}_\text{G}
+                +\Lambda_\text{S}\left(S\right)\vect{V}_\text{S}
+            \right], \\
+            \vect{V}_\text{S} =& - \nabla S,
+        \end{align}
+    \end{subequations}
+    in $\Omega$ with boundary conditions
+    \begin{subequations}
+        \label{eq:22}
+        \begin{align}
+            \vect{U}_\text{G}\cdot\vect{n} =& 0,
+            &\text{on }& \Gamma_{\text{wall}}, \\
+            P =& P_\text{in},
+            &\text{on }& \Gamma_\text{in}, \\
+            P =& P_\text{out},
+            &\text{on }& \Gamma_\text{out},
+        \end{align}
+    \end{subequations}
+    and 
+    \begin{subequations}
+        \label{eq:23}
+        \begin{align}
+            \vect{U}_\text{L}\cdot \vect{n} =& 0,
+            &\text{on }& \Gamma_{\text{wall}}, \\
+            S =& 1-\delta_S, 
+            &\text{on }& \Gamma_\text{in}, \\
+            \vect{U}_\text{L}\cdot\vect{n} =&
+            \left(\mat{K}_\text{L}\Lambda_\text{L}\left(S\right)\vect{V}_\text{G}\right)\cdot\vect{n},
+            &\text{on }& \Gamma_\text{out}.
+        \end{align}
+    \end{subequations}
+    We interpret \eqref{eq:20}--\eqref{eq:23} in the weak sense.
+    The Dirichlet conditions for $P$ and $S$ are imposed through the
+    $H^{1/2}$-traces of $P$ and $S$, while the flux conditions on
+    $\Gamma_\text{wall}$ and $\Gamma_\text{out}$ are imposed through the
+    normal trace of $H\left(\mathrm{div};\Omega\right)$ fields.
 
-This memo records two linearizations of the same mixed nonlinear problem:
+    \begin{assumption}[Smooth constitutive data and weak regularity]
+        \label{ass:regularity}
+        Let $I_P\subset (0,\infty)$ be an interval containing the
+        essential range of $P$, let $A\subseteq \Omega$ be measurable, and
+        write $\mathbf{1}_A$ for its characteristic function. Assume that
+        $\Gamma_\text{in}$, $\Gamma_\text{out}$, and $\Gamma_\text{wall}$ are
+        pairwise disjoint relatively open portions of $\partial\Omega$ whose
+        closures cover $\partial\Omega$, and let $\vect{n}$ denote the unit
+        outward normal on $\partial\Omega$. The boundary data satisfy
+        $P_\text{in},P_\text{out}\in I_P$, and $\delta_S\in(0,1/2)$ is a fixed
+        constant. Assume also that
+        \[
+            F_\alpha \in C^2\left(I_P\right), \qquad
+            F_\alpha\left(p\right) > 0, \qquad
+            F_\alpha^\prime\left(p\right) < 0,
+            \qquad \alpha\in\{\mathrm{L},\mathrm{G}\},
+        \]
+        for every $p\in I_P$, and that
+        \[
+            \Lambda_G \in C^2\left(I_P\times[0,1]\right), \qquad
+            \Lambda_\text{L}, \Lambda_\text{S} \in C^2\left([0,1]\right).
+        \]
+        For each fixed $p\in I_P$, the map
+        $s\mapsto \Lambda_G\left(p,s\right)$ is strictly decreasing on $[0,1]$
+        and satisfies
+        \[
+            \Lambda_G\left(p,0\right)=p,
+            \qquad
+            \Lambda_G\left(p,1\right)=0.
+        \]
+        The map $s\mapsto \Lambda_\text{L}\left(s\right)$ is strictly
+        increasing on $[0,1]$ with
+        $\Lambda_\text{L}\left(0\right)=0$ and
+        $\Lambda_\text{L}\left(1\right)=1$, while
+        $s\mapsto \Lambda_\text{S}\left(s\right)$ is strictly decreasing on
+        $[0,1]$. Finally, $\mat{K}_\text{G}$ and $\mat{K}_\text{L}$ are
+        constant diagonal matrices with strictly positive entries, and the
+        unknowns satisfy
+        \[
+            P,S\in H^1\left(\Omega\right), \qquad
+            \vect{V}_\text{G},\vect{V}_\text{S}\in L^2\left(\Omega\right)^2,
+            \qquad
+            \vect{U}_\text{G},\vect{U}_\text{L}\in H\left(\mathrm{div}; \Omega\right).
+        \]
+        The identities $\vect{V}_\text{G}=-\nabla P$ and
+        $\vect{V}_\text{S}=-\nabla S$ hold in $L^2\left(\Omega\right)^2$, the
+        divergence equations hold in $L^2\left(\Omega\right)$, and the boundary
+        conditions are imposed in the trace sense appropriate to these spaces.
+    \end{assumption}
+    \begin{assumption}[Bounds]
+        \label{ass:bounds}
+        There exist positive constants $\delta_S$,
+        $\underline{u}_\text{out}$, $\underline{P}$, and $\underline{S}$ such that
+        \[
+            \underline{S} \le S \le 1 - \delta_S,
+            \quad \delta_S \ll 1,
+            \quad \text{a.e. in } \Omega, 
+        \]
+        and
+        \[
+            P\ge \underline{P}
+            \qquad \text{a.e. in } \Omega, \qquad
+            P_\text{in}>P_\text{out}\ge \underline{P}.
+        \]
+        Assume moreover that the normal trace
+        $\left(\vect{U}_\text{L}\cdot\vect{n}\right)|_{\Gamma_\text{out}}$
+        belongs to $L^2\left(\Gamma_\text{out}\right)$ and satisfies
+        \[
+            \vect{U}_\text{L}\cdot\vect{n}\ge \underline{u}_{\mathrm{out}}
+            \qquad \text{a.e. on } \Gamma_\text{out}.
+        \]
+    \end{assumption}
 
-\begin{itemize}
-\item a lagged-coefficient linearization for robust global progress,
-\item a full Newton linearization for faster local convergence.
-\end{itemize}
+    Formally, combining the outlet condition in \eqref{eq:23} with the
+    constitutive relation in \eqref{eq:21} yields
+    \[
+        \left(\mat{K}_\text{L}\Lambda_\text{S}\left(S\right)\vect{V}_\text{S}\right)\cdot\vect{n}
+        = 0
+        \qquad \text{on } \Gamma_\text{out},
+    \]
+    whenever the displayed normal traces are well defined.
 
-The idea is to use the lagged problem while the iterate is still far from the
-solution, then switch to the full Newton problem once the state is close
-enough that the Jacobian model is reliable.
 
-Let
+
+\section{Mixed Finite Element Method}\label{sec:fem}
+We consider an unstructured triangular mesh $\mathcal{T}_h$ of $\Omega$
+and define the Raviart--Thomas space of order $d\ge 0$,
 \[
-q := (P,S,V_G,V_S,T) \in Q_h,
-\qquad
-u := (U_G,U_L) \in W_h,
-\]
-and write the test variables as
-\[
-\hat q := (\hat P,\hat S,\hat V_G,\hat V_S,\hat t) \in Q_h,
-\qquad
-\hat u := (\hat U_G,\hat U_L) \in W_h.
-\]
-
-The mixed problem is
-\begin{align}
-\mathcal A(q;\hat q) + b(\hat q,u)
-&= 0
-\qquad
-\forall \hat q \in Q_h,
-\label{eq:mixed-a}
-\\
-b(q,\hat u)
-&= \ell(\hat u)
-\qquad
-\forall \hat u \in W_h.
-\label{eq:mixed-b}
-\end{align}
-
-The constraint operator $b$ is linear and does not change under either
-linearization. The nonlinear block splits into gas and liquid pieces:
-\[
-\mathcal A(q;\hat q)
-:=
-\mathcal A_G(q;\hat q_G)
-+
-\mathcal A_L(q;\hat q_L),
+    \mathrm{RT}_d\left(\mathcal{T}_h\right)
+    = \left\{\vect{v}_h\in H\left(\mathrm{div};\Omega\right) :
+    \vect{v}_h|_K \in \mathrm{RT}_d\left(K\right),
+    \quad \forall K\in \mathcal{T}_h\right\},
 \]
 where
 \[
-\hat q_G := (\hat P,\hat V_G),
-\qquad
-\hat q_L := (\hat S,\hat t,\hat V_S).
+    \mathrm{RT}_d\left(K\right)
+    = \left[\mathcal{P}_d\left(K\right)\right]^2
+    + \vect{x}\mathcal{P}_d\left(K\right),
 \]
-
-\subsection{Gas block}
-
+and $\mathcal{P}_d\left(K\right)$ is the space of polynomials of degree
+at most $d$ on the triangle $K$.
+We also define the discontinuous piecewise polynomial space
 \[
-\mathcal A_G(q;\hat q_G)
-=
-\bigl(KP\lambda_G(S)V_G,\hat V_G\bigr)
--
-\int_0^\varphi P F(P)\hat P\,dy.
+    \mathcal{X}_d\left(\mathcal{T}_h\right)
+    = \left\{v_h\in L^2\left(\Omega\right) :
+    v_h|_K \in \mathcal{P}_d\left(K\right),
+    \quad \forall K\in \mathcal{T}_h\right\}.
 \]
-
-\subsection{Liquid block}
-
+The mixed finite element spaces for the discretization of the product spaces
+\eqref{eq:20}--\eqref{eq:23} are
 \[
-\mathcal A_L(q;\hat q_L)
-=
-\bigl(\nu K(\lambda_L(S)V_G + D(S)V_S),\hat V_S\bigr)
-+
-P_G^w\int_0^\varphi F(P)\hat S\,dy
-+
-\nu K\lambda_L(T)V_G(1)\hat t.
+    W_h = \mathrm{RT}_d\left(\mathcal{T}_h\right)^2, \qquad
+    Q_h = 
+    \mathcal{X}_{d-1}\left(\mathcal{T}_h\right)^2
+    \times \mathrm{RT}_d\left(\mathcal{T}_h\right)
+    \times \mathcal{X}_{d-1}\left(\mathcal{T}_h\right)
+    \times \mathbb{R},
 \]
-
-The last term is the outlet trace coupling introduced by the Lagrange
-multiplier $T$.
-
-\section{Coefficient maps and derivatives}
-
-For later use define
-\begin{align*}
-M_G(P,S) &:= KP\lambda_G(S), \\
-M_{LG}(S) &:= \nu K\lambda_L(S), \\
-M_{LS}(S) &:= \nu K D(S), \\
-\Phi_G(P) &:= P F(P), \\
-\Phi_L(P) &:= P_G^w F(P), \\
-\beta(T) &:= \nu K\lambda_L(T).
-\end{align*}
-
-Then
-\begin{align*}
-\mathcal A_G(q;\hat q_G)
-&=
-\bigl(M_G(P,S)V_G,\hat V_G\bigr)
--
-\int_0^\varphi \Phi_G(P)\hat P\,dy,
-\\
-\mathcal A_L(q;\hat q_L)
-&=
-\bigl(M_{LG}(S)V_G + M_{LS}(S)V_S,\hat V_S\bigr)
-+
-\int_0^\varphi \Phi_L(P)\hat S\,dy
-+
-\beta(T)V_G(1)\hat t.
-\end{align*}
-
-The derivatives needed for the full Newton model are
-\begin{align*}
-\partial_P M_G(P,S) &= K\lambda_G(S), \\
-\partial_S M_G(P,S) &= KP\lambda_G'(S), \\
-M_{LG}'(S) &= \nu K\lambda_L'(S), \\
-M_{LS}'(S) &= \nu K D'(S), \\
-\Phi_G'(P) &= F(P) + P F'(P), \\
-\Phi_L'(P) &= P_G^w F'(P), \\
-\beta'(T) &= \nu K\lambda_L'(T).
-\end{align*}
-
-\section{One linearization operator}
-
-Let $q^n=(P^n,S^n,V_G^n,V_S^n,T^n)$ be the current iterate. The
-construction starts from a lagged base operator that freezes the nonlinear
-constitutive coefficients at $q^n$ and keeps the scalar source terms affine in
-$P$:
-\begin{align*}
-m_G^n &:= M_G(P^n,S^n), \\
-m_{LG}^n &:= M_{LG}(S^n), \\
-m_{LS}^n &:= M_{LS}(S^n), \\
-c_G^n &:= \Phi_G'(P^n) = F(P^n) + P^n F'(P^n), \\
-c_L^n &:= \Phi_L'(P^n) = P_G^w F'(P^n), \\
-\beta^n &:= \beta(T^n) = \nu K\lambda_L(T^n).
-\end{align*}
-
-Define the lagged base bilinear form
-\begin{align}
-a_n^{\mathrm{Lag}}(q,\hat q)
-&=
--\int_0^\varphi c_G^n P\hat P\,dy
-+ \bigl(m_G^n V_G,\hat V_G\bigr)
-+ \int_0^\varphi c_L^n P\hat S\,dy \notag\\
-&\quad
-+ \bigl(m_{LG}^n V_G + m_{LS}^n V_S,\hat V_S\bigr)
-+ \beta^n V_G(1)\hat t.
-\label{eq:a-lag}
-\end{align}
-
-The matching affine right-hand side is
-\begin{align}
-f_n^{\mathrm{Lag}}(\hat q)
-&:=
--\mathcal A(q^n;\hat q) + a_n^{\mathrm{Lag}}(q^n,\hat q) \notag\\
-&=
-\int_0^\varphi \rho_{G}^n \hat P\,dy
-- \int_0^\varphi \rho_{L}^n \hat S\,dy,
-\label{eq:f-lag}
-\end{align}
-with
-\begin{align*}
-\rho_G^n
-&:= \Phi_G(P^n) - c_G^n P^n
-= -(P^n)^2 F'(P^n),
-\\
-\rho_L^n
-&:= \Phi_L(P^n) - c_L^n P^n
-= P_G^w\bigl(F(P^n) - F'(P^n)P^n\bigr).
-\end{align*}
-
-This is the safer Picard-type core. It retains the positive frozen flux
-coefficients in the $V_G$ and $V_S$ channels while omitting the off-diagonal
-Jacobian couplings in $P$, $S$, and $T$.
-
-To recover full Newton, add the first-order Jacobian corrections. Introduce the
-coefficients
-\begin{align*}
-\alpha_1^n &:= F(P^n) + P^n F'(P^n), \\
-\alpha_2^n &:= -(P^n)^2 F'(P^n), \\
-\alpha_3^n &:= K\lambda_G(S^n)V_G^n, \\
-\alpha_4^n &:= KP^n\lambda_G'(S^n)V_G^n, \\
-\alpha_5^n &:= KP^n\lambda_G(S^n), \\
-\alpha_6^n &:= P_G^w F'(P^n), \\
-\alpha_7^n &:= \nu K\lambda_L(S^n), \\
-\alpha_8^n &:= \nu K\bigl(\lambda_L'(S^n)V_G^n + D'(S^n)V_S^n\bigr), \\
-\alpha_9^n &:= \nu K D(S^n), \\
-\alpha_{10}^n &:= \nu K\lambda_L(T^n), \\
-\alpha_{11}^n &:= \nu K\lambda_L'(T^n)V_G^n(1).
-\end{align*}
-
-Notice that
+with norms
 \[
-\alpha_1^n = c_G^n,
-\qquad
-\alpha_5^n = m_G^n,
-\qquad
-\alpha_6^n = c_L^n,
-\qquad
-\alpha_7^n = m_{LG}^n,
-\qquad
-\alpha_9^n = m_{LS}^n,
-\qquad
-\alpha_{10}^n = \beta^n.
+    \|w\|_{W_h}^2 =
+    \|w_1\|_{H\left(\mathrm{div};\Omega\right)}^2
+    + \|w_2\|_{H\left(\mathrm{div};\Omega\right)}^2,
+    \quad w=(w_1,w_2)\in  W_h,
 \]
-So the lagged operator is already the diagonal part of the full Newton
-operator. The extra Jacobian corrections are
-\begin{equation}
-\label{eq:delta-a-n}
-\Delta a_n^{\mathrm{N}}(q,\hat q)
-:=
-\bigl(\alpha_3^n P + \alpha_4^n S,\hat V_G\bigr)
-+
-\bigl(\alpha_8^n S,\hat V_S\bigr)
-+
-\alpha_{11}^n T\hat t.
-\end{equation}
-Hence a single operator family covers both lagged and full Newton. For a switch
-parameter $\theta_n \in [0,1]$, define
-\begin{align}
-a_n^{\theta_n}(q,\hat q)
-&:=
-a_n^{\mathrm{Lag}}(q,\hat q)
-+
-\theta_n \Delta a_n^{\mathrm{N}}(q,\hat q),
-\label{eq:a-theta}
-\\
-f_n^{\theta_n}(\hat q)
-&:=
-f_n^{\mathrm{Lag}}(\hat q)
-+
-\theta_n \Delta f_n^{\mathrm{N}}(\hat q).
-\label{eq:f-theta}
-\end{align}
-
-To match the main manuscript, we wrap this family in the same optional
-regularization:
-\begin{align}
-B_h(q,\hat q) &:= V_G(1)\hat V_G(1),
-\label{eq:Bh-memo}
-\\
-M_h(q,\hat q)
-&:= (P,\hat P) + (S,\hat S) + (V_G,\hat V_G) + (V_S,\hat V_S) + T\hat t,
-\label{eq:Mh-memo}
-\\
-a_{n,\delta_h,\mu_Q}^{\theta_n}(q,\hat q)
-&:=
-a_n^{\theta_n}(q,\hat q)
-+
-\delta_h B_h(q,\hat q)
-+
-\mu_Q M_h(q,\hat q).
-\label{eq:a-theta-reg}
-\end{align}
-Setting $\delta_h=\mu_Q=0$ recovers the unregularized operator
-$a_n^{\theta_n}$.
-
-The practical linearized mixed problem is: find
+and either
 \[
-(q^{n+1},u^{n+1}) \in Q_h \times W_h
+    \|q\|_{Q_{h},1}^2
+    = \|q\|_{Q_h}^2
+    + \|\vect{V}_{\mathrm{G},h}\cdot\vect{n}\|_{L^2(\Gamma_\text{out})}^2,
 \]
-such that
-\begin{align}
-a_{n,\delta_h,\mu_Q}^{\theta_n}(q^{n+1},\hat q)
-+ b(\hat q,u^{n+1})
-&=
-f_n^{\theta_n}(\hat q)
-\qquad
-\forall \hat q \in Q_h,
-\label{eq:theta-a}
-\\
-b(q^{n+1},\hat u)
-&=
-\ell(\hat u)
-\qquad
-\forall \hat u \in W_h.
-\label{eq:theta-b}
-\end{align}
-The right-hand side is unchanged by the regularization, just as in the main
-manuscript: $\delta_h B_h + \mu_Q M_h$ modifies only the linear solve.
-
-The affine defect added by the Newton correction is
-\begin{align}
-\Delta f_n^{\mathrm{N}}(\hat q)
-&:=
-\Delta a_n^{\mathrm{N}}(q^n,\hat q) \notag\\
-&=
-\bigl(\alpha_3^n P^n + \alpha_4^n S^n,\hat V_G\bigr)
-+
-\bigl(\alpha_8^n S^n,\hat V_S\bigr)
-+
-\alpha_{11}^n T^n \hat t.
-\label{eq:delta-f-n}
-\end{align}
-
-Since $\alpha_3^n P^n = \alpha_5^n V_G^n$, the first term in
-\eqref{eq:delta-f-n} is the same affine defect that appears in the expanded
-Jacobian form from the manuscript.
-
-Now there is only one operator:
-
-\begin{itemize}
-\item $\theta_n = 0$ gives the lagged-coefficient solve,
-\item $\theta_n = 1$ gives the full Newton solve,
-\item $0 < \theta_n < 1$ gives a blended linearization if we want a smoother
-transition.
-\end{itemize}
-
-The Newton correction adds exactly the couplings that the lagged method drops:
+or
 \[
-P \leftrightarrow V_G,
-\qquad
-S \leftrightarrow V_G,
-\qquad
-S \leftrightarrow V_S,
-\qquad
-T \leftrightarrow \hat t.
+    \|q\|_{Q_{h},2}^2
+    = \|q\|_{Q_h}^2
+    + \|\nabla \cdot \vect{V}_{\mathrm{G},h}\|_{L^2}^2,
 \]
-
-\subsection{Correction form}
-
-For switching strategies it is often more natural to solve for a correction
+for any $q=\left(P_h, S_h, \vect{V}_{\mathrm{G},h}, \vect{V}_{\mathrm{S},h}, T_h\right)\in Q_h$,
+respectively,
+where
 \[
-\delta q^n := q^{n+1} - q^n,
-\qquad
-\delta u^n := u^{n+1} - u^n.
+    \|q\|_{Q_h}^2 \coloneqq
+    \|P_h\|_{L^2}^2
+    + \|S_h\|_{L^2}^2
+    + \|\vect{V}_{\mathrm{G},h}\|_{L^2}^2
+    + \|\vect{V}_{\mathrm{S},h}\|_{L^2}^2
+    + T_h^2.
 \]
-Define the residuals
-\begin{align*}
-\mathcal R_q^n(\hat q)
-&:= \mathcal A(q^n;\hat q) + b(\hat q,u^n), \\
-\mathcal R_u^n(\hat u)
-&:= b(q^n,\hat u) - \ell(\hat u).
-\end{align*}
-Then the correction equation can also be written with the same single operator:
-\begin{align}
-a_{n,\delta_h,\mu_Q}^{\theta_n}(\delta q^n,\hat q)
-+ b(\hat q,\delta u^n)
-&=
--\mathcal R_q^n(\hat q),
-\label{eq:newton-corr-a}
-\\
-b(\delta q^n,\hat u)
-&=
--\mathcal R_u^n(\hat u).
-\label{eq:newton-corr-b}
-\end{align}
-If the current iterate already satisfies the linear constraints exactly, then
-$\mathcal R_u^n \equiv 0$ and only the nonlinear residual remains.
 
-\section{Analysis of the two linearized problems}
 
-Let
-\[
-Z_h
-:=
-\{ q_h \in Q_h \mid b(q_h,w_h)=0 \ \forall w_h \in W_h \}
-\]
-be the kernel of the constraint operator. Both linearizations share the same
-Babu\v{s}ka--Brezzi backbone because the $b$-block is identical in
-\eqref{eq:theta-b}.
+% \subsection{Discrete Variational Formulation and Linearization}
+% \label{sec:varform}
+% We consider an unstructured mesh $\mathcal{L}_h$ of $2N$ line segments
+% on $[0,1]$ and define
+% \begin{align*}
+%   \mathcal{H}_d &= \{v\in H^1(0,1) : v|_L\in\mathcal{P}_d,\;
+%                    \forall\,L\in\mathcal{L}_h\},\\
+%   \mathcal{X}_d &= \{v\in L^2(0,1) : v|_L\in\mathcal{P}_d,\;
+%                    \forall\,L\in\mathcal{L}_h\}.
+% \end{align*}
+% for polynomial degree $d\ge 1$.
+% We introduce the product spaces
+% \[
+%   W_h = \mathcal{H}_d\times\mathcal{H}_d,\qquad
+%   Q_h = \mathcal{X}_{d-1}^2\times\mathcal{H}_d\times\mathcal{X}_{d-1}
+%         \times\mathbb{R}
+% \]
+% with norms
+% \begin{align}
+%   \|w\|_{W_h}^2 &= \|u_1\|_{H^1}^2 + \|u_2\|_{H^1}^2,
+%     \quad w=(u_1,u_2)\in W_h,\\
+%   \|q_h\|_{Q_h}^2 &= \|P_h\|_{L^2}^2 + \|S_h\|_{L^2}^2
+%     + \|V_{g,h}\|_{L^2}^2 + |V_{g,h}(1)|^2 + \|V_{s,h}\|_{L^2}^2 + T_h^2,
+%     \quad q=\left(P, S, V_g, V_s, T\right) \in Q_h. \label{eq:Qh-norm}
+% \end{align}
 
-\subsection{Common ingredients}
+% After  multiplying the scaled
+% one-dimensional equations~(33)--(34) by test functions,
+% integrating, and integrating~\eqref{eq:33c} and~\eqref{eq:34c} by parts, the
+% discrete variational problem is: find $((P,S,V_g,V_s,T),(U_g,U_L))\in Q_h\times W_h$
+% such that
+% \begin{align}
+%   (V_g,\hat{u}_g) - \bigl(P,\hat{u}_g'\bigr)
+%     &= P_{\mathrm{in}}\hat{u}_g(0) - P_{\mathrm{out}}\hat{u}_g(1),
+%     \label{eq:vform-a}\\
+%   (V_s,\hat{u}_L) - \bigl(S,\hat{u}_L'\bigr) + T\hat{u}_L(1)
+%     &= \hat{u}_L(0),
+%     \label{eq:vform-b}\\
+%   (U_g',\hat{p})
+%     &= \int_0^\varphi P F(P)\,\hat{p}\,dy,
+%     \label{eq:vform-c}\\
+%   (U_g,\hat{v}_g) &= \bigl(P\lambda_G(S)KV_g,\,\hat{v}_g\bigr),
+%     \label{eq:vform-d}\\
+%   (U_L',\hat{s}) &= -P^w_G\int_0^\varphi F(P)\,\hat{s}\,dy,
+%     \label{eq:vform-e-s}\\
+%   (U_L,\hat{v}_s) &= \nu K\bigl(\lambda_L(S)V_g + D(S)V_s,\,\hat{v}_s\bigr),
+%     \label{eq:vform-f}\\
+%   \hat{t}\bigl(U_L(1) - \nu K\lambda_L(T)V_g(1)\bigr) &= 0,
+%     \label{eq:vform-e}
+% \end{align}
+% for all $(\hat{p},\hat{s},\hat{v}_g,\hat{v}_s,\hat{t}),(\hat{u}_g,\hat{u}_L)
+% \in Q_h\times W_h$, where $(f,g):=\int_0^1 f(y)g(y)\,dy$.
+% Equation~\eqref{eq:vform-e} with the unknown $T$ appearing in~\eqref{eq:vform-b}
+% implements the outlet boundary condition $U_L(1)=\nu K\lambda_L(T)V_g(1)$
+% as a Lagrange multiplier condition; the remaining boundary conditions
+% arise naturally through integration by parts.
 
-There are three pieces common to both analyses:
-
-\begin{itemize}
-\item Continuity of $a_n^{\theta_n}$ follows from
-bounded coefficients and bounded derivatives of
-$\lambda_G$, $\lambda_L$, $D$, and $F$ on the admissible iterate range.
-\item The discrete inf-sup constant for $b$ is the same as in the original mixed
-problem.
-\item On $Z_h$, the variables $P$ and $S$ are tied to $V_G$ and $V_S$ through
-the mixed constraints, so the flux terms are the main source of coercivity.
-\end{itemize}
-
-\subsection{Lagged problem}
-
-The lagged form is the easiest place to start. Its diagonal $Q_h$-block is
-\[
-\bigl(m_G^n V_G,\hat V_G\bigr)
-+
-\bigl(m_{LG}^n V_G + m_{LS}^n V_S,\hat V_S\bigr)
-+
-\beta^n V_G(1)\hat t,
-\]
-and, on $Z_h$, the leading positive terms are
-\[
-\bigl(m_G^n V_G,V_G\bigr)
-+
-\bigl(m_{LS}^n V_S,V_S\bigr).
-\]
-If
-\[
-m_G^n \ge m_G^\ast > 0,
-\qquad
-m_{LS}^n \ge m_{LS}^\ast > 0,
-\]
-and the source slopes are bounded, then the lagged problem is the natural
-candidate for a first well-posedness result. In practice it should either be
-coercive on $Z_h$ directly or become so after a small $Q_h$-mass shift.
-
-\subsection{Full Newton problem}
-
-The full Newton problem is a perturbation of the lagged problem by the terms in
-\eqref{eq:delta-a-n}. Those terms are useful for local convergence, but they
-also introduce sign-indefinite couplings. So the cleanest route is:
-
-\begin{itemize}
-\item first prove well-posedness for the lagged problem,
-\item then treat $\Delta a_n^{\mathrm{N}}$ as a bounded perturbation,
-\item or add the same regularization already built into
-$a_{n,\delta_h,\mu_Q}^{\theta_n}$.
-\end{itemize}
-
-This gives a single framework:
-
-\begin{itemize}
-\item for the lagged problem, one can often take $\delta_h=0$ and perhaps only a
-small or zero $\mu_Q$;
-\item for the full Newton problem, $\delta_h$ and $\mu_Q$ provide a direct
-way to control the extra trace and mixed terms.
-\end{itemize}
-
-So if we want to analyze both problems, the most efficient route is:
-
-\begin{enumerate}
-\item establish the inf-sup result once for $b$,
-\item prove kernel coercivity first for $a_n^{\mathrm{Lag}}$,
-\item treat the $\theta_n=1$ case of $a_n^{\theta_n}$ as a perturbation of
-$a_n^{\mathrm{Lag}}$,
-\item add $\delta_h B_h + \mu_Q M_h$ whenever the Newton couplings are too large
-for a direct perturbation argument.
-\end{enumerate}
-
-\section{Solver strategy}
-
-A practical hybrid iteration is:
-
-\begin{enumerate}
-\item Start with $\theta_n=0$ to obtain a stable admissible state.
-\item Monitor either the nonlinear residual or the relative update
-$\|q^{n+1}-q^n\|/\|q^n\|$.
-\item Switch to $\theta_n=1$ and use the correction equation
-\eqref{eq:newton-corr-a}--\eqref{eq:newton-corr-b} once the iterate is close
-enough that the Jacobian couplings are no longer destabilizing.
-\item If a hard switch is too abrupt, increase $\theta_n$ gradually in
-$[0,1]$ instead of jumping directly from $0$ to $1$.
-\item Use damping or line search after the switch, and keep the optional
-regularization $\delta_h B_h + \mu_Q M_h$ available if the Newton step is too
-aggressive.
-\end{enumerate}
-
-This gives the usual tradeoff we want:
-
-\begin{itemize}
-\item lagged coefficients for robustness far from the solution,
-\item full Newton for faster local convergence near the solution,
-\item one common mixed saddle-point structure throughout.
-\end{itemize}
 
 \end{document}

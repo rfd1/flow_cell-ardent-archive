@@ -345,9 +345,365 @@ where
 \right.
 \]
 and the second equation in~\eqref{eqs:star}
-comes from the sum of~\eqref{eq:5c} and~\eqref{eq:7c}
+comes from the sum of~\eqref{eq:5c} and~\eqref{eq:7c}.
+The nonlinear variational form $\mathcal{A}:Q_h\times Q_h \to \mathbb{R}$ is
+\begin{equation}
+    \begin{aligned}
+        \mathcal{A}\left(q; \widehat{q}\right)
+        \coloneqq&
+        -(\mathbf{1}_A F_G(P),\widehat{P})
+        +(\mathbf{1}_A F_L(P),\widehat{S}) \\
+        &+(\Lambda_G(P,S)\mat{K}_\mathrm{G}\vect{V}_{\mathrm{G}},
+          \widehat{\vect{V}}_{\mathrm{G}}) \\
+        &+(\mat{K}_\mathrm{L}\bigl[
+          \Lambda_\mathrm{L}(S)\vect{V}_{\mathrm{G}}
+          + \Lambda_\mathrm{S}(S)\vect{V}_{\mathrm{S}}\bigr],
+          \widehat{\vect{V}}_{\mathrm{S}}) \\
+        &+\langle \widehat{T},
+          (\mat{K}_\mathrm{L}\Lambda_\mathrm{L}(T)\vect{V}_{\mathrm{G}})\cdot\vect{n}
+          \rangle_{\Gamma_\mathrm{out}}.
+    \end{aligned}
+\end{equation}
+As illustrated in Lemma~\ref{app:continuity-duality},
+it is straightforward to prove that
+$b$ is continuous on $Q_{h}\times W_h$
+with respect to the norms $\|\cdot\|_{Q_{h},i}$, $\|\cdot\|_{W_h}$, $i=1$ or 2,
+and $\ell\in W_h^\ast$.
+
+To state the discrete kernel and the inf-sup constants in operator form, define
+the discrete constraint operator $B:Q_h\to W_h^\ast$ by
+\[
+    (Bq_h)(\widehat{w}_h) \coloneqq b(q_h,\widehat{w}_h)
+    \qquad \forall\,(q_h,\widehat{w}_h)\in Q_h\times W_h,
+\]
+and denote its kernel by
+\[
+    Z_h \coloneqq \ker(B)
+    = \left\{q_h\in Q_h : b(q_h,\widehat{w}_h)=0
+    \quad \forall\,\widehat{w}_h\in W_h\right\}.
+\]
+
+\begin{lemma}[Characterization of $Z_h$]
+    \label{lem:memo-kernel-B}
+    Let
+    $q_h=\left(P_h,S_h,\vect{V}_{\mathrm{G},h},\vect{V}_{\mathrm{S},h},T_h\right)\in Q_h$.
+    Then $q_h\in Z_h$ if and only if
+    \begin{align}
+        \label{eq:memo-kernel-B-g}
+        (\vect{V}_{\mathrm{G},h},\widehat{\vect{U}}_{\mathrm{G},h})
+        &=
+        (P_h,\nabla\cdot\widehat{\vect{U}}_{\mathrm{G},h})
+        &&\forall\,\widehat{\vect{U}}_{\mathrm{G},h}
+        \in \mathrm{RT}^{\mathrm{wall}}_d\left(\mathcal{T}_h\right),
+        \\
+        \label{eq:memo-kernel-B-l}
+        (\vect{V}_{\mathrm{S},h},\widehat{\vect{U}}_{\mathrm{L},h})
+        &=
+        (S_h,\nabla\cdot\widehat{\vect{U}}_{\mathrm{L},h})
+        - \langle T_h,\widehat{\vect{U}}_{\mathrm{L},h}\cdot\vect{n}\rangle_{\Gamma_\mathrm{out}}
+        &&\forall\,\widehat{\vect{U}}_{\mathrm{L},h}
+        \in \mathrm{RT}^{\mathrm{wall}}_d\left(\mathcal{T}_h\right).
+    \end{align}
+\end{lemma}
+
+\begin{proof}
+    By definition, $q_h\in Z_h$ if and only if
+    $b(q_h,\widehat{w}_h)=0$ for all
+    $\widehat{w}_h=
+    (\widehat{\vect{U}}_{\mathrm{G},h},\widehat{\vect{U}}_{\mathrm{L},h})\in W_h$.
+    Using the definition of $b$,
+    \[
+        b(q_h,\widehat{w}_h)
+        =
+        \underbrace{
+            (P_h,\nabla\cdot\widehat{\vect{U}}_{\mathrm{G},h})
+            - (\vect{V}_{\mathrm{G},h},\widehat{\vect{U}}_{\mathrm{G},h})
+        }_{=:R_\mathrm{G}}
+        +
+        \underbrace{
+            (S_h,\nabla\cdot\widehat{\vect{U}}_{\mathrm{L},h})
+            - (\vect{V}_{\mathrm{S},h},\widehat{\vect{U}}_{\mathrm{L},h})
+            - \langle T_h,\widehat{\vect{U}}_{\mathrm{L},h}\cdot\vect{n}\rangle_{\Gamma_\mathrm{out}}
+        }_{=:R_\mathrm{L}}.
+    \]
+    If $q_h\in Z_h$, choosing $\widehat{\vect{U}}_{\mathrm{L},h}=\vect{0}$ gives
+    $R_\mathrm{G}=0$ for all
+    $\widehat{\vect{U}}_{\mathrm{G},h}\in \mathrm{RT}^{\mathrm{wall}}_d\left(\mathcal{T}_h\right)$,
+    which is~\eqref{eq:memo-kernel-B-g}. Choosing
+    $\widehat{\vect{U}}_{\mathrm{G},h}=\vect{0}$ gives
+    $R_\mathrm{L}=0$ for all
+    $\widehat{\vect{U}}_{\mathrm{L},h}\in \mathrm{RT}^{\mathrm{wall}}_d\left(\mathcal{T}_h\right)$,
+    which is~\eqref{eq:memo-kernel-B-l}. The converse is immediate by adding the
+    two identities.
+\end{proof}
+
+\begin{lemma}[Discrete inf-sup constants in $\|\cdot\|_{Q_{h},i}$]
+    \label{lem:memo-infsup}
+    For each $i\in\{1,2\}$, define
+    \begin{equation}
+        \label{eq:memo-beta-hi}
+        \beta_{h,i}
+        \coloneqq
+        \inf_{\widehat{w}_h\in W_h\setminus\{0\}}
+        \sup_{q_h\in Q_h\setminus\{0\}}
+        \frac{b(q_h,\widehat{w}_h)}
+        {\|q_h\|_{Q_{h},i}\|\widehat{w}_h\|_{W_h}}.
+    \end{equation}
+    Then $\beta_{h,i}>0$ for every mesh. Moreover, there exist constants
+    $\beta_i>0$, depending only on the polynomial degree $d$ and the
+    shape-regularity of the mesh family, such that
+    \[
+        \beta_{h,i}\ge \beta_i
+        \qquad \forall\,h.
+    \]
+    In general, the constants associated with
+    $\|\cdot\|_{Q_{h},1}$ and $\|\cdot\|_{Q_{h},2}$ need not coincide.
+\end{lemma}
+
+\begin{proof}
+    Fix $i\in\{1,2\}$. Since $Q_h$ and $W_h$ are finite-dimensional,
+    $\beta_{h,i}>0$ is equivalent to the implication
+    \[
+        b(q_h,\widehat{w}_h)=0 \quad \forall\,q_h\in Q_h
+        \qquad \Longrightarrow \qquad
+        \widehat{w}_h=0.
+    \]
+    Let
+    $\widehat{w}_h=
+    (\widehat{\vect{U}}_{\mathrm{G},h},\widehat{\vect{U}}_{\mathrm{L},h})\in W_h$
+    satisfy $b(q_h,\widehat{w}_h)=0$ for all $q_h\in Q_h$.
+    Testing separately with
+    \[
+        q_h=(P_h,0,\vect{0},\vect{0},0),\quad
+        q_h=(0,S_h,\vect{0},\vect{0},0),\quad
+        q_h=(0,0,\vect{V}_{\mathrm{G},h},\vect{0},0),
+    \]
+    \[
+        q_h=(0,0,\vect{0},\vect{V}_{\mathrm{S},h},0),\quad
+        q_h=(0,0,\vect{0},\vect{0},T_h),
+    \]
+    yields
+    \begin{align}
+        \label{eq:memo-infsup-div}
+        \nabla\cdot\widehat{\vect{U}}_{\mathrm{G},h}=0,
+        \qquad
+        \nabla\cdot\widehat{\vect{U}}_{\mathrm{L},h}=0,
+        \qquad
+        \widehat{\vect{U}}_{\mathrm{G},h}=\vect{0},
+    \end{align}
+    and
+    \begin{align}
+        \label{eq:memo-infsup-orth}
+        (\vect{V}_{\mathrm{S},h},\widehat{\vect{U}}_{\mathrm{L},h})=0
+        \quad \forall\,
+        \vect{V}_{\mathrm{S},h}\in \left[\mathcal{X}_d\left(\mathcal{T}_h\right)\right]^2,
+        \qquad
+        \langle T_h,\widehat{\vect{U}}_{\mathrm{L},h}\cdot\vect{n}\rangle_{\Gamma_\mathrm{out}}=0
+        \quad \forall\,T_h\in \mathcal{M}_d\left(\mathcal{E}_h^\text{out}\right).
+    \end{align}
+    It remains to show that $\widehat{\vect{U}}_{\mathrm{L},h}=\vect{0}$.
+    Let $K\in\mathcal{T}_h$. From~\eqref{eq:memo-infsup-div} and
+    ~\eqref{eq:memo-infsup-orth},
+    \[
+        \nabla\cdot\widehat{\vect{U}}_{\mathrm{L},h}|_K = 0,
+        \qquad
+        (\vect{r},\widehat{\vect{U}}_{\mathrm{L},h})_K = 0
+        \quad \forall\,\vect{r}\in \left[\mathcal{P}_d(K)\right]^2.
+    \]
+    Let $E\subset\partial K$ be an edge and let $m\in\mathcal{P}_d(E)$.
+    Choose $\phi\in\mathcal{P}_{d+1}(K)$ such that $\phi|_E=m$ and
+    $\phi=0$ on $\partial K\setminus E$. Since
+    $\nabla\phi\in \left[\mathcal{P}_d(K)\right]^2$, integration by parts gives
+    \[
+        0
+        = (\widehat{\vect{U}}_{\mathrm{L},h},\nabla\phi)_K
+        = -(\nabla\cdot\widehat{\vect{U}}_{\mathrm{L},h},\phi)_K
+        + \langle \widehat{\vect{U}}_{\mathrm{L},h}\cdot\vect{n},m\rangle_E
+        = \langle \widehat{\vect{U}}_{\mathrm{L},h}\cdot\vect{n},m\rangle_E.
+    \]
+    Hence every Raviart--Thomas edge moment of
+    $\widehat{\vect{U}}_{\mathrm{L},h}|_K$ vanishes. Since
+    \[
+        (\vect{r},\widehat{\vect{U}}_{\mathrm{L},h})_K = 0
+        \qquad \forall\,\vect{r}\in \left[\mathcal{P}_{d-1}(K)\right]^2
+        \subset \left[\mathcal{P}_d(K)\right]^2,
+    \]
+    all standard Raviart--Thomas degrees of freedom of
+    $\widehat{\vect{U}}_{\mathrm{L},h}|_K$ vanish, and therefore
+    $\widehat{\vect{U}}_{\mathrm{L},h}|_K=\vect{0}$. Since $K$ was arbitrary,
+    $\widehat{\vect{U}}_{\mathrm{L},h}=\vect{0}$ on $\Omega$.
+
+    We have shown that the map
+    \[
+        \widehat{w}_h
+        \longmapsto
+        \sup_{q_h\in Q_h\setminus\{0\}}
+        \frac{b(q_h,\widehat{w}_h)}{\|q_h\|_{Q_{h},i}}
+    \]
+    is a norm on $W_h$. On a fixed reference triangle, all norms on the
+    polynomial spaces involved are equivalent; by affine pullback and
+    shape-regularity, the corresponding equivalence constants are uniform over
+    the mesh family. Consequently, there exists $\beta_i>0$, independent of
+    $h$, such that
+    \[
+        \sup_{q_h\in Q_h\setminus\{0\}}
+        \frac{b(q_h,\widehat{w}_h)}{\|q_h\|_{Q_{h},i}}
+        \ge \beta_i \|\widehat{w}_h\|_{W_h}
+        \qquad \forall\,\widehat{w}_h\in W_h,
+    \]
+    which is equivalent to $\beta_{h,i}\ge \beta_i$. Since the norms
+    $\|\cdot\|_{Q_{h},1}$ and $\|\cdot\|_{Q_{h},2}$ are different, the resulting
+    constants need not be equal.
+\end{proof}
 
 
+
+\appendix
+
+\section{Continuity of $b$ and boundedness of $\ell$}
+\label{app:continuity-duality}
+
+In the estimates below we use the standard discrete normal-trace bound for
+Raviart--Thomas fields on a shape-regular mesh family: there exists a constant
+$C_{\mathrm{tr}}>0$, independent of $h$, such that for every
+$\vect{v}_h\in \mathrm{RT}^{\mathrm{wall}}_d\left(\mathcal{T}_h\right)$,
+\begin{equation}
+    \label{eq:app-trace}
+    \|\vect{v}_h\cdot\vect{n}\|_{L^2(\Gamma)}
+    \le C_{\mathrm{tr}}\|\vect{v}_h\|_{H(\mathrm{div};\Omega)},
+    \qquad \Gamma\in\{\Gamma_\mathrm{in},\Gamma_\mathrm{out}\}.
+\end{equation}
+
+\begin{lemma}[Continuity of $b$ in $\|\cdot\|_{Q_{h},1}$ and $\|\cdot\|_{Q_{h},2}$]
+    For each $i\in\{1,2\}$ there holds
+    \begin{equation}
+        \label{eq:app-b-cont}
+        |b(q_h,\widehat{w}_h)|
+        \le \sqrt{1+C_{\mathrm{tr}}^2}\,
+        \|q_h\|_{Q_{h},i}\|\widehat{w}_h\|_{W_h}
+        \qquad \forall (q_h,\widehat{w}_h)\in Q_h\times W_h.
+    \end{equation}
+\end{lemma}
+
+\begin{proof}
+    Write
+    \[
+        q_h=(P_h,S_h,\vect{V}_{\mathrm{G},h},\vect{V}_{\mathrm{S},h},T_h),
+        \qquad
+        \widehat{w}_h=(\widehat{\vect{U}}_{\mathrm{G},h},\widehat{\vect{U}}_{\mathrm{L},h}).
+    \]
+    By the definition of $b$ and Cauchy--Schwarz,
+    \begin{align*}
+        |b(q_h,\widehat{w}_h)|
+        \le&
+        \|P_h\|_{L^2(\Omega)}
+        \|\nabla\cdot\widehat{\vect{U}}_{\mathrm{G},h}\|_{L^2(\Omega)}
+        + \|\vect{V}_{\mathrm{G},h}\|_{L^2(\Omega)}
+        \|\widehat{\vect{U}}_{\mathrm{G},h}\|_{L^2(\Omega)} \\
+        &+ \|S_h\|_{L^2(\Omega)}
+        \|\nabla\cdot\widehat{\vect{U}}_{\mathrm{L},h}\|_{L^2(\Omega)}
+        + \|\vect{V}_{\mathrm{S},h}\|_{L^2(\Omega)}
+        \|\widehat{\vect{U}}_{\mathrm{L},h}\|_{L^2(\Omega)} \\
+        &+ \|T_h\|_{L^2(\Gamma_\mathrm{out})}
+        \|\widehat{\vect{U}}_{\mathrm{L},h}\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})}.
+    \end{align*}
+    Grouping the gas and liquid contributions gives
+    \begin{align*}
+        |b(q_h,\widehat{w}_h)|
+        \le&
+        \Bigl(
+            \|P_h\|_{L^2(\Omega)}^2
+            + \|\vect{V}_{\mathrm{G},h}\|_{L^2(\Omega)}^2
+        \Bigr)^{1/2}
+        \|\widehat{\vect{U}}_{\mathrm{G},h}\|_{H(\mathrm{div};\Omega)} \\
+        &+
+        \Bigl(
+            \|S_h\|_{L^2(\Omega)}^2
+            + \|\vect{V}_{\mathrm{S},h}\|_{L^2(\Omega)}^2
+            + \|T_h\|_{L^2(\Gamma_\mathrm{out})}^2
+        \Bigr)^{1/2} \\
+        &\qquad \times
+        \Bigl(
+            \|\widehat{\vect{U}}_{\mathrm{L},h}\|_{H(\mathrm{div};\Omega)}^2
+            + \|\widehat{\vect{U}}_{\mathrm{L},h}\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})}^2
+        \Bigr)^{1/2}.
+    \end{align*}
+    Applying \eqref{eq:app-trace} with $\Gamma=\Gamma_\mathrm{out}$ yields
+    \[
+        \Bigl(
+            \|\widehat{\vect{U}}_{\mathrm{L},h}\|_{H(\mathrm{div};\Omega)}^2
+            + \|\widehat{\vect{U}}_{\mathrm{L},h}\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})}^2
+        \Bigr)^{1/2}
+        \le
+        \sqrt{1+C_{\mathrm{tr}}^2}\,
+        \|\widehat{\vect{U}}_{\mathrm{L},h}\|_{H(\mathrm{div};\Omega)}.
+    \]
+    Since $\sqrt{1+C_{\mathrm{tr}}^2}\ge 1$, another Cauchy--Schwarz estimate in
+    $\mathbb{R}^2$ gives
+    \[
+        |b(q_h,\widehat{w}_h)|
+        \le
+        \sqrt{1+C_{\mathrm{tr}}^2}\,
+        \|q_h\|_{Q_h}\|\widehat{w}_h\|_{W_h}.
+    \]
+    Finally, by definition,
+    $\|q_h\|_{Q_h}\le \|q_h\|_{Q_{h},1}$ and
+    $\|q_h\|_{Q_h}\le \|q_h\|_{Q_{h},2}$, because each strengthened norm adds a
+    nonnegative term to $\|q_h\|_{Q_h}^2$. Hence \eqref{eq:app-b-cont} follows
+    for both $i=1$ and $i=2$.
+\end{proof}
+
+\begin{lemma}[The functional $\ell$ belongs to $W_h^\ast$]
+    The linear functional $\ell:W_h\to\mathbb{R}$ is bounded. More precisely,
+    \begin{equation}
+        \label{eq:app-ell-bound}
+        |\ell(\widehat{w}_h)|
+        \le C_\ell \|\widehat{w}_h\|_{W_h}
+        \qquad \forall\,\widehat{w}_h\in W_h,
+    \end{equation}
+    where
+    \[
+        C_\ell
+        :=
+        \sqrt{2}\,C_{\mathrm{tr}}
+        \bigl(
+            \|P_\mathrm{in}\|_{L^2(\Gamma_\mathrm{in})}
+            + \|P_\mathrm{out}\|_{L^2(\Gamma_\mathrm{out})}
+            + \|1-\delta_S\|_{L^2(\Gamma_\mathrm{in})}
+        \bigr).
+    \]
+    In particular, $\ell\in W_h^\ast$.
+\end{lemma}
+
+\begin{proof}
+    Let
+    $\widehat{w}_h=(\widehat{\vect{U}}_{\mathrm{G},h},\widehat{\vect{U}}_{\mathrm{L},h})\in W_h$.
+    By the definition of $\ell$,
+    \begin{align*}
+        |\ell(\widehat{w}_h)|
+        \le&
+        \|P_\mathrm{in}\|_{L^2(\Gamma_\mathrm{in})}
+        \|\widehat{\vect{U}}_{\mathrm{G},h}\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{in})}
+        + \|P_\mathrm{out}\|_{L^2(\Gamma_\mathrm{out})}
+        \|\widehat{\vect{U}}_{\mathrm{G},h}\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})} \\
+        &+
+        \|1-\delta_S\|_{L^2(\Gamma_\mathrm{in})}
+        \|\widehat{\vect{U}}_{\mathrm{L},h}\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{in})}.
+    \end{align*}
+    Applying \eqref{eq:app-trace} on $\Gamma_\mathrm{in}$ and
+    $\Gamma_\mathrm{out}$ gives
+    \[
+        |\ell(\widehat{w}_h)|
+        \le
+        C_\ell
+        \frac{
+            \|\widehat{\vect{U}}_{\mathrm{G},h}\|_{H(\mathrm{div};\Omega)}
+            + \|\widehat{\vect{U}}_{\mathrm{L},h}\|_{H(\mathrm{div};\Omega)}
+        }{\sqrt{2}}.
+    \]
+    Using $a+b\le \sqrt{2(a^2+b^2)}$ and the definition of $\|\cdot\|_{W_h}$,
+    we obtain \eqref{eq:app-ell-bound}.
+\end{proof}
 
 
 \end{document}

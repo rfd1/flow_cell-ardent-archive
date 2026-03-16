@@ -6,8 +6,6 @@
 \geometry{margin=1in}
 \newcommand{\vect}[1]{\boldsymbol{#1}}
 \newcommand{\mat}[1]{\boldsymbol{#1}}
-\newcommand{\chg}[1]{{\color{blue}#1}}
-\usepackage{amsthm}
 \newtheorem{assumption}{Assumption}
 \newtheorem{definition}{Definition}
 \newtheorem{remark}{Remark}
@@ -23,8 +21,12 @@
 \maketitle
 
     \section{Problem Setup}\label{sec:problem-setup}
-    Let $\Omega \subset \mathbb{R}^2$ be a bounded Lipschitz domain.
-    We study the system
+    Let $\Omega \subset \mathbb{R}^2$ denote the flow domain, with inlet,
+    outlet, and wall portions $\Gamma_\text{in}$, $\Gamma_\text{out}$, and
+    $\Gamma_\text{wall}$ of the boundary, outward unit normal $\vect{n}$, and
+    region $A\subseteq \Omega$ through which gas permeates. We write $\mathbf{1}_A$ for the
+    characteristic function of $A$. 
+    We study the model
     \begin{subequations}
         \label{eq:20}
         \begin{align}
@@ -59,7 +61,7 @@
             &\text{on }& \Gamma_\text{out},
         \end{align}
     \end{subequations}
-    and 
+    where $P_\text{in}$ and $P_\text{out}<P_\text{in}$ are prescribed, and 
     \begin{subequations}
         \label{eq:23}
         \begin{align}
@@ -69,26 +71,14 @@
             &\text{on }& \Gamma_\text{in}, \\
             \vect{U}_\text{L}\cdot\vect{n} =&
             \left(\mat{K}_\text{L}\Lambda_\text{L}\left(S\right)\vect{V}_\text{G}\right)\cdot\vect{n},
-            &\text{on }& \Gamma_\text{out}.
+            &\text{on }& \Gamma_\text{out},
         \end{align}
     \end{subequations}
-    We interpret \eqref{eq:20}--\eqref{eq:23} in the weak sense.
-    The Dirichlet conditions for $P$ and $S$ are imposed through the
-    $H^{1/2}$-traces of $P$ and $S$, while the flux conditions on
-    $\Gamma_\text{wall}$ and $\Gamma_\text{out}$ are imposed through the
-    normal trace of $H\left(\mathrm{div};\Omega\right)$ fields.
+    for some $\delta_S \ll 1$.
 
-    \begin{assumption}[Smooth constitutive data and weak regularity]
-        \label{ass:regularity}
-        Let $I_P\subset (0,\infty)$ be an interval containing the
-        essential range of $P$, let $A\subseteq \Omega$ be measurable, and
-        write $\mathbf{1}_A$ for its characteristic function. Assume that
-        $\Gamma_\text{in}$, $\Gamma_\text{out}$, and $\Gamma_\text{wall}$ are
-        pairwise disjoint relatively open portions of $\partial\Omega$ whose
-        closures cover $\partial\Omega$, and let $\vect{n}$ denote the unit
-        outward normal on $\partial\Omega$. The boundary data satisfy
-        $P_\text{in},P_\text{out}\in I_P$, and $\delta_S\in(0,1/2)$ is a fixed
-        constant. Assume also that
+    \begin{assumption}[Constitutive data]
+        Let $I_P\subset (0,\infty)$ be an interval containing
+        $P_\text{in}$ and $P_\text{out}$. We assume that
         \[
             F_\alpha \in C^2\left(I_P\right), \qquad
             F_\alpha\left(p\right) > 0, \qquad
@@ -113,42 +103,8 @@
         $\Lambda_\text{L}\left(0\right)=0$ and
         $\Lambda_\text{L}\left(1\right)=1$, while
         $s\mapsto \Lambda_\text{S}\left(s\right)$ is strictly decreasing on
-        $[0,1]$. Finally, $\mat{K}_\text{G}$ and $\mat{K}_\text{L}$ are
-        constant diagonal matrices with strictly positive entries, and the
-        unknowns satisfy
-        \[
-            P,S\in H^1\left(\Omega\right), \qquad
-            \vect{V}_\text{G},\vect{V}_\text{S}\in L^2\left(\Omega\right)^2,
-            \qquad
-            \vect{U}_\text{G},\vect{U}_\text{L}\in H\left(\mathrm{div}; \Omega\right).
-        \]
-        The identities $\vect{V}_\text{G}=-\nabla P$ and
-        $\vect{V}_\text{S}=-\nabla S$ hold in $L^2\left(\Omega\right)^2$, the
-        divergence equations hold in $L^2\left(\Omega\right)$, and the boundary
-        conditions are imposed in the trace sense appropriate to these spaces.
-    \end{assumption}
-    \begin{assumption}[Bounds]
-        \label{ass:bounds}
-        There exist positive constants $\delta_S$,
-        $\underline{u}_\text{out}$, $\underline{P}$, and $\underline{S}$ such that
-        \[
-            \underline{S} \le S \le 1 - \delta_S,
-            \quad \delta_S \ll 1,
-            \quad \text{a.e. in } \Omega, 
-        \]
-        and
-        \[
-            P\ge \underline{P}
-            \qquad \text{a.e. in } \Omega, \qquad
-            P_\text{in}>P_\text{out}\ge \underline{P}.
-        \]
-        Assume moreover that the normal trace
-        $\left(\vect{U}_\text{L}\cdot\vect{n}\right)|_{\Gamma_\text{out}}$
-        belongs to $L^2\left(\Gamma_\text{out}\right)$ and satisfies
-        \[
-            \vect{U}_\text{L}\cdot\vect{n}\ge \underline{u}_{\mathrm{out}}
-            \qquad \text{a.e. on } \Gamma_\text{out}.
-        \]
+        $[0,1]$. $\mat{K}_\text{G}$ and $\mat{K}_\text{L}$ are fixed diagonal matrices with positive entries,
+        and $P_\text{in} > P_\text{out}$ are constants.
     \end{assumption}
 
     Formally, combining the outlet condition in \eqref{eq:23} with the
@@ -158,13 +114,19 @@
         = 0
         \qquad \text{on } \Gamma_\text{out},
     \]
-    whenever the displayed normal traces are well defined.
+    which motivates the outlet relation used below.
 
 
 
 \section{Mixed Finite Element Method}\label{sec:fem}
-We consider an unstructured triangular mesh $\mathcal{T}_h$ of $\Omega$
-and denote by
+\begin{assumption}[Mesh family]
+    In the finite element setting, we assume that $\Omega$ is a bounded
+    polygonal domain and that $\{\mathcal{T}_h\}_h$ is a shape-regular family
+    of conforming affine triangular meshes of $\Omega$. We also assume that
+    $\Gamma_\text{in}$, $\Gamma_\text{out}$, and $\Gamma_\text{wall}$ are
+    unions of mesh edges for every mesh in the family.
+\end{assumption}
+For a given mesh $\mathcal{T}_h$, denote by
 \[
     \mathcal{E}_h^\text{out}
     := \left\{E \subset \partial K :
@@ -173,7 +135,7 @@ and denote by
     E\subseteq \Gamma_\text{out}\right\}
 \]
 the set of mesh edges on the outlet boundary. We then define the
-Raviart--Thomas space of order $d\ge 1$,
+Raviart--Thomas space of order $d\ge 0$,
 \[
     \mathrm{RT}_d\left(\mathcal{T}_h\right)
     = \left\{\vect{v}_h\in H\left(\mathrm{div};\Omega\right) :
@@ -202,32 +164,32 @@ the wall-homogeneous Raviart--Thomas space
     := \left\{\vect{v}_h\in \mathrm{RT}_d\left(\mathcal{T}_h\right) :
     \vect{v}_h\cdot\vect{n}=0 \text{ on } \Gamma_\text{wall}\right\},
 \]
-and, for each integer $m\ge 0$, the broken outlet-edge space
+and the broken outlet-edge space
 \[
-    \mathcal{M}_m\left(\mathcal{E}_h^\text{out}\right)
+    \mathcal{M}_d\left(\mathcal{E}_h^\text{out}\right)
     := \left\{\mu_h\in L^2\left(\Gamma_\text{out}\right) :
-    \mu_h|_E\in \mathcal{P}_m\left(E\right),
-    \quad \forall E\in \mathcal{E}_h^\text{out}\right\},
+    \mu_h|_E\in \mathcal{P}_d\left(E\right),
+    \quad \forall E\in \mathcal{E}_h^\text{out}\right\}.
 \]
-and the mixed finite element
+The mixed finite element
 spaces for the discretization of \eqref{eq:20}--\eqref{eq:23} are then
 \[
     W_h = \left[\mathrm{RT}^{\mathrm{wall}}_d\left(\mathcal{T}_h\right)\right]^2, \qquad
     Q_h =
-    \mathcal{X}_{d-1}\times \mathcal{X}_{d-1}
+    \mathcal{X}_{d}\times \mathcal{X}_{d}
     \times \mathrm{RT}_d\left(\mathcal{T}_h\right)
-    \times \left[\mathcal{X}_{d-1}\right]^2
-    \times \mathcal{M}_{d-1}\left(\mathcal{E}_h^\text{out}\right),
+    \times \left[\mathcal{X}_{d}\right]^2
+    \times \mathcal{M}_{d}\left(\mathcal{E}_h^\text{out}\right),
 \]
 where the final component is an outlet boundary unknown representing the
 broken trace of $S_h$. Since
-$S_h\in \mathcal{X}_{d-1}\left(\mathcal{T}_h\right)$ is generally not in
+$S_h\in \mathcal{X}_{d}\left(\mathcal{T}_h\right)$ is generally not in
 $H^1\left(\Omega\right)$, its trace on $\Gamma_\text{out}$ is understood
 edgewise: if $E\in \mathcal{E}_h^\text{out}$ and $E\subset \partial K$, then
 \[
-    \left(S_h|_K\right)\big|_E \in \mathcal{P}_{d-1}\left(E\right),
+    \left(S_h|_K\right)\big|_E \in \mathcal{P}_{d}\left(E\right),
 \]
-so $\mathcal{M}_{d-1}\left(\mathcal{E}_h^\text{out}\right)$ is the natural
+so $\mathcal{M}_{d}\left(\mathcal{E}_h^\text{out}\right)$ is the natural
 space for this boundary variable.
 With norms
 \[
@@ -285,14 +247,14 @@ $(q_h,w_h)\in Q_h\times W_h$ such that
 \begin{align}
   (\nabla\cdot\vect{U}_{\mathrm{G}},\widehat{P})
     &{}= (\mathbf{1}_A F_G(P),\widehat{P}),
-    \label{eq:vform2d-c}\\
+    \label{eq:5a}\\
   (\vect{U}_{\mathrm{G}},\widehat{\vect{V}}_{\mathrm{G}})
     &{}= (\Lambda_G(P,S)\mat{K}_\mathrm{G}\vect{V}_{\mathrm{G}},
       \widehat{\vect{V}}_{\mathrm{G}}),
-    \label{eq:vform2d-d}\\
+    \label{eq:5b}\\
     b_G\left(\left(P, \vect{V}_{\mathrm{G}}\right), \widehat{\vect{U}}_\mathrm{G}\right)
     &{}= \ell_G\left(\widehat{\vect{U}}_\mathrm{G}\right),
-    \label{eq:vform2d-a}
+    \label{eq:5c}
 \end{align}
 \end{subequations}
 (omitting the subscript $h$ for readability)
@@ -317,20 +279,20 @@ and
 \begin{align}
   (\nabla\cdot\vect{U}_{\mathrm{L}},\widehat{S})
     &{}= -(\mathbf{1}_A F_L(P),\widehat{S}),
-    \label{eq:vform2d-e}\\
+    \label{eq:7a}\\
   (\vect{U}_{\mathrm{L}},\widehat{\vect{V}}_{\mathrm{S}})
     &{}= (\mat{K}_\mathrm{L}\bigl[
       \Lambda_\mathrm{L}(S)\vect{V}_{\mathrm{G}}
       + \Lambda_\mathrm{S}(S)\vect{V}_{\mathrm{S}}\bigr],
       \widehat{\vect{V}}_{\mathrm{S}}),
-    \label{eq:vform2d-f}\\
+    \label{eq:7b}\\
     b_L\left(\left(S, \vect{V}_{\mathrm{S}}, T\right), \widehat{\vect{U}}_\mathrm{L}\right)
          &{}= \ell_L\left(\widehat{\vect{U}}_\mathrm{L}\right),
-    \label{eq:vform2d-b}\\
+    \label{eq:7c}\\
   \langle \widehat{T},\vect{U}_{\mathrm{L}}\cdot\vect{n}\rangle_{\Gamma_\mathrm{out}}
     &{}= \langle \widehat{T}, (\mat{K}_\mathrm{L}\Lambda_\mathrm{L}(T)\vect{V}_{\mathrm{G}})\cdot\vect{n}
     \rangle_{\Gamma_\mathrm{out}},
-    \label{eq:vform2d-g}
+    \label{eq:7d}
 \end{align}
 \end{subequations}
 where
@@ -349,6 +311,43 @@ where
 for all $(\widehat{q}_h,\widehat{w}_h)\in Q_h\times W_h$. Here $T$ denotes the
 boundary unknown representing the broken outlet trace of $S$ on
 $\Gamma_\mathrm{out}$.
+
+\begin{assumption}[Weak and discrete setting]
+    We assume that there exist constants $\overline{P} \ge P_\text{in}$, $\underline{P}\le P_\text{out}$,
+    and $0 < \underline{S} < 1 - \delta_S  \le \overline{S}<1$ such that
+    \[
+        \underline{P} \le P \le \overline{P},
+        \quad
+        \underline{S} \le S \le \overline{S}.
+    \]
+\end{assumption}
+
+
+Adding~\eqref{eq:5a},~\eqref{eq:7a} and subtracting~\eqref{eq:5b},~\eqref{eq:7b},~\eqref{eq:7d},
+the nonlinear variational problem can be expressed as: find
+$\left(q, w\right) = \left(\left(P, S, \vect{V}_\text{g}, \vect{V}_\text{S}, T\right), \left(\vect{U}_\text{g}, \vect{U}_\text{L}\right)\right) \in Q_h\times W_h$
+such that
+\begin{equation}
+\begin{aligned}
+    \label{eqs:star}
+    \mathcal{A}\left(q; \widehat{q}\right) + b\left(\widehat{q}, w\right) =& 0, \\
+    b\left(q, \widehat{w}\right) =& \ell\left(\widehat{w}\right),
+\end{aligned}
+\end{equation}
+for all $\left(\widehat{q}, \widehat{w}\right) \in Q_h\times W_h$,
+where 
+\[
+\left\{
+    \begin{aligned}
+    b\left(q, w\right) \coloneqq& b_G\left(\left(P, \vect{V}_\text{G}\right), \vect{U}_\text{G}\right) + b_L\left(\left(S, T, \vect{V}_\text{s}\right), \vect{U}_L\right), \\
+    \ell\left(w\right) \coloneqq& \ell_G\left(\vect{U}_\text{G}\right) + \ell_L\left(\vect{U}_\text{L}\right),
+    \end{aligned}
+\right.
+\]
+and the second equation in~\eqref{eqs:star}
+comes from the sum of~\eqref{eq:5c} and~\eqref{eq:7c}
+
+
 
 
 \end{document}

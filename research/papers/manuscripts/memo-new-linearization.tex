@@ -78,7 +78,8 @@
 
     \begin{assumption}[Constitutive data]
         Let $I_P\subset (0,\infty)$ be an interval containing
-        $P_\text{in}$ and $P_\text{out}$. We assume that
+        $\left[\underline{P}, \overline{P}\right]$, $P_\text{in}$, and
+        $P_\text{out}$. We assume that
         \[
             F_\alpha \in C^2\left(I_P\right), \qquad
             F_\alpha\left(p\right) > 0, \qquad
@@ -101,9 +102,10 @@
         The map $s\mapsto \Lambda_\text{L}\left(s\right)$ is strictly
         increasing on $[0,1]$ with
         $\Lambda_\text{L}\left(0\right)=0$ and
-        $\Lambda_\text{L}\left(1\right)=1$, while
-        $s\mapsto \Lambda_\text{S}\left(s\right)$ is strictly decreasing on
-        $[0,1]$. $\mat{K}_\text{G}$ and $\mat{K}_\text{L}$ are fixed diagonal matrices with positive entries,
+        $\Lambda_\text{L}\left(1\right)=1$, and satisfies
+        $\Lambda_\text{L}^\prime\left(s\right)>0$ for every $s\in[0,1]$, while
+        $s\mapsto \Lambda_\text{S}\left(s\right)$ is strictly decreasing and
+        positive on $[0,1]$. $\mat{K}_\text{G}$ and $\mat{K}_\text{L}$ are fixed diagonal matrices with positive entries,
         and $P_\text{in} > P_\text{out}$ are constants.
     \end{assumption}
 
@@ -198,22 +200,7 @@ With norms
     + \|w_2\|_{H\left(\mathrm{div};\Omega\right)}^2,
     \quad w=(w_1,w_2)\in  W_h,
 \]
-and either
-\[
-    \|q\|_{Q_{h},1}^2
-    = \|q\|_{Q_h}^2
-    + \|\vect{V}_{\mathrm{G},h}\cdot\vect{n}\|_{L^2(\Gamma_\text{out})}^2,
-\]
-or
-\[
-    \|q\|_{Q_{h},2}^2
-    = \|q\|_{Q_h}^2
-    + \|\nabla \cdot \vect{V}_{\mathrm{G},h}\|_{L^2(\Omega)}^2,
-\]
-for any
-$q=\left(P_h,S_h,\vect{V}_{\mathrm{G},h},\vect{V}_{\mathrm{S},h},T_h\right)\in Q_h$,
-respectively,
-where 
+and
 \[
     \|q\|_{Q_h}^2 \coloneqq
     \|P_h\|_{L^2\left(\Omega\right)}^2
@@ -312,15 +299,40 @@ for all $(\widehat{q}_h,\widehat{w}_h)\in Q_h\times W_h$. Here $T$ denotes the
 boundary unknown representing the broken outlet trace of $S$ on
 $\Gamma_\mathrm{out}$.
 
-\begin{assumption}[Weak and discrete setting]
-    We assume that there exist constants $\overline{P} \ge P_\text{in}$, $\underline{P}\le P_\text{out}$,
-    and $0 < \underline{S} < 1 - \delta_S  \le \overline{S}<1$ such that
-    \[
-        \underline{P} \le P \le \overline{P},
-        \quad
-        \underline{S} \le S \le \overline{S}.
-    \]
-\end{assumption}
+For future reference, we will define the admissible discrete solution space as
+\[
+    \widetilde{Q}_h
+    \coloneqq
+    \left\{
+        \begin{aligned}
+            q_h
+            &=
+            \left(P,S,\vect{V}_{\mathrm{G}},\vect{V}_{\mathrm{S}},T\right)\in Q_h
+            \text{ such that} \\
+            \left(P, S\right)
+            &\in
+            \left[\underline{P}, \overline{P}\right]\times
+            \left[\underline{S}, \overline{S}\right]
+            \text{ a.e. in } \Omega, \\
+            \underline{S} \le T \le \overline{S}
+            &\text{ a.e. on } \Gamma_\mathrm{out}, \\
+            \left\langle
+                \left(
+                    \mat{K}_\mathrm{L}\Lambda_\mathrm{L}\left(T\right)\vect{V}_\mathrm{G}
+                \right)\cdot\vect{n}\,\widehat{T},
+                \widehat{T}
+            \right\rangle_{\Gamma_\mathrm{out}}
+            &\ge
+            0
+            \\
+            &\qquad
+            \forall\,\widehat{T}\in
+            \mathcal{M}_d\left(\mathcal{E}_h^\text{out}\right).
+        \end{aligned}
+    \right\}.
+\]
+where the positive constants $\underline{S}$ and $\overline{S}$ satisfy
+$0 < \underline{S} < 1 - \delta_S  \le \overline{S}<1$.
 
 
 Adding~\eqref{eq:5a},~\eqref{eq:7a} and subtracting~\eqref{eq:5b},~\eqref{eq:7b},~\eqref{eq:7d},
@@ -364,21 +376,15 @@ The nonlinear variational form $\mathcal{A}:Q_h\times Q_h \to \mathbb{R}$ is
           \rangle_{\Gamma_\mathrm{out}}.
     \end{aligned}
 \end{equation}
-As illustrated in Lemma~\ref{app:continuity-duality},
+As illustrated in Appendix~\ref{app:continuity-duality},
 it is straightforward to prove that
 $b$ is continuous on $Q_{h}\times W_h$
-with respect to the norms $\|\cdot\|_{Q_{h},i}$, $\|\cdot\|_{W_h}$, $i=1$ or 2,
-and $\ell\in W_h^\ast$.
+with respect to the norms $\|\cdot\|_{Q_h}$ and $\|\cdot\|_{W_h}$,
+and that $\ell\in W_h^\ast$.
 
-To state the discrete kernel and the inf-sup constants in operator form, define
-the discrete constraint operator $B:Q_h\to W_h^\ast$ by
+For future reference, we define
 \[
-    (Bq_h)(\widehat{w}_h) \coloneqq b(q_h,\widehat{w}_h)
-    \qquad \forall\,(q_h,\widehat{w}_h)\in Q_h\times W_h,
-\]
-and denote its kernel by
-\[
-    Z_h \coloneqq \ker(B)
+    Z_h 
     = \left\{q_h\in Q_h : b(q_h,\widehat{w}_h)=0
     \quad \forall\,\widehat{w}_h\in W_h\right\}.
 \]
@@ -437,131 +443,932 @@ and denote its kernel by
     two identities.
 \end{proof}
 
-\begin{lemma}[Discrete inf-sup constants in $\|\cdot\|_{Q_{h},i}$]
-    \label{lem:memo-infsup}
-    For each $i\in\{1,2\}$, define
+\begin{lemma}[A standard Raviart--Thomas control estimate]
+    \label{lem:memo-rt-control}
+    Let
+    $\Pi_h:\left[L^2\left(\Omega\right)\right]^2
+    \to \left[\mathcal{X}_d\left(\mathcal{T}_h\right)\right]^2$
+    denote the elementwise $L^2$-orthogonal projection. Then there exists a
+    constant $C_{\mathrm{RT}}>0$, depending only on $d$ and the
+    shape-regularity of the mesh family, such that
     \begin{equation}
-        \label{eq:memo-beta-hi}
-        \beta_{h,i}
+        \label{eq:memo-rt-control}
+        \|\vect{u}_h\|_{H(\mathrm{div};\Omega)}
+        \le
+        C_{\mathrm{RT}}
+        \Bigl(
+            \|\nabla\cdot\vect{u}_h\|_{L^2(\Omega)}^2
+            + \|\Pi_h\vect{u}_h\|_{L^2(\Omega)}^2
+            + \|\vect{u}_h\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})}^2
+        \Bigr)^{1/2}
+        \qquad \forall\,\vect{u}_h\in \mathrm{RT}^{\mathrm{wall}}_d\left(\mathcal{T}_h\right).
+    \end{equation}
+\end{lemma}
+
+\begin{proof}
+    See Lemma~\ref{lem:app-rt-dofs} in
+    Appendix~\ref{app:continuity-duality}. For each
+    $K\in\mathcal{T}_h$, that lemma gives
+    \[
+        \|\vect{u}_h\|_{H(\mathrm{div};K)}
+        \le
+        C_{\mathrm{rt,loc}}
+        \Bigl(
+            \|\nabla\cdot\vect{u}_h\|_{L^2(K)}^2
+            + \|\Pi_h\vect{u}_h\|_{L^2(K)}^2
+            + \sum_{E\subset\partial K\cap\Gamma_\mathrm{out}}
+            \|\vect{u}_h\cdot\vect{n}\|_{L^2(E)}^2
+        \Bigr)^{1/2}.
+    \]
+    Squaring, summing over all elements, and using that each outlet edge belongs
+    to exactly one element yields \eqref{eq:memo-rt-control}, after enlarging
+    the constant if necessary.
+\end{proof}
+
+\begin{lemma}[Discrete inf-sup constant in $\|\cdot\|_{Q_h}$]
+    \label{lem:memo-infsup}
+    Define
+    \begin{equation}
+        \label{eq:memo-beta-h}
+        \beta_{h}
         \coloneqq
         \inf_{\widehat{w}_h\in W_h\setminus\{0\}}
         \sup_{q_h\in Q_h\setminus\{0\}}
         \frac{b(q_h,\widehat{w}_h)}
-        {\|q_h\|_{Q_{h},i}\|\widehat{w}_h\|_{W_h}}.
+        {\|q_h\|_{Q_h}\|\widehat{w}_h\|_{W_h}}.
     \end{equation}
-    Then $\beta_{h,i}>0$ for every mesh. Moreover, there exist constants
-    $\beta_i>0$, depending only on the polynomial degree $d$ and the
-    shape-regularity of the mesh family, such that
+    Then
     \[
-        \beta_{h,i}\ge \beta_i
-        \qquad \forall\,h.
+        \beta_{h}\ge \beta
+        \coloneqq
+        \frac{1}{
+            \sqrt{2}\,
+            \max\!\left\{1,\,C_{\mathrm{RT}}\right\}
+        }.
     \]
-    In general, the constants associated with
-    $\|\cdot\|_{Q_{h},1}$ and $\|\cdot\|_{Q_{h},2}$ need not coincide.
+    In particular, $\beta_h$ is bounded below by a positive constant
+    independent of $h$.
 \end{lemma}
 
 \begin{proof}
-    Fix $i\in\{1,2\}$. Since $Q_h$ and $W_h$ are finite-dimensional,
-    $\beta_{h,i}>0$ is equivalent to the implication
-    \[
-        b(q_h,\widehat{w}_h)=0 \quad \forall\,q_h\in Q_h
-        \qquad \Longrightarrow \qquad
-        \widehat{w}_h=0.
-    \]
-    Let
+    Let $\Pi_h$ be the projection from Lemma~\ref{lem:memo-rt-control}, and fix
     $\widehat{w}_h=
-    (\widehat{\vect{U}}_{\mathrm{G},h},\widehat{\vect{U}}_{\mathrm{L},h})\in W_h$
-    satisfy $b(q_h,\widehat{w}_h)=0$ for all $q_h\in Q_h$.
-    Testing separately with
-    \[
-        q_h=(P_h,0,\vect{0},\vect{0},0),\quad
-        q_h=(0,S_h,\vect{0},\vect{0},0),\quad
-        q_h=(0,0,\vect{V}_{\mathrm{G},h},\vect{0},0),
-    \]
-    \[
-        q_h=(0,0,\vect{0},\vect{V}_{\mathrm{S},h},0),\quad
-        q_h=(0,0,\vect{0},\vect{0},T_h),
-    \]
-    yields
-    \begin{align}
-        \label{eq:memo-infsup-div}
-        \nabla\cdot\widehat{\vect{U}}_{\mathrm{G},h}=0,
-        \qquad
-        \nabla\cdot\widehat{\vect{U}}_{\mathrm{L},h}=0,
-        \qquad
-        \widehat{\vect{U}}_{\mathrm{G},h}=\vect{0},
-    \end{align}
-    and
-    \begin{align}
-        \label{eq:memo-infsup-orth}
-        (\vect{V}_{\mathrm{S},h},\widehat{\vect{U}}_{\mathrm{L},h})=0
-        \quad \forall\,
-        \vect{V}_{\mathrm{S},h}\in \left[\mathcal{X}_d\left(\mathcal{T}_h\right)\right]^2,
-        \qquad
-        \langle T_h,\widehat{\vect{U}}_{\mathrm{L},h}\cdot\vect{n}\rangle_{\Gamma_\mathrm{out}}=0
-        \quad \forall\,T_h\in \mathcal{M}_d\left(\mathcal{E}_h^\text{out}\right).
-    \end{align}
-    It remains to show that $\widehat{\vect{U}}_{\mathrm{L},h}=\vect{0}$.
-    Let $K\in\mathcal{T}_h$. From~\eqref{eq:memo-infsup-div} and
-    ~\eqref{eq:memo-infsup-orth},
-    \[
-        \nabla\cdot\widehat{\vect{U}}_{\mathrm{L},h}|_K = 0,
-        \qquad
-        (\vect{r},\widehat{\vect{U}}_{\mathrm{L},h})_K = 0
-        \quad \forall\,\vect{r}\in \left[\mathcal{P}_d(K)\right]^2.
-    \]
-    Let $E\subset\partial K$ be an edge and let $m\in\mathcal{P}_d(E)$.
-    Choose $\phi\in\mathcal{P}_{d+1}(K)$ such that $\phi|_E=m$ and
-    $\phi=0$ on $\partial K\setminus E$. Since
-    $\nabla\phi\in \left[\mathcal{P}_d(K)\right]^2$, integration by parts gives
-    \[
-        0
-        = (\widehat{\vect{U}}_{\mathrm{L},h},\nabla\phi)_K
-        = -(\nabla\cdot\widehat{\vect{U}}_{\mathrm{L},h},\phi)_K
-        + \langle \widehat{\vect{U}}_{\mathrm{L},h}\cdot\vect{n},m\rangle_E
-        = \langle \widehat{\vect{U}}_{\mathrm{L},h}\cdot\vect{n},m\rangle_E.
-    \]
-    Hence every Raviart--Thomas edge moment of
-    $\widehat{\vect{U}}_{\mathrm{L},h}|_K$ vanishes. Since
-    \[
-        (\vect{r},\widehat{\vect{U}}_{\mathrm{L},h})_K = 0
-        \qquad \forall\,\vect{r}\in \left[\mathcal{P}_{d-1}(K)\right]^2
-        \subset \left[\mathcal{P}_d(K)\right]^2,
-    \]
-    all standard Raviart--Thomas degrees of freedom of
-    $\widehat{\vect{U}}_{\mathrm{L},h}|_K$ vanish, and therefore
-    $\widehat{\vect{U}}_{\mathrm{L},h}|_K=\vect{0}$. Since $K$ was arbitrary,
-    $\widehat{\vect{U}}_{\mathrm{L},h}=\vect{0}$ on $\Omega$.
+    (\widehat{\vect{U}}_{\mathrm{G},h},\widehat{\vect{U}}_{\mathrm{L},h})\in W_h
+    \setminus \{0\}$.
 
-    We have shown that the map
+    \medskip\noindent
+    \emph{Test state 1.}
+    Set
     \[
-        \widehat{w}_h
-        \longmapsto
-        \sup_{q_h\in Q_h\setminus\{0\}}
-        \frac{b(q_h,\widehat{w}_h)}{\|q_h\|_{Q_{h},i}}
+        q_h^{(1)}
+        :=
+        \left(
+            \nabla\cdot\widehat{\vect{U}}_{\mathrm{G},h},
+            0,
+            -\widehat{\vect{U}}_{\mathrm{G},h},
+            \vect{0},
+            0
+        \right)\in Q_h.
     \]
-    is a norm on $W_h$. On a fixed reference triangle, all norms on the
-    polynomial spaces involved are equivalent; by affine pullback and
-    shape-regularity, the corresponding equivalence constants are uniform over
-    the mesh family. Consequently, there exists $\beta_i>0$, independent of
-    $h$, such that
+    Then
+    \[
+        b\left(q_h^{(1)},\widehat{w}_h\right)
+        =
+        \|\widehat{\vect{U}}_{\mathrm{G},h}\|_{H(\mathrm{div};\Omega)}^2.
+    \]
+    Since
+    \[
+        \|q_h^{(1)}\|_{Q_h}^2
+        =
+        \|\nabla\cdot\widehat{\vect{U}}_{\mathrm{G},h}\|_{L^2(\Omega)}^2
+        + \|\widehat{\vect{U}}_{\mathrm{G},h}\|_{L^2(\Omega)}^2
+        =
+        \|\widehat{\vect{U}}_{\mathrm{G},h}\|_{H(\mathrm{div};\Omega)}^2,
+    \]
+    we obtain
+    \begin{equation}
+        \label{eq:memo-infsup-gas}
+        \frac{b\left(q_h^{(1)},\widehat{w}_h\right)}{\|q_h^{(1)}\|_{Q_h}}
+        \ge
+        \|\widehat{\vect{U}}_{\mathrm{G},h}\|_{H(\mathrm{div};\Omega)}.
+    \end{equation}
+
+    \medskip\noindent
+    \emph{Test state 2.}
+    Set
+    \[
+        q_h^{(2)}
+        :=
+        \left(
+            0,
+            \nabla\cdot\widehat{\vect{U}}_{\mathrm{L},h},
+            \vect{0},
+            -\Pi_h\widehat{\vect{U}}_{\mathrm{L},h},
+            -\widehat{\vect{U}}_{\mathrm{L},h}\cdot\vect{n}\big|_{\Gamma_\mathrm{out}}
+        \right)\in Q_h.
+    \]
+    Then
+    \[
+        b\left(q_h^{(2)},\widehat{w}_h\right)
+        =
+        \|\nabla\cdot\widehat{\vect{U}}_{\mathrm{L},h}\|_{L^2(\Omega)}^2
+        + \|\Pi_h\widehat{\vect{U}}_{\mathrm{L},h}\|_{L^2(\Omega)}^2
+        + \|\widehat{\vect{U}}_{\mathrm{L},h}\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})}^2
+        =
+        \|q_h^{(2)}\|_{Q_h}^2.
+    \]
+    Hence Lemma~\ref{lem:memo-rt-control} gives
+    \begin{equation}
+        \label{eq:memo-infsup-liquid}
+        \frac{b\left(q_h^{(2)},\widehat{w}_h\right)}{\|q_h^{(2)}\|_{Q_h}}
+        =
+        \|q_h^{(2)}\|_{Q_h}
+        \ge
+        \frac{
+            \|\widehat{\vect{U}}_{\mathrm{L},h}\|_{H(\mathrm{div};\Omega)}
+        }{C_{\mathrm{RT}}}.
+    \end{equation}
+
+    \medskip\noindent
+    \emph{Combination.}
+    Let
+    \[
+        c_*:=\max\!\left\{1,\,C_{\mathrm{RT}}\right\}.
+    \]
+    Also set
+    \[
+        a:=\|\widehat{\vect{U}}_{\mathrm{G},h}\|_{H(\mathrm{div};\Omega)},
+        \qquad
+        b:=\|\widehat{\vect{U}}_{\mathrm{L},h}\|_{H(\mathrm{div};\Omega)}.
+    \]
+    From~\eqref{eq:memo-infsup-gas} and~\eqref{eq:memo-infsup-liquid},
     \[
         \sup_{q_h\in Q_h\setminus\{0\}}
-        \frac{b(q_h,\widehat{w}_h)}{\|q_h\|_{Q_{h},i}}
-        \ge \beta_i \|\widehat{w}_h\|_{W_h}
-        \qquad \forall\,\widehat{w}_h\in W_h,
+        \frac{b(q_h,\widehat{w}_h)}{\|q_h\|_{Q_h}}
+        \ge
+        \max\!\left\{a,\,\frac{b}{C_{\mathrm{RT}}}\right\}
+        \ge \frac{\max\{a,b\}}{c_*}.
     \]
-    which is equivalent to $\beta_{h,i}\ge \beta_i$. Since the norms
-    $\|\cdot\|_{Q_{h},1}$ and $\|\cdot\|_{Q_{h},2}$ are different, the resulting
-    constants need not be equal.
+    Using $\max\{a,b\}\ge \sqrt{(a^2+b^2)/2}$ and the definition of
+    $\|\widehat{w}_h\|_{W_h}$, we obtain
+    \[
+        \sup_{q_h\in Q_h\setminus\{0\}}
+        \frac{b(q_h,\widehat{w}_h)}{\|q_h\|_{Q_h}}
+        \ge
+        \frac{\|\widehat{w}_h\|_{W_h}}{\sqrt{2}\,c_*}.
+    \]
+    Taking the infimum over $\widehat{w}_h\in W_h\setminus\{0\}$ yields
+    $\beta_{h}\ge 1/(\sqrt{2}\,c_*)$, which is precisely the stated lower
+    bound.
 \end{proof}
 
+Unfortunately, the variational form $\mathcal{A}$
+is highly nonlinear. This makes it challenging 
+to prove discrete existence and uniqueness results for
+\eqref{eqs:star} in full generality.
+As a result, and also for iterative numerical solution,
+we resort to a suitable linearization strategy,
+as described in the next section.
 
+\section{Iterative Solution}
+Given $q^n\in \widetilde{Q}_h$,
+\begin{align}
+    \mathcal{A}\left(q^n + \delta q;\widehat{q}\right)
+    \approx \mathcal{A}\left(q^n; \widehat{q}\right)
+    + a_{\theta, \mu_h}^n\left(\delta q, \widehat{q}\right),
+\end{align}
+for sufficiently small $\delta q \in Q_h$ such that
+$q^n+\delta q\in\widetilde{Q}_h$,
+where
+\[
+\begin{aligned}
+    a_{\theta, \mu_h}^n\left(\delta q, \widehat{q}\right)
+    \coloneqq&
+    a_L^n\left(\delta q, \widehat{q}\right)
+    + \theta^n a_N^n\left(\delta q, \widehat{q}\right)
+    + \mu_h^n \left\langle\delta T, \widehat{T}\right\rangle_{\Gamma_\text{out}}.
+\end{aligned}
+\]
+The bilinear forms $a_L^n: Q_h \times Q_h \to \mathbb{R}$
+and $a_N^n: Q_h\times Q_h \to\mathbb{R}$ are defined as
+\begin{align}
+    a_L^n\left(\delta q, \widehat{q}\right)
+    =& - \left(\mathbf{1}_A F_G^\prime\left(P^n\right) \delta P, \widehat{P}\right) 
+    + \left(\mat{K}_\mathrm{G}\Lambda_G\left(P^n, S^n\right)\delta \vect{V}_\mathrm{G}, \widehat{\vect{V}}_\mathrm{G}\right) \nonumber\\
+    &+ \left(\mat{K}_\mathrm{L}\Lambda_\mathrm{S}\left(S^n\right)\delta \vect{V}_\text{S}, \widehat{\vect{V}}_\mathrm{S}\right)
+    + \left\langle\left(\mat{K}_\text{L}\Lambda_\text{L}^\prime\left(T^n\right)\vect{V}_\mathrm{G}^n\right)\cdot\vect{n} \delta T, \widehat{T}\right\rangle_{\Gamma_\mathrm{out}}
+\end{align}
+and
+\begin{align}
+    a_N^n\left(\delta q, \widehat{q}\right)
+    =& \left(\mat{K}_\mathrm{G}\partial_P\Lambda_G\left(P^n, S^n\right)\vect{V}_\mathrm{G}^n \delta P, \widehat{\vect{V}}_\mathrm{G} \right)
+    + \left(\mat{K}_\mathrm{G}\partial_S\Lambda_G\left(P^n, S^n\right)\vect{V}_\mathrm{G}^n \delta S, \widehat{\vect{V}}_\mathrm{G} \right)
+    \nonumber\\
+    &+ \left(\mat{K}_\mathrm{L}\left(\Lambda_\mathrm{L}^\prime\left(S^n\right)\vect{V}_\mathrm{G}^n
+    + \Lambda_S^\prime\left(S^n\right)\vect{V}_\mathrm{S}^n\right)\delta S, \widehat{\vect{V}}_\mathrm{S}\right) 
+    + \left(\mat{K}_\mathrm{L}\Lambda_\mathrm{L}\left(S^n\right) \delta \vect{V}_\mathrm{G}, \widehat{\vect{V}}_\mathrm{S}\right)\nonumber\\
+    &+ \left(\mathbf{1}_A F_L^\prime\left(P^n\right)\delta P, \widehat{S}\right)
+    + \left\langle \left(\mat{K}_\mathrm{L}\Lambda_\mathrm{L}\left(T^n\right)\delta \vect{V}_\mathrm{G}\right)\cdot\vect{n}, \widehat{T}\right\rangle_{\Gamma_\mathrm{out}}.
+\end{align}
+Here, it can be seen that
+\[
+    a_L^n\left(\delta q, \widehat{q}\right)
+    + a_N^n \left(\delta q, \widehat{q}\right)
+    = D_q\mathcal{A}\left(q^n; \widehat{q}\right)\left[\delta q\right],
+\]
+the G\'{a}teaux derivative of $\mathcal{A}$.
+The nonnegative parameter $\mu_h^n$
+is a regularization weight used to aid in proofs of coercivity on $Z_h$ for the
+discrete linearized problem associated with $\|\cdot\|_{Q_h}$.
+The switch parameter $\theta^n \in [0, 1]$ is chosen so that
+$\theta^0=0$ where coercivity is more readily proven
+and increased towards 1 when \textit{a priori} estimates of coercivity are established.
 
+In this way, the linearized subproblem to be solved at each iteration $n$
+is: given $q^n\in \widetilde{Q}_h$ find $\left(\delta q, w\right) \in Q_h\times W_h$
+such that
+\begin{equation}
+\begin{aligned}
+    \label{eqs:linearized-subproblem}
+    a_{\theta,\mu_h}^n\left(\delta q; \widehat{q}\right) + b\left(\widehat{q}, w\right) =& -\mathcal{A}\left(q^n; \widehat{q}\right), \\
+    b\left(\delta q, \widehat{w}\right) =& \ell\left(\widehat{w}\right) - b\left(q^n, \widehat{w}\right),
+\end{aligned}
+\end{equation}
+for all $\left(\widehat{q}, \widehat{w}\right) \in Q_h\times W_h$.
+After solving~\eqref{eqs:linearized-subproblem}, we choose a step length
+$\alpha^n\in(0,1]$ by a backtracking line search and update the iterate by
+\[
+    q^{n+1} = q^n + \alpha^n \delta q \in \widetilde{Q}_h.
+\]
+In practice, we first try the full Newton step $\alpha^n=1$ and reduce
+$\alpha^n$ as needed until the trial iterate satisfies the desired acceptance
+criteria, such as membership of the trial state in $\widetilde{Q}_h$ and
+sufficient decrease of the nonlinear residual.
+The iteration is terminated successfully once a standard stopping criterion is
+met, for example when the nonlinear residual is below a prescribed tolerance,
+when the step size $\|\alpha^n\delta q\|_{Q_h}$ is sufficiently small relative
+to $\|q^n\|_{Q_h}$, or when both conditions hold simultaneously. A maximum
+iteration count is also imposed as a safeguard.
+If the backtracking procedure fails in the sense that no positive step length is
+acceptable, so that only the formal value $\alpha^n=0$ would satisfy the
+criteria, then the Newton correction is rejected, the current admissible state
+$q^n$ is retained, and the iteration is terminated and reported as a line-search
+failure.
+
+\begin{lemma}[The functional $\widehat{q}\mapsto \mathcal{A}(q^n;\widehat{q})$]
+    For each fixed iterate $q^n\in \widetilde{Q}_h$, the map
+    $\widehat{q}\mapsto \mathcal{A}(q^n;\widehat{q})$ belongs to $Q_h^\ast$.
+\end{lemma}
+
+\begin{proof}
+    Since $q^n\in\widetilde{Q}_h$, we have
+    $P^n(x)\in[\underline{P},\overline{P}]\subset I_P$ for a.e.~$x\in\Omega$,
+    while $S^n(x)\in[\underline{S},\overline{S}]\subset[0,1]$ for a.e.~$x\in\Omega$
+    and $T^n(x)\in[\underline{S},\overline{S}]\subset[0,1]$ for a.e.~$x\in\Gamma_\mathrm{out}$.
+    By continuity of the constitutive functions on these compact intervals, the
+    coefficients
+    \[
+        F_G(P^n),\quad F_L(P^n),\quad \Lambda_G(P^n,S^n),\quad
+        \Lambda_\mathrm{L}(S^n),\quad \Lambda_\mathrm{S}(S^n),\quad
+        \Lambda_\mathrm{L}(T^n)
+    \]
+    are well-defined and bounded. Therefore each term in
+    $\mathcal{A}(q^n;\widehat{q})$ is a bounded $L^2$ or boundary pairing against
+    the corresponding component of $\widehat{q}$, so
+    $\widehat{q}\mapsto\mathcal{A}(q^n;\widehat{q})$ is a bounded linear
+    functional on $Q_h$. Hence $\mathcal{A}(q^n;\cdot)\in Q_h^\ast$.
+\end{proof}
+
+\begin{lemma}[The functional $\widehat{w}\mapsto b(q^n,\widehat{w})$]
+    For each fixed iterate $q^n\in \widetilde{Q}_h$, the map
+    $\widehat{w}\mapsto b(q^n,\widehat{w})$ belongs to $W_h^\ast$.
+\end{lemma}
+
+\begin{proof}
+    Since $\widetilde{Q}_h\subset Q_h$, we may apply~\eqref{eq:app-b-cont} with
+    $q_h=q^n$ to obtain
+    \[
+        |b(q^n,\widehat{w})|
+        \le
+        \sqrt{1+C_{\mathrm{tr}}^2}\,
+        \|q^n\|_{Q_h}\|\widehat{w}\|_{W_h}
+        \qquad \forall\,\widehat{w}\in W_h,
+    \]
+    Therefore $b(q^n,\cdot)\in W_h^\ast$.
+\end{proof}
+
+\begin{lemma}[Continuity of the $a_L^n$ block in $\|\cdot\|_{Q_h}$]
+    \label{lem:memo-aL-cont}
+    For each fixed iterate $q^n\in \widetilde{Q}_h$ and each fixed
+    $\mu_h^n\ge 0$, there exists a constant $C_{L,0}^n>0$ such that
+    \begin{equation}
+        \label{eq:memo-aL-cont}
+        \left|
+            a_L^n\left(\delta q, \widehat{q}\right)
+            + \mu_h^n
+            \left\langle \delta T, \widehat{T}\right\rangle_{\Gamma_\mathrm{out}}
+        \right|
+        \le
+        C_{L,0}^n
+        \|\delta q\|_{Q_h}\|\widehat{q}\|_{Q_h}
+        \qquad \forall\,\delta q,\widehat{q}\in Q_h.
+    \end{equation}
+\end{lemma}
+
+\begin{proof}
+    Write
+    \[
+        \delta q=
+        \left(
+            \delta P,\delta S,\delta \vect{V}_\mathrm{G},
+            \delta \vect{V}_\mathrm{S},\delta T
+        \right),
+        \qquad
+        \widehat{q}=
+        \left(
+            \widehat{P},\widehat{S},\widehat{\vect{V}}_\mathrm{G},
+            \widehat{\vect{V}}_\mathrm{S},\widehat{T}
+        \right).
+    \]
+    Since $q^n\in\widetilde{Q}_h$, we have
+    $P^n(x)\in[\underline{P},\overline{P}]\subset I_P$ for a.e.~$x\in\Omega$,
+    while $S^n(x)\in[\underline{S},\overline{S}]\subset[0,1]$ for a.e.~$x\in\Omega$
+    and $T^n(x)\in[\underline{S},\overline{S}]\subset[0,1]$ for a.e.~$x\in\Gamma_\mathrm{out}$.
+    Hence the coefficient functions
+    \[
+        \mathbf{1}_A F_G^\prime(P^n),\qquad
+        \Lambda_G(P^n,S^n),\qquad
+        \Lambda_\mathrm{S}(S^n),\qquad
+        \Lambda_\mathrm{L}^\prime(T^n)
+    \]
+    are well-defined and bounded. Moreover,
+    $\vect{V}_\mathrm{G}^n\cdot\vect{n}\in \mathcal{M}_d(\mathcal{E}_h^\mathrm{out})$,
+    so the boundary coefficient
+    \[
+        g^n
+        \coloneqq
+        \left(\mat{K}_\mathrm{L}\Lambda_\mathrm{L}^\prime(T^n)\vect{V}_\mathrm{G}^n\right)\cdot\vect{n}
+    \]
+    belongs to $L^\infty(\Gamma_\mathrm{out})$. Therefore, by
+    Cauchy--Schwarz,
+    \begin{align*}
+        &\left|
+            a_L^n\left(\delta q, \widehat{q}\right)
+            + \mu_h^n
+            \left\langle \delta T, \widehat{T}\right\rangle_{\Gamma_\mathrm{out}}
+        \right| \\
+        \le&\;
+        \|\mathbf{1}_A F_G^\prime(P^n)\|_{L^\infty(\Omega)}
+        \|\delta P\|_{L^2(\Omega)}\|\widehat{P}\|_{L^2(\Omega)} \\
+        &+
+        \|\mat{K}_\mathrm{G}\|_2
+        \|\Lambda_G(P^n,S^n)\|_{L^\infty(\Omega)}
+        \|\delta \vect{V}_\mathrm{G}\|_{L^2(\Omega)}
+        \|\widehat{\vect{V}}_\mathrm{G}\|_{L^2(\Omega)} \\
+        &+
+        \|\mat{K}_\mathrm{L}\|_2
+        \|\Lambda_\mathrm{S}(S^n)\|_{L^\infty(\Omega)}
+        \|\delta \vect{V}_\mathrm{S}\|_{L^2(\Omega)}
+        \|\widehat{\vect{V}}_\mathrm{S}\|_{L^2(\Omega)} \\
+        &+
+        \|g^n\|_{L^\infty(\Gamma_\mathrm{out})}
+        \|\delta T\|_{L^2(\Gamma_\mathrm{out})}\|\widehat{T}\|_{L^2(\Gamma_\mathrm{out})} \\
+        &+
+        \mu_h^n
+        \|\delta T\|_{L^2(\Gamma_\mathrm{out})}
+        \|\widehat{T}\|_{L^2(\Gamma_\mathrm{out})}.
+    \end{align*}
+    Each component norm on the right is bounded by the corresponding
+    $\|\cdot\|_{Q_h}$ norm. Summing the coefficients therefore yields
+    \eqref{eq:memo-aL-cont}.
+\end{proof}
+
+\begin{lemma}[Kernel estimate on $Z_h$]
+    \label{lem:memo-Zh-reduced-norm}
+    There exist constants
+    $C_{\mathrm{G,div}}, C_{\mathrm{L,div}}, C_{\mathrm{L,\Gamma}},
+    C_{Z,0}>0$,
+    depending only on $d$ and the shape-regularity of the mesh family.
+    For every
+    $q=\left(P,S,\vect{V}_\mathrm{G},\vect{V}_\mathrm{S},T\right)\in Z_h$,
+    \[
+        \|P\|_{L^2(\Omega)}
+        \le
+        C_{\mathrm{G,div}}\|\vect{V}_\mathrm{G}\|_{L^2(\Omega)},
+        \qquad
+        \|S\|_{L^2(\Omega)}
+        \le
+        C_{\mathrm{L,div}}\|\vect{V}_\mathrm{S}\|_{L^2(\Omega)},
+    \]
+    \[
+        \|T\|_{L^2(\Gamma_\mathrm{out})}
+        \le
+        C_{\mathrm{L,\Gamma}}\|\vect{V}_\mathrm{S}\|_{L^2(\Omega)},
+    \]
+    \begin{equation}
+        \label{eq:memo-Zh-Qh}
+        \|q\|_{Q_h}^2
+        \le
+        C_{Z,0}
+        \Bigl(
+            \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2
+            + \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2
+        \Bigr)
+        \qquad \forall\,q\in Z_h,
+    \end{equation}
+\end{lemma}
+
+\begin{proof}
+    Let
+    $q=\left(P,S,\vect{V}_\mathrm{G},\vect{V}_\mathrm{S},T\right)\in Z_h$.
+    We use three standard mesh-uniform Raviart--Thomas lifting estimates:
+    \begin{enumerate}
+        \item for every $\phi_h\in \mathcal{X}_d\left(\mathcal{T}_h\right)$
+        there exists
+        $\vect{U}_{\mathrm{G},h}[\phi_h]
+        \in \mathrm{RT}^{\mathrm{wall}}_d\left(\mathcal{T}_h\right)$ with
+        \[
+            \nabla\cdot\vect{U}_{\mathrm{G},h}[\phi_h]=\phi_h,
+            \qquad
+            \|\vect{U}_{\mathrm{G},h}[\phi_h]\|_{L^2(\Omega)}
+            \le
+            C_{\mathrm{G,div}}\|\phi_h\|_{L^2(\Omega)};
+        \]
+        \item for every $\psi_h\in \mathcal{X}_d\left(\mathcal{T}_h\right)$
+        there exists
+        $\vect{U}_{\mathrm{L},h}^0[\psi_h]
+        \in \mathrm{RT}^{\mathrm{wall}}_d\left(\mathcal{T}_h\right)$ with
+        \[
+            \nabla\cdot\vect{U}_{\mathrm{L},h}^0[\psi_h]=\psi_h,
+            \qquad
+            \vect{U}_{\mathrm{L},h}^0[\psi_h]\cdot\vect{n}=0
+            \text{ on } \Gamma_\mathrm{out},
+        \]
+        and
+        \[
+            \|\vect{U}_{\mathrm{L},h}^0[\psi_h]\|_{L^2(\Omega)}
+            \le
+            C_{\mathrm{L,div}}\|\psi_h\|_{L^2(\Omega)};
+        \]
+        \item for every
+        $\eta_h\in \mathcal{M}_d\left(\mathcal{E}_h^\text{out}\right)$
+        there exists
+        $\vect{U}_{\mathrm{L},h}^{\Gamma}[\eta_h]
+        \in \mathrm{RT}^{\mathrm{wall}}_d\left(\mathcal{T}_h\right)$ with
+        \[
+            \nabla\cdot\vect{U}_{\mathrm{L},h}^{\Gamma}[\eta_h]=0,
+            \qquad
+            \vect{U}_{\mathrm{L},h}^{\Gamma}[\eta_h]\cdot\vect{n}=\eta_h
+            \text{ on } \Gamma_\mathrm{out},
+        \]
+        and
+        \[
+            \|\vect{U}_{\mathrm{L},h}^{\Gamma}[\eta_h]\|_{L^2(\Omega)}
+            \le
+            C_{\mathrm{L,\Gamma}}\|\eta_h\|_{L^2(\Gamma_\mathrm{out})}.
+        \]
+    \end{enumerate}
+
+    Testing \eqref{eq:memo-kernel-B-g} with
+    $\widehat{\vect{U}}_{\mathrm{G},h}
+    =\vect{U}_{\mathrm{G},h}[P]$ gives
+    \[
+        \|P\|_{L^2(\Omega)}^2
+        =
+        (P,\nabla\cdot\vect{U}_{\mathrm{G},h}[P])
+        =
+        (\vect{V}_\mathrm{G},\vect{U}_{\mathrm{G},h}[P])
+        \le
+        C_{\mathrm{G,div}}
+        \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}\|P\|_{L^2(\Omega)},
+    \]
+    hence
+    \[
+        \|P\|_{L^2(\Omega)}
+        \le
+        C_{\mathrm{G,div}}\|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}.
+    \]
+
+    Testing \eqref{eq:memo-kernel-B-l} with
+    $\widehat{\vect{U}}_{\mathrm{L},h}
+    =\vect{U}_{\mathrm{L},h}^0[S]$ gives
+    \[
+        \|S\|_{L^2(\Omega)}^2
+        =
+        (S,\nabla\cdot\vect{U}_{\mathrm{L},h}^0[S])
+        =
+        (\vect{V}_\mathrm{S},\vect{U}_{\mathrm{L},h}^0[S])
+        \le
+        C_{\mathrm{L,div}}
+        \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}\|S\|_{L^2(\Omega)},
+    \]
+    and therefore
+    \[
+        \|S\|_{L^2(\Omega)}
+        \le
+        C_{\mathrm{L,div}}\|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}.
+    \]
+
+    Testing \eqref{eq:memo-kernel-B-l} with
+    $\widehat{\vect{U}}_{\mathrm{L},h}
+    =\vect{U}_{\mathrm{L},h}^{\Gamma}[T]$ gives
+    \[
+        -\|T\|_{L^2(\Gamma_\mathrm{out})}^2
+        =
+        (\vect{V}_\mathrm{S},\vect{U}_{\mathrm{L},h}^{\Gamma}[T]),
+    \]
+    because $\nabla\cdot\vect{U}_{\mathrm{L},h}^{\Gamma}[T]=0$ and
+    $\vect{U}_{\mathrm{L},h}^{\Gamma}[T]\cdot\vect{n}=T$ on
+    $\Gamma_\mathrm{out}$. Hence
+    \[
+        \|T\|_{L^2(\Gamma_\mathrm{out})}
+        \le
+        C_{\mathrm{L,\Gamma}}\|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}.
+    \]
+
+    Combining these bounds yields
+    \begin{align*}
+        \|q\|_{Q_h}^2
+        \le&
+        \left(1+C_{\mathrm{G,div}}^2\right)
+        \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2 \\
+        &+
+        \left(1+C_{\mathrm{L,div}}^2+C_{\mathrm{L,\Gamma}}^2\right)
+        \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2.
+    \end{align*}
+    Therefore \eqref{eq:memo-Zh-Qh} holds with
+    \[
+        C_{Z,0}
+        :=
+        \max\!\left\{
+            1+C_{\mathrm{G,div}}^2,\,
+            1+C_{\mathrm{L,div}}^2+C_{\mathrm{L,\Gamma}}^2
+        \right\}.
+    \]
+\end{proof}
+
+\begin{theorem}[Coercivity in $\|\cdot\|_{Q_h}$ under a pure outlet $T$ penalty]
+    \label{thm:memo-aL-coercive}
+    Let $q^n\in\widetilde{Q}_h$ be fixed, and assume $\mu_h^n\ge 0$. Suppose
+    there exists a constant $\eta_T^n\ge 0$ such that
+    \begin{equation}
+        \label{eq:memo-aL-small-negative}
+        \left\langle
+            \left(
+                \mat{K}_\mathrm{L}\Lambda_\mathrm{L}^\prime(T^n)\vect{V}_\mathrm{G}^n
+            \right)\cdot\vect{n}\,\widehat{T},
+            \widehat{T}
+        \right\rangle_{\Gamma_\mathrm{out}}
+        \ge
+        -\eta_T^n\|\widehat{T}\|_{L^2(\Gamma_\mathrm{out})}^2
+        \qquad
+        \forall\,\widehat{T}\in
+        \mathcal{M}_d\left(\mathcal{E}_h^\text{out}\right),
+    \end{equation}
+    and
+    \begin{equation}
+        \label{eq:memo-aL-smallness}
+        \max\!\left\{\eta_T^n-\mu_h^n,0\right\}
+        C_{\mathrm{L,\Gamma}}^2
+        < \gamma_\mathrm{S}^n,
+        \qquad
+        \gamma_\mathrm{S}^n
+        \coloneqq
+        \lambda_{\min}\!\left(\mat{K}_\mathrm{L}\right)
+        \min_{s\in[\underline{S},\overline{S}]}
+        \Lambda_\mathrm{S}(s).
+    \end{equation}
+    Then there exists a constant $\alpha_{L}^n>0$ such that
+    \begin{equation}
+        \label{eq:memo-aL-coercive}
+        a_L^n\left(q, q\right)
+        + \mu_h^n
+        \left\langle T, T\right\rangle_{\Gamma_\mathrm{out}}
+        \ge
+        \alpha_{L}^n \|q\|_{Q_h}^2
+        \qquad \forall\,q\in Z_h.
+    \end{equation}
+\end{theorem}
+
+\begin{proof}
+    Let
+    \[
+        q=\left(P,S,\vect{V}_\mathrm{G},\vect{V}_\mathrm{S},T\right)\in Z_h.
+    \]
+    Since $q^n\in\widetilde{Q}_h$, we have
+    \[
+        P^n(x)\in[\underline{P},\overline{P}]
+        \subset I_P
+        \quad \text{for a.e.~}x\in\Omega,
+    \]
+    \[
+        S^n(x)\in[\underline{S},\overline{S}]
+        \subset[0,1]
+        \quad \text{for a.e.~}x\in\Omega,
+        \qquad
+        T^n(x)\in[\underline{S},\overline{S}]
+        \subset[0,1]
+        \quad \text{for a.e.~}x\in\Gamma_\mathrm{out}.
+    \]
+    By the constitutive assumptions and continuity on these compact intervals,
+    the constant
+    \[
+        \gamma_\mathrm{G}^n
+        \coloneqq
+        \lambda_{\min}\!\left(\mat{K}_\mathrm{G}\right)
+        \min_{\substack{p\in[\underline{P},\overline{P}]\\
+        s\in[\underline{S},\overline{S}]}}
+        \Lambda_\mathrm{G}(p,s)
+    \]
+    is strictly positive, and so is $\gamma_\mathrm{S}^n$ from
+    \eqref{eq:memo-aL-smallness}.
+    Define
+    \[
+        \rho_T^n
+        \coloneqq
+        \max\!\left\{\eta_T^n-\mu_h^n,0\right\}.
+    \]
+
+    Using \eqref{eq:memo-aL-small-negative} with $\widehat{T}=T$ yields
+    \[
+        \left\langle
+            \left(
+                \mat{K}_\mathrm{L}\Lambda_\mathrm{L}^\prime(T^n)\vect{V}_\mathrm{G}^n
+            \right)\cdot\vect{n}\,T,
+            T
+        \right\rangle_{\Gamma_\mathrm{out}}
+        \ge
+        -\eta_T^n\|T\|_{L^2(\Gamma_\mathrm{out})}^2.
+    \]
+    Hence
+    \[
+        \left\langle
+            \left(
+                \mat{K}_\mathrm{L}\Lambda_\mathrm{L}^\prime(T^n)\vect{V}_\mathrm{G}^n
+            \right)\cdot\vect{n}\,T,
+            T
+        \right\rangle_{\Gamma_\mathrm{out}}
+        + \mu_h^n \|T\|_{L^2(\Gamma_\mathrm{out})}^2
+        \ge
+        -\rho_T^n\|T\|_{L^2(\Gamma_\mathrm{out})}^2.
+    \]
+    Therefore,
+    \begin{align*}
+        &a_L^n\left(q, q\right)
+        + \mu_h^n
+        \left\langle T, T\right\rangle_{\Gamma_\mathrm{out}} \\
+        \ge&
+        \gamma_\mathrm{G}^n
+        \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2
+        +
+        \gamma_\mathrm{S}^n
+        \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2
+        - \rho_T^n \|T\|_{L^2(\Gamma_\mathrm{out})}^2.
+    \end{align*}
+    Here we used that
+    $-\mathbf{1}_A F_G^\prime(P^n)\ge 0$ a.e.~in $\Omega$.
+
+    By Lemma~\ref{lem:memo-Zh-reduced-norm},
+    \[
+        \|T\|_{L^2(\Gamma_\mathrm{out})}
+        \le
+        C_{\mathrm{L,\Gamma}}\|\vect{V}_\mathrm{S}\|_{L^2(\Omega)},
+    \]
+    so
+    \begin{align*}
+        &a_L^n\left(q, q\right)
+        + \mu_h^n
+        \left\langle T, T\right\rangle_{\Gamma_\mathrm{out}} \\
+        \ge&
+        \gamma_\mathrm{G}^n
+        \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2 \\
+        &+
+        \left(
+            \gamma_\mathrm{S}^n
+            - \rho_T^n C_{\mathrm{L,\Gamma}}^2
+        \right)
+        \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2.
+    \end{align*}
+    The smallness condition \eqref{eq:memo-aL-smallness} implies that
+    \begin{equation}
+        \label{eq:memo-aL-delta0}
+        \delta_0^n
+        \coloneqq
+        \min\!\left\{
+            \gamma_\mathrm{G}^n,\,
+            \gamma_\mathrm{S}^n - \rho_T^n C_{\mathrm{L,\Gamma}}^2
+        \right\}
+        >0.
+    \end{equation}
+    Hence
+    \[
+        a_L^n\left(q, q\right)
+        + \mu_h^n
+        \left\langle T, T\right\rangle_{\Gamma_\mathrm{out}}
+        \ge
+        \delta_0^n
+        \Bigl(
+            \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2
+            + \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2
+        \Bigr).
+    \]
+    Applying \eqref{eq:memo-Zh-Qh} yields
+    \[
+        a_L^n\left(q, q\right)
+        + \mu_h^n
+        \left\langle T, T\right\rangle_{\Gamma_\mathrm{out}}
+        \ge
+        \frac{\delta_0^n}{C_{Z,0}}
+        \|q\|_{Q_h}^2
+        \qquad \forall\,q\in Z_h.
+    \]
+    This is exactly \eqref{eq:memo-aL-coercive}, with
+    $\alpha_L^n=\delta_0^n/C_{Z,0}$.
+\end{proof}
+
+\clearpage
 \appendix
 
-\section{Continuity of $b$ and boundedness of $\ell$}
+\section{Auxiliary discrete estimates}
 \label{app:continuity-duality}
+
+\subsection*{Local Raviart--Thomas control}
+
+\begin{lemma}[Local Raviart--Thomas degrees of freedom]
+    \label{lem:app-rt-dofs}
+    For each $K\in\mathcal{T}_h$, let $\vect{n}_{K,E}$ denote the outward unit
+    normal of $K$ on an edge $E\subset\partial K$, and adopt the convention
+    $\mathcal{P}_{-1}(K)=\{0\}$. Choose on every edge
+    $E\subset\partial K$ an $L^2(E)$-orthonormal basis
+    $\{m_{E,j}\}_{j=1}^{d+1}$ of $\mathcal{P}_d(E)$, and choose on $K$ an
+    possibly empty $L^2(K)$-orthonormal basis
+    $\{\vect{r}_{K,\ell}\}_{\ell=1}^{N_d}$ of
+    $\left[\mathcal{P}_{d-1}(K)\right]^2$, where
+    $N_d=\dim\left[\mathcal{P}_{d-1}(K)\right]^2$. For
+    $\vect{v}\in\mathrm{RT}_d(K)$, define the standard degrees of freedom
+    \[
+        \eta_{E,j}^K(\vect{v})
+        \coloneqq
+        \langle \vect{v}\cdot\vect{n}_{K,E},m_{E,j}\rangle_E,
+        \qquad
+        \eta_{K,\ell}^{\mathrm{int}}(\vect{v})
+        \coloneqq
+        (\vect{v},\vect{r}_{K,\ell})_K,
+    \]
+    and let $D_K(\vect{v})$ be the vector consisting of all these values.
+    Let
+    $\Pi_h:\left[L^2\left(\Omega\right)\right]^2
+    \to \left[\mathcal{X}_d\left(\mathcal{T}_h\right)\right]^2$
+    denote the elementwise $L^2$-orthogonal projection. Then the following
+    hold.
+    \begin{enumerate}
+        \item There exist constants $c_{\mathrm{dof}},C_{\mathrm{dof}}>0$,
+        depending only on $d$ and the shape-regularity of the mesh family, such
+        that
+        \begin{equation}
+            \label{eq:app-rt-dof-equiv}
+            c_{\mathrm{dof}}\|\vect{v}\|_{H(\mathrm{div};K)}
+            \le
+            \|D_K(\vect{v})\|_{\ell^2}
+            \le
+            C_{\mathrm{dof}}\|\vect{v}\|_{H(\mathrm{div};K)}
+            \qquad \forall\,\vect{v}\in\mathrm{RT}_d(K).
+        \end{equation}
+        \item There exists $C_{\mathrm{rt,loc}}>0$, depending only on $d$ and
+        the shape-regularity of the mesh family, such that for every
+        $\vect{u}_h\in\mathrm{RT}^{\mathrm{wall}}_d(\mathcal{T}_h)$ and every
+        $K\in\mathcal{T}_h$,
+        \begin{equation}
+            \label{eq:app-rt-local-control}
+            \|\vect{u}_h\|_{H(\mathrm{div};K)}
+            \le
+            C_{\mathrm{rt,loc}}
+            \Bigl(
+                \|\nabla\cdot\vect{u}_h\|_{L^2(K)}^2
+                + \|\Pi_h\vect{u}_h\|_{L^2(K)}^2
+                + \sum_{E\subset\partial K\cap\Gamma_\mathrm{out}}
+                \|\vect{u}_h\cdot\vect{n}\|_{L^2(E)}^2
+            \Bigr)^{1/2}.
+        \end{equation}
+    \end{enumerate}
+\end{lemma}
+
+\begin{proof}
+    We first prove \eqref{eq:app-rt-dof-equiv}. For a fixed element $K$, the
+    standard Raviart--Thomas degrees of freedom are unisolvent on
+    $\mathrm{RT}_d(K)$, so the map
+    $D_K:\mathrm{RT}_d(K)\to\mathbb{R}^{\dim\mathrm{RT}_d(K)}$ is a linear
+    isomorphism. Hence, on the finite-dimensional space $\mathrm{RT}_d(K)$, the
+    norm $\vect{v}\mapsto\|D_K(\vect{v})\|_{\ell^2}$ is equivalent to
+    $\|\vect{v}\|_{H(\mathrm{div};K)}$. To make the constants uniform over the
+    mesh family, pull back to a reference triangle via the Piola transform. On
+    the reference triangle the two norms are equivalent with constants depending
+    only on $d$; affine scaling and shape-regularity transport those constants
+    to all elements, which gives \eqref{eq:app-rt-dof-equiv}.
+
+    We now prove \eqref{eq:app-rt-local-control}. Let
+    $\vect{u}_h\in\mathrm{RT}^{\mathrm{wall}}_d(\mathcal{T}_h)$ and
+    $K\in\mathcal{T}_h$.
+
+    For the interior moments, if $d=0$ then $N_d=0$ by the convention
+    $\mathcal{P}_{-1}(K)=\{0\}$, so there are no interior moments and the sum
+    in \eqref{eq:app-rt-int} is empty. If $d\ge 1$, then
+    $\vect{r}_{K,\ell}\in\left[\mathcal{P}_{d-1}(K)\right]^2
+    \subset\left[\mathcal{P}_d(K)\right]^2$ and $\Pi_h$ is the elementwise
+    $L^2$-projection onto $\left[\mathcal{P}_d(K)\right]^2$, hence
+    \[
+        \eta_{K,\ell}^{\mathrm{int}}(\vect{u}_h)
+        =
+        (\Pi_h\vect{u}_h,\vect{r}_{K,\ell})_K.
+    \]
+    Therefore,
+    \begin{equation}
+        \label{eq:app-rt-int}
+        \sum_{\ell=1}^{N_d}
+        \left|\eta_{K,\ell}^{\mathrm{int}}(\vect{u}_h)\right|^2
+        \le
+        \|\Pi_h\vect{u}_h\|_{L^2(K)}^2.
+    \end{equation}
+
+    Next let $E\subset\partial K$ be an edge. If $E\subset\Gamma_\mathrm{wall}$,
+    then $\vect{u}_h\cdot\vect{n}_{K,E}=0$ on $E$ by definition of
+    $\mathrm{RT}^{\mathrm{wall}}_d(\mathcal{T}_h)$, because on a boundary edge
+    $\vect{n}_{K,E}=\vect{n}$, so
+    \begin{equation}
+        \label{eq:app-rt-wall}
+        \eta_{E,j}^K(\vect{u}_h)=0
+        \qquad \forall\,j=1,\dots,d+1.
+    \end{equation}
+    If $E\subset\Gamma_\mathrm{out}$, then orthonormality of
+    $\{m_{E,j}\}_{j=1}^{d+1}$ gives
+    \begin{equation}
+        \label{eq:app-rt-out}
+        \sum_{j=1}^{d+1}\left|\eta_{E,j}^K(\vect{u}_h)\right|^2
+        =
+        \|\vect{u}_h\cdot\vect{n}\|_{L^2(E)}^2,
+    \end{equation}
+    since $\vect{n}_{K,E}=\vect{n}$ on boundary edges.
+
+    It remains to control the edge moments on edges
+    $E\not\subset\Gamma_\mathrm{wall}\cup\Gamma_\mathrm{out}$, that is, inlet or
+    interior edges. For each such edge and each $j$, choose
+    $\phi_{E,j}^K\in\mathcal{P}_{d+1}(K)$ such that
+    \[
+        \phi_{E,j}^K|_E = m_{E,j},
+        \qquad
+        \phi_{E,j}^K = 0
+        \quad \text{on } \partial K\setminus E.
+    \]
+    Then $\nabla\phi_{E,j}^K\in\left[\mathcal{P}_d(K)\right]^2$, and
+    integration by parts yields
+    \[
+        \eta_{E,j}^K(\vect{u}_h)
+        =
+        \langle \vect{u}_h\cdot\vect{n}_{K,E},m_{E,j}\rangle_E
+        =
+        (\vect{u}_h,\nabla\phi_{E,j}^K)_K
+        + (\nabla\cdot\vect{u}_h,\phi_{E,j}^K)_K.
+    \]
+    Since $\nabla\phi_{E,j}^K\in\left[\mathcal{P}_d(K)\right]^2$,
+    \[
+        (\vect{u}_h,\nabla\phi_{E,j}^K)_K
+        =
+        (\Pi_h\vect{u}_h,\nabla\phi_{E,j}^K)_K.
+    \]
+    Pulling back to a reference triangle and using shape-regularity, there is a
+    constant $C_{\mathrm{lift}}>0$, depending only on $d$ and the mesh family,
+    such that
+    \begin{equation}
+        \label{eq:app-rt-edgebound}
+        \left|\eta_{E,j}^K(\vect{u}_h)\right|
+        \le
+        C_{\mathrm{lift}}
+        \Bigl(
+            \|\Pi_h\vect{u}_h\|_{L^2(K)}
+            +
+            \|\nabla\cdot\vect{u}_h\|_{L^2(K)}
+        \Bigr).
+    \end{equation}
+    There are only finitely many such edge moments on each element, with the
+    number depending only on $d$, so combining
+    \eqref{eq:app-rt-int}--\eqref{eq:app-rt-edgebound} gives
+    \[
+        \|D_K(\vect{u}_h)\|_{\ell^2}^2
+        \le
+        C
+        \Bigl(
+            \|\nabla\cdot\vect{u}_h\|_{L^2(K)}^2
+            + \|\Pi_h\vect{u}_h\|_{L^2(K)}^2
+            + \sum_{E\subset\partial K\cap\Gamma_\mathrm{out}}
+            \|\vect{u}_h\cdot\vect{n}\|_{L^2(E)}^2
+        \Bigr),
+    \]
+    where $C>0$ depends only on $d$ and the shape-regularity of the mesh family.
+    Applying the left inequality in \eqref{eq:app-rt-dof-equiv} proves
+    \eqref{eq:app-rt-local-control}.
+\end{proof}
+
+\subsection*{Trace inequalities}
 
 In the estimates below we use the standard discrete normal-trace bound for
 Raviart--Thomas fields on a shape-regular mesh family: there exists a constant
@@ -574,13 +1381,12 @@ $\vect{v}_h\in \mathrm{RT}^{\mathrm{wall}}_d\left(\mathcal{T}_h\right)$,
     \qquad \Gamma\in\{\Gamma_\mathrm{in},\Gamma_\mathrm{out}\}.
 \end{equation}
 
-\begin{lemma}[Continuity of $b$ in $\|\cdot\|_{Q_{h},1}$ and $\|\cdot\|_{Q_{h},2}$]
-    For each $i\in\{1,2\}$ there holds
+\begin{lemma}[Continuity of $b$ in $\|\cdot\|_{Q_h}$]
     \begin{equation}
         \label{eq:app-b-cont}
         |b(q_h,\widehat{w}_h)|
         \le \sqrt{1+C_{\mathrm{tr}}^2}\,
-        \|q_h\|_{Q_{h},i}\|\widehat{w}_h\|_{W_h}
+        \|q_h\|_{Q_h}\|\widehat{w}_h\|_{W_h}
         \qquad \forall (q_h,\widehat{w}_h)\in Q_h\times W_h.
     \end{equation}
 \end{lemma}
@@ -646,11 +1452,6 @@ $\vect{v}_h\in \mathrm{RT}^{\mathrm{wall}}_d\left(\mathcal{T}_h\right)$,
         \sqrt{1+C_{\mathrm{tr}}^2}\,
         \|q_h\|_{Q_h}\|\widehat{w}_h\|_{W_h}.
     \]
-    Finally, by definition,
-    $\|q_h\|_{Q_h}\le \|q_h\|_{Q_{h},1}$ and
-    $\|q_h\|_{Q_h}\le \|q_h\|_{Q_{h},2}$, because each strengthened norm adds a
-    nonnegative term to $\|q_h\|_{Q_h}^2$. Hence \eqref{eq:app-b-cont} follows
-    for both $i=1$ and $i=2$.
 \end{proof}
 
 \begin{lemma}[The functional $\ell$ belongs to $W_h^\ast$]

@@ -337,7 +337,7 @@ $0 < \underline{S} < 1 - \delta_S  \le \overline{S}<1$.
 
 Adding~\eqref{eq:5a},~\eqref{eq:7a} and subtracting~\eqref{eq:5b},~\eqref{eq:7b},~\eqref{eq:7d},
 the nonlinear variational problem can be expressed as: find
-$\left(q, w\right) = \left(\left(P, S, \vect{V}_\text{g}, \vect{V}_\text{S}, T\right), \left(\vect{U}_\text{g}, \vect{U}_\text{L}\right)\right) \in Q_h\times W_h$
+$\left(q, w\right) = \left(\left(P, S, \vect{V}_\mathrm{G}, \vect{V}_\mathrm{S}, T\right), \left(\vect{U}_\mathrm{G}, \vect{U}_\mathrm{L}\right)\right) \in Q_h\times W_h$
 such that
 \begin{equation}
 \begin{aligned}
@@ -351,8 +351,8 @@ where
 \[
 \left\{
     \begin{aligned}
-    b\left(q, w\right) \coloneqq& b_G\left(\left(P, \vect{V}_\text{G}\right), \vect{U}_\text{G}\right) + b_L\left(\left(S, T, \vect{V}_\text{s}\right), \vect{U}_L\right), \\
-    \ell\left(w\right) \coloneqq& \ell_G\left(\vect{U}_\text{G}\right) + \ell_L\left(\vect{U}_\text{L}\right),
+    b\left(q, w\right) \coloneqq& b_G\left(\left(P, \vect{V}_\mathrm{G}\right), \vect{U}_\mathrm{G}\right) + b_L\left(\left(S, \vect{V}_\mathrm{S}, T\right), \vect{U}_\mathrm{L}\right), \\
+    \ell\left(w\right) \coloneqq& \ell_G\left(\vect{U}_\mathrm{G}\right) + \ell_L\left(\vect{U}_\mathrm{L}\right),
     \end{aligned}
 \right.
 \]
@@ -681,8 +681,9 @@ The nonnegative parameter $\mu_h^n$
 is a regularization weight used to aid in proofs of coercivity on $Z_h$ for the
 discrete linearized problem associated with $\|\cdot\|_{Q_h}$.
 The switch parameter $\theta^n \in [0, 1]$ is chosen so that
-$\theta^0=0$ where coercivity is more readily proven
-and increased towards 1 when \textit{a priori} estimates of coercivity are established.
+$\theta^0=0$, so that the startup iteration is Picard-like and coercivity is
+more readily proven, and is then increased toward 1 as stronger coercivity
+estimates become available.
 
 In this way, the linearized subproblem to be solved at each iteration $n$
 is: given $q^n\in \widetilde{Q}_h$ find $\left(\delta q, w\right) \in Q_h\times W_h$
@@ -695,12 +696,19 @@ such that
 \end{aligned}
 \end{equation}
 for all $\left(\widehat{q}, \widehat{w}\right) \in Q_h\times W_h$.
+When larger values of $\theta^n$ are desired and the outlet coupling becomes
+more restrictive, one may instead solve the analogous subproblem with the
+augmented bilinear form $a_{\theta,\mu_h,\nu_h}^n$ introduced in
+Theorem~\ref{thm:memo-theta-large}. After choosing bases for $Q_h$ and $W_h$,
+either formulation yields a finite-dimensional linear saddle-point system. In
+the computations considered here, that linear system is assembled explicitly and
+solved by QR factorization.
 After solving~\eqref{eqs:linearized-subproblem}, we choose a step length
 $\alpha^n\in(0,1]$ by a backtracking line search and update the iterate by
 \[
     q^{n+1} = q^n + \alpha^n \delta q \in \widetilde{Q}_h.
 \]
-In practice, we first try the full Newton step $\alpha^n=1$ and reduce
+In practice, we first try the full trial step $\alpha^n=1$ and reduce
 $\alpha^n$ as needed until the trial iterate satisfies the desired acceptance
 criteria, such as membership of the trial state in $\widetilde{Q}_h$ and
 sufficient decrease of the nonlinear residual.
@@ -711,7 +719,7 @@ to $\|q^n\|_{Q_h}$, or when both conditions hold simultaneously. A maximum
 iteration count is also imposed as a safeguard.
 If the backtracking procedure fails in the sense that no positive step length is
 acceptable, so that only the formal value $\alpha^n=0$ would satisfy the
-criteria, then the Newton correction is rejected, the current admissible state
+criteria, then the linearized correction is rejected, the current admissible state
 $q^n$ is retained, and the iteration is terminated and reported as a line-search
 failure.
 
@@ -1185,6 +1193,361 @@ failure.
     This is exactly \eqref{eq:memo-aL-coercive}, with
     $\alpha_L^n=\delta_0^n/C_{Z,0}$.
 \end{proof}
+
+\begin{lemma}[Abstract continuity of the $a_N^n$ block on $Z_h$]
+    \label{lem:memo-aN-abstract}
+    For each fixed iterate $q^n\in \widetilde{Q}_h$, there exists a constant
+    $C_{N,0}^n>0$ such that
+    \begin{equation}
+        \label{eq:memo-aN-abstract}
+        \left|a_N^n\left(q,\widehat{q}\right)\right|
+        \le
+        C_{N,0}^n \|q\|_{Q_h}\|\widehat{q}\|_{Q_h}
+        \qquad \forall\,q,\widehat{q}\in Z_h.
+    \end{equation}
+\end{lemma}
+
+\begin{proof}
+    Since $q^n$ is fixed, all coefficients appearing in $a_N^n$ are fixed
+    discrete functions. The kernel space $Z_h\subset Q_h$ is finite-dimensional,
+    and $\|\cdot\|_{Q_h}$ is a norm on $Z_h$. Therefore every bilinear form on
+    $Z_h\times Z_h$ is continuous with respect to $\|\cdot\|_{Q_h}$, which
+    yields \eqref{eq:memo-aN-abstract}.
+\end{proof}
+
+\begin{theorem}[Perturbative coercivity for small positive $\theta^n$]
+    \label{thm:memo-theta-small}
+    Let the assumptions of Theorem~\ref{thm:memo-aL-coercive} hold, and let
+    $\alpha_L^n>0$ be the coercivity constant from
+    \eqref{eq:memo-aL-coercive}. If
+    \begin{equation}
+        \label{eq:memo-theta-small}
+        \theta^n C_{N,0}^n < \alpha_L^n,
+    \end{equation}
+    then there exists a constant $\alpha_{\theta,\mu}^n>0$ such that
+    \begin{equation}
+        \label{eq:memo-theta-coercive}
+        a_{\theta,\mu_h}^n\left(q, q\right)
+        \ge
+        \alpha_{\theta,\mu}^n \|q\|_{Q_h}^2
+        \qquad \forall\,q\in Z_h.
+    \end{equation}
+\end{theorem}
+
+\begin{proof}
+    Let $q\in Z_h$. By Theorem~\ref{thm:memo-aL-coercive} and
+    Lemma~\ref{lem:memo-aN-abstract},
+    \begin{align*}
+        a_{\theta,\mu_h}^n\left(q, q\right)
+        =&\;
+        a_L^n\left(q, q\right)
+        + \mu_h^n\left\langle T, T\right\rangle_{\Gamma_\mathrm{out}}
+        + \theta^n a_N^n\left(q, q\right) \\
+        \ge&\;
+        \alpha_L^n \|q\|_{Q_h}^2
+        - \theta^n C_{N,0}^n \|q\|_{Q_h}^2.
+    \end{align*}
+    Hence \eqref{eq:memo-theta-small} implies
+    \eqref{eq:memo-theta-coercive} with
+    \[
+        \alpha_{\theta,\mu}^n
+        :=
+        \alpha_L^n-\theta^n C_{N,0}^n
+        >0.
+    \]
+\end{proof}
+
+\begin{theorem}[Coercivity for larger $\theta^n$ with additional outlet-flux regularization]
+    \label{thm:memo-theta-large}
+    Let the assumptions of Theorem~\ref{thm:memo-aL-coercive} hold. For a fixed
+    parameter $\nu_h^n>0$, define
+    \begin{equation}
+        \label{eq:memo-a-theta-mu-nu}
+        a_{\theta,\mu_h,\nu_h}^n\left(\delta q,\widehat{q}\right)
+        \coloneqq
+        a_{\theta,\mu_h}^n\left(\delta q,\widehat{q}\right)
+        +
+        \nu_h^n
+        \left\langle
+            \delta \vect{V}_\mathrm{G}\cdot\vect{n},
+            \widehat{\vect{V}}_\mathrm{G}\cdot\vect{n}
+        \right\rangle_{\Gamma_\mathrm{out}}.
+    \end{equation}
+    Also define
+    \[
+        \rho_T^n
+        \coloneqq
+        \max\!\left\{\eta_T^n-\mu_h^n,0\right\},
+    \]
+    \[
+        M_{\mathrm{GP}}^n
+        \coloneqq
+        \left\|
+            \mat{K}_\mathrm{G}
+            \partial_P\Lambda_\mathrm{G}(P^n,S^n)
+            \vect{V}_\mathrm{G}^n
+        \right\|_{L^\infty(\Omega)},
+        \qquad
+        M_{\mathrm{GS}}^n
+        \coloneqq
+        \left\|
+            \mat{K}_\mathrm{G}
+            \partial_S\Lambda_\mathrm{G}(P^n,S^n)
+            \vect{V}_\mathrm{G}^n
+        \right\|_{L^\infty(\Omega)},
+    \]
+    \[
+        M_{\mathrm{LS}}^n
+        \coloneqq
+        \left\|
+            \mat{K}_\mathrm{L}
+            \left(
+                \Lambda_\mathrm{L}^\prime(S^n)\vect{V}_\mathrm{G}^n
+                + \Lambda_\mathrm{S}^\prime(S^n)\vect{V}_\mathrm{S}^n
+            \right)
+        \right\|_{L^\infty(\Omega)},
+    \]
+    \[
+        M_{\mathrm{LG}}^n
+        \coloneqq
+        \|\mat{K}_\mathrm{L}\|_2
+        \|\Lambda_\mathrm{L}(S^n)\|_{L^\infty(\Omega)},
+        \qquad
+        M_F^n
+        \coloneqq
+        \|\mathbf{1}_A F_\mathrm{L}^\prime(P^n)\|_{L^\infty(\Omega)},
+    \]
+    and
+    \[
+        M_{\Gamma}^n
+        \coloneqq
+        \|\mat{K}_\mathrm{L}\|_2
+        \|\Lambda_\mathrm{L}(T^n)\|_{L^\infty(\Gamma_\mathrm{out})}.
+    \]
+    Let
+    \[
+        \gamma_\mathrm{G}^n
+        \coloneqq
+        \lambda_{\min}\!\left(\mat{K}_\mathrm{G}\right)
+        \min_{\substack{p\in[\underline{P},\overline{P}]\\
+        s\in[\underline{S},\overline{S}]}}
+        \Lambda_\mathrm{G}(p,s).
+    \]
+    Set
+    \[
+        B_\mathrm{G}^n
+        \coloneqq
+        M_{\mathrm{GP}}^n C_{\mathrm{G,div}}
+        + \frac{1}{2} M_{\mathrm{GS}}^n C_{\mathrm{L,div}}
+        + \frac{1}{2} M_{\mathrm{LG}}^n
+        + \frac{1}{2} M_F^n C_{\mathrm{G,div}} C_{\mathrm{L,div}},
+    \]
+    \[
+        B_\mathrm{S}^n
+        \coloneqq
+        \frac{1}{2} M_{\mathrm{GS}}^n C_{\mathrm{L,div}}
+        + M_{\mathrm{LS}}^n C_{\mathrm{L,div}}
+        + \frac{1}{2} M_{\mathrm{LG}}^n
+        + \frac{1}{2} M_F^n C_{\mathrm{G,div}} C_{\mathrm{L,div}}.
+    \]
+    Suppose, finally, that
+    \begin{equation}
+        \label{eq:memo-theta-large-G}
+        \delta_{\mathrm{G},\theta}^n
+        \coloneqq
+        \gamma_\mathrm{G}^n-\theta^n B_\mathrm{G}^n
+        >0
+    \end{equation}
+    and
+    \begin{equation}
+        \label{eq:memo-theta-large-S}
+        \delta_{\mathrm{S},\theta,\nu}^n
+        \coloneqq
+        \gamma_\mathrm{S}^n-\theta^n B_\mathrm{S}^n
+        -
+        \left(
+            \rho_T^n
+            + \frac{(\theta^n M_{\Gamma}^n)^2}{4\nu_h^n}
+        \right)
+        C_{\mathrm{L,\Gamma}}^2
+        >0.
+    \end{equation}
+    Then there exists a constant $\alpha_{\theta,\mu,\nu}^n>0$ such that
+    \begin{equation}
+        \label{eq:memo-theta-large-coercive}
+        a_{\theta,\mu_h,\nu_h}^n\left(q, q\right)
+        \ge
+        \alpha_{\theta,\mu,\nu}^n \|q\|_{Q_h}^2
+        \qquad \forall\,q\in Z_h.
+    \end{equation}
+\end{theorem}
+
+\begin{proof}
+    Let
+    \[
+        q=\left(P,S,\vect{V}_\mathrm{G},\vect{V}_\mathrm{S},T\right)\in Z_h.
+    \]
+    By the definitions of the coefficients above, Cauchy--Schwarz, and
+    Lemma~\ref{lem:memo-Zh-reduced-norm},
+    \begin{align*}
+        \left|a_N^n\left(q, q\right)\right|
+        \le&\;
+        M_{\mathrm{GP}}^n \|P\|_{L^2(\Omega)}
+        \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)} \\
+        &+
+        M_{\mathrm{GS}}^n \|S\|_{L^2(\Omega)}
+        \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)} \\
+        &+
+        M_{\mathrm{LS}}^n \|S\|_{L^2(\Omega)}
+        \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)} \\
+        &+
+        M_{\mathrm{LG}}^n
+        \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}
+        \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)} \\
+        &+
+        M_F^n \|P\|_{L^2(\Omega)} \|S\|_{L^2(\Omega)} \\
+        &+
+        M_{\Gamma}^n
+        \|\vect{V}_\mathrm{G}\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})}
+        \|T\|_{L^2(\Gamma_\mathrm{out})}.
+    \end{align*}
+    Using
+    \[
+        \|P\|_{L^2(\Omega)}
+        \le
+        C_{\mathrm{G,div}}\|\vect{V}_\mathrm{G}\|_{L^2(\Omega)},
+        \qquad
+        \|S\|_{L^2(\Omega)}
+        \le
+        C_{\mathrm{L,div}}\|\vect{V}_\mathrm{S}\|_{L^2(\Omega)},
+    \]
+    together with $2ab\le a^2+b^2$, we obtain
+    \begin{align}
+        \label{eq:memo-aN-explicit}
+        \left|a_N^n\left(q, q\right)\right|
+        \le&\;
+        B_\mathrm{G}^n \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2
+        + B_\mathrm{S}^n \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2 \nonumber\\
+        &+
+        M_{\Gamma}^n
+        \|\vect{V}_\mathrm{G}\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})}
+        \|T\|_{L^2(\Gamma_\mathrm{out})}.
+    \end{align}
+
+    As shown in the proof of Theorem~\ref{thm:memo-aL-coercive},
+    \begin{align*}
+        &a_L^n\left(q, q\right)
+        + \mu_h^n \left\langle T, T\right\rangle_{\Gamma_\mathrm{out}} \\
+        \ge&\;
+        \gamma_\mathrm{G}^n \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2
+        +
+        \gamma_\mathrm{S}^n \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2
+        -
+        \rho_T^n \|T\|_{L^2(\Gamma_\mathrm{out})}^2.
+    \end{align*}
+    Therefore, using \eqref{eq:memo-aN-explicit},
+    \begin{align*}
+        &a_{\theta,\mu_h,\nu_h}^n\left(q, q\right) \\
+        \ge&\;
+        \left(\gamma_\mathrm{G}^n-\theta^n B_\mathrm{G}^n\right)
+        \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2 \\
+        &+
+        \left(\gamma_\mathrm{S}^n-\theta^n B_\mathrm{S}^n\right)
+        \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2 \\
+        &+
+        \nu_h^n
+        \|\vect{V}_\mathrm{G}\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})}^2
+        - \theta^n M_{\Gamma}^n
+        \|\vect{V}_\mathrm{G}\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})}
+        \|T\|_{L^2(\Gamma_\mathrm{out})} \\
+        &-
+        \rho_T^n \|T\|_{L^2(\Gamma_\mathrm{out})}^2.
+    \end{align*}
+    Completing the square in the boundary terms gives
+    \[
+        \nu_h^n a^2 - \theta^n M_{\Gamma}^n ab
+        \ge
+        -\frac{(\theta^n M_{\Gamma}^n)^2}{4\nu_h^n} b^2
+        \qquad \forall\,a,b\in\mathbb{R},
+    \]
+    hence
+    \begin{align*}
+        a_{\theta,\mu_h,\nu_h}^n\left(q, q\right)
+        \ge&\;
+        \delta_{\mathrm{G},\theta}^n
+        \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2 \\
+        &+
+        \left(
+            \gamma_\mathrm{S}^n-\theta^n B_\mathrm{S}^n
+        \right)
+        \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2 \\
+        &-
+        \left(
+            \rho_T^n
+            + \frac{(\theta^n M_{\Gamma}^n)^2}{4\nu_h^n}
+        \right)
+        \|T\|_{L^2(\Gamma_\mathrm{out})}^2.
+    \end{align*}
+    Since $\|T\|_{L^2(\Gamma_\mathrm{out})}
+    \le C_{\mathrm{L,\Gamma}}\|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}$ on $Z_h$,
+    \begin{align*}
+        a_{\theta,\mu_h,\nu_h}^n\left(q, q\right)
+        \ge&\;
+        \delta_{\mathrm{G},\theta}^n
+        \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2 \\
+        &+
+        \delta_{\mathrm{S},\theta,\nu}^n
+        \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2.
+    \end{align*}
+    Assumptions \eqref{eq:memo-theta-large-G}
+    and \eqref{eq:memo-theta-large-S} therefore imply
+    \[
+        a_{\theta,\mu_h,\nu_h}^n\left(q, q\right)
+        \ge
+        \delta_{\theta,\mu,\nu}^n
+        \left(
+            \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2
+            + \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2
+        \right),
+    \]
+    where
+    \[
+        \delta_{\theta,\mu,\nu}^n
+        \coloneqq
+        \min\!\left\{
+            \delta_{\mathrm{G},\theta}^n,\,
+            \delta_{\mathrm{S},\theta,\nu}^n
+        \right\}
+        >0.
+    \]
+    Using \eqref{eq:memo-Zh-Qh} now gives
+    \[
+        a_{\theta,\mu_h,\nu_h}^n\left(q, q\right)
+        \ge
+        \frac{\delta_{\theta,\mu,\nu}^n}{C_{Z,0}}
+        \|q\|_{Q_h}^2
+        \qquad \forall\,q\in Z_h,
+    \]
+    which is exactly \eqref{eq:memo-theta-large-coercive}, with
+    $\alpha_{\theta,\mu,\nu}^n=\delta_{\theta,\mu,\nu}^n/C_{Z,0}$.
+\end{proof}
+
+\begin{remark}[Interpretation of the positive-$\theta^n$ assumptions]
+    The perturbative condition \eqref{eq:memo-theta-small} is the cleanest
+    startup result: it says that the Picard-like coercive block dominates the
+    nonlinear correction as long as $\theta^n$ is small enough. The explicit
+    constants in Theorem~\ref{thm:memo-theta-large} make the physical content of
+    this condition more transparent. The quantities $B_\mathrm{G}^n$ and
+    $B_\mathrm{S}^n$ grow with the magnitudes of the iterate fluxes
+    $\vect{V}_\mathrm{G}^n$, $\vect{V}_\mathrm{S}^n$ and with the slopes of the
+    constitutive functions, so moderate fluxes and operating away from steep
+    constitutive transitions are the natural data assumptions for allowing
+    larger values of $\theta^n$. The additional parameter $\nu_h^n$ stabilizes
+    the outlet gas flux appearing in the linearized outlet law and weakens the
+    restriction coming from the boundary cross term. In that sense it is a
+    natural companion to the pure outlet $T$ penalty when one wishes to push
+    the iteration toward larger values of $\theta^n$.
+\end{remark}
 
 \clearpage
 \appendix

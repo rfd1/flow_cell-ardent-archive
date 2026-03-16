@@ -6,6 +6,7 @@
 \geometry{margin=1in}
 \newcommand{\vect}[1]{\boldsymbol{#1}}
 \newcommand{\mat}[1]{\boldsymbol{#1}}
+\newcommand{\chg}[1]{{\color{blue}#1}}
 \usepackage{amsthm}
 \newtheorem{assumption}{Assumption}
 \newtheorem{definition}{Definition}
@@ -163,7 +164,16 @@
 
 \section{Mixed Finite Element Method}\label{sec:fem}
 We consider an unstructured triangular mesh $\mathcal{T}_h$ of $\Omega$
-and define the Raviart--Thomas space of order $d\ge 0$,
+and denote by
+\[
+    \mathcal{E}_h^\text{out}
+    := \left\{E \subset \partial K :
+    K\in \mathcal{T}_h,\;
+    E \text{ is an edge of } K,\;
+    E\subseteq \Gamma_\text{out}\right\}
+\]
+the set of mesh edges on the outlet boundary. We then define the
+Raviart--Thomas space of order $d\ge 1$,
 \[
     \mathrm{RT}_d\left(\mathcal{T}_h\right)
     = \left\{\vect{v}_h\in H\left(\mathrm{div};\Omega\right) :
@@ -185,17 +195,41 @@ We also define the discontinuous piecewise polynomial space
     v_h|_K \in \mathcal{P}_d\left(K\right),
     \quad \forall K\in \mathcal{T}_h\right\}.
 \]
-The mixed finite element spaces for the discretization of the product spaces
-\eqref{eq:20}--\eqref{eq:23} are
+We further introduce
+the wall-homogeneous Raviart--Thomas space
 \[
-    W_h = \mathrm{RT}_d\left(\mathcal{T}_h\right)^2, \qquad
-    Q_h = 
-    \mathcal{X}_{d-1}\left(\mathcal{T}_h\right)^2
-    \times \mathrm{RT}_d\left(\mathcal{T}_h\right)
-    \times \mathcal{X}_{d-1}\left(\mathcal{T}_h\right)
-    \times \mathbb{R},
+    \mathrm{RT}^{\mathrm{wall}}_d\left(\mathcal{T}_h\right)
+    := \left\{\vect{v}_h\in \mathrm{RT}_d\left(\mathcal{T}_h\right) :
+    \vect{v}_h\cdot\vect{n}=0 \text{ on } \Gamma_\text{wall}\right\},
 \]
-with norms
+and, for each integer $m\ge 0$, the broken outlet-edge space
+\[
+    \mathcal{M}_m\left(\mathcal{E}_h^\text{out}\right)
+    := \left\{\mu_h\in L^2\left(\Gamma_\text{out}\right) :
+    \mu_h|_E\in \mathcal{P}_m\left(E\right),
+    \quad \forall E\in \mathcal{E}_h^\text{out}\right\},
+\]
+and the mixed finite element
+spaces for the discretization of \eqref{eq:20}--\eqref{eq:23} are then
+\[
+    W_h = \left[\mathrm{RT}^{\mathrm{wall}}_d\left(\mathcal{T}_h\right)\right]^2, \qquad
+    Q_h =
+    \mathcal{X}_{d-1}\times \mathcal{X}_{d-1}
+    \times \mathrm{RT}_d\left(\mathcal{T}_h\right)
+    \times \left[\mathcal{X}_{d-1}\right]^2
+    \times \mathcal{M}_{d-1}\left(\mathcal{E}_h^\text{out}\right),
+\]
+where the final component is an outlet boundary unknown representing the
+broken trace of $S_h$. Since
+$S_h\in \mathcal{X}_{d-1}\left(\mathcal{T}_h\right)$ is generally not in
+$H^1\left(\Omega\right)$, its trace on $\Gamma_\text{out}$ is understood
+edgewise: if $E\in \mathcal{E}_h^\text{out}$ and $E\subset \partial K$, then
+\[
+    \left(S_h|_K\right)\big|_E \in \mathcal{P}_{d-1}\left(E\right),
+\]
+so $\mathcal{M}_{d-1}\left(\mathcal{E}_h^\text{out}\right)$ is the natural
+space for this boundary variable.
+With norms
 \[
     \|w\|_{W_h}^2 =
     \|w_1\|_{H\left(\mathrm{div};\Omega\right)}^2
@@ -212,77 +246,109 @@ or
 \[
     \|q\|_{Q_{h},2}^2
     = \|q\|_{Q_h}^2
-    + \|\nabla \cdot \vect{V}_{\mathrm{G},h}\|_{L^2}^2,
+    + \|\nabla \cdot \vect{V}_{\mathrm{G},h}\|_{L^2(\Omega)}^2,
 \]
-for any $q=\left(P_h, S_h, \vect{V}_{\mathrm{G},h}, \vect{V}_{\mathrm{S},h}, T_h\right)\in Q_h$,
+for any
+$q=\left(P_h,S_h,\vect{V}_{\mathrm{G},h},\vect{V}_{\mathrm{S},h},T_h\right)\in Q_h$,
 respectively,
-where
+where 
 \[
     \|q\|_{Q_h}^2 \coloneqq
-    \|P_h\|_{L^2}^2
-    + \|S_h\|_{L^2}^2
-    + \|\vect{V}_{\mathrm{G},h}\|_{L^2}^2
-    + \|\vect{V}_{\mathrm{S},h}\|_{L^2}^2
-    + T_h^2.
+    \|P_h\|_{L^2\left(\Omega\right)}^2
+    + \|S_h\|_{L^2\left(\Omega\right)}^2
+    + \|\vect{V}_{\mathrm{G},h}\|_{L^2\left(\Omega\right)}^2
+    + \|\vect{V}_{\mathrm{S},h}\|_{L^2\left(\Omega\right)}^2
+    + \|T_h\|_{L^2\left(\Gamma_\text{out}\right)}^2.
 \]
 
-
-% \subsection{Discrete Variational Formulation and Linearization}
-% \label{sec:varform}
-% We consider an unstructured mesh $\mathcal{L}_h$ of $2N$ line segments
-% on $[0,1]$ and define
-% \begin{align*}
-%   \mathcal{H}_d &= \{v\in H^1(0,1) : v|_L\in\mathcal{P}_d,\;
-%                    \forall\,L\in\mathcal{L}_h\},\\
-%   \mathcal{X}_d &= \{v\in L^2(0,1) : v|_L\in\mathcal{P}_d,\;
-%                    \forall\,L\in\mathcal{L}_h\}.
-% \end{align*}
-% for polynomial degree $d\ge 1$.
-% We introduce the product spaces
-% \[
-%   W_h = \mathcal{H}_d\times\mathcal{H}_d,\qquad
-%   Q_h = \mathcal{X}_{d-1}^2\times\mathcal{H}_d\times\mathcal{X}_{d-1}
-%         \times\mathbb{R}
-% \]
-% with norms
-% \begin{align}
-%   \|w\|_{W_h}^2 &= \|u_1\|_{H^1}^2 + \|u_2\|_{H^1}^2,
-%     \quad w=(u_1,u_2)\in W_h,\\
-%   \|q_h\|_{Q_h}^2 &= \|P_h\|_{L^2}^2 + \|S_h\|_{L^2}^2
-%     + \|V_{g,h}\|_{L^2}^2 + |V_{g,h}(1)|^2 + \|V_{s,h}\|_{L^2}^2 + T_h^2,
-%     \quad q=\left(P, S, V_g, V_s, T\right) \in Q_h. \label{eq:Qh-norm}
-% \end{align}
-
-% After  multiplying the scaled
-% one-dimensional equations~(33)--(34) by test functions,
-% integrating, and integrating~\eqref{eq:33c} and~\eqref{eq:34c} by parts, the
-% discrete variational problem is: find $((P,S,V_g,V_s,T),(U_g,U_L))\in Q_h\times W_h$
-% such that
-% \begin{align}
-%   (V_g,\hat{u}_g) - \bigl(P,\hat{u}_g'\bigr)
-%     &= P_{\mathrm{in}}\hat{u}_g(0) - P_{\mathrm{out}}\hat{u}_g(1),
-%     \label{eq:vform-a}\\
-%   (V_s,\hat{u}_L) - \bigl(S,\hat{u}_L'\bigr) + T\hat{u}_L(1)
-%     &= \hat{u}_L(0),
-%     \label{eq:vform-b}\\
-%   (U_g',\hat{p})
-%     &= \int_0^\varphi P F(P)\,\hat{p}\,dy,
-%     \label{eq:vform-c}\\
-%   (U_g,\hat{v}_g) &= \bigl(P\lambda_G(S)KV_g,\,\hat{v}_g\bigr),
-%     \label{eq:vform-d}\\
-%   (U_L',\hat{s}) &= -P^w_G\int_0^\varphi F(P)\,\hat{s}\,dy,
-%     \label{eq:vform-e-s}\\
-%   (U_L,\hat{v}_s) &= \nu K\bigl(\lambda_L(S)V_g + D(S)V_s,\,\hat{v}_s\bigr),
-%     \label{eq:vform-f}\\
-%   \hat{t}\bigl(U_L(1) - \nu K\lambda_L(T)V_g(1)\bigr) &= 0,
-%     \label{eq:vform-e}
-% \end{align}
-% for all $(\hat{p},\hat{s},\hat{v}_g,\hat{v}_s,\hat{t}),(\hat{u}_g,\hat{u}_L)
-% \in Q_h\times W_h$, where $(f,g):=\int_0^1 f(y)g(y)\,dy$.
-% Equation~\eqref{eq:vform-e} with the unknown $T$ appearing in~\eqref{eq:vform-b}
-% implements the outlet boundary condition $U_L(1)=\nu K\lambda_L(T)V_g(1)$
-% as a Lagrange multiplier condition; the remaining boundary conditions
-% arise naturally through integration by parts.
+\subsection{Discrete Weak Formulation}
+\label{sec:varform}
+Let
+\[
+    q_h=(P_h,S_h,\vect{V}_{\mathrm{G},h},\vect{V}_{\mathrm{S},h},T_h)\in Q_h,
+    \qquad
+    w_h=(\vect{U}_{\mathrm{G},h},\vect{U}_{\mathrm{L},h})\in W_h,
+\]
+with test variables
+\[
+    \widehat{q}_h=(\widehat{P}_h,\widehat{S}_h,\widehat{\vect{V}}_{\mathrm{G},h},
+    \widehat{\vect{V}}_{\mathrm{S},h},\widehat{T}_h)\in Q_h,
+    \qquad
+    \widehat{w}_h=(\widehat{\vect{U}}_{\mathrm{G},h},\widehat{\vect{U}}_{\mathrm{L},h})\in W_h.
+\]
+For scalar or vector fields in $Y\subseteq \Omega$, let
+$(\cdot,\cdot)_Y$ denote the $L^2(Y)$ or $\left[L^2\left(Y\right)\right]^2$ inner product (omitting $Y$ if $Y=\Omega$), and let
+$\langle\cdot,\cdot\rangle_\Gamma$ denote the $L^2(\Gamma)$ pairing on a
+boundary segment $\Gamma$. The two-dimensional discrete weak problem is: find
+$(q_h,w_h)\in Q_h\times W_h$ such that
+\begin{subequations}
+\begin{align}
+  (\nabla\cdot\vect{U}_{\mathrm{G}},\widehat{P})
+    &{}= (\mathbf{1}_A F_G(P),\widehat{P}),
+    \label{eq:vform2d-c}\\
+  (\vect{U}_{\mathrm{G}},\widehat{\vect{V}}_{\mathrm{G}})
+    &{}= (\Lambda_G(P,S)\mat{K}_\mathrm{G}\vect{V}_{\mathrm{G}},
+      \widehat{\vect{V}}_{\mathrm{G}}),
+    \label{eq:vform2d-d}\\
+    b_G\left(\left(P, \vect{V}_{\mathrm{G}}\right), \widehat{\vect{U}}_\mathrm{G}\right)
+    &{}= \ell_G\left(\widehat{\vect{U}}_\mathrm{G}\right),
+    \label{eq:vform2d-a}
+\end{align}
+\end{subequations}
+(omitting the subscript $h$ for readability)
+where
+\begin{equation}
+    \left\{
+\begin{aligned}
+    b_G\left(\left(P, \vect{V}_{\mathrm{G}}\right), \widehat{\vect{U}}_\mathrm{G}\right)
+    \coloneqq &
+    (P,\nabla\cdot \widehat{\vect{U}}_{\mathrm{G}})
+    - (\vect{V}_{\mathrm{G}},\widehat{\vect{U}}_{\mathrm{G}}) \\
+    \ell_G\left(\widehat{\vect{U}}_\mathrm{G}\right)
+    \coloneqq&\langle P_\mathrm{in},
+      \widehat{\vect{U}}_{\mathrm{G}}\cdot\vect{n}\rangle_{\Gamma_\mathrm{in}}
+      +\langle P_\mathrm{out},
+      \widehat{\vect{U}}_{\mathrm{G}}\cdot\vect{n}\rangle_{\Gamma_\mathrm{out}}
+\end{aligned}
+\right.
+\end{equation}
+and 
+\begin{subequations}
+\begin{align}
+  (\nabla\cdot\vect{U}_{\mathrm{L}},\widehat{S})
+    &{}= -(\mathbf{1}_A F_L(P),\widehat{S}),
+    \label{eq:vform2d-e}\\
+  (\vect{U}_{\mathrm{L}},\widehat{\vect{V}}_{\mathrm{S}})
+    &{}= (\mat{K}_\mathrm{L}\bigl[
+      \Lambda_\mathrm{L}(S)\vect{V}_{\mathrm{G}}
+      + \Lambda_\mathrm{S}(S)\vect{V}_{\mathrm{S}}\bigr],
+      \widehat{\vect{V}}_{\mathrm{S}}),
+    \label{eq:vform2d-f}\\
+    b_L\left(\left(S, \vect{V}_{\mathrm{S}}, T\right), \widehat{\vect{U}}_\mathrm{L}\right)
+         &{}= \ell_L\left(\widehat{\vect{U}}_\mathrm{L}\right),
+    \label{eq:vform2d-b}\\
+  \langle \widehat{T},\vect{U}_{\mathrm{L}}\cdot\vect{n}\rangle_{\Gamma_\mathrm{out}}
+    &{}= \langle \widehat{T}, (\mat{K}_\mathrm{L}\Lambda_\mathrm{L}(T)\vect{V}_{\mathrm{G}})\cdot\vect{n}
+    \rangle_{\Gamma_\mathrm{out}},
+    \label{eq:vform2d-g}
+\end{align}
+\end{subequations}
+where
+\begin{equation}
+    \left\{
+\begin{aligned}
+    b_L\left(\left(S, \vect{V}_{\mathrm{S}}, T\right), \widehat{\vect{U}}_\mathrm{L}\right)
+    \coloneqq &(S,\nabla\cdot \widehat{\vect{U}}_{\mathrm{L}})- (\vect{V}_{\mathrm{S}},\widehat{\vect{U}}_{\mathrm{L}})
+    - \langle T,\widehat{\vect{U}}_{\mathrm{L}}\cdot\vect{n}\rangle_{\Gamma_\mathrm{out}} \\
+    \ell_L\left(\widehat{\vect{U}}_\mathrm{L}\right)
+    \coloneqq&\langle 1 - \delta_S,
+      \widehat{\vect{U}}_{\mathrm{L}}\cdot\vect{n}\rangle_{\Gamma_\mathrm{in}}
+\end{aligned}
+\right.
+\end{equation}
+for all $(\widehat{q}_h,\widehat{w}_h)\in Q_h\times W_h$. Here $T$ denotes the
+boundary unknown representing the broken outlet trace of $S$ on
+$\Gamma_\mathrm{out}$.
 
 
 \end{document}

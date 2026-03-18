@@ -702,7 +702,9 @@ augmented bilinear form $a_{\theta,\mu_h,\nu_h}^n$ introduced in
 Theorem~\ref{thm:memo-theta-large}. After choosing bases for $Q_h$ and $W_h$,
 either formulation yields a finite-dimensional linear saddle-point system. In
 the computations considered here, that linear system is assembled explicitly and
-solved by QR factorization.
+solved by QR factorization. A concrete theory-guided choice of
+$\theta^n$, $\mu_h^n$, and $\nu_h^n$ is recorded in
+Remark~\ref{rem:memo-parameter-update} below.
 After solving~\eqref{eqs:linearized-subproblem}, we choose a step length
 $\alpha^n\in(0,1]$ by a backtracking line search and update the iterate by
 \[
@@ -1547,6 +1549,96 @@ failure.
     restriction coming from the boundary cross term. In that sense it is a
     natural companion to the pure outlet $T$ penalty when one wishes to push
     the iteration toward larger values of $\theta^n$.
+\end{remark}
+
+\begin{remark}[Theory-guided update rule for $\theta^n$, $\mu_h^n$, and $\nu_h^n$]
+    \label{rem:memo-parameter-update}
+    Theorem~\ref{thm:memo-theta-large} suggests an explicit parameter-selection
+    rule. Fix safety factors $\sigma_\theta,\rho\in(0,1)$ and lower bounds
+    $\mu_{\min}\ge 0$ and $\nu_{\min}>0$. At iteration $n$, estimate the
+    coefficients
+    \[
+        \gamma_\mathrm{G}^n,\quad
+        \gamma_\mathrm{S}^n,\quad
+        B_\mathrm{G}^n,\quad
+        B_\mathrm{S}^n,\quad
+        \eta_T^n,\quad
+        M_\Gamma^n
+    \]
+    from the current admissible iterate $q^n$, and define the admissible upper
+    bound
+    \[
+        \overline{\theta}^{\,n}
+        \coloneqq
+        \min\!\left\{
+            1,\,
+            \sigma_\theta\frac{\gamma_\mathrm{G}^n}{B_\mathrm{G}^n},\,
+            \sigma_\theta\frac{\gamma_\mathrm{S}^n}{B_\mathrm{S}^n}
+        \right\},
+    \]
+    with the convention that $\gamma/B=+\infty$ when $B=0$. One may then take
+    $\theta^n=\overline{\theta}^{\,n}$ directly, or enforce a gradual
+    continuation by setting
+    \[
+        \theta^n
+        \coloneqq
+        \min\!\left\{
+            \overline{\theta}^{\,n},\,
+            \theta^{n-1}+\Delta_\theta,\,
+            1
+        \right\}
+    \]
+    for some prescribed increment $\Delta_\theta>0$. Next define
+    \[
+        m_\mathrm{G}^n
+        \coloneqq
+        \gamma_\mathrm{G}^n-\theta^n B_\mathrm{G}^n,
+        \qquad
+        m_\mathrm{S}^n
+        \coloneqq
+        \gamma_\mathrm{S}^n-\theta^n B_\mathrm{S}^n.
+    \]
+    Then choose
+    \[
+        \mu_h^n
+        \coloneqq
+        \max\!\left\{
+            \mu_{\min},\,
+            \eta_T^n-\frac{\rho\,m_\mathrm{S}^n}{C_{\mathrm{L,\Gamma}}^2}
+        \right\},
+    \]
+    \[
+        \nu_h^n
+        \coloneqq
+        \max\!\left\{
+            \nu_{\min},\,
+            \frac{(\theta^n M_\Gamma^n)^2 C_{\mathrm{L,\Gamma}}^2}
+            {4(1-\rho)m_\mathrm{S}^n}
+        \right\}.
+    \]
+    By construction,
+    \[
+        m_\mathrm{G}^n\ge (1-\sigma_\theta)\gamma_\mathrm{G}^n>0,
+        \qquad
+        m_\mathrm{S}^n\ge (1-\sigma_\theta)\gamma_\mathrm{S}^n>0,
+    \]
+    and the definitions of $\mu_h^n$ and $\nu_h^n$ give
+    \[
+        \max\!\left\{\eta_T^n-\mu_h^n,0\right\}
+        C_{\mathrm{L,\Gamma}}^2
+        \le \rho\,m_\mathrm{S}^n,
+    \]
+    \[
+        \frac{(\theta^n M_\Gamma^n)^2}{4\nu_h^n}
+        C_{\mathrm{L,\Gamma}}^2
+        \le (1-\rho)m_\mathrm{S}^n.
+    \]
+    Therefore the hypotheses of
+    Theorem~\ref{thm:memo-theta-large} are satisfied. This gives a concrete
+    continuation strategy:
+    compute $q^n$, estimate the coefficients above, update
+    $(\theta^n,\mu_h^n,\nu_h^n)$ from these formulas, solve the linearized
+    subproblem, and then perform the line search.
 \end{remark}
 
 \clearpage

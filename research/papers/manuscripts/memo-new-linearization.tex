@@ -10,7 +10,9 @@
 \newtheorem{definition}{Definition}
 \newtheorem{remark}{Remark}
 \newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
 \newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
 
 
 \title{Memo: New Newton Linearizations}
@@ -19,6 +21,47 @@
 \begin{document}
 
 \maketitle
+
+\section{Introduction and Mathematical Roadmap}
+\label{sec:intro}
+This memo isolates the linearized mixed finite element analysis behind the
+nonlinear two-phase flow problem \eqref{eq:20}--\eqref{eq:23}. The main
+structural issue is that one norm is sufficient for kernel coercivity, but not
+for the full outlet-coupled linearized operator. For that reason the analysis
+is organized around two norms on the discrete state space introduced in
+Section~\ref{sec:fem}: the minimal norm $\|\cdot\|_{Q_h}$ for kernel estimates
+and coercivity on $Z_h=\ker b$, and the trace-strengthened norm
+$\|\cdot\|_{Q_{h,\Gamma}}$ for the $h$-uniform continuity and Brezzi
+well-posedness theory of the full augmented linearized subproblem on classes of
+iterates satisfying an explicit iterate-coefficient regime.
+
+The mathematical roadmap is as follows.
+\begin{enumerate}
+    \item Section~\ref{sec:problem-setup} states the model problem and the
+    constitutive assumptions.
+    \item Section~\ref{sec:fem} introduces the RT-based mixed spaces, the
+    nonlinear saddle-point formulation, the admissible set, and the
+    mesh-uniform inf-sup ingredients for the constraint form $b$.
+    \item Section~\ref{sec:iterative-solution} defines the stabilized
+    Newton/Picard linearization, establishes local admissibility and
+    safeguarded line-search acceptance, and then proves coercivity and descent
+    results for the reduced iteration.
+    \item The same section culminates in an $h$-uniform well-posedness theorem,
+    valid under an explicit iterate-coefficient regime, for the augmented
+    linearized saddle-point problem in the
+    trace-strengthened norm.
+    \item Appendix~\ref{app:continuity-duality} records the local
+    Raviart--Thomas and trace estimates used by the main text.
+\end{enumerate}
+Thus the memo isolates a clear paper-level theorem chain: discrete mixed
+structure, coercivity on the kernel, safeguarded near-Newton descent, and
+$h$-uniform well-posedness of the linearized subproblem over controlled
+families of iterates. A conditional
+quasi-optimality statement for a companion continuous frozen linearization can
+also be recorded at the end of the analysis. Nonlinear convergence of the full
+iteration, a priori error estimates for the fully nonlinear discrete problem,
+and numerical validation remain subsequent steps rather than claims of the
+present note.
 
     \section{Problem Setup}\label{sec:problem-setup}
     Let $\Omega \subset \mathbb{R}^2$ denote the flow domain, with inlet,
@@ -217,7 +260,8 @@ We also introduce the trace-strengthened norm
     \|\vect{V}_{\mathrm{G},h}\cdot\vect{n}\|_{L^2\left(\Gamma_\text{out}\right)}^2,
 \]
 which will be used for the mesh-uniform well-posedness of the full
-outlet-coupled linearized problem.
+outlet-coupled linearized problem on families of iterates satisfying
+Assumption~\ref{ass:memo-coefficient-regime}.
 
 \subsection{Discrete Weak Formulation}
 \label{sec:varform}
@@ -342,6 +386,80 @@ For future reference, we will define the admissible discrete solution space as
 \]
 where the positive constants $\underline{S}$ and $\overline{S}$ satisfy
 $0 < \underline{S} < 1 - \delta_S  \le \overline{S}<1$.
+
+For the local line-search analysis below, we also introduce discrete
+admissibility margins. For
+\[
+    q_h
+    =
+    \left(
+        P,S,\vect{V}_{\mathrm{G}},\vect{V}_{\mathrm{S}},T
+    \right)\in Q_h,
+\]
+define
+\[
+    m_{\mathrm{box}}\left(q_h\right)
+    \coloneqq
+    \min\!\Biggl\{
+        \min_{K\in\mathcal{T}_h}\min_{x\in\overline{K}}
+        \left(P|_K(x)-\underline{P}\right),\,
+        \min_{K\in\mathcal{T}_h}\min_{x\in\overline{K}}
+        \left(\overline{P}-P|_K(x)\right),
+\]
+\[
+        \min_{K\in\mathcal{T}_h}\min_{x\in\overline{K}}
+        \left(S|_K(x)-\underline{S}\right),\,
+        \min_{K\in\mathcal{T}_h}\min_{x\in\overline{K}}
+        \left(\overline{S}-S|_K(x)\right),
+\]
+\[
+        \min_{E\in\mathcal{E}_h^\mathrm{out}}\min_{x\in E}
+        \left(T|_E(x)-\underline{S}\right),\,
+        \min_{E\in\mathcal{E}_h^\mathrm{out}}\min_{x\in E}
+        \left(\overline{S}-T|_E(x)\right)
+    \Biggr\}.
+\]
+Since the functions above are broken polynomials, all minima are attained on
+the compact cell closures and outlet edges. We further define
+\[
+    m_{\Gamma}\left(q_h\right)
+    \coloneqq
+    \inf_{\widehat{T}\in
+    \mathcal{M}_d\left(\mathcal{E}_h^\mathrm{out}\right)\setminus\{0\}}
+    \frac{
+        \left\langle
+            \left(
+                \mat{K}_\mathrm{L}\Lambda_\mathrm{L}\left(T\right)\vect{V}_\mathrm{G}
+            \right)\cdot\vect{n}\,\widehat{T},
+            \widehat{T}
+        \right\rangle_{\Gamma_\mathrm{out}}
+    }{
+        \|\widehat{T}\|_{L^2(\Gamma_\mathrm{out})}^2
+    },
+\]
+which is finite because the outlet trace space is finite-dimensional. We then
+set
+\[
+    m_{\mathrm{adm}}\left(q_h\right)
+    \coloneqq
+    \min\!\left\{
+        m_{\mathrm{box}}\left(q_h\right),\,
+        m_{\Gamma}\left(q_h\right)
+    \right\},
+\]
+and define the strict-interior admissible set
+\[
+    \widetilde{Q}_h^\mathrm{int}
+    \coloneqq
+    \left\{
+        q_h\in Q_h :
+        m_{\mathrm{adm}}\left(q_h\right) > 0
+    \right\}.
+\]
+Equivalently, $q_h\in\widetilde{Q}_h$ if and only if
+$m_{\mathrm{adm}}\left(q_h\right)\ge 0$, whereas
+$q_h\in\widetilde{Q}_h^\mathrm{int}$ if and only if all box constraints and the
+outlet inequality hold with a positive margin.
 
 
 Adding~\eqref{eq:5a},~\eqref{eq:7a} and subtracting~\eqref{eq:5b},~\eqref{eq:7b},~\eqref{eq:7d},
@@ -795,9 +913,36 @@ to prove discrete existence and uniqueness results for
 \eqref{eqs:star} in full generality.
 As a result, and also for iterative numerical solution,
 we resort to a suitable linearization strategy,
-as described in the next section.
+as described in the next section. The main analytical split is the following:
+we first work in the minimal norm $\|\cdot\|_{Q_h}$ to isolate the kernel
+coercivity mechanism, and then pass to the trace-strengthened norm
+$\|\cdot\|_{Q_{h,\Gamma}}$ to recover $h$-uniform continuity and
+well-posedness for the full outlet-coupled linearized problem under the
+iterate-coefficient regime stated later.
 
 \section{Iterative Solution}
+\label{sec:iterative-solution}
+This section contains the core linearized analysis. It has two threads. The
+first is the safeguarded iteration: admissibility, line search, and local
+descent. The second is the mixed stability theory: coercivity on the kernel in
+the minimal norm, followed by the trace-strengthened continuity and Brezzi
+well-posedness theory that lead to the final linearized theorem.
+
+\begin{remark}[How to read this section]
+    For a first pass, the main path is:
+    local admissibility and backtracking;
+    the abstract descent theorem together with the explicit late-continuation
+    corollary;
+    kernel coercivity of the $a_L^n$ block;
+    explicit trace-strengthened continuity of $a_N^n$;
+    coercivity of the augmented form in $\|\cdot\|_{Q_{h,\Gamma}}$;
+    and finally the Brezzi well-posedness theorem for the augmented subproblem.
+    The small-$\theta^n$ fixed-mesh startup result may be skipped on a first
+    reading.
+\end{remark}
+
+\subsection{Linearization and Stabilized Subproblems}
+\label{subsec:linearization}
 Given $q^n\in \widetilde{Q}_h$,
 \begin{align}
     \mathcal{A}\left(q^n + \delta q;\widehat{q}\right)
@@ -862,8 +1007,10 @@ $\theta^0=0$, so that the startup iteration is Picard-like and coercivity is
 more readily proven, and is then increased toward 1 as stronger coercivity
 estimates become available.
 The nonnegative parameter $\nu_h^n$ is an outlet-flux regularization weight
-used when one wants mesh-uniform well-posedness in the trace-strengthened norm
-$\|\cdot\|_{Q_{h,\Gamma}}$. If the frozen outlet derivative term is too
+used when one wants an $h$-uniform well-posedness theory in the
+trace-strengthened norm $\|\cdot\|_{Q_{h,\Gamma}}$ over a family of iterates
+whose coefficients remain uniformly controlled. If the frozen outlet
+derivative term is too
 negative for the unpenalized theory below to apply, one may additionally
 introduce an outlet-$T$ safeguard term
 $\mu_h^n\langle\delta T,\widehat{T}\rangle_{\Gamma_\mathrm{out}}$; see
@@ -909,15 +1056,660 @@ criteria, then the linearized correction is rejected, the current admissible sta
 $q^n$ is retained, and the iteration is terminated and reported as a line-search
 failure.
 
+\subsection{Local Admissibility and Safeguarded Line Search}
+\label{subsec:admissibility-line-search}
+This subsection addresses only feasibility. It shows that if a trial direction
+is already known to be a strict descent direction for a smooth residual merit
+functional, then geometric backtracking can still keep the iterates inside
+$\widetilde{Q}_h$. The source of descent is postponed to the Newton results
+that follow.
+
 \begin{remark}[Status of the admissibility mechanism]
     The backtracking line search is used here as an algorithmic feasibility
     safeguard: the trial step is accepted only when the updated state belongs to
     $\widetilde{Q}_h$ and passes the residual-decrease test. The present memo
-    does not attempt to prove that every admissible iterate $q^n$ and every
-    computed search direction $\delta q$ admit a positive feasible step length.
-    Establishing sufficient geometric conditions on $\widetilde{Q}_h$ that
-    guarantee such a step is left for future work.
+    does not prove that every computed continuation correction is a descent
+    direction for the residual merit functional used in the line search.
+    However, the local results below show that if $q^n$ lies in the strict
+    interior admissible set and the chosen search direction is a strict descent
+    direction for a $C^1$ merit functional, then geometric backtracking accepts
+    a positive admissible step after finitely many reductions. They also
+    identify a small-defect regime in which the stabilized near-Newton
+    correction is itself a strict descent direction.
 \end{remark}
+
+\begin{lemma}[Openness of strict admissibility]
+    \label{lem:memo-admissible-open}
+    The margin functionals
+    $m_{\mathrm{box}},m_{\Gamma},m_{\mathrm{adm}}:Q_h\to\mathbb{R}$ are
+    continuous. In particular,
+    $\widetilde{Q}_h^\mathrm{int}=m_{\mathrm{adm}}^{-1}\left((0,\infty)\right)$
+    is an open subset of $Q_h$.
+\end{lemma}
+
+\begin{proof}
+    Fix bases of the finite-dimensional spaces
+    $Q_h$ and $\mathcal{M}_d\left(\mathcal{E}_h^\mathrm{out}\right)$, and let
+    $\|\cdot\|_{\mathrm{coef}}$ denote the Euclidean norm of the coefficient
+    vector on $Q_h$. Since all norms on $Q_h$ are equivalent, it suffices to
+    prove continuity with respect to $\|\cdot\|_{\mathrm{coef}}$.
+
+    For each cell $K\in\mathcal{T}_h$, the maps
+    $q_h\mapsto P|_K$, $q_h\mapsto S|_K$, and for each outlet edge
+    $E\in\mathcal{E}_h^\mathrm{out}$, the map $q_h\mapsto T|_E$, depend
+    continuously on the coefficient vector in the norms of
+    $C\!\left(\overline{K}\right)$ and $C(E)$. Since the minimum and maximum of
+    a continuous function on a compact set are continuous with respect to the
+    sup norm, every cellwise or edgewise minimum appearing in
+    $m_{\mathrm{box}}$ is continuous. The minimum of finitely many continuous
+    functions is continuous, so $m_{\mathrm{box}}$ is continuous.
+
+    Next choose a basis $\{\psi_i\}_{i=1}^{N_\Gamma}$ of
+    $\mathcal{M}_d\left(\mathcal{E}_h^\mathrm{out}\right)$, let
+    $M_\Gamma\in\mathbb{R}^{N_\Gamma\times N_\Gamma}$ be the outlet trace mass
+    matrix,
+    \[
+        \left[M_\Gamma\right]_{ij}
+        \coloneqq
+        \left\langle \psi_j,\psi_i\right\rangle_{\Gamma_\mathrm{out}},
+    \]
+    and define the symmetric matrix
+    $G_\Gamma\left(q_h\right)\in\mathbb{R}^{N_\Gamma\times N_\Gamma}$ by
+    \[
+        \left[G_\Gamma\left(q_h\right)\right]_{ij}
+        \coloneqq
+        \left\langle
+            \left(
+                \mat{K}_\mathrm{L}\Lambda_\mathrm{L}\left(T\right)\vect{V}_\mathrm{G}
+            \right)\cdot\vect{n}\,\psi_j,
+            \psi_i
+        \right\rangle_{\Gamma_\mathrm{out}}.
+    \]
+    Each entry of $G_\Gamma\left(q_h\right)$ depends continuously on the
+    coefficients of $T$ and $\vect{V}_\mathrm{G}$, hence continuously on
+    $q_h$. Moreover,
+    \[
+        m_{\Gamma}\left(q_h\right)
+        =
+        \min_{c\in\mathbb{R}^{N_\Gamma}\setminus\{0\}}
+        \frac{
+            c^\top G_\Gamma\left(q_h\right)c
+        }{
+            c^\top M_\Gamma c
+        }
+        =
+        \lambda_{\min}\!\left(
+            M_\Gamma^{-1/2}G_\Gamma\left(q_h\right)M_\Gamma^{-1/2}
+        \right).
+    \]
+    Since the smallest eigenvalue of a symmetric matrix depends continuously on
+    its entries, $m_{\Gamma}$ is continuous. Therefore
+    $m_{\mathrm{adm}}=\min\{m_{\mathrm{box}},m_{\Gamma}\}$ is continuous as
+    well. The final claim follows immediately.
+\end{proof}
+
+\begin{lemma}[Local feasible admissible step]
+    \label{lem:memo-admissible-feasible-step}
+    Let $q^n\in\widetilde{Q}_h^\mathrm{int}$ and let $\delta q\in Q_h$ be any
+    search direction. Then there exists $\alpha_{\mathrm{feas}}>0$ such that
+    \[
+        q^n+\alpha\delta q\in\widetilde{Q}_h^\mathrm{int}
+        \subset \widetilde{Q}_h
+        \qquad \forall\,\alpha\in[0,\alpha_{\mathrm{feas}}].
+    \]
+\end{lemma}
+
+\begin{proof}
+    By Lemma~\ref{lem:memo-admissible-open}, the set
+    $\widetilde{Q}_h^\mathrm{int}$ is open in $Q_h$. Since
+    $q^n\in\widetilde{Q}_h^\mathrm{int}$, there exists $r>0$ such that
+    \[
+        B_r^{Q_h}\left(q^n\right)
+        \subset
+        \widetilde{Q}_h^\mathrm{int},
+    \]
+    where $B_r^{Q_h}\left(q^n\right)$ denotes the open ball in the
+    $\|\cdot\|_{Q_h}$ norm. If $\delta q=0$, then any
+    $\alpha_{\mathrm{feas}}\in(0,1]$ works. Otherwise set
+    \[
+        \alpha_{\mathrm{feas}}
+        \coloneqq
+        \min\!\left\{
+            1,\,
+            \frac{r}{2\|\delta q\|_{Q_h}}
+        \right\}.
+    \]
+    Then for every $\alpha\in[0,\alpha_{\mathrm{feas}}]$ we have
+    \[
+        \|q^n+\alpha\delta q-q^n\|_{Q_h}
+        =
+        \alpha\|\delta q\|_{Q_h}
+        \le
+        \frac{r}{2}
+        < r,
+    \]
+    so $q^n+\alpha\delta q\in B_r^{Q_h}\left(q^n\right)
+    \subset\widetilde{Q}_h^\mathrm{int}$. This proves the claim.
+\end{proof}
+
+For the local line-search result below, let
+$\mathcal{U}_h\subset Q_h$ be an open set and let
+$R_h:\mathcal{U}_h\to\mathbb{R}^{N_h}$ denote a chosen $C^1$ coefficient
+representation of the assembled discrete nonlinear residual used to judge trial
+states. We then define the merit functional
+\[
+    \Psi_h\left(q\right)
+    \coloneqq
+    \frac{1}{2}\|R_h\left(q\right)\|_2^2
+    \qquad \forall\,q\in\mathcal{U}_h.
+\]
+Any equivalent $C^1$ merit functional could be used in place of
+$\Psi_h\left(q\right)$.
+Fix, for each mesh, a basis of $Q_h$ that is orthonormal with respect to the
+inner product inducing $\|\cdot\|_{Q_{h,\Gamma}}$, and identify each
+correction $\delta q\in Q_h$ with its coefficient vector in
+$\mathbb{R}^{N_h}$. With this identification, the coefficient Euclidean norm
+coincides with $\|\cdot\|_{Q_{h,\Gamma}}$, and the reduced residual Jacobian is
+\[
+    J_h\left(q\right)
+    \coloneqq
+    D R_h\left(q\right)
+    \in
+    \mathbb{R}^{N_h\times N_h},
+    \qquad
+    J_h^n
+    \coloneqq
+    J_h\left(q^n\right).
+\]
+Likewise, after assembling the stabilized linearized subproblem with parameters
+$\left(\theta^n,\nu_h^n\right)$ and, if activated, the optional outlet-$T$
+safeguard coefficient $\mu_h^n\ge 0$, let
+$\widehat{J}_h^n\in\mathbb{R}^{N_h\times N_h}$ denote the resulting reduced
+coefficient matrix acting on the $Q_h$ correction coefficients. The stabilized
+reduced correction therefore satisfies
+\[
+    \widehat{J}_h^n \delta q^n
+    =
+    -R_h\left(q^n\right).
+\]
+We also define the reduced Jacobian defect
+\[
+    E_h^n
+    \coloneqq
+    J_h^n - \widehat{J}_h^n.
+\]
+
+\begin{assumption}[Iterate coefficient regime for the $h$-uniform linearized theory]
+    \label{ass:memo-coefficient-regime}
+    For any family of admissible iterates $q^n$ indexed by the mesh parameter
+    $h$ to which the trace-strengthened continuity, coercivity, and well-posed
+    linearized theory below is applied, assume there exist positive constants
+    \[
+        \underline{\gamma}_\mathrm{G},\quad
+        \underline{\gamma}_\mathrm{S},\quad
+        \overline{C}_{L,0},\quad
+        \overline{M}_{\mathrm{GP}},\quad
+        \overline{M}_{\mathrm{GS}},\quad
+        \overline{M}_{\mathrm{LS}},\quad
+        \overline{M}_{\mathrm{LG}},\quad
+        \overline{M}_F,\quad
+        \overline{M}_{\Gamma},\quad
+        \overline{\eta}_T,
+    \]
+    independent of $h$, such that whenever the iterate-dependent constants
+    \[
+        C_{L,0}^n,\quad
+        \gamma_\mathrm{G}^n,\quad
+        \gamma_\mathrm{S}^n,\quad
+        M_{\mathrm{GP}}^n,\quad
+        M_{\mathrm{GS}}^n,\quad
+        M_{\mathrm{LS}}^n,\quad
+        M_{\mathrm{LG}}^n,\quad
+        M_F^n,\quad
+        M_\Gamma^n,\quad
+        \eta_T^n
+    \]
+    introduced below are evaluated at one of these iterates, they satisfy
+    \[
+        C_{L,0}^n \le \overline{C}_{L,0},\qquad
+        \gamma_\mathrm{G}^n \ge \underline{\gamma}_\mathrm{G},\qquad
+        \gamma_\mathrm{S}^n \ge \underline{\gamma}_\mathrm{S},
+    \]
+    \[
+        M_{\mathrm{GP}}^n \le \overline{M}_{\mathrm{GP}},\qquad
+        M_{\mathrm{GS}}^n \le \overline{M}_{\mathrm{GS}},\qquad
+        M_{\mathrm{LS}}^n \le \overline{M}_{\mathrm{LS}},\qquad
+        M_{\mathrm{LG}}^n \le \overline{M}_{\mathrm{LG}},
+    \]
+    \[
+        M_F^n \le \overline{M}_F,\qquad
+        M_\Gamma^n \le \overline{M}_{\Gamma},\qquad
+        \eta_T^n \le \overline{\eta}_T.
+    \]
+    Thus every statement below described as $h$-uniform is to be understood on
+    classes of iterates satisfying this assumption.
+\end{assumption}
+
+\begin{remark}[Scope of the iterate coefficient regime]
+    Assumption~\ref{ass:memo-coefficient-regime} is not needed for the local
+    admissibility lemma, the abstract line-search theorem, or the abstract
+    small-defect descent theorem below. It enters only when we pass to the
+    trace-strengthened norm and want the continuity, coercivity, and Brezzi
+    constants to remain bounded independently of $h$ along a family of iterates.
+\end{remark}
+
+\begin{theorem}[Conditional acceptance of geometric backtracking]
+    \label{thm:memo-line-search-conditional}
+    Let $q^n\in\widetilde{Q}_h^\mathrm{int}$, let $\delta q\in Q_h$, and fix
+    backtracking parameters $\alpha_0\in(0,1]$,
+    $\beta_{\mathrm{ls}}\in(0,1)$, and $\sigma_{\mathrm{ls}}\in(0,1)$. Assume
+    that $q^n\in\mathcal{U}_h$, that
+    \[
+        D\Psi_h\left(q^n\right)\left[\delta q\right] < 0,
+    \]
+    and that the trial step lengths are generated geometrically by
+    \[
+        \alpha_j
+        \coloneqq
+        \beta_{\mathrm{ls}}^j\alpha_0,
+        \qquad j=0,1,2,\dots.
+    \]
+    Then there exists an index $j_\ast\ge 0$ such that
+    \[
+        q^n+\alpha_{j_\ast}\delta q\in\widetilde{Q}_h
+    \]
+    and
+    \begin{equation}
+        \label{eq:memo-line-search-armijo}
+        \Psi_h\left(q^n+\alpha_{j_\ast}\delta q\right)
+        \le
+        \Psi_h\left(q^n\right)
+        +
+        \sigma_{\mathrm{ls}}\alpha_{j_\ast}
+        D\Psi_h\left(q^n\right)\left[\delta q\right].
+    \end{equation}
+    In particular, geometric backtracking accepts a positive admissible step
+    after finitely many reductions.
+\end{theorem}
+
+\begin{proof}
+    By Lemma~\ref{lem:memo-admissible-feasible-step}, there exists
+    $\alpha_{\mathrm{feas}}>0$ such that
+    \[
+        q^n+\alpha\delta q\in\widetilde{Q}_h^\mathrm{int}
+        \subset\widetilde{Q}_h
+        \qquad \forall\,\alpha\in[0,\alpha_{\mathrm{feas}}].
+    \]
+    Since $\mathcal{U}_h$ is open and $q^n\in\mathcal{U}_h$, continuity of the
+    path $\alpha\mapsto q^n+\alpha\delta q$ yields
+    $\alpha_{\mathcal{U}}>0$ such that
+    $q^n+\alpha\delta q\in\mathcal{U}_h$ for all
+    $\alpha\in[0,\alpha_{\mathcal{U}}]$.
+
+    Define the scalar function
+    \[
+        \phi(\alpha)
+        \coloneqq
+        \Psi_h\left(q^n+\alpha\delta q\right)
+        \qquad
+        \forall\,\alpha\in[0,\alpha_{\mathcal{U}}].
+    \]
+    Since $\Psi_h$ is $C^1$ on $\mathcal{U}_h$, the function $\phi$ is $C^1$
+    and satisfies
+    \[
+        \phi^\prime(0)
+        =
+        D\Psi_h\left(q^n\right)\left[\delta q\right]
+        <0.
+    \]
+    Therefore
+    \[
+        \phi(\alpha)
+        =
+        \phi(0)
+        +
+        \alpha\phi^\prime(0)
+        +
+        r(\alpha),
+        \qquad
+        \frac{r(\alpha)}{\alpha}\to 0
+        \quad\text{as }\alpha\to 0^+.
+    \]
+    Because $\sigma_{\mathrm{ls}}\in(0,1)$ and $\phi^\prime(0)<0$, there exists
+    $\alpha_{\mathrm{armijo}}>0$ such that
+    \[
+        |r(\alpha)|
+        \le
+        (1-\sigma_{\mathrm{ls}})
+        \left(-\phi^\prime(0)\right)\alpha
+        \qquad
+        \forall\,\alpha\in(0,\alpha_{\mathrm{armijo}}].
+    \]
+    Hence, for such $\alpha$,
+    \begin{align*}
+        \phi(\alpha)
+        \le&
+        \phi(0)
+        +
+        \alpha\phi^\prime(0)
+        +
+        (1-\sigma_{\mathrm{ls}})
+        \left(-\phi^\prime(0)\right)\alpha \\
+        =&
+        \phi(0)
+        +
+        \sigma_{\mathrm{ls}}\alpha\phi^\prime(0),
+    \end{align*}
+    which is exactly the Armijo condition
+    \eqref{eq:memo-line-search-armijo}.
+
+    Now set
+    \[
+        \alpha_\ast
+        \coloneqq
+        \min\!\left\{
+            \alpha_{\mathrm{feas}},\,
+            \alpha_{\mathcal{U}},\,
+            \alpha_{\mathrm{armijo}}
+        \right\}
+        >0.
+    \]
+    Since $\alpha_j=\beta_{\mathrm{ls}}^j\alpha_0\to 0$ as $j\to\infty$, there
+    exists $j_\ast\ge 0$ such that $\alpha_{j_\ast}\le\alpha_\ast$. For this
+    index, the trial state $q^n+\alpha_{j_\ast}\delta q$ is admissible by the
+    definition of $\alpha_{\mathrm{feas}}$, and the Armijo bound
+    \eqref{eq:memo-line-search-armijo} holds by the definition of
+    $\alpha_{\mathrm{armijo}}$. Therefore geometric backtracking accepts after
+    finitely many reductions.
+\end{proof}
+
+\begin{lemma}[Exact reduced Newton direction is a strict descent direction]
+    \label{lem:memo-exact-newton-descent}
+    Let $q^n\in\mathcal{U}_h$ and assume that
+    $R_h\left(q^n\right)\neq 0$. If the exact reduced Newton correction
+    $\delta q_N^n\in Q_h$ satisfies
+    \[
+        J_h^n \delta q_N^n
+        =
+        -R_h\left(q^n\right),
+    \]
+    then
+    \[
+        D\Psi_h\left(q^n\right)\left[\delta q_N^n\right]
+        =
+        -\|R_h\left(q^n\right)\|_2^2
+        < 0.
+    \]
+\end{lemma}
+
+\begin{proof}
+    Since $\Psi_h\left(q\right)=\frac12\|R_h\left(q\right)\|_2^2$ and
+    $R_h$ is $C^1$ on $\mathcal{U}_h$, the chain rule yields
+    \[
+        D\Psi_h\left(q^n\right)\left[\delta q\right]
+        =
+        \left\langle
+            J_h^n\delta q,
+            R_h\left(q^n\right)
+        \right\rangle_2
+        \qquad \forall\,\delta q\in Q_h.
+    \]
+    Applying this identity with $\delta q=\delta q_N^n$ and using
+    $J_h^n\delta q_N^n=-R_h\left(q^n\right)$ gives
+    \[
+        D\Psi_h\left(q^n\right)\left[\delta q_N^n\right]
+        =
+        -\left\langle
+            R_h\left(q^n\right),
+            R_h\left(q^n\right)
+        \right\rangle_2
+        =
+        -\|R_h\left(q^n\right)\|_2^2
+        < 0,
+    \]
+    since $R_h\left(q^n\right)\neq 0$.
+\end{proof}
+
+\begin{theorem}[Local descent of the stabilized reduced Newton step under a small Jacobian defect]
+    \label{thm:memo-stabilized-descent}
+    Let $q^n\in\mathcal{U}_h$ and assume that
+    $R_h\left(q^n\right)\neq 0$. Suppose that the stabilized reduced correction
+    $\delta q^n\in Q_h$ satisfies
+    \[
+        \widehat{J}_h^n \delta q^n
+        =
+        -R_h\left(q^n\right),
+    \]
+    that $\widehat{J}_h^n$ is invertible, and that
+    \[
+        \kappa_n
+        \coloneqq
+        \left\|
+            E_h^n\left(\widehat{J}_h^n\right)^{-1}
+        \right\|_2
+        < 1.
+    \]
+    Then
+    \[
+        D\Psi_h\left(q^n\right)\left[\delta q^n\right]
+        \le
+        -\left(1-\kappa_n\right)\|R_h\left(q^n\right)\|_2^2
+        < 0.
+    \]
+    In particular, the stabilized reduced correction is a strict descent
+    direction for $\Psi_h$ at $q^n$.
+\end{theorem}
+
+\begin{proof}
+    As in the proof of Lemma~\ref{lem:memo-exact-newton-descent},
+    \[
+        D\Psi_h\left(q^n\right)\left[\delta q\right]
+        =
+        \left\langle
+            J_h^n\delta q,
+            R_h\left(q^n\right)
+        \right\rangle_2
+        \qquad \forall\,\delta q\in Q_h.
+    \]
+    Since
+    $\delta q^n=-\left(\widehat{J}_h^n\right)^{-1}R_h\left(q^n\right)$,
+    we have
+    \[
+        J_h^n\delta q^n
+        =
+        \widehat{J}_h^n\delta q^n
+        +
+        E_h^n\delta q^n
+        =
+        -R_h\left(q^n\right)
+        +
+        E_h^n\delta q^n.
+    \]
+    Therefore
+    \begin{align*}
+        D\Psi_h\left(q^n\right)\left[\delta q^n\right]
+        =&
+        -\|R_h\left(q^n\right)\|_2^2
+        +
+        \left\langle
+            E_h^n\delta q^n,
+            R_h\left(q^n\right)
+        \right\rangle_2 \\
+        \le&
+        -\|R_h\left(q^n\right)\|_2^2
+        +
+        \|E_h^n\delta q^n\|_2
+        \|R_h\left(q^n\right)\|_2 \\
+        \le&
+        -\|R_h\left(q^n\right)\|_2^2
+        +
+        \left\|
+            E_h^n\left(\widehat{J}_h^n\right)^{-1}
+        \right\|_2
+        \|R_h\left(q^n\right)\|_2^2 \\
+        =&
+        -\left(1-\kappa_n\right)\|R_h\left(q^n\right)\|_2^2.
+    \end{align*}
+    Because $\kappa_n<1$ and $R_h\left(q^n\right)\neq 0$, the right-hand side
+    is strictly negative.
+\end{proof}
+
+\begin{remark}[Backtracking consequence for the stabilized correction]
+    \label{rem:memo-stabilized-descent-backtracking}
+    If $q^n\in\widetilde{Q}_h^\mathrm{int}$ and the hypotheses of
+    Theorem~\ref{thm:memo-stabilized-descent} hold, then
+    $\delta q^n$ satisfies the descent assumption in
+    Theorem~\ref{thm:memo-line-search-conditional}. Consequently, geometric
+    backtracking accepts a positive admissible step after finitely many
+    reductions.
+\end{remark}
+
+\begin{lemma}[Explicit defect estimate for the reduced stabilized step]
+    \label{lem:memo-defect-bound}
+    Let $C_{N,\Gamma}^n$ denote the trace-strengthened continuity constant from
+    Lemma~\ref{lem:memo-aN-trace-cont}. If the optional outlet-$T$ safeguard is
+    inactive, set $\mu_h^n\coloneqq 0$; otherwise let $\mu_h^n\ge 0$ denote its
+    coefficient. Let
+    $N_h^n,G_{\Gamma,h},H_{\Gamma,h}\in\mathbb{R}^{N_h\times N_h}$ denote the
+    reduced coefficient matrices induced, in the
+    $\|\cdot\|_{Q_{h,\Gamma}}$-orthonormal basis fixed above, by the bilinear
+    forms
+    \[
+        a_N^n(\delta q,\widehat{q}),\qquad
+        \left\langle
+            \delta \vect{V}_\mathrm{G}\cdot\vect{n},
+            \widehat{\vect{V}}_\mathrm{G}\cdot\vect{n}
+        \right\rangle_{\Gamma_\mathrm{out}},
+        \qquad
+        \langle \delta T,\widehat{T}\rangle_{\Gamma_\mathrm{out}},
+    \]
+    respectively. Then
+    \[
+        E_h^n
+        =
+        (1-\theta^n)N_h^n
+        - \nu_h^n G_{\Gamma,h}
+        - \mu_h^n H_{\Gamma,h},
+    \]
+    and
+    \begin{equation}
+        \label{eq:memo-defect-bound}
+        \|E_h^n\|_2
+        \le
+        (1-\theta^n)C_{N,\Gamma}^n + \nu_h^n + \mu_h^n.
+    \end{equation}
+\end{lemma}
+
+\begin{proof}
+    The exact reduced Jacobian is induced by
+    $a_L^n+a_N^n$, while the stabilized reduced matrix $\widehat{J}_h^n$ is
+    induced by
+    $a_L^n+\theta^n a_N^n$ together with the outlet-flux regularization and,
+    when activated, the optional outlet-$T$ safeguard. The stated matrix
+    identity therefore follows by linearity.
+
+    Because the chosen basis is orthonormal for $\|\cdot\|_{Q_{h,\Gamma}}$, the
+    operator norm of $N_h^n$ equals the operator norm of $a_N^n$ as a bounded
+    bilinear form on
+    $Q_h\times Q_h$ measured in $\|\cdot\|_{Q_{h,\Gamma}}$. Hence
+    Lemma~\ref{lem:memo-aN-trace-cont} gives
+    $\|N_h^n\|_2\le C_{N,\Gamma}^n$. Likewise,
+    \[
+        \left|
+            \left\langle
+                \delta \vect{V}_\mathrm{G}\cdot\vect{n},
+                \widehat{\vect{V}}_\mathrm{G}\cdot\vect{n}
+            \right\rangle_{\Gamma_\mathrm{out}}
+        \right|
+        \le
+        \|\delta q\|_{Q_{h,\Gamma}}\|\widehat{q}\|_{Q_{h,\Gamma}},
+    \]
+    and
+    \[
+        \left|
+            \langle \delta T,\widehat{T}\rangle_{\Gamma_\mathrm{out}}
+        \right|
+        \le
+        \|\delta q\|_{Q_{h,\Gamma}}\|\widehat{q}\|_{Q_{h,\Gamma}},
+    \]
+    so $\|G_{\Gamma,h}\|_2\le 1$ and $\|H_{\Gamma,h}\|_2\le 1$. Applying the
+    triangle inequality proves \eqref{eq:memo-defect-bound}.
+\end{proof}
+
+\begin{corollary}[Explicit late-continuation descent criterion]
+    \label{cor:memo-stabilized-descent-explicit}
+    Assume the hypotheses of Theorem~\ref{thm:memo-stabilized-descent} except
+    the defect condition, with $\mu_h^n$ interpreted as in
+    Lemma~\ref{lem:memo-defect-bound}. If
+    \begin{equation}
+        \label{eq:memo-explicit-kappa-small}
+        \left(
+            (1-\theta^n)C_{N,\Gamma}^n
+            + \nu_h^n
+            + \mu_h^n
+        \right)
+        \left\|
+            \left(\widehat{J}_h^n\right)^{-1}
+        \right\|_2
+        < 1,
+    \end{equation}
+    then the stabilized reduced correction $\delta q^n$ is a strict descent
+    direction for $\Psi_h$ at $q^n$. Under
+    Assumption~\ref{ass:memo-coefficient-regime}, any late-continuation regime
+    in which
+    $C_{N,\Gamma}^n$ and $\|(\widehat{J}_h^n)^{-1}\|_2$ remain bounded
+    independently of $h$ therefore admits an $h$-uniform small-defect
+    criterion given by \eqref{eq:memo-explicit-kappa-small}.
+\end{corollary}
+
+\begin{proof}
+    Lemma~\ref{lem:memo-defect-bound} gives
+    \[
+        \kappa_n
+        =
+        \left\|
+            E_h^n\left(\widehat{J}_h^n\right)^{-1}
+        \right\|_2
+        \le
+        \|E_h^n\|_2
+        \left\|
+            \left(\widehat{J}_h^n\right)^{-1}
+        \right\|_2
+        \le
+        \left(
+            (1-\theta^n)C_{N,\Gamma}^n
+            + \nu_h^n
+            + \mu_h^n
+        \right)
+        \left\|
+            \left(\widehat{J}_h^n\right)^{-1}
+        \right\|_2.
+    \]
+    Thus \eqref{eq:memo-explicit-kappa-small} implies $\kappa_n<1$, and
+    Theorem~\ref{thm:memo-stabilized-descent} applies.
+\end{proof}
+
+\begin{remark}[Interpretation of the explicit defect criterion]
+    Corollary~\ref{cor:memo-stabilized-descent-explicit} closes the local
+    descent part of the safeguarded Newton argument: the only sources of defect
+    are the continuation lag $(1-\theta^n)$, the outlet-flux regularization
+    $\nu_h^n$, and the optional outlet-$T$ safeguard $\mu_h^n$. In particular,
+    once $\theta^n$ is close to $1$ and the added stabilization is moderate
+    enough that \eqref{eq:memo-explicit-kappa-small} holds, the stabilized step
+    is locally a strict descent direction. This remains a local descent
+    statement rather than a full nonlinear convergence theorem.
+\end{remark}
+
+\subsection{Kernel Coercivity in the Minimal State Norm}
+\label{subsec:kernel-coercivity}
+We next turn to the mixed stability core of the paper. The goal of this
+subsection is to show that the Picard-like linearized block is coercive on the
+kernel $Z_h$ when measured in the minimal state norm $\|\cdot\|_{Q_h}$, and
+that this coercivity persists for sufficiently small continuation parameter
+$\theta^n$. The final two results of this subsection provide only a fixed-mesh
+startup path for small $\theta^n$; the main $h$-uniform route used later
+passes through the explicit trace-strengthened continuity bounds of the next
+subsection.
 
 \begin{lemma}[The functional $\widehat{q}\mapsto \mathcal{A}(q^n;\widehat{q})$]
     For each fixed iterate $q^n\in \widetilde{Q}_h$, the map
@@ -1036,6 +1828,9 @@ failure.
     Each component norm on the right is bounded by the corresponding
     $\|\cdot\|_{Q_h}$ norm. Summing the coefficients therefore yields
     \eqref{eq:memo-aL-cont}.
+    Under Assumption~\ref{ass:memo-coefficient-regime}, the resulting constant
+    may be chosen so that $C_{L,0}^n\le \overline{C}_{L,0}$ independently of
+    $h$.
 \end{proof}
 
 Since $\|q\|_{Q_h}\le \|q\|_{Q_{h,\Gamma}}$ for every $q\in Q_h$, the same
@@ -1205,6 +2000,76 @@ estimate holds with $\|\cdot\|_{Q_{h,\Gamma}}$ in place of $\|\cdot\|_{Q_h}$.
     \]
 \end{proof}
 
+\begin{proposition}[Sufficient conditions for the outlet negativity bound]
+    \label{prop:memo-outlet-negative}
+    Let
+    \[
+        g_T^n
+        \coloneqq
+        \left(
+            \mat{K}_\mathrm{L}\Lambda_\mathrm{L}^\prime(T^n)\vect{V}_\mathrm{G}^n
+        \right)\cdot\vect{n}
+        \in
+        L^\infty(\Gamma_\mathrm{out}).
+    \]
+    If there exists $\eta_T^n\ge 0$ such that
+    \[
+        g_T^n(x)\ge -\eta_T^n
+        \qquad \text{for a.e.~}x\in\Gamma_\mathrm{out},
+    \]
+    then
+    \begin{equation}
+        \label{eq:memo-aL-small-negative-pointwise}
+        \left\langle
+            g_T^n\widehat{T},
+            \widehat{T}
+        \right\rangle_{\Gamma_\mathrm{out}}
+        \ge
+        -\eta_T^n\|\widehat{T}\|_{L^2(\Gamma_\mathrm{out})}^2
+        \qquad
+        \forall\,\widehat{T}\in
+        \mathcal{M}_d\left(\mathcal{E}_h^\mathrm{out}\right).
+    \end{equation}
+    In particular,
+    \[
+        \eta_T^n
+        =
+        \left\|
+            \left(g_T^n\right)_-
+        \right\|_{L^\infty(\Gamma_\mathrm{out})}
+    \]
+    is an admissible choice. If, moreover,
+    $g_T^n\ge 0$ a.e.~on $\Gamma_\mathrm{out}$, then one may take
+    $\eta_T^n=0$. Since $q^n\in\widetilde{Q}_h$ implies
+    $T^n\in[\underline{S},\overline{S}]\subset(0,1)$ a.e.~on
+    $\Gamma_\mathrm{out}$ and
+    $\Lambda_\mathrm{L}^\prime>0$ on $[0,1]$, the condition
+    $g_T^n\ge 0$ follows, for example, from
+    \[
+        \left(\mat{K}_\mathrm{L}\vect{V}_\mathrm{G}^n\right)\cdot\vect{n}
+        \ge 0
+        \qquad \text{a.e.~on }\Gamma_\mathrm{out}.
+    \]
+    In the isotropic case $\mat{K}_\mathrm{L}=k_\mathrm{L}I$, this reduces to
+    $\vect{V}_\mathrm{G}^n\cdot\vect{n}\ge 0$.
+\end{proposition}
+
+\begin{proof}
+    If $g_T^n\ge -\eta_T^n$ a.e., then
+    \[
+        g_T^n(x)\widehat{T}(x)^2
+        \ge
+        -\eta_T^n\widehat{T}(x)^2
+        \qquad \text{for a.e.~}x\in\Gamma_\mathrm{out},
+    \]
+    and integrating proves \eqref{eq:memo-aL-small-negative-pointwise}. Taking
+    $\eta_T^n=\|(g_T^n)_-\|_{L^\infty(\Gamma_\mathrm{out})}$ gives the smallest
+    $L^\infty$ choice with this property. If $g_T^n\ge 0$ a.e., then the right
+    side above is nonnegative, so $\eta_T^n=0$ is admissible. The final claim
+    follows from the positivity of $\Lambda_\mathrm{L}^\prime(T^n)$ on
+    $\Gamma_\mathrm{out}$.
+\end{proof}
+
 \begin{theorem}[Coercivity in $\|\cdot\|_{Q_h}$ for the unpenalized $a_L^n$ block]
     \label{thm:memo-aL-coercive}
     Let $q^n\in\widetilde{Q}_h$ be fixed. Suppose there exists a constant
@@ -1356,6 +2221,26 @@ estimate holds with $\|\cdot\|_{Q_{h,\Gamma}}$ in place of $\|\cdot\|_{Q_h}$.
     $\alpha_L^n=\delta_0^n/C_{Z,0}$.
 \end{proof}
 
+\begin{remark}[Interpretation of the outlet smallness condition]
+    Proposition~\ref{prop:memo-outlet-negative} and
+    Theorem~\ref{thm:memo-aL-coercive} show that the unpenalized coercive block
+    is certified whenever the negative part of the frozen outlet coefficient is
+    small compared with the liquid coercivity margin, namely when
+    \[
+        \left\|
+            \left(g_T^n\right)_-
+        \right\|_{L^\infty(\Gamma_\mathrm{out})}
+        C_{\mathrm{L,\Gamma}}^2
+        <
+        \gamma_\mathrm{S}^n.
+    \]
+    Thus the obstruction to the unpenalized proof is a sufficiently large
+    negative outlet contribution in the frozen gas-flux coefficient, rather
+    than any loss of bulk coercivity in the liquid block. In short, the outlet
+    term is harmless as long as its negative part is dominated by the liquid
+    coercivity margin.
+\end{remark}
+
 \begin{remark}[Optional outlet-$T$ safeguard]
     \label{rem:memo-optional-T-penalty}
     If one wishes to relax the small-negative-part condition
@@ -1373,7 +2258,7 @@ estimate holds with $\|\cdot\|_{Q_{h,\Gamma}}$ in place of $\|\cdot\|_{Q_h}$.
     do not include it in the default formulation below.
 \end{remark}
 
-\begin{lemma}[Fixed-mesh continuity of the $a_N^n$ block on $Z_h$ in $\|\cdot\|_{Q_h}$]
+\begin{lemma}[Auxiliary fixed-mesh continuity of the $a_N^n$ block on $Z_h$ in $\|\cdot\|_{Q_h}$]
     \label{lem:memo-aN-abstract}
     For each fixed iterate $q^n\in \widetilde{Q}_h$, there exists a constant
     $C_{N,0}^n>0$ such that
@@ -1396,7 +2281,7 @@ estimate holds with $\|\cdot\|_{Q_{h,\Gamma}}$ in place of $\|\cdot\|_{Q_h}$.
     uniform over the mesh family.
 \end{proof}
 
-\begin{theorem}[Perturbative coercivity for small positive $\theta^n$]
+\begin{theorem}[Auxiliary fixed-mesh startup coercivity for small positive $\theta^n$]
     \label{thm:memo-theta-small}
     Let the assumptions of Theorem~\ref{thm:memo-aL-coercive} hold, and let
     $\alpha_L^n>0$ be the coercivity constant from
@@ -1437,6 +2322,28 @@ estimate holds with $\|\cdot\|_{Q_{h,\Gamma}}$ in place of $\|\cdot\|_{Q_h}$.
     \]
 \end{proof}
 
+\begin{remark}[Role of the fixed-mesh startup argument]
+    Lemma~\ref{lem:memo-aN-abstract} and
+    Theorem~\ref{thm:memo-theta-small} give a useful startup regime for small
+    continuation parameters on a fixed mesh, but they are not the route used
+    for the later $h$-uniform well-posedness theorem. The main continuation
+    theory resumes in the next subsection, where the nonlinear block is bounded
+    explicitly in the trace-strengthened norm.
+\end{remark}
+
+\subsection{Trace-Strengthened Continuity and Larger Continuation Parameters}
+\label{subsec:trace-strengthened}
+The minimal norm $\|\cdot\|_{Q_h}$ is sharp for kernel coercivity, but it does
+not uniformly control the outlet trace of $\vect{V}_\mathrm{G}$. To treat the
+full outlet-coupled linearized operator on families of iterates satisfying
+Assumption~\ref{ass:memo-coefficient-regime}, we now switch to the
+trace-strengthened norm $\|\cdot\|_{Q_{h,\Gamma}}$ and derive explicit
+continuity and coercivity estimates for larger values of $\theta^n$ together
+with outlet-flux regularization. This is the main route to the final
+well-posedness theorem: the key outputs are an explicit continuity bound for
+$a_N^n$, coercivity of the augmented form on $Z_h$, and the ingredients needed
+for the Brezzi argument.
+
 \begin{lemma}[Explicit continuity of the $a_N^n$ block in $\|\cdot\|_{Q_{h,\Gamma}}$]
     \label{lem:memo-aN-trace-cont}
     For each fixed iterate $q^n\in \widetilde{Q}_h$, there exists a constant
@@ -1449,6 +2356,18 @@ estimate holds with $\|\cdot\|_{Q_{h,\Gamma}}$ in place of $\|\cdot\|_{Q_h}$.
         \|\delta q\|_{Q_{h,\Gamma}}\|\widehat{q}\|_{Q_{h,\Gamma}}
         \qquad \forall\,\delta q,\widehat{q}\in Q_h.
     \end{equation}
+    If, in addition, Assumption~\ref{ass:memo-coefficient-regime} holds, then
+    $C_{N,\Gamma}^n$ may be bounded by the $h$-independent constant
+    \[
+        \overline{C}_{N,\Gamma}
+        \coloneqq
+        \overline{M}_{\mathrm{GP}}
+        + \overline{M}_{\mathrm{GS}}
+        + \overline{M}_{\mathrm{LS}}
+        + \overline{M}_{\mathrm{LG}}
+        + \overline{M}_F
+        + \overline{M}_{\Gamma}.
+    \]
 \end{lemma}
 
 \begin{proof}
@@ -1553,6 +2472,9 @@ estimate holds with $\|\cdot\|_{Q_{h,\Gamma}}$ in place of $\|\cdot\|_{Q_h}$.
         + c_F^n
         + c_{\Gamma}^n.
     \]
+    Under Assumption~\ref{ass:memo-coefficient-regime}, each coefficient in
+    this sum is bounded independently of $h$, so
+    $C_{N,\Gamma}^n\le \overline{C}_{N,\Gamma}$.
 \end{proof}
 
 \begin{lemma}[Continuity of the augmented linearized form in $\|\cdot\|_{Q_{h,\Gamma}}$]
@@ -1570,6 +2492,17 @@ estimate holds with $\|\cdot\|_{Q_{h,\Gamma}}$ in place of $\|\cdot\|_{Q_h}$.
         \|\delta q\|_{Q_{h,\Gamma}}\|\widehat{q}\|_{Q_{h,\Gamma}}
         \qquad \forall\,\delta q,\widehat{q}\in Q_h.
     \end{equation}
+    If, in addition, Assumption~\ref{ass:memo-coefficient-regime} holds and
+    $\nu_h^n\le \overline{\nu}$ for some constant $\overline{\nu}>0$
+    independent of $h$, then
+    \[
+        C_{\theta,\nu,\Gamma}^n
+        \le
+        \overline{C}_{\theta,\nu,\Gamma}
+        \coloneqq
+        \overline{C}_{L,0} + \overline{C}_{N,\Gamma} + \overline{\nu},
+    \]
+    which is independent of $h$.
 \end{lemma}
 
 \begin{proof}
@@ -1601,6 +2534,9 @@ estimate holds with $\|\cdot\|_{Q_{h,\Gamma}}$ in place of $\|\cdot\|_{Q_h}$.
         \|\delta q\|_{Q_{h,\Gamma}}\|\widehat{q}\|_{Q_{h,\Gamma}}.
     \]
     Summing the three bounds yields \eqref{eq:memo-a-theta-trace-cont}.
+    Under Assumption~\ref{ass:memo-coefficient-regime} and the upper bound
+    $\nu_h^n\le \overline{\nu}$, the same calculation gives
+    $C_{\theta,\nu,\Gamma}^n\le \overline{C}_{\theta,\nu,\Gamma}$.
 \end{proof}
 
 \begin{theorem}[Coercivity for larger $\theta^n$ with additional outlet-flux regularization]
@@ -2040,22 +2976,37 @@ estimate holds with $\|\cdot\|_{Q_{h,\Gamma}}$ in place of $\|\cdot\|_{Q_h}$.
     = \widetilde{\delta}_{\theta,\nu,\Gamma}^n/C_{Z,\Gamma}$.
 \end{proof}
 
+\subsection{Parameter Selection and Mesh-Uniform Well-Posedness}
+\label{subsec:parameter-wellposedness}
+At this point only two tasks remain. First, the coercivity and continuity
+inequalities must be turned into a usable continuation rule. Second, those
+ingredients must be assembled into a final Brezzi well-posedness theorem for
+families of iterates satisfying Assumption~\ref{ass:memo-coefficient-regime}.
+The next two remarks handle the parameter-selection story, and the theorem
+after them closes the frozen linearized analysis.
+
 \begin{remark}[Interpretation of the positive-$\theta^n$ assumptions]
+    \emph{Startup regime.}
     The perturbative condition \eqref{eq:memo-theta-small} is the cleanest
-    startup result: it says that the Picard-like coercive block dominates the
-    nonlinear correction as long as $\theta^n$ is small enough. The explicit
-    constants in Theorem~\ref{thm:memo-theta-large} make the physical content of
-    this condition more transparent. The quantities $B_\mathrm{G}^n$ and
-    $B_\mathrm{S}^n$ grow with the magnitudes of the iterate fluxes
-    $\vect{V}_\mathrm{G}^n$, $\vect{V}_\mathrm{S}^n$ and with the slopes of the
-    constitutive functions, so moderate fluxes and operating away from steep
-    constitutive transitions are the natural data assumptions for allowing
-    larger values of $\theta^n$. The additional parameter $\nu_h^n$ stabilizes
-    the outlet gas flux appearing in the linearized outlet law and weakens the
-    restriction coming from the boundary cross term. If one also wants
-    coercivity in the trace-strengthened norm $\|\cdot\|_{Q_{h,\Gamma}}$, then
+    startup result: the Picard-like coercive block dominates the nonlinear
+    correction as long as $\theta^n$ is small enough.
+
+    \emph{Continuation regime.}
+    The explicit constants in Theorem~\ref{thm:memo-theta-large} explain what
+    limits larger values of $\theta^n$. The quantities
+    $B_\mathrm{G}^n$ and $B_\mathrm{S}^n$ grow with the magnitudes of the
+    iterate fluxes $\vect{V}_\mathrm{G}^n$, $\vect{V}_\mathrm{S}^n$ and with
+    the slopes of the constitutive functions, so moderate fluxes and operating
+    away from steep constitutive transitions are the natural conditions for
+    pushing $\theta^n$ closer to $1$.
+
+    \emph{Trace-strengthened regime.}
+    The additional parameter $\nu_h^n$ stabilizes the outlet gas flux in the
+    linearized outlet law and weakens the restriction coming from the boundary
+    cross term. If one also wants coercivity in the trace-strengthened norm
+    $\|\cdot\|_{Q_{h,\Gamma}}$, then
     Theorem~\ref{thm:memo-theta-large-trace} shows that a positive fraction of
-    the outlet-flux regularization must be retained, which leads to a slightly
+    this outlet-flux regularization must be retained, which leads to a slightly
     stronger lower bound on $\nu_h^n$. When the frozen outlet derivative term
     is too negative for the unpenalized theory, the optional outlet-$T$
     safeguard from Remark~\ref{rem:memo-optional-T-penalty} can be reactivated.
@@ -2063,8 +3014,12 @@ estimate holds with $\|\cdot\|_{Q_{h,\Gamma}}$ in place of $\|\cdot\|_{Q_h}$.
 
 \begin{remark}[Theory-guided update rule for $\theta^n$ and $\nu_h^n$]
     \label{rem:memo-parameter-update}
-    Theorem~\ref{thm:memo-theta-large} suggests an explicit parameter-selection
-    rule. Fix safety factors $\sigma_\theta,\rho\in(0,1)$ and a lower bound
+    Read operationally, the rule has two layers: first certify stability of the
+    linearized solve, and then, if desired, certify that the same correction is
+    also a local descent direction.
+
+    \emph{Stability regime.}
+    Fix safety factors $\sigma_\theta,\rho\in(0,1)$ and a lower bound
     $\nu_{\min}>0$. At iteration $n$, estimate the
     coefficients
     \[
@@ -2147,18 +3102,59 @@ estimate holds with $\|\cdot\|_{Q_{h,\Gamma}}$ in place of $\|\cdot\|_{Q_h}$.
         (1-\rho)\widehat{m}_\mathrm{S}^n
         >0.
     \]
-    This gives a concrete continuation strategy:
-    compute $q^n$, estimate the coefficients above, update
-    $(\theta^n,\nu_h^n)$ from these formulas, solve the linearized
-    subproblem, and then perform the line search.
+    Under Assumption~\ref{ass:memo-coefficient-regime}, the same formulas
+    therefore deliver $h$-independent positive margins in the stability regime,
+    provided the iterate family stays inside the coefficient envelopes from that
+    assumption.
+    In this regime the workflow is simple: compute $q^n$, estimate the
+    coefficients above, update $(\theta^n,\nu_h^n)$ from these formulas, solve
+    the linearized subproblem, and then perform the line search.
+
+    \emph{Late-continuation descent regime.}
+    To certify descent as well as stability, one additionally checks
+    the explicit defect condition
+    \eqref{eq:memo-explicit-kappa-small}. By
+    Corollary~\ref{cor:memo-stabilized-descent-explicit}, once
+    $\theta^n$ is close enough to $1$ and the added stabilization is moderate
+    enough that
+    \[
+        \left(
+            (1-\theta^n)C_{N,\Gamma}^n
+            + \nu_h^n
+            + \mu_h^n
+        \right)
+        \left\|
+            \left(\widehat{J}_h^n\right)^{-1}
+        \right\|_2
+        < 1,
+    \]
+    the computed stabilized correction is also a strict local descent
+    direction for the chosen residual merit functional.
 \end{remark}
 
-\begin{theorem}[Mesh-uniform well-posedness of the augmented linearized subproblem in $\|\cdot\|_{Q_{h,\Gamma}}$]
+With these parameter rules in hand, the final linearized theorem is now a
+standard mixed argument in the trace-strengthened norm: continuity,
+mesh-uniform inf-sup, and kernel coercivity all hold in the same norm under
+Assumption~\ref{ass:memo-coefficient-regime}.
+
+\begin{theorem}[Mesh-uniform well-posedness of the augmented linearized subproblem in $\|\cdot\|_{Q_{h,\Gamma}}$ under an iterate-coefficient regime]
     \label{thm:memo-linearized-wellposed}
     Fix an iterate $q^n\in\widetilde{Q}_h$ and parameters
-    $\theta^n\in[0,1]$ and $\nu_h^n>0$. Assume the hypotheses
-    of Theorem~\ref{thm:memo-theta-large-trace} hold. Then the augmented
-    linearized subproblem: find
+    $\theta^n\in[0,1]$ and $\nu_h^n>0$. Assume that
+    Assumption~\ref{ass:memo-coefficient-regime} holds for the family of
+    iterates under consideration, that the hypotheses
+    of Theorem~\ref{thm:memo-theta-large-trace} hold, and that
+    $\nu_h^n\le \overline{\nu}$ for some constant $\overline{\nu}>0$
+    independent of $h$. Assume also that the coercivity constant from
+    Theorem~\ref{thm:memo-theta-large-trace} satisfies
+    \[
+        \alpha_{\theta,\nu,\Gamma}^n
+        \ge
+        \underline{\alpha}_{\theta,\nu,\Gamma}
+        > 0
+    \]
+    with $\underline{\alpha}_{\theta,\nu,\Gamma}$ independent of $h$. Then the
+    augmented linearized subproblem: find
     $\left(\delta q, w\right) \in Q_h\times W_h$ such that
     \begin{equation}
     \begin{aligned}
@@ -2172,7 +3168,11 @@ estimate holds with $\|\cdot\|_{Q_{h,\Gamma}}$ in place of $\|\cdot\|_{Q_h}$.
     \end{equation}
     for all $\left(\widehat{q}, \widehat{w}\right) \in Q_h\times W_h$, has a
     unique solution. Moreover, there exists a constant
-    $C_{\mathrm{wp},\Gamma}^n>0$, independent of $h$, such that
+    $C_{\mathrm{wp},\Gamma}^n>0$, depending only on the
+    $h$-independent envelopes from
+    Assumption~\ref{ass:memo-coefficient-regime}, on $\overline{\nu}$, and on
+    $\underline{\alpha}_{\theta,\nu,\Gamma}$ together with the mesh-uniform
+    mixed constants, but independent of $h$, such that
     \begin{equation}
         \label{eq:memo-wellposed-bound}
         \|\delta q\|_{Q_{h,\Gamma}} + \|w\|_{W_h}
@@ -2189,11 +3189,15 @@ estimate holds with $\|\cdot\|_{Q_{h,\Gamma}}$ in place of $\|\cdot\|_{Q_h}$.
 \begin{proof}
     By Lemma~\ref{lem:memo-a-theta-trace-cont}, the bilinear form
     $a_{\theta,\nu_h}^n$ is continuous on $Q_h\times Q_h$ with respect to
-    $\|\cdot\|_{Q_{h,\Gamma}}$. Lemma~\ref{lem:memo-infsup-trace} gives a
-    mesh-uniform inf-sup constant for $b$ in the norm pair
-    $\|\cdot\|_{Q_{h,\Gamma}}$--$\|\cdot\|_{W_h}$, and
-    Theorem~\ref{thm:memo-theta-large-trace} gives mesh-uniform coercivity of
-    $a_{\theta,\nu_h}^n$ on $Z_h$ in $\|\cdot\|_{Q_{h,\Gamma}}$.
+    $\|\cdot\|_{Q_{h,\Gamma}}$, and under
+    Assumption~\ref{ass:memo-coefficient-regime} together with the upper bound
+    $\nu_h^n\le \overline{\nu}$ its continuity constant is independent of $h$.
+    Lemma~\ref{lem:memo-infsup-trace} gives a mesh-uniform inf-sup constant for
+    $b$ in the norm pair $\|\cdot\|_{Q_{h,\Gamma}}$--$\|\cdot\|_{W_h}$, and
+    Theorem~\ref{thm:memo-theta-large-trace} together with
+    $\alpha_{\theta,\nu,\Gamma}^n\ge \underline{\alpha}_{\theta,\nu,\Gamma}$
+    gives coercivity of $a_{\theta,\nu_h}^n$ on $Z_h$ in
+    $\|\cdot\|_{Q_{h,\Gamma}}$ with an $h$-independent lower bound.
     Furthermore, the map $\widehat{q}\mapsto \mathcal{A}(q^n;\widehat{q})$
     belongs to $Q_h^\ast$ by the previous functional lemma, and therefore also
     to $Q_{h,\Gamma}^\ast$ because $\|\widehat{q}\|_{Q_h}
@@ -2205,8 +3209,182 @@ estimate holds with $\|\cdot\|_{Q_{h,\Gamma}}$ in place of $\|\cdot\|_{Q_h}$.
     \eqref{eqs:linearized-subproblem-augmented}, yielding existence,
     uniqueness, and the stability bound \eqref{eq:memo-wellposed-bound}. Since
     the continuity, inf-sup, and coercivity constants entering the theorem are
-    all independent of $h$, the same is true of $C_{\mathrm{wp},\Gamma}^n$.
+    all independent of $h$ under the stated iterate-coefficient regime, the
+    same is true of $C_{\mathrm{wp},\Gamma}^n$.
 \end{proof}
+
+\begin{theorem}[Conditional quasi-optimality for a companion continuous frozen linearization]
+    \label{thm:memo-linearized-quasioptimal}
+    Fix an iterate $q^n\in\widetilde{Q}_h$ and parameters
+    $\theta^n\in[0,1]$ and $\nu_h^n>0$ satisfying the hypotheses of
+    Theorem~\ref{thm:memo-linearized-wellposed}. Assume there exist Hilbert
+    spaces $\mathcal{Q}_\Gamma$ and $\mathcal{W}$, with norms
+    $\|\cdot\|_{\mathcal{Q}_\Gamma}$ and $\|\cdot\|_{\mathcal{W}}$, such that
+    $Q_h\subset\mathcal{Q}_\Gamma$ and $W_h\subset\mathcal{W}$ are conforming
+    subspaces and the following hold:
+    \begin{enumerate}
+        \item the bilinear forms $a_{\theta,\nu_h}^n$ and $b$ extend
+        continuously to
+        $\mathcal{Q}_\Gamma\times\mathcal{Q}_\Gamma$ and
+        $\mathcal{Q}_\Gamma\times\mathcal{W}$, respectively;
+        \item there exist constants
+        $\mathfrak{M}_{\theta,\nu,\Gamma}^n>0$,
+        $\mathfrak{M}_b>0$,
+        $\mathfrak{B}_\Gamma>0$, and
+        $\mathfrak{A}_{\theta,\nu,\Gamma}^n>0$, independent of $h$, such that
+        \[
+            \left|
+                a_{\theta,\nu_h}^n\left(r,\widehat{r}\right)
+            \right|
+            \le
+            \mathfrak{M}_{\theta,\nu,\Gamma}^n
+            \|r\|_{\mathcal{Q}_\Gamma}
+            \|\widehat{r}\|_{\mathcal{Q}_\Gamma}
+            \qquad
+            \forall\,r,\widehat{r}\in\mathcal{Q}_\Gamma,
+        \]
+        \[
+            |b(r,\widehat{z})|
+            \le
+            \mathfrak{M}_b
+            \|r\|_{\mathcal{Q}_\Gamma}
+            \|\widehat{z}\|_{\mathcal{W}}
+            \qquad
+            \forall\,(r,\widehat{z})\in\mathcal{Q}_\Gamma\times\mathcal{W},
+        \]
+        \[
+            \inf_{\widehat{z}\in\mathcal{W}\setminus\{0\}}
+            \sup_{r\in\mathcal{Q}_\Gamma\setminus\{0\}}
+            \frac{b(r,\widehat{z})}
+            {\|r\|_{\mathcal{Q}_\Gamma}\|\widehat{z}\|_{\mathcal{W}}}
+            \ge
+            \mathfrak{B}_\Gamma,
+        \]
+        and, with
+        \[
+            \mathcal{Z}
+            \coloneqq
+            \left\{
+                r\in\mathcal{Q}_\Gamma :
+                b(r,\widehat{z})=0
+                \quad \forall\,\widehat{z}\in\mathcal{W}
+            \right\},
+        \]
+        \[
+            a_{\theta,\nu_h}^n(r,r)
+            \ge
+            \mathfrak{A}_{\theta,\nu,\Gamma}^n
+            \|r\|_{\mathcal{Q}_\Gamma}^2
+            \qquad
+            \forall\,r\in\mathcal{Z};
+        \]
+        \item there exist functionals
+        $f^n\in\mathcal{Q}_\Gamma^\ast$ and
+        $g^n\in\mathcal{W}^\ast$ whose restrictions to $Q_h$ and $W_h$ are
+        given by
+        \[
+            f^n(\widehat{q})
+            =
+            -\mathcal{A}(q^n;\widehat{q})
+            \qquad \forall\,\widehat{q}\in Q_h,
+        \]
+        \[
+            g^n(\widehat{w})
+            =
+            \ell(\widehat{w})-b(q^n,\widehat{w})
+            \qquad \forall\,\widehat{w}\in W_h.
+        \]
+    \end{enumerate}
+    Let $(\delta q,w)\in\mathcal{Q}_\Gamma\times\mathcal{W}$ solve the
+    continuous frozen linearized problem
+    \begin{equation}
+        \label{eq:memo-linearized-continuous}
+        \begin{aligned}
+            a_{\theta,\nu_h}^n(\delta q,\widehat{r})
+            + b(\widehat{r},w)
+            =&\;
+            f^n(\widehat{r})
+            &&\forall\,\widehat{r}\in\mathcal{Q}_\Gamma, \\
+            b(\delta q,\widehat{z})
+            =&\;
+            g^n(\widehat{z})
+            &&\forall\,\widehat{z}\in\mathcal{W},
+        \end{aligned}
+    \end{equation}
+    and let $(\delta q_h,w_h)\in Q_h\times W_h$ be the discrete solution of
+    \eqref{eqs:linearized-subproblem-augmented}. Then there exists a constant
+    $C_{\mathrm{qopt},\Gamma}^n>0$, independent of $h$, such that
+    \begin{equation}
+        \label{eq:memo-linearized-quasioptimal}
+        \|\delta q-\delta q_h\|_{\mathcal{Q}_\Gamma}
+        +
+        \|w-w_h\|_{\mathcal{W}}
+        \le
+        C_{\mathrm{qopt},\Gamma}^n
+        \left(
+            \inf_{r_h\in Q_h}
+            \|\delta q-r_h\|_{\mathcal{Q}_\Gamma}
+            +
+            \inf_{z_h\in W_h}
+            \|w-z_h\|_{\mathcal{W}}
+        \right).
+    \end{equation}
+\end{theorem}
+
+\begin{proof}
+    Under the stated assumptions, the continuous problem
+    \eqref{eq:memo-linearized-continuous} is well posed by the mixed
+    Babu\v{s}ka--Brezzi theorem, while
+    Theorem~\ref{thm:memo-linearized-wellposed} gives well posedness of the
+    conforming discrete problem. Since the discrete bilinear forms are simply
+    the restrictions of the continuous ones to $Q_h\times Q_h$ and
+    $Q_h\times W_h$, the standard mixed quasi-optimality theorem applies and
+    yields \eqref{eq:memo-linearized-quasioptimal}. The constant
+    $C_{\mathrm{qopt},\Gamma}^n$ depends only on the continuity, inf-sup, and
+    coercivity constants in the hypotheses, and is therefore independent of
+    $h$.
+\end{proof}
+
+\begin{remark}[How the conditional quasi-optimality theorem becomes a rate estimate]
+    Theorem~\ref{thm:memo-linearized-quasioptimal} is already a genuine a
+    priori estimate for the frozen linearized problem, but it becomes a
+    concrete convergence-rate statement only after one supplies approximation
+    operators for the pair $(\mathcal{Q}_\Gamma,\mathcal{W})$. In particular,
+    if there exist stronger regularity spaces
+    $\mathcal{X}_Q\subset\mathcal{Q}_\Gamma$ and
+    $\mathcal{X}_W\subset\mathcal{W}$ and exponents
+    $s_Q,s_W>0$ such that
+    \[
+        \inf_{r_h\in Q_h}\|r-r_h\|_{\mathcal{Q}_\Gamma}
+        \le
+        C_{\mathrm{ap},Q} h^{s_Q}\|r\|_{\mathcal{X}_Q}
+        \qquad \forall\,r\in\mathcal{X}_Q,
+    \]
+    \[
+        \inf_{z_h\in W_h}\|z-z_h\|_{\mathcal{W}}
+        \le
+        C_{\mathrm{ap},W} h^{s_W}\|z\|_{\mathcal{X}_W}
+        \qquad \forall\,z\in\mathcal{X}_W,
+    \]
+    then \eqref{eq:memo-linearized-quasioptimal} immediately yields the rate
+    bound
+    \[
+        \|\delta q-\delta q_h\|_{\mathcal{Q}_\Gamma}
+        +
+        \|w-w_h\|_{\mathcal{W}}
+        \le
+        C h^{s_Q}\|\delta q\|_{\mathcal{X}_Q}
+        +
+        C h^{s_W}\|w\|_{\mathcal{X}_W}.
+    \]
+    The nonstandard point in the present outlet-coupled setting is that the
+    state norm must control the outlet trace
+    $\vect{V}_\mathrm{G}\cdot\vect{n}$, so the approximation theory must be
+    carried out in a trace-strengthened norm rather than in a purely bulk
+    $L^2$ state norm. This is exactly why linearized a priori estimates are
+    realistic here, while corresponding estimates for the fully nonlinear
+    problem remain substantially harder.
+\end{remark}
 
 \begin{remark}[Role of the two $Q_h$ norms]
     \label{rem:memo-two-norms}
@@ -2216,9 +3394,11 @@ estimate holds with $\|\cdot\|_{Q_{h,\Gamma}}$ in place of $\|\cdot\|_{Q_h}$.
     $\|\cdot\|_{Q_{h,\Gamma}}$ adds the outlet gas-flux trace that is naturally
     seen by the linearized outlet coupling and therefore supports a
     mesh-uniform continuity and well-posedness theory for the full augmented
-    saddle-point problem. These norms are not uniformly equivalent over the
-    mesh family, precisely because the outlet trace of $\vect{V}_\mathrm{G}$ is
-    not uniformly controlled by $\|\cdot\|_{Q_h}$ alone.
+    saddle-point problem on classes of iterates satisfying
+    Assumption~\ref{ass:memo-coefficient-regime}. These norms are not
+    uniformly equivalent over the mesh family, precisely because the outlet
+    trace of $\vect{V}_\mathrm{G}$ is not uniformly controlled by
+    $\|\cdot\|_{Q_h}$ alone.
 \end{remark}
 
 \clearpage

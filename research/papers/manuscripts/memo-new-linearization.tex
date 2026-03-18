@@ -209,6 +209,15 @@ and
     + \|\vect{V}_{\mathrm{S},h}\|_{L^2\left(\Omega\right)}^2
     + \|T_h\|_{L^2\left(\Gamma_\text{out}\right)}^2.
 \]
+We also introduce the trace-strengthened norm
+\[
+    \|q\|_{Q_{h,\Gamma}}^2 \coloneqq
+    \|q\|_{Q_h}^2
+    +
+    \|\vect{V}_{\mathrm{G},h}\cdot\vect{n}\|_{L^2\left(\Gamma_\text{out}\right)}^2,
+\]
+which will be used for the mesh-uniform well-posedness of the full
+outlet-coupled linearized problem.
 
 \subsection{Discrete Weak Formulation}
 \label{sec:varform}
@@ -379,7 +388,8 @@ The nonlinear variational form $\mathcal{A}:Q_h\times Q_h \to \mathbb{R}$ is
 As illustrated in Appendix~\ref{app:continuity-duality},
 it is straightforward to prove that
 $b$ is continuous on $Q_{h}\times W_h$
-with respect to the norms $\|\cdot\|_{Q_h}$ and $\|\cdot\|_{W_h}$,
+with respect to either $\|\cdot\|_{Q_h}$ or $\|\cdot\|_{Q_{h,\Gamma}}$ on
+$Q_h$, together with $\|\cdot\|_{W_h}$ on $W_h$,
 and that $\ell\in W_h^\ast$.
 
 For future reference, we define
@@ -622,6 +632,163 @@ For future reference, we define
     bound.
 \end{proof}
 
+\begin{lemma}[Discrete inf-sup constant in $\|\cdot\|_{Q_{h,\Gamma}}$]
+    \label{lem:memo-infsup-trace}
+    Define
+    \begin{equation}
+        \label{eq:memo-beta-h-trace}
+        \beta_{h,\Gamma}
+        \coloneqq
+        \inf_{\widehat{w}_h\in W_h\setminus\{0\}}
+        \sup_{q_h\in Q_h\setminus\{0\}}
+        \frac{b(q_h,\widehat{w}_h)}
+        {\|q_h\|_{Q_{h,\Gamma}}\|\widehat{w}_h\|_{W_h}}.
+    \end{equation}
+    Then
+    \[
+        \beta_{h,\Gamma}\ge \beta_\Gamma
+        \coloneqq
+        \frac{1}{
+            \sqrt{2}\,
+            \max\!\left\{
+                \sqrt{1+C_{\mathrm{tr}}^2},\,
+                C_{\mathrm{RT}}
+            \right\}
+        }.
+    \]
+    In particular, $\beta_{h,\Gamma}$ is bounded below by a positive constant
+    independent of $h$.
+\end{lemma}
+
+\begin{proof}
+    Let $\Pi_h$ be the projection from Lemma~\ref{lem:memo-rt-control},
+    let $C_{\mathrm{tr}}$ be the mesh-uniform normal-trace constant from
+    \eqref{eq:app-trace}, and fix
+    $\widehat{w}_h=
+    (\widehat{\vect{U}}_{\mathrm{G},h},\widehat{\vect{U}}_{\mathrm{L},h})\in W_h
+    \setminus \{0\}$.
+
+    \medskip\noindent
+    \emph{Test state 1.}
+    Set
+    \[
+        q_h^{(1)}
+        :=
+        \left(
+            \nabla\cdot\widehat{\vect{U}}_{\mathrm{G},h},
+            0,
+            -\widehat{\vect{U}}_{\mathrm{G},h},
+            \vect{0},
+            0
+        \right)\in Q_h.
+    \]
+    Then
+    \[
+        b\left(q_h^{(1)},\widehat{w}_h\right)
+        =
+        \|\widehat{\vect{U}}_{\mathrm{G},h}\|_{H(\mathrm{div};\Omega)}^2.
+    \]
+    Moreover,
+    \[
+        \|q_h^{(1)}\|_{Q_{h,\Gamma}}^2
+        =
+        \|\nabla\cdot\widehat{\vect{U}}_{\mathrm{G},h}\|_{L^2(\Omega)}^2
+        + \|\widehat{\vect{U}}_{\mathrm{G},h}\|_{L^2(\Omega)}^2
+        + \|\widehat{\vect{U}}_{\mathrm{G},h}\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})}^2
+        \le
+        \left(1+C_{\mathrm{tr}}^2\right)
+        \|\widehat{\vect{U}}_{\mathrm{G},h}\|_{H(\mathrm{div};\Omega)}^2.
+    \]
+    Hence
+    \begin{equation}
+        \label{eq:memo-infsup-trace-gas}
+        \frac{b\left(q_h^{(1)},\widehat{w}_h\right)}
+        {\|q_h^{(1)}\|_{Q_{h,\Gamma}}}
+        \ge
+        \frac{
+            \|\widehat{\vect{U}}_{\mathrm{G},h}\|_{H(\mathrm{div};\Omega)}
+        }{
+            \sqrt{1+C_{\mathrm{tr}}^2}
+        }.
+    \end{equation}
+
+    \medskip\noindent
+    \emph{Test state 2.}
+    Set
+    \[
+        q_h^{(2)}
+        :=
+        \left(
+            0,
+            \nabla\cdot\widehat{\vect{U}}_{\mathrm{L},h},
+            \vect{0},
+            -\Pi_h\widehat{\vect{U}}_{\mathrm{L},h},
+            -\widehat{\vect{U}}_{\mathrm{L},h}\cdot\vect{n}\big|_{\Gamma_\mathrm{out}}
+        \right)\in Q_h.
+    \]
+    Since the gas-flux component of $q_h^{(2)}$ vanishes,
+    $\|q_h^{(2)}\|_{Q_{h,\Gamma}}=\|q_h^{(2)}\|_{Q_h}$, and therefore
+    \[
+        b\left(q_h^{(2)},\widehat{w}_h\right)
+        =
+        \|q_h^{(2)}\|_{Q_{h,\Gamma}}^2.
+    \]
+    Hence Lemma~\ref{lem:memo-rt-control} gives
+    \begin{equation}
+        \label{eq:memo-infsup-trace-liquid}
+        \frac{b\left(q_h^{(2)},\widehat{w}_h\right)}
+        {\|q_h^{(2)}\|_{Q_{h,\Gamma}}}
+        =
+        \|q_h^{(2)}\|_{Q_{h,\Gamma}}
+        \ge
+        \frac{
+            \|\widehat{\vect{U}}_{\mathrm{L},h}\|_{H(\mathrm{div};\Omega)}
+        }{C_{\mathrm{RT}}}.
+    \end{equation}
+
+    \medskip\noindent
+    \emph{Combination.}
+    Let
+    \[
+        c_{*,\Gamma}
+        :=
+        \max\!\left\{
+            \sqrt{1+C_{\mathrm{tr}}^2},\,
+            C_{\mathrm{RT}}
+        \right\},
+    \]
+    and set
+    \[
+        a:=\|\widehat{\vect{U}}_{\mathrm{G},h}\|_{H(\mathrm{div};\Omega)},
+        \qquad
+        b:=\|\widehat{\vect{U}}_{\mathrm{L},h}\|_{H(\mathrm{div};\Omega)}.
+    \]
+    From \eqref{eq:memo-infsup-trace-gas} and
+    \eqref{eq:memo-infsup-trace-liquid},
+    \[
+        \sup_{q_h\in Q_h\setminus\{0\}}
+        \frac{b(q_h,\widehat{w}_h)}{\|q_h\|_{Q_{h,\Gamma}}}
+        \ge
+        \max\!\left\{
+            \frac{a}{\sqrt{1+C_{\mathrm{tr}}^2}},\,
+            \frac{b}{C_{\mathrm{RT}}}
+        \right\}
+        \ge
+        \frac{\max\{a,b\}}{c_{*,\Gamma}}.
+    \]
+    Using $\max\{a,b\}\ge \sqrt{(a^2+b^2)/2}$ and the definition of
+    $\|\widehat{w}_h\|_{W_h}$, we obtain
+    \[
+        \sup_{q_h\in Q_h\setminus\{0\}}
+        \frac{b(q_h,\widehat{w}_h)}{\|q_h\|_{Q_{h,\Gamma}}}
+        \ge
+        \frac{\|\widehat{w}_h\|_{W_h}}{\sqrt{2}\,c_{*,\Gamma}}.
+    \]
+    Taking the infimum over $\widehat{w}_h\in W_h\setminus\{0\}$ yields
+    $\beta_{h,\Gamma}\ge 1/(\sqrt{2}\,c_{*,\Gamma})$, which is precisely the
+    stated lower bound.
+\end{proof}
+
 Unfortunately, the variational form $\mathcal{A}$
 is highly nonlinear. This makes it challenging 
 to prove discrete existence and uniqueness results for
@@ -635,20 +802,33 @@ Given $q^n\in \widetilde{Q}_h$,
 \begin{align}
     \mathcal{A}\left(q^n + \delta q;\widehat{q}\right)
     \approx \mathcal{A}\left(q^n; \widehat{q}\right)
-    + a_{\theta, \mu_h}^n\left(\delta q, \widehat{q}\right),
+    + a_{\theta}^n\left(\delta q, \widehat{q}\right),
 \end{align}
 for sufficiently small $\delta q \in Q_h$ such that
 $q^n+\delta q\in\widetilde{Q}_h$,
 where
 \[
 \begin{aligned}
-    a_{\theta, \mu_h}^n\left(\delta q, \widehat{q}\right)
+    a_{\theta}^n\left(\delta q, \widehat{q}\right)
     \coloneqq&
     a_L^n\left(\delta q, \widehat{q}\right)
-    + \theta^n a_N^n\left(\delta q, \widehat{q}\right)
-    + \mu_h^n \left\langle\delta T, \widehat{T}\right\rangle_{\Gamma_\text{out}}.
+    + \theta^n a_N^n\left(\delta q, \widehat{q}\right).
 \end{aligned}
 \]
+For later use, and for iterations with stronger outlet regularization, we also
+define the augmented bilinear form
+\begin{equation}
+    \label{eq:memo-a-theta-nu}
+    a_{\theta,\nu_h}^n\left(\delta q,\widehat{q}\right)
+    \coloneqq
+    a_{\theta}^n\left(\delta q,\widehat{q}\right)
+    +
+    \nu_h^n
+    \left\langle
+        \delta \vect{V}_\mathrm{G}\cdot\vect{n},
+        \widehat{\vect{V}}_\mathrm{G}\cdot\vect{n}
+    \right\rangle_{\Gamma_\mathrm{out}}.
+\end{equation}
 The bilinear forms $a_L^n: Q_h \times Q_h \to \mathbb{R}$
 and $a_N^n: Q_h\times Q_h \to\mathbb{R}$ are defined as
 \begin{align}
@@ -677,13 +857,17 @@ Here, it can be seen that
     = D_q\mathcal{A}\left(q^n; \widehat{q}\right)\left[\delta q\right],
 \]
 the G\'{a}teaux derivative of $\mathcal{A}$.
-The nonnegative parameter $\mu_h^n$
-is a regularization weight used to aid in proofs of coercivity on $Z_h$ for the
-discrete linearized problem associated with $\|\cdot\|_{Q_h}$.
 The switch parameter $\theta^n \in [0, 1]$ is chosen so that
 $\theta^0=0$, so that the startup iteration is Picard-like and coercivity is
 more readily proven, and is then increased toward 1 as stronger coercivity
 estimates become available.
+The nonnegative parameter $\nu_h^n$ is an outlet-flux regularization weight
+used when one wants mesh-uniform well-posedness in the trace-strengthened norm
+$\|\cdot\|_{Q_{h,\Gamma}}$. If the frozen outlet derivative term is too
+negative for the unpenalized theory below to apply, one may additionally
+introduce an outlet-$T$ safeguard term
+$\mu_h^n\langle\delta T,\widehat{T}\rangle_{\Gamma_\mathrm{out}}$; see
+Remark~\ref{rem:memo-optional-T-penalty}.
 
 In this way, the linearized subproblem to be solved at each iteration $n$
 is: given $q^n\in \widetilde{Q}_h$ find $\left(\delta q, w\right) \in Q_h\times W_h$
@@ -691,20 +875,20 @@ such that
 \begin{equation}
 \begin{aligned}
     \label{eqs:linearized-subproblem}
-    a_{\theta,\mu_h}^n\left(\delta q; \widehat{q}\right) + b\left(\widehat{q}, w\right) =& -\mathcal{A}\left(q^n; \widehat{q}\right), \\
+    a_{\theta}^n\left(\delta q; \widehat{q}\right) + b\left(\widehat{q}, w\right) =& -\mathcal{A}\left(q^n; \widehat{q}\right), \\
     b\left(\delta q, \widehat{w}\right) =& \ell\left(\widehat{w}\right) - b\left(q^n, \widehat{w}\right),
 \end{aligned}
 \end{equation}
 for all $\left(\widehat{q}, \widehat{w}\right) \in Q_h\times W_h$.
 When larger values of $\theta^n$ are desired and the outlet coupling becomes
 more restrictive, one may instead solve the analogous subproblem with the
-augmented bilinear form $a_{\theta,\mu_h,\nu_h}^n$ introduced in
-Theorem~\ref{thm:memo-theta-large}. After choosing bases for $Q_h$ and $W_h$,
+augmented bilinear form $a_{\theta,\nu_h}^n$. After choosing bases for
+$Q_h$ and $W_h$,
 either formulation yields a finite-dimensional linear saddle-point system. In
 the computations considered here, that linear system is assembled explicitly and
 solved by QR factorization. A concrete theory-guided choice of
-$\theta^n$, $\mu_h^n$, and $\nu_h^n$ is recorded in
-Remark~\ref{rem:memo-parameter-update} below.
+$\theta^n$ and $\nu_h^n$ is recorded in Remark~\ref{rem:memo-parameter-update}
+below.
 After solving~\eqref{eqs:linearized-subproblem}, we choose a step length
 $\alpha^n\in(0,1]$ by a backtracking line search and update the iterate by
 \[
@@ -724,6 +908,16 @@ acceptable, so that only the formal value $\alpha^n=0$ would satisfy the
 criteria, then the linearized correction is rejected, the current admissible state
 $q^n$ is retained, and the iteration is terminated and reported as a line-search
 failure.
+
+\begin{remark}[Status of the admissibility mechanism]
+    The backtracking line search is used here as an algorithmic feasibility
+    safeguard: the trial step is accepted only when the updated state belongs to
+    $\widetilde{Q}_h$ and passes the residual-decrease test. The present memo
+    does not attempt to prove that every admissible iterate $q^n$ and every
+    computed search direction $\delta q$ admit a positive feasible step length.
+    Establishing sufficient geometric conditions on $\widetilde{Q}_h$ that
+    guarantee such a step is left for future work.
+\end{remark}
 
 \begin{lemma}[The functional $\widehat{q}\mapsto \mathcal{A}(q^n;\widehat{q})$]
     For each fixed iterate $q^n\in \widetilde{Q}_h$, the map
@@ -769,14 +963,12 @@ failure.
 
 \begin{lemma}[Continuity of the $a_L^n$ block in $\|\cdot\|_{Q_h}$]
     \label{lem:memo-aL-cont}
-    For each fixed iterate $q^n\in \widetilde{Q}_h$ and each fixed
-    $\mu_h^n\ge 0$, there exists a constant $C_{L,0}^n>0$ such that
+    For each fixed iterate $q^n\in \widetilde{Q}_h$, there exists a constant
+    $C_{L,0}^n>0$ such that
     \begin{equation}
         \label{eq:memo-aL-cont}
         \left|
             a_L^n\left(\delta q, \widehat{q}\right)
-            + \mu_h^n
-            \left\langle \delta T, \widehat{T}\right\rangle_{\Gamma_\mathrm{out}}
         \right|
         \le
         C_{L,0}^n
@@ -822,11 +1014,7 @@ failure.
     belongs to $L^\infty(\Gamma_\mathrm{out})$. Therefore, by
     Cauchy--Schwarz,
     \begin{align*}
-        &\left|
-            a_L^n\left(\delta q, \widehat{q}\right)
-            + \mu_h^n
-            \left\langle \delta T, \widehat{T}\right\rangle_{\Gamma_\mathrm{out}}
-        \right| \\
+        \left|a_L^n\left(\delta q, \widehat{q}\right)\right|
         \le&\;
         \|\mathbf{1}_A F_G^\prime(P^n)\|_{L^\infty(\Omega)}
         \|\delta P\|_{L^2(\Omega)}\|\widehat{P}\|_{L^2(\Omega)} \\
@@ -842,9 +1030,6 @@ failure.
         \|\widehat{\vect{V}}_\mathrm{S}\|_{L^2(\Omega)} \\
         &+
         \|g^n\|_{L^\infty(\Gamma_\mathrm{out})}
-        \|\delta T\|_{L^2(\Gamma_\mathrm{out})}\|\widehat{T}\|_{L^2(\Gamma_\mathrm{out})} \\
-        &+
-        \mu_h^n
         \|\delta T\|_{L^2(\Gamma_\mathrm{out})}
         \|\widehat{T}\|_{L^2(\Gamma_\mathrm{out})}.
     \end{align*}
@@ -852,6 +1037,9 @@ failure.
     $\|\cdot\|_{Q_h}$ norm. Summing the coefficients therefore yields
     \eqref{eq:memo-aL-cont}.
 \end{proof}
+
+Since $\|q\|_{Q_h}\le \|q\|_{Q_{h,\Gamma}}$ for every $q\in Q_h$, the same
+estimate holds with $\|\cdot\|_{Q_{h,\Gamma}}$ in place of $\|\cdot\|_{Q_h}$.
 
 \begin{lemma}[Kernel estimate on $Z_h$]
     \label{lem:memo-Zh-reduced-norm}
@@ -1017,10 +1205,10 @@ failure.
     \]
 \end{proof}
 
-\begin{theorem}[Coercivity in $\|\cdot\|_{Q_h}$ under a pure outlet $T$ penalty]
+\begin{theorem}[Coercivity in $\|\cdot\|_{Q_h}$ for the unpenalized $a_L^n$ block]
     \label{thm:memo-aL-coercive}
-    Let $q^n\in\widetilde{Q}_h$ be fixed, and assume $\mu_h^n\ge 0$. Suppose
-    there exists a constant $\eta_T^n\ge 0$ such that
+    Let $q^n\in\widetilde{Q}_h$ be fixed. Suppose there exists a constant
+    $\eta_T^n\ge 0$ such that
     \begin{equation}
         \label{eq:memo-aL-small-negative}
         \left\langle
@@ -1038,7 +1226,7 @@ failure.
     and
     \begin{equation}
         \label{eq:memo-aL-smallness}
-        \max\!\left\{\eta_T^n-\mu_h^n,0\right\}
+        \eta_T^n
         C_{\mathrm{L,\Gamma}}^2
         < \gamma_\mathrm{S}^n,
         \qquad
@@ -1052,8 +1240,6 @@ failure.
     \begin{equation}
         \label{eq:memo-aL-coercive}
         a_L^n\left(q, q\right)
-        + \mu_h^n
-        \left\langle T, T\right\rangle_{\Gamma_\mathrm{out}}
         \ge
         \alpha_{L}^n \|q\|_{Q_h}^2
         \qquad \forall\,q\in Z_h.
@@ -1092,12 +1278,6 @@ failure.
     \]
     is strictly positive, and so is $\gamma_\mathrm{S}^n$ from
     \eqref{eq:memo-aL-smallness}.
-    Define
-    \[
-        \rho_T^n
-        \coloneqq
-        \max\!\left\{\eta_T^n-\mu_h^n,0\right\}.
-    \]
 
     Using \eqref{eq:memo-aL-small-negative} with $\widehat{T}=T$ yields
     \[
@@ -1110,31 +1290,17 @@ failure.
         \ge
         -\eta_T^n\|T\|_{L^2(\Gamma_\mathrm{out})}^2.
     \]
-    Hence
-    \[
-        \left\langle
-            \left(
-                \mat{K}_\mathrm{L}\Lambda_\mathrm{L}^\prime(T^n)\vect{V}_\mathrm{G}^n
-            \right)\cdot\vect{n}\,T,
-            T
-        \right\rangle_{\Gamma_\mathrm{out}}
-        + \mu_h^n \|T\|_{L^2(\Gamma_\mathrm{out})}^2
-        \ge
-        -\rho_T^n\|T\|_{L^2(\Gamma_\mathrm{out})}^2.
-    \]
     Therefore,
-    \begin{align*}
-        &a_L^n\left(q, q\right)
-        + \mu_h^n
-        \left\langle T, T\right\rangle_{\Gamma_\mathrm{out}} \\
-        \ge&
+    \[
+        a_L^n\left(q, q\right)
+        \ge
         \gamma_\mathrm{G}^n
         \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2
         +
         \gamma_\mathrm{S}^n
         \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2
-        - \rho_T^n \|T\|_{L^2(\Gamma_\mathrm{out})}^2.
-    \end{align*}
+        - \eta_T^n \|T\|_{L^2(\Gamma_\mathrm{out})}^2.
+    \]
     Here we used that
     $-\mathbf{1}_A F_G^\prime(P^n)\ge 0$ a.e.~in $\Omega$.
 
@@ -1146,16 +1312,14 @@ failure.
     \]
     so
     \begin{align*}
-        &a_L^n\left(q, q\right)
-        + \mu_h^n
-        \left\langle T, T\right\rangle_{\Gamma_\mathrm{out}} \\
-        \ge&
+        a_L^n\left(q, q\right)
+        \ge&\;
         \gamma_\mathrm{G}^n
         \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2 \\
         &+
         \left(
             \gamma_\mathrm{S}^n
-            - \rho_T^n C_{\mathrm{L,\Gamma}}^2
+            - \eta_T^n C_{\mathrm{L,\Gamma}}^2
         \right)
         \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2.
     \end{align*}
@@ -1166,15 +1330,13 @@ failure.
         \coloneqq
         \min\!\left\{
             \gamma_\mathrm{G}^n,\,
-            \gamma_\mathrm{S}^n - \rho_T^n C_{\mathrm{L,\Gamma}}^2
+            \gamma_\mathrm{S}^n - \eta_T^n C_{\mathrm{L,\Gamma}}^2
         \right\}
         >0.
     \end{equation}
     Hence
     \[
         a_L^n\left(q, q\right)
-        + \mu_h^n
-        \left\langle T, T\right\rangle_{\Gamma_\mathrm{out}}
         \ge
         \delta_0^n
         \Bigl(
@@ -1185,8 +1347,6 @@ failure.
     Applying \eqref{eq:memo-Zh-Qh} yields
     \[
         a_L^n\left(q, q\right)
-        + \mu_h^n
-        \left\langle T, T\right\rangle_{\Gamma_\mathrm{out}}
         \ge
         \frac{\delta_0^n}{C_{Z,0}}
         \|q\|_{Q_h}^2
@@ -1196,7 +1356,24 @@ failure.
     $\alpha_L^n=\delta_0^n/C_{Z,0}$.
 \end{proof}
 
-\begin{lemma}[Abstract continuity of the $a_N^n$ block on $Z_h$]
+\begin{remark}[Optional outlet-$T$ safeguard]
+    \label{rem:memo-optional-T-penalty}
+    If one wishes to relax the small-negative-part condition
+    \eqref{eq:memo-aL-smallness}, one may augment the linearized form by the
+    additional term
+    \[
+        \mu_h^n\langle \delta T,\widehat{T}\rangle_{\Gamma_\mathrm{out}}
+    \]
+    with $\mu_h^n\ge 0$. The proof above then goes through verbatim with
+    $\eta_T^n$ replaced by
+    \[
+        \rho_T^n\coloneqq \max\!\left\{\eta_T^n-\mu_h^n,0\right\},
+    \]
+    so the penalty remains available as an optional proof-level safeguard. We
+    do not include it in the default formulation below.
+\end{remark}
+
+\begin{lemma}[Fixed-mesh continuity of the $a_N^n$ block on $Z_h$ in $\|\cdot\|_{Q_h}$]
     \label{lem:memo-aN-abstract}
     For each fixed iterate $q^n\in \widetilde{Q}_h$, there exists a constant
     $C_{N,0}^n>0$ such that
@@ -1214,7 +1391,9 @@ failure.
     discrete functions. The kernel space $Z_h\subset Q_h$ is finite-dimensional,
     and $\|\cdot\|_{Q_h}$ is a norm on $Z_h$. Therefore every bilinear form on
     $Z_h\times Z_h$ is continuous with respect to $\|\cdot\|_{Q_h}$, which
-    yields \eqref{eq:memo-aN-abstract}.
+    yields \eqref{eq:memo-aN-abstract}. This argument is purely
+    finite-dimensional and does not, by itself, provide a constant that is
+    uniform over the mesh family.
 \end{proof}
 
 \begin{theorem}[Perturbative coercivity for small positive $\theta^n$]
@@ -1226,12 +1405,12 @@ failure.
         \label{eq:memo-theta-small}
         \theta^n C_{N,0}^n < \alpha_L^n,
     \end{equation}
-    then there exists a constant $\alpha_{\theta,\mu}^n>0$ such that
+    then there exists a constant $\alpha_{\theta}^n>0$ such that
     \begin{equation}
         \label{eq:memo-theta-coercive}
-        a_{\theta,\mu_h}^n\left(q, q\right)
+        a_{\theta}^n\left(q, q\right)
         \ge
-        \alpha_{\theta,\mu}^n \|q\|_{Q_h}^2
+        \alpha_{\theta}^n \|q\|_{Q_h}^2
         \qquad \forall\,q\in Z_h.
     \end{equation}
 \end{theorem}
@@ -1240,10 +1419,9 @@ failure.
     Let $q\in Z_h$. By Theorem~\ref{thm:memo-aL-coercive} and
     Lemma~\ref{lem:memo-aN-abstract},
     \begin{align*}
-        a_{\theta,\mu_h}^n\left(q, q\right)
+        a_{\theta}^n\left(q, q\right)
         =&\;
         a_L^n\left(q, q\right)
-        + \mu_h^n\left\langle T, T\right\rangle_{\Gamma_\mathrm{out}}
         + \theta^n a_N^n\left(q, q\right) \\
         \ge&\;
         \alpha_L^n \|q\|_{Q_h}^2
@@ -1252,35 +1430,184 @@ failure.
     Hence \eqref{eq:memo-theta-small} implies
     \eqref{eq:memo-theta-coercive} with
     \[
-        \alpha_{\theta,\mu}^n
+        \alpha_{\theta}^n
         :=
         \alpha_L^n-\theta^n C_{N,0}^n
         >0.
     \]
 \end{proof}
 
+\begin{lemma}[Explicit continuity of the $a_N^n$ block in $\|\cdot\|_{Q_{h,\Gamma}}$]
+    \label{lem:memo-aN-trace-cont}
+    For each fixed iterate $q^n\in \widetilde{Q}_h$, there exists a constant
+    $C_{N,\Gamma}^n>0$ such that
+    \begin{equation}
+        \label{eq:memo-aN-trace-cont}
+        \left|a_N^n\left(\delta q,\widehat{q}\right)\right|
+        \le
+        C_{N,\Gamma}^n
+        \|\delta q\|_{Q_{h,\Gamma}}\|\widehat{q}\|_{Q_{h,\Gamma}}
+        \qquad \forall\,\delta q,\widehat{q}\in Q_h.
+    \end{equation}
+\end{lemma}
+
+\begin{proof}
+    Write
+    \[
+        \delta q=
+        \left(
+            \delta P,\delta S,\delta \vect{V}_\mathrm{G},
+            \delta \vect{V}_\mathrm{S},\delta T
+        \right),
+        \qquad
+        \widehat{q}=
+        \left(
+            \widehat{P},\widehat{S},\widehat{\vect{V}}_\mathrm{G},
+            \widehat{\vect{V}}_\mathrm{S},\widehat{T}
+        \right).
+    \]
+    Since $q^n\in\widetilde{Q}_h$, all coefficient functions appearing in
+    $a_N^n$ are bounded. Define
+    \[
+        c_{\mathrm{GP}}^n
+        \coloneqq
+        \left\|
+            \mat{K}_\mathrm{G}
+            \partial_P\Lambda_\mathrm{G}(P^n,S^n)
+            \vect{V}_\mathrm{G}^n
+        \right\|_{L^\infty(\Omega)},
+    \]
+    \[
+        c_{\mathrm{GS}}^n
+        \coloneqq
+        \left\|
+            \mat{K}_\mathrm{G}
+            \partial_S\Lambda_\mathrm{G}(P^n,S^n)
+            \vect{V}_\mathrm{G}^n
+        \right\|_{L^\infty(\Omega)},
+        \qquad
+        c_{\mathrm{LS}}^n
+        \coloneqq
+        \left\|
+            \mat{K}_\mathrm{L}
+            \left(
+                \Lambda_\mathrm{L}^\prime(S^n)\vect{V}_\mathrm{G}^n
+                + \Lambda_\mathrm{S}^\prime(S^n)\vect{V}_\mathrm{S}^n
+            \right)
+        \right\|_{L^\infty(\Omega)},
+    \]
+    \[
+        c_{\mathrm{LG}}^n
+        \coloneqq
+        \|\mat{K}_\mathrm{L}\|_2
+        \|\Lambda_\mathrm{L}(S^n)\|_{L^\infty(\Omega)},
+        \qquad
+        c_F^n
+        \coloneqq
+        \|\mathbf{1}_A F_\mathrm{L}^\prime(P^n)\|_{L^\infty(\Omega)},
+    \]
+    \[
+        c_{\Gamma}^n
+        \coloneqq
+        \|\mat{K}_\mathrm{L}\|_2
+        \|\Lambda_\mathrm{L}(T^n)\|_{L^\infty(\Gamma_\mathrm{out})}.
+    \]
+    By Cauchy--Schwarz,
+    \begin{align*}
+        \left|a_N^n\left(\delta q,\widehat{q}\right)\right|
+        \le&\;
+        c_{\mathrm{GP}}^n
+        \|\delta P\|_{L^2(\Omega)}
+        \|\widehat{\vect{V}}_\mathrm{G}\|_{L^2(\Omega)} \\
+        &+
+        c_{\mathrm{GS}}^n
+        \|\delta S\|_{L^2(\Omega)}
+        \|\widehat{\vect{V}}_\mathrm{G}\|_{L^2(\Omega)} \\
+        &+
+        c_{\mathrm{LS}}^n
+        \|\delta S\|_{L^2(\Omega)}
+        \|\widehat{\vect{V}}_\mathrm{S}\|_{L^2(\Omega)} \\
+        &+
+        c_{\mathrm{LG}}^n
+        \|\delta \vect{V}_\mathrm{G}\|_{L^2(\Omega)}
+        \|\widehat{\vect{V}}_\mathrm{S}\|_{L^2(\Omega)} \\
+        &+
+        c_F^n
+        \|\delta P\|_{L^2(\Omega)}
+        \|\widehat{S}\|_{L^2(\Omega)} \\
+        &+
+        c_{\Gamma}^n
+        \|\delta \vect{V}_\mathrm{G}\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})}
+        \|\widehat{T}\|_{L^2(\Gamma_\mathrm{out})}.
+    \end{align*}
+    Each component norm on the right is bounded by the corresponding
+    $\|\cdot\|_{Q_{h,\Gamma}}$ norm. Therefore \eqref{eq:memo-aN-trace-cont}
+    holds with
+    \[
+        C_{N,\Gamma}^n
+        \coloneqq
+        c_{\mathrm{GP}}^n
+        + c_{\mathrm{GS}}^n
+        + c_{\mathrm{LS}}^n
+        + c_{\mathrm{LG}}^n
+        + c_F^n
+        + c_{\Gamma}^n.
+    \]
+\end{proof}
+
+\begin{lemma}[Continuity of the augmented linearized form in $\|\cdot\|_{Q_{h,\Gamma}}$]
+    \label{lem:memo-a-theta-trace-cont}
+    For each fixed iterate $q^n\in \widetilde{Q}_h$ and each fixed choice of
+    parameters $\theta^n\in[0,1]$ and $\nu_h^n\ge 0$, there exists a constant
+    $C_{\theta,\nu,\Gamma}^n>0$ such that
+    \begin{equation}
+        \label{eq:memo-a-theta-trace-cont}
+        \left|
+            a_{\theta,\nu_h}^n\left(\delta q,\widehat{q}\right)
+        \right|
+        \le
+        C_{\theta,\nu,\Gamma}^n
+        \|\delta q\|_{Q_{h,\Gamma}}\|\widehat{q}\|_{Q_{h,\Gamma}}
+        \qquad \forall\,\delta q,\widehat{q}\in Q_h.
+    \end{equation}
+\end{lemma}
+
+\begin{proof}
+    By Lemma~\ref{lem:memo-aL-cont},
+    \[
+        \left|a_L^n\left(\delta q,\widehat{q}\right)\right|
+        \le
+        C_{L,0}^n
+        \|\delta q\|_{Q_{h,\Gamma}}\|\widehat{q}\|_{Q_{h,\Gamma}},
+    \]
+    while Lemma~\ref{lem:memo-aN-trace-cont} gives
+    \[
+        \left|a_N^n\left(\delta q,\widehat{q}\right)\right|
+        \le
+        C_{N,\Gamma}^n
+        \|\delta q\|_{Q_{h,\Gamma}}\|\widehat{q}\|_{Q_{h,\Gamma}}.
+    \]
+    Finally,
+    \[
+        \left|
+            \nu_h^n
+            \left\langle
+                \delta \vect{V}_\mathrm{G}\cdot\vect{n},
+                \widehat{\vect{V}}_\mathrm{G}\cdot\vect{n}
+            \right\rangle_{\Gamma_\mathrm{out}}
+        \right|
+        \le
+        \nu_h^n
+        \|\delta q\|_{Q_{h,\Gamma}}\|\widehat{q}\|_{Q_{h,\Gamma}}.
+    \]
+    Summing the three bounds yields \eqref{eq:memo-a-theta-trace-cont}.
+\end{proof}
+
 \begin{theorem}[Coercivity for larger $\theta^n$ with additional outlet-flux regularization]
     \label{thm:memo-theta-large}
     Let the assumptions of Theorem~\ref{thm:memo-aL-coercive} hold. For a fixed
-    parameter $\nu_h^n>0$, define
-    \begin{equation}
-        \label{eq:memo-a-theta-mu-nu}
-        a_{\theta,\mu_h,\nu_h}^n\left(\delta q,\widehat{q}\right)
-        \coloneqq
-        a_{\theta,\mu_h}^n\left(\delta q,\widehat{q}\right)
-        +
-        \nu_h^n
-        \left\langle
-            \delta \vect{V}_\mathrm{G}\cdot\vect{n},
-            \widehat{\vect{V}}_\mathrm{G}\cdot\vect{n}
-        \right\rangle_{\Gamma_\mathrm{out}}.
-    \end{equation}
-    Also define
-    \[
-        \rho_T^n
-        \coloneqq
-        \max\!\left\{\eta_T^n-\mu_h^n,0\right\},
-    \]
+    parameter $\nu_h^n>0$, recall the augmented bilinear form
+    \eqref{eq:memo-a-theta-nu}. Also define
     \[
         M_{\mathrm{GP}}^n
         \coloneqq
@@ -1368,18 +1695,18 @@ failure.
         \gamma_\mathrm{S}^n-\theta^n B_\mathrm{S}^n
         -
         \left(
-            \rho_T^n
+            \eta_T^n
             + \frac{(\theta^n M_{\Gamma}^n)^2}{4\nu_h^n}
         \right)
         C_{\mathrm{L,\Gamma}}^2
         >0.
     \end{equation}
-    Then there exists a constant $\alpha_{\theta,\mu,\nu}^n>0$ such that
+    Then there exists a constant $\alpha_{\theta,\nu}^n>0$ such that
     \begin{equation}
         \label{eq:memo-theta-large-coercive}
-        a_{\theta,\mu_h,\nu_h}^n\left(q, q\right)
+        a_{\theta,\nu_h}^n\left(q, q\right)
         \ge
-        \alpha_{\theta,\mu,\nu}^n \|q\|_{Q_h}^2
+        \alpha_{\theta,\nu}^n \|q\|_{Q_h}^2
         \qquad \forall\,q\in Z_h.
     \end{equation}
 \end{theorem}
@@ -1437,19 +1764,18 @@ failure.
     \end{align}
 
     As shown in the proof of Theorem~\ref{thm:memo-aL-coercive},
-    \begin{align*}
-        &a_L^n\left(q, q\right)
-        + \mu_h^n \left\langle T, T\right\rangle_{\Gamma_\mathrm{out}} \\
-        \ge&\;
+    \[
+        a_L^n\left(q, q\right)
+        \ge
         \gamma_\mathrm{G}^n \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2
         +
         \gamma_\mathrm{S}^n \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2
         -
-        \rho_T^n \|T\|_{L^2(\Gamma_\mathrm{out})}^2.
-    \end{align*}
+        \eta_T^n \|T\|_{L^2(\Gamma_\mathrm{out})}^2.
+    \]
     Therefore, using \eqref{eq:memo-aN-explicit},
     \begin{align*}
-        &a_{\theta,\mu_h,\nu_h}^n\left(q, q\right) \\
+        &a_{\theta,\nu_h}^n\left(q, q\right) \\
         \ge&\;
         \left(\gamma_\mathrm{G}^n-\theta^n B_\mathrm{G}^n\right)
         \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2 \\
@@ -1463,7 +1789,7 @@ failure.
         \|\vect{V}_\mathrm{G}\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})}
         \|T\|_{L^2(\Gamma_\mathrm{out})} \\
         &-
-        \rho_T^n \|T\|_{L^2(\Gamma_\mathrm{out})}^2.
+        \eta_T^n \|T\|_{L^2(\Gamma_\mathrm{out})}^2.
     \end{align*}
     Completing the square in the boundary terms gives
     \[
@@ -1474,7 +1800,7 @@ failure.
     \]
     hence
     \begin{align*}
-        a_{\theta,\mu_h,\nu_h}^n\left(q, q\right)
+        a_{\theta,\nu_h}^n\left(q, q\right)
         \ge&\;
         \delta_{\mathrm{G},\theta}^n
         \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2 \\
@@ -1485,7 +1811,7 @@ failure.
         \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2 \\
         &-
         \left(
-            \rho_T^n
+            \eta_T^n
             + \frac{(\theta^n M_{\Gamma}^n)^2}{4\nu_h^n}
         \right)
         \|T\|_{L^2(\Gamma_\mathrm{out})}^2.
@@ -1493,7 +1819,7 @@ failure.
     Since $\|T\|_{L^2(\Gamma_\mathrm{out})}
     \le C_{\mathrm{L,\Gamma}}\|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}$ on $Z_h$,
     \begin{align*}
-        a_{\theta,\mu_h,\nu_h}^n\left(q, q\right)
+        a_{\theta,\nu_h}^n\left(q, q\right)
         \ge&\;
         \delta_{\mathrm{G},\theta}^n
         \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2 \\
@@ -1504,9 +1830,9 @@ failure.
     Assumptions \eqref{eq:memo-theta-large-G}
     and \eqref{eq:memo-theta-large-S} therefore imply
     \[
-        a_{\theta,\mu_h,\nu_h}^n\left(q, q\right)
+        a_{\theta,\nu_h}^n\left(q, q\right)
         \ge
-        \delta_{\theta,\mu,\nu}^n
+        \delta_{\theta,\nu}^n
         \left(
             \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2
             + \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2
@@ -1514,7 +1840,7 @@ failure.
     \]
     where
     \[
-        \delta_{\theta,\mu,\nu}^n
+        \delta_{\theta,\nu}^n
         \coloneqq
         \min\!\left\{
             \delta_{\mathrm{G},\theta}^n,\,
@@ -1524,14 +1850,194 @@ failure.
     \]
     Using \eqref{eq:memo-Zh-Qh} now gives
     \[
-        a_{\theta,\mu_h,\nu_h}^n\left(q, q\right)
+        a_{\theta,\nu_h}^n\left(q, q\right)
         \ge
-        \frac{\delta_{\theta,\mu,\nu}^n}{C_{Z,0}}
+        \frac{\delta_{\theta,\nu}^n}{C_{Z,0}}
         \|q\|_{Q_h}^2
         \qquad \forall\,q\in Z_h,
     \]
     which is exactly \eqref{eq:memo-theta-large-coercive}, with
-    $\alpha_{\theta,\mu,\nu}^n=\delta_{\theta,\mu,\nu}^n/C_{Z,0}$.
+    $\alpha_{\theta,\nu}^n=\delta_{\theta,\nu}^n/C_{Z,0}$.
+\end{proof}
+
+\begin{lemma}[Trace-strengthened kernel estimate on $Z_h$]
+    \label{lem:memo-Zh-trace}
+    With
+    \[
+        C_{Z,\Gamma}
+        \coloneqq
+        \max\!\left\{C_{Z,0},1\right\},
+    \]
+    there holds
+    \begin{equation}
+        \label{eq:memo-Zh-QGamma}
+        \|q\|_{Q_{h,\Gamma}}^2
+        \le
+        C_{Z,\Gamma}
+        \Bigl(
+            \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2
+            + \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2
+            + \|\vect{V}_\mathrm{G}\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})}^2
+        \Bigr)
+        \qquad \forall\,q\in Z_h.
+    \end{equation}
+\end{lemma}
+
+\begin{proof}
+    Let
+    \[
+        q=\left(P,S,\vect{V}_\mathrm{G},\vect{V}_\mathrm{S},T\right)\in Z_h.
+    \]
+    By definition of $\|\cdot\|_{Q_{h,\Gamma}}$ and
+    \eqref{eq:memo-Zh-Qh},
+    \[
+        \|q\|_{Q_{h,\Gamma}}^2
+        =
+        \|q\|_{Q_h}^2
+        + \|\vect{V}_\mathrm{G}\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})}^2
+        \le
+        C_{Z,0}
+        \Bigl(
+            \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2
+            + \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2
+        \Bigr)
+        +
+        \|\vect{V}_\mathrm{G}\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})}^2.
+    \]
+    Absorbing the coefficients into $C_{Z,\Gamma}$ yields
+    \eqref{eq:memo-Zh-QGamma}.
+\end{proof}
+
+\begin{theorem}[Coercivity of the augmented form in $\|\cdot\|_{Q_{h,\Gamma}}$]
+    \label{thm:memo-theta-large-trace}
+    Let the assumptions and notation of Theorem~\ref{thm:memo-theta-large}
+    hold, and fix a parameter $\kappa^n\in(0,1)$. Suppose, in place of
+    \eqref{eq:memo-theta-large-S}, that
+    \begin{equation}
+        \label{eq:memo-theta-large-S-trace}
+        \widetilde{\delta}_{\mathrm{S},\theta,\nu}^n
+        \coloneqq
+        \gamma_\mathrm{S}^n-\theta^n B_\mathrm{S}^n
+        -
+        \left(
+            \eta_T^n
+            + \frac{(\theta^n M_{\Gamma}^n)^2}{4\kappa^n\nu_h^n}
+        \right)
+        C_{\mathrm{L,\Gamma}}^2
+        >0.
+    \end{equation}
+    Then there exists a constant $\alpha_{\theta,\nu,\Gamma}^n>0$ such
+    that
+    \begin{equation}
+        \label{eq:memo-theta-large-coercive-trace}
+        a_{\theta,\nu_h}^n\left(q, q\right)
+        \ge
+        \alpha_{\theta,\nu,\Gamma}^n \|q\|_{Q_{h,\Gamma}}^2
+        \qquad \forall\,q\in Z_h.
+    \end{equation}
+\end{theorem}
+
+\begin{proof}
+    Let
+    \[
+        q=\left(P,S,\vect{V}_\mathrm{G},\vect{V}_\mathrm{S},T\right)\in Z_h.
+    \]
+    Set
+    \[
+        a
+        \coloneqq
+        \|\vect{V}_\mathrm{G}\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})},
+        \qquad
+        b
+        \coloneqq
+        \|T\|_{L^2(\Gamma_\mathrm{out})}.
+    \]
+    As in the proof of Theorem~\ref{thm:memo-theta-large},
+    \begin{align*}
+        a_{\theta,\nu_h}^n\left(q, q\right)
+        \ge&\;
+        \delta_{\mathrm{G},\theta}^n
+        \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2 \\
+        &+
+        \left(
+            \gamma_\mathrm{S}^n-\theta^n B_\mathrm{S}^n
+        \right)
+        \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2 \\
+        &+
+        \nu_h^n a^2
+        - \theta^n M_{\Gamma}^n ab
+        - \eta_T^n b^2.
+    \end{align*}
+    Weighted Young's inequality gives
+    \[
+        \theta^n M_{\Gamma}^n ab
+        \le
+        \kappa^n \nu_h^n a^2
+        + \frac{(\theta^n M_{\Gamma}^n)^2}{4\kappa^n\nu_h^n} b^2,
+    \]
+    and therefore
+    \begin{align*}
+        a_{\theta,\nu_h}^n\left(q, q\right)
+        \ge&\;
+        \delta_{\mathrm{G},\theta}^n
+        \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2 \\
+        &+
+        \left(
+            \gamma_\mathrm{S}^n-\theta^n B_\mathrm{S}^n
+        \right)
+        \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2 \\
+        &+
+        (1-\kappa^n)\nu_h^n a^2
+        -
+        \left(
+            \eta_T^n
+            + \frac{(\theta^n M_{\Gamma}^n)^2}{4\kappa^n\nu_h^n}
+        \right)
+        b^2.
+    \end{align*}
+    Since $\|T\|_{L^2(\Gamma_\mathrm{out})}
+    \le C_{\mathrm{L,\Gamma}}\|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}$ on $Z_h$,
+    we obtain
+    \[
+        a_{\theta,\nu_h}^n\left(q, q\right)
+        \ge
+        \delta_{\mathrm{G},\theta}^n
+        \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2
+        +
+        \widetilde{\delta}_{\mathrm{S},\theta,\nu}^n
+        \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2
+        +
+        (1-\kappa^n)\nu_h^n
+        \|\vect{V}_\mathrm{G}\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})}^2.
+    \]
+    Define
+    \[
+        \widetilde{\delta}_{\theta,\nu,\Gamma}^n
+        \coloneqq
+        \min\!\left\{
+            \delta_{\mathrm{G},\theta}^n,\,
+            \widetilde{\delta}_{\mathrm{S},\theta,\nu}^n,\,
+            (1-\kappa^n)\nu_h^n
+        \right\}
+        >0.
+    \]
+    Then Lemma~\ref{lem:memo-Zh-trace} gives
+    \[
+        a_{\theta,\nu_h}^n\left(q, q\right)
+        \ge
+        \widetilde{\delta}_{\theta,\nu,\Gamma}^n
+        \Bigl(
+            \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2
+            + \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2
+            + \|\vect{V}_\mathrm{G}\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})}^2
+        \Bigr)
+        \ge
+        \frac{\widetilde{\delta}_{\theta,\nu,\Gamma}^n}{C_{Z,\Gamma}}
+        \|q\|_{Q_{h,\Gamma}}^2.
+    \]
+    This is exactly \eqref{eq:memo-theta-large-coercive-trace}, with
+    $\alpha_{\theta,\nu,\Gamma}^n
+    = \widetilde{\delta}_{\theta,\nu,\Gamma}^n/C_{Z,\Gamma}$.
 \end{proof}
 
 \begin{remark}[Interpretation of the positive-$\theta^n$ assumptions]
@@ -1546,16 +2052,20 @@ failure.
     constitutive transitions are the natural data assumptions for allowing
     larger values of $\theta^n$. The additional parameter $\nu_h^n$ stabilizes
     the outlet gas flux appearing in the linearized outlet law and weakens the
-    restriction coming from the boundary cross term. In that sense it is a
-    natural companion to the pure outlet $T$ penalty when one wishes to push
-    the iteration toward larger values of $\theta^n$.
+    restriction coming from the boundary cross term. If one also wants
+    coercivity in the trace-strengthened norm $\|\cdot\|_{Q_{h,\Gamma}}$, then
+    Theorem~\ref{thm:memo-theta-large-trace} shows that a positive fraction of
+    the outlet-flux regularization must be retained, which leads to a slightly
+    stronger lower bound on $\nu_h^n$. When the frozen outlet derivative term
+    is too negative for the unpenalized theory, the optional outlet-$T$
+    safeguard from Remark~\ref{rem:memo-optional-T-penalty} can be reactivated.
 \end{remark}
 
-\begin{remark}[Theory-guided update rule for $\theta^n$, $\mu_h^n$, and $\nu_h^n$]
+\begin{remark}[Theory-guided update rule for $\theta^n$ and $\nu_h^n$]
     \label{rem:memo-parameter-update}
     Theorem~\ref{thm:memo-theta-large} suggests an explicit parameter-selection
-    rule. Fix safety factors $\sigma_\theta,\rho\in(0,1)$ and lower bounds
-    $\mu_{\min}\ge 0$ and $\nu_{\min}>0$. At iteration $n$, estimate the
+    rule. Fix safety factors $\sigma_\theta,\rho\in(0,1)$ and a lower bound
+    $\nu_{\min}>0$. At iteration $n$, estimate the
     coefficients
     \[
         \gamma_\mathrm{G}^n,\quad
@@ -1565,15 +2075,23 @@ failure.
         \eta_T^n,\quad
         M_\Gamma^n
     \]
-    from the current admissible iterate $q^n$, and define the admissible upper
-    bound
+    from the current admissible iterate $q^n$, and first set
+    \[
+        \widehat{\gamma}_\mathrm{S}^n
+        \coloneqq
+        \gamma_\mathrm{S}^n-\eta_T^n C_{\mathrm{L,\Gamma}}^2.
+    \]
+    If $\widehat{\gamma}_\mathrm{S}^n\le 0$, then the unpenalized theory does
+    not certify coercivity and one may revert to the optional outlet-$T$
+    safeguard from Remark~\ref{rem:memo-optional-T-penalty}. Otherwise define
+    the admissible upper bound
     \[
         \overline{\theta}^{\,n}
         \coloneqq
         \min\!\left\{
             1,\,
             \sigma_\theta\frac{\gamma_\mathrm{G}^n}{B_\mathrm{G}^n},\,
-            \sigma_\theta\frac{\gamma_\mathrm{S}^n}{B_\mathrm{S}^n}
+            \sigma_\theta\frac{\widehat{\gamma}_\mathrm{S}^n}{B_\mathrm{S}^n}
         \right\},
     \]
     with the convention that $\gamma/B=+\infty$ when $B=0$. One may then take
@@ -1594,51 +2112,113 @@ failure.
         \coloneqq
         \gamma_\mathrm{G}^n-\theta^n B_\mathrm{G}^n,
         \qquad
-        m_\mathrm{S}^n
+        \widehat{m}_\mathrm{S}^n
         \coloneqq
-        \gamma_\mathrm{S}^n-\theta^n B_\mathrm{S}^n.
+        \widehat{\gamma}_\mathrm{S}^n-\theta^n B_\mathrm{S}^n.
     \]
     Then choose
-    \[
-        \mu_h^n
-        \coloneqq
-        \max\!\left\{
-            \mu_{\min},\,
-            \eta_T^n-\frac{\rho\,m_\mathrm{S}^n}{C_{\mathrm{L,\Gamma}}^2}
-        \right\},
-    \]
     \[
         \nu_h^n
         \coloneqq
         \max\!\left\{
             \nu_{\min},\,
             \frac{(\theta^n M_\Gamma^n)^2 C_{\mathrm{L,\Gamma}}^2}
-            {4(1-\rho)m_\mathrm{S}^n}
+            {4\rho\,\widehat{m}_\mathrm{S}^n}
         \right\}.
     \]
     By construction,
     \[
         m_\mathrm{G}^n\ge (1-\sigma_\theta)\gamma_\mathrm{G}^n>0,
         \qquad
-        m_\mathrm{S}^n\ge (1-\sigma_\theta)\gamma_\mathrm{S}^n>0,
+        \widehat{m}_\mathrm{S}^n
+        \ge (1-\sigma_\theta)\widehat{\gamma}_\mathrm{S}^n>0,
     \]
-    and the definitions of $\mu_h^n$ and $\nu_h^n$ give
-    \[
-        \max\!\left\{\eta_T^n-\mu_h^n,0\right\}
-        C_{\mathrm{L,\Gamma}}^2
-        \le \rho\,m_\mathrm{S}^n,
-    \]
+    and the definition of $\nu_h^n$ gives
     \[
         \frac{(\theta^n M_\Gamma^n)^2}{4\nu_h^n}
         C_{\mathrm{L,\Gamma}}^2
-        \le (1-\rho)m_\mathrm{S}^n.
+        \le \rho\,\widehat{m}_\mathrm{S}^n.
     \]
     Therefore the hypotheses of
-    Theorem~\ref{thm:memo-theta-large} are satisfied. This gives a concrete
-    continuation strategy:
+    Theorem~\ref{thm:memo-theta-large} are satisfied because
+    \[
+        \delta_{\mathrm{S},\theta,\nu}^n
+        \ge
+        (1-\rho)\widehat{m}_\mathrm{S}^n
+        >0.
+    \]
+    This gives a concrete continuation strategy:
     compute $q^n$, estimate the coefficients above, update
-    $(\theta^n,\mu_h^n,\nu_h^n)$ from these formulas, solve the linearized
+    $(\theta^n,\nu_h^n)$ from these formulas, solve the linearized
     subproblem, and then perform the line search.
+\end{remark}
+
+\begin{theorem}[Mesh-uniform well-posedness of the augmented linearized subproblem in $\|\cdot\|_{Q_{h,\Gamma}}$]
+    \label{thm:memo-linearized-wellposed}
+    Fix an iterate $q^n\in\widetilde{Q}_h$ and parameters
+    $\theta^n\in[0,1]$ and $\nu_h^n>0$. Assume the hypotheses
+    of Theorem~\ref{thm:memo-theta-large-trace} hold. Then the augmented
+    linearized subproblem: find
+    $\left(\delta q, w\right) \in Q_h\times W_h$ such that
+    \begin{equation}
+    \begin{aligned}
+        \label{eqs:linearized-subproblem-augmented}
+        a_{\theta,\nu_h}^n\left(\delta q, \widehat{q}\right)
+        + b\left(\widehat{q}, w\right)
+        =& -\mathcal{A}\left(q^n; \widehat{q}\right), \\
+        b\left(\delta q, \widehat{w}\right)
+        =& \ell\left(\widehat{w}\right) - b\left(q^n, \widehat{w}\right),
+    \end{aligned}
+    \end{equation}
+    for all $\left(\widehat{q}, \widehat{w}\right) \in Q_h\times W_h$, has a
+    unique solution. Moreover, there exists a constant
+    $C_{\mathrm{wp},\Gamma}^n>0$, independent of $h$, such that
+    \begin{equation}
+        \label{eq:memo-wellposed-bound}
+        \|\delta q\|_{Q_{h,\Gamma}} + \|w\|_{W_h}
+        \le
+        C_{\mathrm{wp},\Gamma}^n
+        \left(
+            \|\mathcal{A}(q^n;\cdot)\|_{Q_{h,\Gamma}^\ast}
+            +
+            \|\ell - b(q^n,\cdot)\|_{W_h^\ast}
+        \right).
+    \end{equation}
+\end{theorem}
+
+\begin{proof}
+    By Lemma~\ref{lem:memo-a-theta-trace-cont}, the bilinear form
+    $a_{\theta,\nu_h}^n$ is continuous on $Q_h\times Q_h$ with respect to
+    $\|\cdot\|_{Q_{h,\Gamma}}$. Lemma~\ref{lem:memo-infsup-trace} gives a
+    mesh-uniform inf-sup constant for $b$ in the norm pair
+    $\|\cdot\|_{Q_{h,\Gamma}}$--$\|\cdot\|_{W_h}$, and
+    Theorem~\ref{thm:memo-theta-large-trace} gives mesh-uniform coercivity of
+    $a_{\theta,\nu_h}^n$ on $Z_h$ in $\|\cdot\|_{Q_{h,\Gamma}}$.
+    Furthermore, the map $\widehat{q}\mapsto \mathcal{A}(q^n;\widehat{q})$
+    belongs to $Q_h^\ast$ by the previous functional lemma, and therefore also
+    to $Q_{h,\Gamma}^\ast$ because $\|\widehat{q}\|_{Q_h}
+    \le \|\widehat{q}\|_{Q_{h,\Gamma}}$. Likewise,
+    $\widehat{w}\mapsto \ell(\widehat{w}) - b(q^n,\widehat{w})$ belongs to
+    $W_h^\ast$ by the boundedness lemmas for $\ell$ and $b(q^n,\cdot)$.
+
+    The Brezzi theorem for mixed saddle-point problems now applies to
+    \eqref{eqs:linearized-subproblem-augmented}, yielding existence,
+    uniqueness, and the stability bound \eqref{eq:memo-wellposed-bound}. Since
+    the continuity, inf-sup, and coercivity constants entering the theorem are
+    all independent of $h$, the same is true of $C_{\mathrm{wp},\Gamma}^n$.
+\end{proof}
+
+\begin{remark}[Role of the two $Q_h$ norms]
+    \label{rem:memo-two-norms}
+    The norm $\|\cdot\|_{Q_h}$ is the sharper state norm for the kernel
+    estimates and coercivity arguments on $Z_h$: it isolates the minimal
+    variables that need to be controlled there. The trace-strengthened norm
+    $\|\cdot\|_{Q_{h,\Gamma}}$ adds the outlet gas-flux trace that is naturally
+    seen by the linearized outlet coupling and therefore supports a
+    mesh-uniform continuity and well-posedness theory for the full augmented
+    saddle-point problem. These norms are not uniformly equivalent over the
+    mesh family, precisely because the outlet trace of $\vect{V}_\mathrm{G}$ is
+    not uniformly controlled by $\|\cdot\|_{Q_h}$ alone.
 \end{remark}
 
 \clearpage
@@ -1836,12 +2416,20 @@ $\vect{v}_h\in \mathrm{RT}^{\mathrm{wall}}_d\left(\mathcal{T}_h\right)$,
     \qquad \Gamma\in\{\Gamma_\mathrm{in},\Gamma_\mathrm{out}\}.
 \end{equation}
 
-\begin{lemma}[Continuity of $b$ in $\|\cdot\|_{Q_h}$]
+\begin{lemma}[Continuity of $b$ in $\|\cdot\|_{Q_h}$ and $\|\cdot\|_{Q_{h,\Gamma}}$]
     \begin{equation}
         \label{eq:app-b-cont}
         |b(q_h,\widehat{w}_h)|
         \le \sqrt{1+C_{\mathrm{tr}}^2}\,
         \|q_h\|_{Q_h}\|\widehat{w}_h\|_{W_h}
+        \qquad \forall (q_h,\widehat{w}_h)\in Q_h\times W_h.
+    \end{equation}
+    Consequently,
+    \begin{equation}
+        \label{eq:app-b-cont-trace}
+        |b(q_h,\widehat{w}_h)|
+        \le \sqrt{1+C_{\mathrm{tr}}^2}\,
+        \|q_h\|_{Q_{h,\Gamma}}\|\widehat{w}_h\|_{W_h}
         \qquad \forall (q_h,\widehat{w}_h)\in Q_h\times W_h.
     \end{equation}
 \end{lemma}
@@ -1907,6 +2495,8 @@ $\vect{v}_h\in \mathrm{RT}^{\mathrm{wall}}_d\left(\mathcal{T}_h\right)$,
         \sqrt{1+C_{\mathrm{tr}}^2}\,
         \|q_h\|_{Q_h}\|\widehat{w}_h\|_{W_h}.
     \]
+    Since $\|q_h\|_{Q_h}\le \|q_h\|_{Q_{h,\Gamma}}$, the same constant also
+    yields \eqref{eq:app-b-cont-trace}.
 \end{proof}
 
 \begin{lemma}[The functional $\ell$ belongs to $W_h^\ast$]

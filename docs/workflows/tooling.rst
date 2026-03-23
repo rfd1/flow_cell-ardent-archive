@@ -57,4 +57,5 @@ site stays light and reproducible:
 .. code-block:: bash
 
    make latex
+   make latexdiff LATEXDIFF_BASE=HEAD~1
    ./scripts/build_paper.sh wellposedness_final.tex

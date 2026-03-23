@@ -26,6 +26,8 @@ Common Commands
 - `pytest tests/integration/test_flow_cell_petsc.py -q`: run a representative solver integration test
 - `make docs`: build the Sphinx site into `artifacts/docs/html`
 - `make latex`: build `research/papers/manuscripts/flow-cell.tex`
+- `make latex-force`: force a clean rebuild of the selected manuscript
+- `make latexdiff`: build `artifacts/papers/flow-cell-latexdiff.pdf` against `HEAD`
 - `make latex DOC=wellposedness_final.tex`: build another manuscript
 - `./scripts/build_paper.sh presentation-aiche.tex`: build a slide deck or manuscript by name
 

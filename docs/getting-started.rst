@@ -22,6 +22,7 @@ routine outputs land under ``artifacts/``. The quickest way to get oriented is:
    .. code-block:: bash
 
       make latex
+      make latexdiff
       ./scripts/build_paper.sh presentation-aiche.tex
 
 4. Build the Sphinx documentation site:
@@ -73,6 +74,10 @@ Common Commands
      - ``pytest tests/integration/test_flow_cell_petsc.py -q``
    * - Build the default manuscript
      - ``make latex``
+   * - Force a clean rebuild of the default manuscript
+     - ``make latex-force``
+   * - Build a diff against ``HEAD``
+     - ``make latexdiff``
    * - Build another manuscript or slide deck
      - ``./scripts/build_paper.sh <name>.tex``
    * - Build docs

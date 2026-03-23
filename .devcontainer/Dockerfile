@@ -5,6 +5,7 @@ USER root
 RUN apt-get update && \
     pip install pyvista sympy pytest scipy pandas && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      latexdiff \
       latexmk \
       texlive-fonts-recommended \
       texlive-latex-base \

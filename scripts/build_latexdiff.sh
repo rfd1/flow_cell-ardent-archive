@@ -1,0 +1,115 @@
+#!/bin/sh
+set -eu
+
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+PROJECT_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
+MANUSCRIPTS_DIR="$PROJECT_ROOT/research/papers/manuscripts"
+SLIDES_DIR="$PROJECT_ROOT/research/papers/slides"
+OUT_DIR=${LATEX_OUT_DIR:-"$PROJECT_ROOT/artifacts/papers"}
+DOC=${1:-flow-cell.tex}
+LATEXDIFF_BASE=${LATEXDIFF_BASE:-HEAD}
+LATEXDIFF_OPTIONS="--math-markup=off --disable-citation-markup --graphics-markup=none"
+
+choose_build_locale() {
+  if ! command -v locale >/dev/null 2>&1; then
+    printf '%s\n' C
+    return
+  fi
+
+  AVAILABLE_LOCALES=$(locale -a 2>/dev/null || true)
+  for CANDIDATE in C.UTF-8 C.utf8 en_US.UTF-8 en_US.utf8 C; do
+    if printf '%s\n' "$AVAILABLE_LOCALES" | grep -F -x "$CANDIDATE" >/dev/null 2>&1; then
+      printf '%s\n' "$CANDIDATE"
+      return
+    fi
+  done
+
+  printf '%s\n' C
+}
+
+configure_build_locale() {
+  BUILD_LOCALE=$(choose_build_locale)
+  export LANG=$BUILD_LOCALE
+  export LC_ALL=$BUILD_LOCALE
+}
+
+configure_build_locale
+
+resolve_doc() {
+  case "$1" in
+    "$PROJECT_ROOT"/*)
+      printf '%s\n' "$1"
+      return
+      ;;
+    research/papers/*)
+      printf '%s\n' "$PROJECT_ROOT/$1"
+      return
+      ;;
+    */*)
+      printf '%s\n' "$PROJECT_ROOT/$1"
+      return
+      ;;
+  esac
+
+  if [ -f "$MANUSCRIPTS_DIR/$1" ]; then
+    printf '%s\n' "$MANUSCRIPTS_DIR/$1"
+    return
+  fi
+
+  if [ -f "$SLIDES_DIR/$1" ]; then
+    printf '%s\n' "$SLIDES_DIR/$1"
+    return
+  fi
+
+  echo "LaTeX source not found: $1" >&2
+  exit 1
+}
+
+require_command() {
+  if ! command -v "$1" >/dev/null 2>&1; then
+    echo "$1 is required to build a latexdiff for $DOC." >&2
+    exit 1
+  fi
+}
+
+DOC_PATH=$(resolve_doc "$DOC")
+DOC_DIR=$(dirname "$DOC_PATH")
+DOC_FILE=$(basename "$DOC_PATH")
+DOC_STEM=${DOC_FILE%.tex}
+DIFF_SOURCE_DIR="$OUT_DIR/latexdiff/$DOC_STEM"
+DIFF_TEX="$DIFF_SOURCE_DIR/$DOC_FILE"
+DIFF_JOBNAME="$DOC_STEM-latexdiff"
+
+case "$DOC_PATH" in
+  "$PROJECT_ROOT"/*)
+    DOC_REPO_PATH=${DOC_PATH#"$PROJECT_ROOT"/}
+    ;;
+  *)
+    echo "latexdiff requires a document inside the repository: $DOC_PATH" >&2
+    exit 1
+    ;;
+esac
+
+require_command git
+require_command latexdiff-vc
+
+if ! git -C "$PROJECT_ROOT" rev-parse --verify "$LATEXDIFF_BASE^{commit}" >/dev/null 2>&1; then
+  echo "Git revision not found: $LATEXDIFF_BASE" >&2
+  exit 1
+fi
+
+if ! git -C "$PROJECT_ROOT" cat-file -e "$LATEXDIFF_BASE:$DOC_REPO_PATH" 2>/dev/null; then
+  echo "Document $DOC_REPO_PATH does not exist at revision $LATEXDIFF_BASE" >&2
+  exit 1
+fi
+
+mkdir -p "$OUT_DIR" "$DIFF_SOURCE_DIR"
+
+(
+  cd "$DOC_DIR"
+  latexdiff-vc --git --flatten $LATEXDIFF_OPTIONS -r "$LATEXDIFF_BASE" --dir="$DIFF_SOURCE_DIR" --force "$DOC_FILE"
+)
+
+LATEX_FORCE_REBUILD=1 LATEX_SOURCE_DIR="$DOC_DIR" LATEX_JOBNAME="$DIFF_JOBNAME" "$SCRIPT_DIR/build_paper.sh" "$DIFF_TEX"
+
+echo "Diff source: $DIFF_TEX"

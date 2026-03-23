@@ -19,6 +19,10 @@ Paper Build Scripts
      - Resolves a manuscript or slide deck by name and builds it with
        ``latexmk`` or ``pdflatex``.
      - ``artifacts/papers/<document>.pdf``
+   * - ``scripts/build_latexdiff.sh``
+     - Builds a git-based ``latexdiff`` source under ``artifacts/papers/latexdiff``
+       and compiles a ``-latexdiff.pdf`` comparison document.
+     - ``artifacts/papers/<document>-latexdiff.pdf``
    * - ``scripts/build_paper_docker.sh``
      - Docker-backed fallback when a local TeX toolchain is unavailable.
      - ``artifacts/papers/<document>.pdf``

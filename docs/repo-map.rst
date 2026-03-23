@@ -55,6 +55,9 @@ The repo is designed around a few stable commands:
    Build ``research/papers/manuscripts/flow-cell.tex`` into
    ``artifacts/papers``.
 
+``make latexdiff``
+   Build a ``latexdiff`` PDF for the selected manuscript against ``HEAD``.
+
 ``make docs``
    Build the Sphinx site into ``artifacts/docs/html``.
 

@@ -9,11 +9,11 @@ Create a phased submission tracker for turning `research/papers/manuscripts/flow
 ## Checklist Content
 
 - [ ] Phase 1: Manuscript restructuring.
-- [ ] Move the current derivation from the main text into an appendix; keep the main model statement at the scaled-equation level used in the memo.
-- [ ] Remove discussion centered on manuscript equations `(18)` and `(19)` as derivational targets; treat that material as already built into the model.
-- [ ] Add a short main-text explanation of the key parameters and functions that remain visible in the scaled model.
-- [ ] Move Lemma 1, its proof, and the reduction-to-1D argument to the appendix.
-- [ ] Rewrite the abstract and introduction so the paper no longer sells the method primarily through 1D reduction; keep 2D applicability as the main framing.
+- [x] Move the current derivation from the main text into an appendix; keep the main model statement at the scaled-equation level used in the memo.
+- [x] Remove discussion centered on manuscript equations `(18)` and `(19)` as derivational targets; treat that material as already built into the model.
+- [x] Add a short main-text explanation of the key parameters and functions that remain visible in the scaled model.
+- [x] Move Lemma 1, its proof, and the reduction-to-1D argument to the appendix.
+- [x] Rewrite the abstract and introduction so the paper no longer sells the method primarily through 1D reduction; keep 2D applicability as the main framing.
 - [ ] Replace the current Section 5 with a shorter memo-based section containing only the essentials: RT/DG spaces, nonlinear saddle formulation, admissible iterate concept, memo linearization, and practical solver algorithm.
 - [ ] Move proof-heavy well-posedness details out of the main body unless a short theorem statement is needed for narrative support.
 

@@ -21,6 +21,7 @@ from flowcell.memo_backend.model import (
     QLayout,
     WLayout,
 )
+from flowcell.memo_backend.runtime import configure_solver_runtime, resolve_kernel_backend
 
 __all__ = [
     "CellData",
@@ -30,4 +31,6 @@ __all__ = [
     "ParameterEstimates",
     "QLayout",
     "WLayout",
+    "configure_solver_runtime",
+    "resolve_kernel_backend",
 ]

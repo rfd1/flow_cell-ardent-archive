@@ -10,6 +10,8 @@ __pycache__/
 build/
 dist/
 *.egg-info/
+src/flowcell/_memo_kernels.c
+src/flowcell/_memo_kernels.*.so
 
 artifacts/
 docs/_build/

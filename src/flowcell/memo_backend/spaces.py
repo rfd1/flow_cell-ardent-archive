@@ -442,6 +442,7 @@ def assemble_constant_operators(solver) -> None:
                     inlet_flux,
                     transform=data.rt_transform,
                 )
+    solver.bt_pinv = np.linalg.pinv(solver.B.T)
 
 
 def estimate_discrete_constants(solver) -> None:

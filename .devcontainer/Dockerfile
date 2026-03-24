@@ -1,9 +1,10 @@
 FROM dolfinx/dolfinx:v0.10.0-r1
 
 USER root
-# install stuff for plotting and other
+# Install plotting, test, and native-extension build dependencies used by the repo.
+# Cython is required for the memo backend acceleration module in src/flowcell/_memo_kernels.pyx.
 RUN apt-get update && \
-    pip install pyvista sympy pytest scipy pandas && \
+    python3 -m pip install pyvista sympy pytest scipy pandas matplotlib Cython && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       latexdiff \
       latexmk \

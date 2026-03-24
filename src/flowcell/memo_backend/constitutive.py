@@ -14,6 +14,11 @@ from flowcell.van_genuchten_m import (
 
 
 def lambda_g(solver, S: np.ndarray | float) -> np.ndarray:
+    if np.isscalar(S):
+        value = float(S)
+        one_minus_s = 1.0 - value
+        denom = 1.0 + solver.lambda_g_b * one_minus_s
+        return (1.0 + solver.lambda_g_b) * one_minus_s / denom
     values = np.asarray(S, dtype=float)
     one_minus_s = 1.0 - values
     denom = 1.0 + solver.lambda_g_b * one_minus_s
@@ -21,6 +26,11 @@ def lambda_g(solver, S: np.ndarray | float) -> np.ndarray:
 
 
 def lambda_g_prime(solver, S: np.ndarray | float) -> np.ndarray:
+    if np.isscalar(S):
+        value = float(S)
+        one_minus_s = 1.0 - value
+        denom = 1.0 + solver.lambda_g_b * one_minus_s
+        return -(1.0 + solver.lambda_g_b) / (denom * denom)
     values = np.asarray(S, dtype=float)
     one_minus_s = 1.0 - values
     denom = 1.0 + solver.lambda_g_b * one_minus_s
@@ -28,6 +38,30 @@ def lambda_g_prime(solver, S: np.ndarray | float) -> np.ndarray:
 
 
 def lambda_l_and_s(solver, S: np.ndarray | float) -> tuple[np.ndarray, np.ndarray]:
+    native = getattr(solver, "memo_native_kernels", None)
+    if np.isscalar(S):
+        value = float(S)
+        if native is not None:
+            return native.lambda_l_and_s_scalar(
+                value,
+                solver.saturation_floor,
+                solver.vgm.sc,
+                solver.a,
+                solver.m,
+                solver.R,
+                solver.vgm.ps_coeffs_desc,
+                solver.vgm.qs_coeffs_desc,
+            )
+        if value <= solver.vgm.sc:
+            safe = max(value, solver.saturation_floor)
+            lambda_l = float(lm_l_below_cut(safe, solver.a, solver.m))
+            lambda_s = float(-lambda_l * p_c_prime_below_cut(safe, solver.R, solver.m))
+            return lambda_l, lambda_s
+        return (
+            float(np.polyval(solver.vgm.ps_coeffs_desc, value)),
+            float(np.polyval(solver.vgm.qs_coeffs_desc, value)),
+        )
+
     values = np.asarray(S, dtype=float)
     lambda_l = np.empty_like(values)
     lambda_s = np.empty_like(values)
@@ -35,12 +69,37 @@ def lambda_l_and_s(solver, S: np.ndarray | float) -> tuple[np.ndarray, np.ndarra
     safe = np.maximum(values[mask], solver.saturation_floor)
     lambda_l[mask] = lm_l_below_cut(safe, solver.a, solver.m)
     lambda_s[mask] = -lm_l_below_cut(safe, solver.a, solver.m) * p_c_prime_below_cut(safe, solver.R, solver.m)
-    lambda_l[~mask] = solver.vgm.ps(values[~mask])
-    lambda_s[~mask] = solver.vgm.qs(values[~mask])
+    lambda_l[~mask] = np.polyval(solver.vgm.ps_coeffs_desc, values[~mask])
+    lambda_s[~mask] = np.polyval(solver.vgm.qs_coeffs_desc, values[~mask])
     return lambda_l, lambda_s
 
 
 def lambda_l_and_s_prime(solver, S: np.ndarray | float) -> tuple[np.ndarray, np.ndarray]:
+    native = getattr(solver, "memo_native_kernels", None)
+    if np.isscalar(S):
+        value = float(S)
+        if native is not None:
+            return native.lambda_l_and_s_prime_scalar(
+                value,
+                solver.saturation_floor,
+                solver.vgm.sc,
+                solver.a,
+                solver.m,
+                solver.R,
+                solver.vgm.ps_prime_coeffs_desc,
+                solver.vgm.qs_prime_coeffs_desc,
+            )
+        if value <= solver.vgm.sc:
+            safe = max(value, solver.saturation_floor)
+            return (
+                float(lm_l_prime_below_cut(safe, solver.a, solver.m)),
+                float(negative_lmlpcp_p_below_cut(safe, solver.a, solver.m, solver.R)),
+            )
+        return (
+            float(np.polyval(solver.vgm.ps_prime_coeffs_desc, value)),
+            float(np.polyval(solver.vgm.qs_prime_coeffs_desc, value)),
+        )
+
     values = np.asarray(S, dtype=float)
     lambda_l_p = np.empty_like(values)
     lambda_s_p = np.empty_like(values)
@@ -48,12 +107,18 @@ def lambda_l_and_s_prime(solver, S: np.ndarray | float) -> tuple[np.ndarray, np.
     safe = np.maximum(values[mask], solver.saturation_floor)
     lambda_l_p[mask] = lm_l_prime_below_cut(safe, solver.a, solver.m)
     lambda_s_p[mask] = negative_lmlpcp_p_below_cut(safe, solver.a, solver.m, solver.R)
-    lambda_l_p[~mask] = np.polyder(solver.vgm.ps)(values[~mask])
-    lambda_s_p[~mask] = np.polyder(solver.vgm.qs)(values[~mask])
+    lambda_l_p[~mask] = np.polyval(solver.vgm.ps_prime_coeffs_desc, values[~mask])
+    lambda_s_p[~mask] = np.polyval(solver.vgm.qs_prime_coeffs_desc, values[~mask])
     return lambda_l_p, lambda_s_p
 
 
 def F_g(solver, P: np.ndarray | float) -> tuple[np.ndarray, np.ndarray]:
+    if np.isscalar(P):
+        value = float(P)
+        denom = max(value - solver.P_gw, solver.pressure_floor)
+        F = value / denom - value
+        Fp = 1.0 / denom - value / (denom * denom) - 1.0
+        return F, Fp
     values = np.asarray(P, dtype=float)
     denom = np.maximum(values - solver.P_gw, solver.pressure_floor)
     F = values / denom - values
@@ -62,6 +127,12 @@ def F_g(solver, P: np.ndarray | float) -> tuple[np.ndarray, np.ndarray]:
 
 
 def F_l(solver, P: np.ndarray | float) -> tuple[np.ndarray, np.ndarray]:
+    if np.isscalar(P):
+        value = float(P)
+        denom = max(value - solver.P_gw, solver.pressure_floor)
+        F = solver.P_gw / denom - solver.P_gw
+        Fp = -solver.P_gw / (denom * denom)
+        return F, Fp
     values = np.asarray(P, dtype=float)
     denom = np.maximum(values - solver.P_gw, solver.pressure_floor)
     F = solver.P_gw / denom - solver.P_gw
@@ -69,7 +140,7 @@ def F_l(solver, P: np.ndarray | float) -> tuple[np.ndarray, np.ndarray]:
     return F, Fp
 
 
-def compute_parameter_estimates(solver, q: np.ndarray) -> ParameterEstimates:
+def _compute_parameter_estimates_python(solver, q: np.ndarray) -> ParameterEstimates:
     P, S, V_G, V_S, T = solver.split_q(q)
     gamma_G = np.inf
     gamma_S = np.inf
@@ -162,3 +233,129 @@ def compute_parameter_estimates(solver, q: np.ndarray) -> ParameterEstimates:
         C_LGamma=solver.C_LGamma,
         C_Z0=solver.C_Z0,
     )
+
+
+def _compute_parameter_estimates_native(solver, q: np.ndarray, native) -> ParameterEstimates:
+    P, S, V_G, V_S, T = solver.split_q(q)
+    gamma_G = np.inf
+    gamma_S = np.inf
+    eta_T = 0.0
+    M_GP = 0.0
+    M_GS = 0.0
+    M_LS = 0.0
+    M_LG = 0.0
+    M_F = 0.0
+    M_Gamma = 0.0
+    kG_min = float(np.min(np.linalg.eigvalsh(solver.K_G)))
+    kL_min = float(np.min(np.linalg.eigvalsh(solver.K_L)))
+    kL_norm = float(np.linalg.norm(solver.K_L, 2))
+
+    for cell, data in enumerate(solver.cell_data):
+        P_loc = P[solver.scalar_cell_dofs[cell]]
+        S_loc = S[solver.s_cell_dofs[cell]]
+        V_G_loc = solver.local_coeffs(V_G, solver.rt_full_dofs[cell], transform=data.rt_transform)
+        V_S_loc = V_S[solver.vector_cell_dofs[cell]]
+        (
+            gamma_G_cell,
+            gamma_S_cell,
+            M_GP_cell,
+            M_GS_cell,
+            M_LS_cell,
+            M_LG_cell,
+            M_F_cell,
+        ) = native.parameter_estimates_cell(
+            float(solver.mesh.active_cells[cell]),
+            kG_min,
+            kL_min,
+            kL_norm,
+            solver.K_G,
+            solver.K_L,
+            P_loc,
+            S_loc,
+            V_G_loc,
+            V_S_loc,
+            data.volume_weights,
+            data.scalar_values,
+            data.rt_values,
+            solver.lambda_g_b,
+            solver.saturation_floor,
+            solver.pressure_floor,
+            solver.P_gw,
+            solver.vgm.sc,
+            solver.a,
+            solver.m,
+            solver.R,
+            solver.vgm.ps_coeffs_desc,
+            solver.vgm.qs_coeffs_desc,
+            solver.vgm.ps_prime_coeffs_desc,
+            solver.vgm.qs_prime_coeffs_desc,
+        )
+        gamma_G = min(gamma_G, float(gamma_G_cell))
+        gamma_S = min(gamma_S, float(gamma_S_cell))
+        M_GP = max(M_GP, float(M_GP_cell))
+        M_GS = max(M_GS, float(M_GS_cell))
+        M_LS = max(M_LS, float(M_LS_cell))
+        M_LG = max(M_LG, float(M_LG_cell))
+        M_F = max(M_F, float(M_F_cell))
+
+        for global_edge in solver.mesh.cell_edges[cell]:
+            if solver.mesh.edge_boundary_labels[int(global_edge)] != "outlet":
+                continue
+            T_loc = T[solver.trace_local_dofs(int(global_edge))]
+            eta_T_edge, M_Gamma_edge = native.parameter_estimates_outlet_edge(
+                float(solver.K_L[1, 1]),
+                kL_norm,
+                T_loc,
+                V_G_loc,
+                data.outlet_trace_basis[int(global_edge)],
+                data.outlet_rt_traces[int(global_edge)],
+                data.trace_weights[int(global_edge)],
+                solver.saturation_floor,
+                solver.vgm.sc,
+                solver.a,
+                solver.m,
+                solver.R,
+                solver.vgm.ps_coeffs_desc,
+                solver.vgm.qs_coeffs_desc,
+                solver.vgm.ps_prime_coeffs_desc,
+                solver.vgm.qs_prime_coeffs_desc,
+            )
+            eta_T = max(eta_T, float(eta_T_edge))
+            M_Gamma = max(M_Gamma, float(M_Gamma_edge))
+
+    B_G = (
+        M_GP * solver.C_Gdiv
+        + 0.5 * M_GS * solver.C_Ldiv
+        + 0.5 * M_LG
+        + 0.5 * M_F * solver.C_Gdiv * solver.C_Ldiv
+    )
+    B_S = (
+        0.5 * M_GS * solver.C_Ldiv
+        + M_LS * solver.C_Ldiv
+        + 0.5 * M_LG
+        + 0.5 * M_F * solver.C_Gdiv * solver.C_Ldiv
+    )
+    return ParameterEstimates(
+        gamma_G=float(gamma_G),
+        gamma_S=float(gamma_S),
+        B_G=float(B_G),
+        B_S=float(B_S),
+        eta_T=float(eta_T),
+        M_GP=float(M_GP),
+        M_GS=float(M_GS),
+        M_LS=float(M_LS),
+        M_LG=float(M_LG),
+        M_F=float(M_F),
+        M_Gamma=float(M_Gamma),
+        C_Gdiv=solver.C_Gdiv,
+        C_Ldiv=solver.C_Ldiv,
+        C_LGamma=solver.C_LGamma,
+        C_Z0=solver.C_Z0,
+    )
+
+
+def compute_parameter_estimates(solver, q: np.ndarray) -> ParameterEstimates:
+    native = getattr(solver, "memo_native_kernels", None)
+    if native is None:
+        return _compute_parameter_estimates_python(solver, q)
+    return _compute_parameter_estimates_native(solver, q, native)

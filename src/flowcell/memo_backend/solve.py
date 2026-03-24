@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import matplotlib.tri as mtri
 import numpy as np
 
 from flowcell.memo_backend.assembly import (
@@ -11,6 +12,7 @@ from flowcell.memo_backend.assembly import (
     assemble_saddle_system,
     local_coeffs,
     reconstruct_w,
+    reconstruct_w_from_nonlinear_q,
     solve_linear_system,
     split_q,
 )
@@ -65,7 +67,7 @@ def residual_array(solver, q: np.ndarray | None = None) -> np.ndarray:
             raise RuntimeError("No current solution available")
         q = solver.current_q
     nonlinear_q = assemble_nonlinear_q_vector(solver, q)
-    w = reconstruct_w(solver, q)
+    w = reconstruct_w_from_nonlinear_q(solver, nonlinear_q)
     reduced_q = nonlinear_q + solver.B.T @ w
     reduced_w = solver.ell - solver.B @ q
     return np.concatenate([reduced_q, reduced_w])
@@ -246,6 +248,19 @@ def make_initial_state(solver) -> MemoState:
 
 def find_cell(solver, point: np.ndarray) -> int:
     tol = 1.0e-10
+    if solver._trifinder is None:
+        solver._triangulation = mtri.Triangulation(
+            solver.mesh.coordinates[:, 0],
+            solver.mesh.coordinates[:, 1],
+            solver.mesh.cells,
+        )
+        solver._trifinder = solver._triangulation.get_trifinder()
+    cell = int(solver._trifinder(float(point[0]), float(point[1])))
+    if cell >= 0:
+        bary = _barycentric_coordinates(solver.mesh.coordinates[solver.mesh.cells[cell]], point)
+        if np.all(bary > tol):
+            return cell
+
     for cell, vertices in enumerate(solver.mesh.cells):
         bary = _barycentric_coordinates(solver.mesh.coordinates[vertices], point)
         if np.all(bary >= -tol):

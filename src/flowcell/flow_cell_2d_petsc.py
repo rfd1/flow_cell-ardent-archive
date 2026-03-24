@@ -82,6 +82,7 @@ from flowcell.memo_backend.spaces import (
     precompute_cell_data as backend_precompute_cell_data,
     trace_local_dofs as backend_trace_local_dofs,
 )
+from flowcell.memo_backend.runtime import configure_solver_runtime
 from flowcell.solver_diagnostics import IterationControls, OutletObservables
 from flowcell.van_genuchten_m import VGM_Expressions
 
@@ -204,6 +205,7 @@ class FlowCellPETSc2D:
         self.a = float(self.vgm.a)
         self.b = float(self.vgm.b)
         self.lambda_g_b = DEFAULT_LAMBDA_G_B
+        configure_solver_runtime(self)
 
         if quadrature_degree is None:
             quadrature_degree = max(2 * self.d + 4, 4)
@@ -303,6 +305,9 @@ class FlowCellPETSc2D:
         self.current_w: np.ndarray | None = None
         self.latest_parameters: IterationParameters | None = None
         self.latest_estimates: ParameterEstimates | None = None
+        self.bt_pinv = getattr(self, "bt_pinv", None)
+        self._triangulation = None
+        self._trifinder = None
 
         self.Eg_mixed: float | None = None
         self.El_mixed: float | None = None

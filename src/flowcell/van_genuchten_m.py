@@ -115,9 +115,22 @@ class VGM_Expressions:
         self.M1 = 5000  #lm_l_primeprime_below_cut(sc, self.a, self.m)
         self.M2 = 10000  #negative_lmlpcp_pp_below_cut(sc, self.a, self.m, self.R)
 
-        self.ps = np.poly1d(self.get_coeffs_lml()[::-1])
-        self.qs = np.poly1d(self.get_coeffs_negativelmlpcp()[::-1])
-        self.rs = np.poly1d(self.get_coeffs_lmg()[::-1])
+        self.ps_coeffs_ascending = self.get_coeffs_lml()
+        self.qs_coeffs_ascending = self.get_coeffs_negativelmlpcp()
+        self.rs_coeffs_ascending = self.get_coeffs_lmg()
+        self.ps_coeffs_desc = self.ps_coeffs_ascending[::-1].copy()
+        self.qs_coeffs_desc = self.qs_coeffs_ascending[::-1].copy()
+        self.rs_coeffs_desc = self.rs_coeffs_ascending[::-1].copy()
+        self.ps_prime_coeffs_desc = np.polyder(self.ps_coeffs_desc)
+        self.qs_prime_coeffs_desc = np.polyder(self.qs_coeffs_desc)
+        self.rs_prime_coeffs_desc = np.polyder(self.rs_coeffs_desc)
+        self.ps_second_coeffs_desc = np.polyder(self.ps_coeffs_desc, m=2)
+        self.qs_second_coeffs_desc = np.polyder(self.qs_coeffs_desc, m=2)
+        self.rs_second_coeffs_desc = np.polyder(self.rs_coeffs_desc, m=2)
+
+        self.ps = np.poly1d(self.ps_coeffs_desc)
+        self.qs = np.poly1d(self.qs_coeffs_desc)
+        self.rs = np.poly1d(self.rs_coeffs_desc)
 
     # def estimate_M1(self):
     #     fpstar = lm_l_prime_below_cut(self.sc, self.a, self.m)
@@ -189,60 +202,54 @@ class VGM_Expressions:
 
     def lm_l(self, s: np.array):
         conditions = [s <= self.sc, s > self.sc]
-        choices = [lm_l_below_cut(s, self.a, self.m), self.ps(s)]
+        choices = [lm_l_below_cut(s, self.a, self.m), np.polyval(self.ps_coeffs_desc, s)]
         return np.select(conditions, choices)
 
     def lm_g(self, s: np.array):
         conditions = [s <= self.sc_g, s > self.sc_g]
-        choices = [lm_g_below_cut(s, self.b, self.m), self.rs(s)]
+        choices = [lm_g_below_cut(s, self.b, self.m), np.polyval(self.rs_coeffs_desc, s)]
         return np.select(conditions, choices)
 
     def lm_l_pp(self, s: np.array):
-        poly = np.polyder(self.ps, m=2)
         conditions = [s <= self.sc, s > self.sc]
-        choices = [lm_l_primeprime_below_cut(s, self.a, self.m), poly(s)]
+        choices = [lm_l_primeprime_below_cut(s, self.a, self.m), np.polyval(self.ps_second_coeffs_desc, s)]
         return np.select(conditions, choices)
 
     def lm_l_p(self, s: np.array):
-        poly = np.polyder(self.ps)
         conditions = [s <= self.sc, s > self.sc]
-        choices = [lm_l_prime_below_cut(s, self.a, self.m), poly(s)]
+        choices = [lm_l_prime_below_cut(s, self.a, self.m), np.polyval(self.ps_prime_coeffs_desc, s)]
         return np.select(conditions, choices)
 
     def lm_g_p(self, s: np.array):
-        poly = np.polyder(self.rs)
         conditions = [s <= self.sc_g, s > self.sc_g]
-        choices = [lm_g_prime_below_cut(s, self.b, self.m), poly(s)]
+        choices = [lm_g_prime_below_cut(s, self.b, self.m), np.polyval(self.rs_prime_coeffs_desc, s)]
         return np.select(conditions, choices)
 
     def lm_g_pp(self, s: np.array):
-        poly = np.polyder(self.rs, m=2)
         conditions = [s <= self.sc_g, s > self.sc_g]
-        choices = [lm_g_primeprime_below_cut(s, self.b, self.m), poly(s)]
+        choices = [lm_g_primeprime_below_cut(s, self.b, self.m), np.polyval(self.rs_second_coeffs_desc, s)]
         return np.select(conditions, choices)
 
     def negative_lml_pcp(self, s):
         conditions = [s <= self.sc, s > self.sc]
         choices = [
             negative_lml_pcp_below_cut(s, self.a, self.m, self.R),
-            self.qs(s)
+            np.polyval(self.qs_coeffs_desc, s)
         ]
         return np.select(conditions, choices)
 
     def negative_lml_pcp_p(self, s):
-        poly = np.polyder(self.qs)
         conditions = [s <= self.sc, s > self.sc]
         choices = [
             negative_lmlpcp_p_below_cut(s, self.a, self.m, self.R),
-            poly(s)
+            np.polyval(self.qs_prime_coeffs_desc, s)
         ]
         return np.select(conditions, choices)
 
     def negative_lml_pcp_pp(self, s):
-        poly = np.polyder(self.qs, m=2)
         conditions = [s <= self.sc, s > self.sc]
         choices = [
             negative_lmlpcp_pp_below_cut(s, self.a, self.m, self.R),
-            poly(s)
+            np.polyval(self.qs_second_coeffs_desc, s)
         ]
         return np.select(conditions, choices)

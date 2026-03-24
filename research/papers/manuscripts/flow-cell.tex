@@ -33,6 +33,7 @@
 
 
 \newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
 \newtheorem{theorem}{Theorem}
 
 \title{
@@ -66,10 +67,10 @@
     near the boundary of pure liquid flow,
     analysis of the linearized numerical scheme
     using Babuska{--}Brezzi theory
-    \chg{identifies useful prognostics for well-posedness, while a
-    Jacobian-regularized Newton iteration with outlet-trace
-    regularization and a $Q_h$-block mass shift provides a robust
-    nonlinear solve.}
+    \chg{identifies mesh-uniform well-posedness conditions for the
+    frozen linearized subproblems, while a safeguarded
+    Picard-to-Newton continuation with outlet regularization provides a
+    robust nonlinear solve.}
     A mesh refinement analysis indicates
     convergence rates close to those of polynomial
     interpolation in certain parameter regimes of interest.
@@ -150,11 +151,10 @@
     studied here.
     We then present a mixed-expanded variational form
     of the problem and \chg{derive discrete stability conditions for the
-    linearized problem together with a Jacobian regularization built
-    from an outlet-trace term and a $Q_h$-block mass shift.}
+    frozen linearized problem together with the admissibility-based
+    continuation and outlet regularization used by the solver.}
     \chg{After performing numerical experiments investigating
-    the discrete iterative solution using Jacobian-regularized
-    Newton's method with a line search, as well as evaluating the discrete}
+    the safeguarded nonlinear iteration and evaluating the discrete}
     well-posedness conditions
     \textit{a posteriori}, we perform a mesh-refinement analysis
     and observe convergence rates that are nearly optimal,
@@ -338,1200 +338,484 @@
     Appendix~\ref{app:scaled-derivation}.
 
 
-\section{Mixed Finite Element Method}\label{sec:fem}
+\section{Mixed Finite Element Method and Nonlinear Solver}\label{sec:fem}
 
-    In this work, we utilize a discretization
-    of a mixed expanded variational
-    form to obtain an accurate representation of the velocity
-    fields of gas and liquid water. 
-    We employ the mixed-expanded
-    method in particular because of its suggested superior
-    behavior in the presence of nonlinearities.
+    We discretize the abstract model from Section~\ref{sec:scaling}
+    with a two-dimensional mixed formulation that combines
+    Raviart--Thomas velocity spaces with discontinuous scalar spaces.
+    This is the level at which the numerical method is intended to be
+    reusable: the flow-cell experiment is one specialization of the
+    outlet-coupled pressure--saturation framework, not the only target
+    application.
 
-    To streamline notation, we write $\lambda_L$ and $D$ for the
-    regularized liquid mobility and diffusivity used in the
-    discrete solver below.
-    We also drop the subscript $y$.
+\subsection{Discrete Spaces and Mesh Assumptions}
+\begin{assumption}[Mesh family]
+    In the finite element setting, we assume that $\Omega$ is a bounded
+    polygonal domain and that $\{\mathcal{T}_h\}_h$ is a shape-regular
+    family of conforming affine triangular meshes of $\Omega$. We also
+    assume that $\Gamma_\text{in}$, $\Gamma_\text{out}$, and
+    $\Gamma_\text{wall}$ are unions of mesh edges for every mesh in the
+    family.
+\end{assumption}
+For a given mesh $\mathcal{T}_h$, let
+\[
+    \mathcal{E}_h^\text{out}
+    := \left\{E \subset \partial K :
+    K\in \mathcal{T}_h,\;
+    E \text{ is an edge of } K,\;
+    E\subseteq \Gamma_\text{out}\right\}
+\]
+denote the outlet edges. We then define the Raviart--Thomas space
+\[
+    \mathrm{RT}_d\left(\mathcal{T}_h\right)
+    = \left\{\vect{v}_h\in H\left(\mathrm{div};\Omega\right) :
+    \vect{v}_h|_K \in \mathrm{RT}_d\left(K\right),
+    \quad \forall K\in \mathcal{T}_h\right\},
+\]
+the discontinuous scalar space
+\[
+    \mathcal{X}_d\left(\mathcal{T}_h\right)
+    = \left\{v_h\in L^2\left(\Omega\right) :
+    v_h|_K \in \mathcal{P}_d\left(K\right),
+    \quad \forall K\in \mathcal{T}_h\right\},
+\]
+the wall-homogeneous velocity space
+\[
+    \mathrm{RT}^{\mathrm{wall}}_d\left(\mathcal{T}_h\right)
+    := \left\{\vect{v}_h\in \mathrm{RT}_d\left(\mathcal{T}_h\right) :
+    \vect{v}_h\cdot\vect{n}=0 \text{ on } \Gamma_\text{wall}\right\},
+\]
+and the broken outlet-edge space
+\[
+    \mathcal{M}_d\left(\mathcal{E}_h^\text{out}\right)
+    := \left\{\mu_h\in L^2\left(\Gamma_\text{out}\right) :
+    \mu_h|_E\in \mathcal{P}_d\left(E\right),
+    \quad \forall E\in \mathcal{E}_h^\text{out}\right\}.
+\]
+The mixed finite element spaces are then
+\[
+    W_h = \left[\mathrm{RT}^{\mathrm{wall}}_d\left(\mathcal{T}_h\right)\right]^2,
+    \qquad
+    Q_h =
+    \mathcal{X}_{d}\times \mathcal{X}_{d}
+    \times \mathrm{RT}_d\left(\mathcal{T}_h\right)
+    \times \left[\mathcal{X}_{d}\right]^2
+    \times \mathcal{M}_{d}\left(\mathcal{E}_h^\text{out}\right),
+\]
+where
+$q_h=(P_h,S_h,\vect{V}_{\mathrm{G},h},\vect{V}_{\mathrm{S},h},T_h)\in Q_h$
+and
+$w_h=(\vect{U}_{\mathrm{G},h},\vect{U}_{\mathrm{L},h})\in W_h$.
+The outlet variable $T_h$ represents the broken trace of $S_h$ on
+$\Gamma_\text{out}$.
 
-\subsection{Discrete Variational Formulation and Linearization}
+We equip these spaces with the norms
+\[
+    \|w_h\|_{W_h}^2 :=
+    \|\vect{U}_{\mathrm{G},h}\|_{H\left(\mathrm{div};\Omega\right)}^2
+    + \|\vect{U}_{\mathrm{L},h}\|_{H\left(\mathrm{div};\Omega\right)}^2,
+\]
+\[
+    \|q_h\|_{Q_h}^2 :=
+    \|P_h\|_{L^2\left(\Omega\right)}^2
+    + \|S_h\|_{L^2\left(\Omega\right)}^2
+    + \|\vect{V}_{\mathrm{G},h}\|_{L^2\left(\Omega\right)}^2
+    + \|\vect{V}_{\mathrm{S},h}\|_{L^2\left(\Omega\right)}^2
+    + \|T_h\|_{L^2\left(\Gamma_\text{out}\right)}^2,
+\]
+and the trace-strengthened norm
+\[
+    \|q_h\|_{Q_{h,\Gamma}}^2 :=
+    \|q_h\|_{Q_h}^2
+    + \|\vect{V}_{\mathrm{G},h}\cdot\vect{n}\|_{L^2\left(\Gamma_\text{out}\right)}^2.
+\]
+
+\subsection{Discrete Weak Formulation}
 \label{sec:varform}
-We consider an unstructured mesh $\mathcal{L}_h$ of $2N$ line segments
-on $[0,1]$ and define
-\begin{align*}
-  \mathcal{H}_d &= \{v\in H^1(0,1) : v|_L\in\mathcal{P}_d,\;
-                   \forall\,L\in\mathcal{L}_h\},\\
-  \mathcal{X}_d &= \{v\in L^2(0,1) : v|_L\in\mathcal{P}_d,\;
-                   \forall\,L\in\mathcal{L}_h\}.
-\end{align*}
-for polynomial degree $d\ge 1$.
-We introduce the product spaces
+Let
 \[
-  W_h = \mathcal{H}_d\times\mathcal{H}_d,\qquad
-  Q_h = \mathcal{X}_{d-1}^2\times\mathcal{H}_d\times\mathcal{X}_{d-1}
-        \times\mathbb{R}
+    \widehat{q}_h=(\widehat{P}_h,\widehat{S}_h,
+    \widehat{\vect{V}}_{\mathrm{G},h},
+    \widehat{\vect{V}}_{\mathrm{S},h},\widehat{T}_h)\in Q_h,
+    \qquad
+    \widehat{w}_h=(\widehat{\vect{U}}_{\mathrm{G},h},
+    \widehat{\vect{U}}_{\mathrm{L},h})\in W_h
 \]
-with norms
-\begin{align}
-  \|w\|_{W_h}^2 &= \|u_1\|_{H^1}^2 + \|u_2\|_{H^1}^2,
-    \quad w=(u_1,u_2)\in W_h,\\
-  \|q_h\|_{Q_h}^2 &= \|P_h\|_{L^2}^2 + \|S_h\|_{L^2}^2
-    + \|V_{g,h}\|_{L^2}^2 + |V_{g,h}(1)|^2 + \|V_{s,h}\|_{L^2}^2 + T_h^2,
-    \quad q=\left(P, S, V_g, V_s, T\right) \in Q_h. \label{eq:Qh-norm}
-\end{align}
+denote the test functions. For scalar or vector fields on
+$Y\subseteq \Omega$, we write $(\cdot,\cdot)_Y$ for the $L^2$ pairing
+and omit the subscript when $Y=\Omega$. We write
+$\langle\cdot,\cdot\rangle_\Gamma$ for the $L^2(\Gamma)$ pairing on
+boundary segments.
 
-After testing the reduced balance laws and gradient relations with the
-chosen functions and integrating the gradient terms by parts, the
-discrete variational problem is: find
-$((P,S,V_g,V_s,T),(U_g,U_L))\in Q_h\times W_h$
-such that
+The discrete weak problem is: find $(q_h,w_h)\in Q_h\times W_h$ such
+that
+\begin{subequations}
 \begin{align}
-  (V_g,\hat{u}_g) - \bigl(P,\hat{u}_g'\bigr)
-    &= P_{\mathrm{in}}\hat{u}_g(0) - P_{\mathrm{out}}\hat{u}_g(1),
-    \label{eq:vform-a}\\
-  (V_s,\hat{u}_L) - \bigl(S,\hat{u}_L'\bigr) + T\hat{u}_L(1)
-    &= \hat{u}_L(0),
-    \label{eq:vform-b}\\
-  (U_g',\hat{p})
-    &= \int_0^\varphi P F(P)\,\hat{p}\,dy,
-    \label{eq:vform-c}\\
-  (U_g,\hat{v}_g) &= \bigl(P\lambda_G(S)KV_g,\,\hat{v}_g\bigr),
-    \label{eq:vform-d}\\
-  (U_L',\hat{s}) &= -P^w_G\int_0^\varphi F(P)\,\hat{s}\,dy,
-    \label{eq:vform-e-s}\\
-  (U_L,\hat{v}_s) &= \nu K\bigl(\lambda_L(S)V_g + D(S)V_s,\,\hat{v}_s\bigr),
-    \label{eq:vform-f}\\
-  \hat{t}\bigl(U_L(1) - \nu K\lambda_L(T)V_g(1)\bigr) &= 0,
-    \label{eq:vform-e}
+  (\nabla\cdot\vect{U}_{\mathrm{G}},\widehat{P})
+    &{}= (\mathbf{1}_A F_G(P),\widehat{P}), \\
+  (\vect{U}_{\mathrm{G}},\widehat{\vect{V}}_{\mathrm{G}})
+    &{}= (\Lambda_G(P,S)\mat{K}_\mathrm{G}\vect{V}_{\mathrm{G}},
+      \widehat{\vect{V}}_{\mathrm{G}}), \\
+  b_G\left(\left(P,\vect{V}_{\mathrm{G}}\right),
+    \widehat{\vect{U}}_\mathrm{G}\right)
+    &{}= \ell_G\left(\widehat{\vect{U}}_\mathrm{G}\right),
 \end{align}
-for all $(\hat{p},\hat{s},\hat{v}_g,\hat{v}_s,\hat{t}),(\hat{u}_g,\hat{u}_L)
-\in Q_h\times W_h$, where $(f,g):=\int_0^1 f(y)g(y)\,dy$.
-Equation~\eqref{eq:vform-e} with the unknown $T$ appearing in~\eqref{eq:vform-b}
-implements the outlet boundary condition $U_L(1)=\nu K\lambda_L(T)V_g(1)$
-as a Lagrange multiplier condition; the remaining boundary conditions
-arise naturally through integration by parts.
-
-\chg{To compress~\eqref{eq:vform-a}--\eqref{eq:vform-e}, write
-$q=(P,S,V_g,V_s,T)\in Q_h$, $\hat{q}=(\hat{p},\hat{s},\hat{v}_g,\hat{v}_s,\hat{t})\in Q_h$,
-$w=(U_g,U_L)\in W_h$, and $\hat{w}=(\hat{u}_g,\hat{u}_L)\in W_h$, and define}
+\end{subequations}
+and
+\begin{subequations}
 \begin{align}
-  \chg{b(q,\hat{w})}
-    &\chg{{}:= \bigl(P,\hat{u}_g'\bigr) + \bigl(S,\hat{u}_L'\bigr)
-       - (V_g,\hat{u}_g) - (V_s,\hat{u}_L) - T\hat{u}_L(1),}
-    \label{eq:b}\\
-  \chg{g(\hat{w})}
-    &\chg{{}:= -P_{\mathrm{in}}\hat{u}_g(0)
-       + P_{\mathrm{out}}\hat{u}_g(1) - \hat{u}_L(0),}
-    \label{eq:g}\\
-  \chg{\ell(\hat{q})}
-    &\chg{{}:= 0.}
+  (\nabla\cdot\vect{U}_{\mathrm{L}},\widehat{S})
+    &{}= -(\mathbf{1}_A F_L(P),\widehat{S}), \\
+  (\vect{U}_{\mathrm{L}},\widehat{\vect{V}}_{\mathrm{S}})
+    &{}= (\mat{K}_\mathrm{L}\bigl[
+      \Lambda_\mathrm{L}(S)\vect{V}_{\mathrm{G}}
+      + \Lambda_\mathrm{S}(S)\vect{V}_{\mathrm{S}}\bigr],
+      \widehat{\vect{V}}_{\mathrm{S}}), \\
+  b_L\left(\left(S,\vect{V}_{\mathrm{S}},T\right),
+    \widehat{\vect{U}}_\mathrm{L}\right)
+    &{}= \ell_L\left(\widehat{\vect{U}}_\mathrm{L}\right), \\
+  \langle \widehat{T},\vect{U}_{\mathrm{L}}\cdot\vect{n}\rangle_{\Gamma_\mathrm{out}}
+    &{}= \langle \widehat{T},
+    (\mat{K}_\mathrm{L}\Lambda_\mathrm{L}(T)\vect{V}_{\mathrm{G}})\cdot\vect{n}
+    \rangle_{\Gamma_\mathrm{out}}.
 \end{align}
-\chg{Next split the nonlinear part of~\eqref{eq:vform-c}--\eqref{eq:vform-e} into}
-\begin{align}
-  \chg{\mathcal{A}_h^{\mathrm{ps}}(q;\hat{q})}
-    &\chg{{}:= -\int_0^\varphi P F(P)\,\hat{p}\,dy,} \notag\\
-  \chg{\mathcal{A}_h^{\mathrm{gf}}(q;\hat{q})}
-    &\chg{{}:= \bigl(KP\lambda_G(S)V_g,\hat{v}_g\bigr),} \notag\\
-  \chg{\mathcal{A}_h^{\mathrm{ls}}(q;\hat{q})}
-    &\chg{{}:= P^w_G\int_0^\varphi F(P)\,\hat{s}\,dy,} \notag\\
-  \chg{\mathcal{A}_h^{\mathrm{lf}}(q;\hat{q})}
-    &\chg{{}:= \nu K\bigl(\lambda_L(S)V_g + D(S)V_s,\hat{v}_s\bigr),} \notag\\
-  \chg{\mathcal{A}_h^{\mathrm{bd}}(q;\hat{q})}
-    &\chg{{}:= \hat{t}\,\nu K\lambda_L(T)V_g(1),} \notag
-\end{align}
+\end{subequations}
+Here
 \[
-  \chg{\mathcal{A}_h(q;\hat{q})
-  := \mathcal{A}_h^{\mathrm{ps}}(q;\hat{q})
-   + \mathcal{A}_h^{\mathrm{gf}}(q;\hat{q})
-   + \mathcal{A}_h^{\mathrm{ls}}(q;\hat{q})
-   + \mathcal{A}_h^{\mathrm{lf}}(q;\hat{q})
-   + \mathcal{A}_h^{\mathrm{bd}}(q;\hat{q}).}
+\left\{
+    \begin{aligned}
+    b_G\left(\left(P,\vect{V}_{\mathrm{G}}\right),\vect{U}_\mathrm{G}\right)
+    &:= (P,\nabla\cdot \vect{U}_{\mathrm{G}})
+    - (\vect{V}_{\mathrm{G}},\vect{U}_{\mathrm{G}}), \\
+    \ell_G\left(\vect{U}_\mathrm{G}\right)
+    &:= \langle P_\mathrm{in},\vect{U}_{\mathrm{G}}\cdot\vect{n}
+    \rangle_{\Gamma_\mathrm{in}}
+    + \langle P_\mathrm{out},\vect{U}_{\mathrm{G}}\cdot\vect{n}
+    \rangle_{\Gamma_\mathrm{out}},
+    \end{aligned}
+\right.
 \]
-\chg{Then~\eqref{eq:vform-a}--\eqref{eq:vform-e} is equivalent to the nonlinear mixed problem}
-\begin{align}
-  \chg{\mathcal{A}_h(q_h,\hat{q}_h) + b(\hat{q}_h,w_h)}
-    &\chg{{}= \ell(\hat{q}_h)}
-    &&\chg{\forall\,\hat{q}_h\in Q_h,} \label{eq:nl-mixed-a}\\
-  \chg{b(q_h,\hat{w}_h)}
-    &\chg{{}= g(\hat{w}_h)}
-    &&\chg{\forall\,\hat{w}_h\in W_h.} \label{eq:nl-mixed-b}
-\end{align}
-\chg{At an accepted iterate $(q_h^k,w_h^k)$ with
-$q_h^k=(P^k,S^k,V_g^k,V_s^k,T^k)$, we linearize only the nonlinear form
-$\mathcal{A}_h$:}
-\begin{equation}\label{eq:Ah-linearized}
-  \chg{\mathcal{A}_h(q_h^k+q,\hat{q})
-  = \mathcal{A}_h(q_h^k,\hat{q}) + a_k(q,\hat{q}) + o(\|q\|_{Q_h}).}
+and
+\[
+\left\{
+    \begin{aligned}
+    b_L\left(\left(S,\vect{V}_{\mathrm{S}},T\right),\vect{U}_\mathrm{L}\right)
+    &:= (S,\nabla\cdot \vect{U}_{\mathrm{L}})
+    - (\vect{V}_{\mathrm{S}},\vect{U}_{\mathrm{L}})
+    - \langle T,\vect{U}_{\mathrm{L}}\cdot\vect{n}\rangle_{\Gamma_\mathrm{out}}, \\
+    \ell_L\left(\vect{U}_\mathrm{L}\right)
+    &:= \langle 1-\delta_S,\vect{U}_{\mathrm{L}}\cdot\vect{n}
+    \rangle_{\Gamma_\mathrm{in}}.
+    \end{aligned}
+\right.
+\]
+
+Adding the balance relations and subtracting the constitutive relations
+leads to the nonlinear saddle formulation: find
+$(q_h,w_h)\in Q_h\times W_h$ such that
+\begin{equation}
+\begin{aligned}
+    \label{eqs:star}
+    \mathcal{A}\left(q_h; \widehat{q}_h\right)
+    + b\left(\widehat{q}_h, w_h\right) =& 0, \\
+    b\left(q_h, \widehat{w}_h\right) =& \ell\left(\widehat{w}_h\right),
+\end{aligned}
 \end{equation}
-\chg{The five nonlinear pieces contribute to the $Q_h$-block of the Jacobian according to}
+for all $(\widehat{q}_h,\widehat{w}_h)\in Q_h\times W_h$, where
 \[
-  \chg{\begin{array}{c|ccccc}
-   & P & S & V_g & V_s & T \\ \hline
-  \mathrm{ps} & \alpha_1^k & 0 & 0 & 0 & 0 \\
-  \mathrm{gf} & \alpha_3^k & \alpha_4^k & \alpha_5^k & 0 & 0 \\
-  \mathrm{ls} & \alpha_6^k & 0 & 0 & 0 & 0 \\
-  \mathrm{lf} & 0 & \alpha_8^k & \alpha_7^k & \alpha_9^k & 0 \\
-  \mathrm{bd} & 0 & 0 & \alpha_{10}^k & 0 & \alpha_{11}^k
-  \end{array}}
+\left\{
+    \begin{aligned}
+    b\left(q_h, w_h\right)
+    &:= b_G\left(\left(P_h,\vect{V}_{\mathrm{G},h}\right),
+    \vect{U}_{\mathrm{G},h}\right)
+    + b_L\left(\left(S_h,\vect{V}_{\mathrm{S},h},T_h\right),
+    \vect{U}_{\mathrm{L},h}\right), \\
+    \ell\left(w_h\right)
+    &:= \ell_G\left(\vect{U}_{\mathrm{G},h}\right)
+    + \ell_L\left(\vect{U}_{\mathrm{L},h}\right),
+    \end{aligned}
+\right.
 \]
-\chg{with}
-\begin{align}
-  \alpha_1^k &:= F^k + P^k(F')^k, &
-  \alpha_2^k &:= -(P^k)^2(F')^k, \label{eq:coef-a}\\
-  \alpha_3^k &:= K\lambda_G^k V_g^k, &
-  \alpha_4^k &:= KP^k V_g^k(\lambda_G')^k, \label{eq:coef-b}\\
-  \alpha_5^k &:= KP^k\lambda_G^k, &
-  \alpha_6^k &:= P^w_G(F')^k, \label{eq:coef-c}\\
-  \alpha_7^k &:= \nu K\lambda_L^k, &
-  \alpha_8^k &:= \nu K\bigl((\lambda_L')^k V_g^k + (D')^k V_s^k\bigr),
-    \label{eq:coef-d}\\
-  \alpha_9^k &:= \nu K D^k, &
-  \alpha_{10}^k &:= \nu K\lambda_L(T^k), \label{eq:coef-e}\\
-  \alpha_{11}^k &:= \nu K\lambda_L'(T^k)V_g^k(1). \label{eq:coef-f}
-\end{align}
-\chg{The coefficient $\alpha_2^k$ does not belong to the Jacobian block itself; it is the affine remainder from the pressure-source linearization when~\eqref{eq:Ah-linearized} is rewritten in full-state form. This gives}
-\begin{align}
-  \chg{a_k(q,\hat{q})}
-    &\chg{{}= -\int_0^\varphi\alpha_1^k P\hat{p}\,dy
-       + \bigl(\alpha_3^k P+\alpha_4^k S+\alpha_5^k V_g,\,\hat{v}_g\bigr)
-       + \int_0^\varphi \alpha_6^k P\hat{s}\,dy} \notag\\
-    &\chg{\quad
-       + \bigl(\alpha_7^k V_g+\alpha_8^k S+\alpha_9^k V_s,\,\hat{v}_s\bigr)
-       + \hat{t}\bigl(\alpha_{10}^k V_g(1)+\alpha_{11}^k T\bigr),}
-    \label{eq:ak}\\
-  \chg{\ell_k(\hat{q})}
-    &\chg{{}:= \ell(\hat{q}) - \mathcal{A}_h(q_h^k,\hat{q}) + a_k(q_h^k,\hat{q})} \notag\\
-  \chg{}&\chg{{}= \int_0^\varphi\alpha_2^k\hat{p}\,dy
-    + \bigl(\alpha_4^k S^k+\alpha_5^k V_g^k,\,\hat{v}_g\bigr)
-    - \int_0^\varphi\bigl(P^w_G F(P^k)-\alpha_6^k P^k\bigr)\hat{s}\,dy} \notag\\
-  \chg{}&\chg{\quad
-    + \bigl(\alpha_8^k S^k,\,\hat{v}_s\bigr)
-    + \alpha_{11}^k\hat{t}\,T^k.}
-  \label{eq:ellk}
-\end{align}
-\begin{chgblock}
-\begin{definition}[Jacobian-regularized linearized problem]\label{def:stab}
-  Define the outlet-trace form
-  \begin{equation}\label{eq:Bh}
-    B_h(q,\hat{q}) := V_g(1)\,\hat{v}_g(1),
-  \end{equation}
-  the $Q_h$-block mass form
-  \begin{equation}\label{eq:Mh}
-    M_h(q,\hat{q})
-    := (P,\hat{p}) + (S,\hat{s}) + (V_g,\hat{v}_g)
-      + (V_s,\hat{v}_s) + T\hat{t},
-  \end{equation}
-  and the regularized bilinear form
-  \begin{equation}\label{eq:adelta}
-    a_k^{\delta_h,\mu_Q}(q,\hat{q})
-    := a_k(q,\hat{q}) + \delta_h B_h(q,\hat{q}) + \mu_Q M_h(q,\hat{q}).
-  \end{equation}
-  The Jacobian-regularized Newton subproblem is: find
-  $(q_h,w_h)\in Q_h\times W_h$ such that
-  \begin{align}
-    a_k^{\delta_h,\mu_Q}(q_h,\hat{q}_h) + b(\hat{q}_h,w_h)
-      &= \ell_k(\hat{q}_h)
-      &&\forall\,\hat{q}_h\in Q_h, \label{eq:stab-a}\\
-    b(q_h,\hat{w}_h)
-      &= g(\hat{w}_h)
-      &&\forall\,\hat{w}_h\in W_h. \label{eq:stab-b}
-  \end{align}
-\end{definition}
-The added forms $\delta_h B_h$ and $\mu_Q M_h$ are used only in the
-Jacobian solve for the Newton correction; the nonlinear mixed problem
-\eqref{eq:nl-mixed-a}--\eqref{eq:nl-mixed-b} is unchanged.
-For the numerical experiments below, the nonlinear system is solved by
-Jacobian-regularized Newton's method with backtracking.  At $k=0$ we initialize the discrete
-fields by $S_h^0(y)=0.99-0.3y$,
-$P_h^0(y)=P_{\mathrm{in}}-y(P_{\mathrm{in}}-P_{\mathrm{out}})$,
-$T_h^0=S_h^0(1)$, $V_{g,h}^0(y)=0.1$, and $U_{L,h}^0(y)=10$, with the
-remaining fields set to zero.  Given an accepted iterate
-$(q_h^k,w_h^k)$, we evaluate the coefficients
-\eqref{eq:coef-a}--\eqref{eq:coef-f} at $q_h^k$ and solve
-\eqref{eq:stab-a}--\eqref{eq:stab-b} for the Newton correction
-$d_h^k=(\delta q_h^k,\delta w_h^k)$. We then set the undamped Newton state
+and
 \[
-  (\widetilde{q}_h^{k+1},\widetilde{w}_h^{k+1})
-    := (q_h^k,w_h^k) + d_h^k.
+\begin{aligned}
+    \mathcal{A}\left(q_h; \widehat{q}_h\right)
+    :=&
+    -(\mathbf{1}_A F_G(P_h),\widehat{P}_h)
+    +(\mathbf{1}_A F_L(P_h),\widehat{S}_h) \\
+    &+(\Lambda_G(P_h,S_h)\mat{K}_\mathrm{G}\vect{V}_{\mathrm{G},h},
+      \widehat{\vect{V}}_{\mathrm{G},h}) \\
+    &+(\mat{K}_\mathrm{L}\bigl[
+      \Lambda_\mathrm{L}(S_h)\vect{V}_{\mathrm{G},h}
+      + \Lambda_\mathrm{S}(S_h)\vect{V}_{\mathrm{S},h}\bigr],
+      \widehat{\vect{V}}_{\mathrm{S},h}) \\
+    &+\langle \widehat{T}_h,
+      (\mat{K}_\mathrm{L}\Lambda_\mathrm{L}(T_h)\vect{V}_{\mathrm{G},h})
+      \cdot\vect{n}\rangle_{\Gamma_\mathrm{out}}.
+\end{aligned}
 \]
-We then apply the backtracking line search
-\begin{equation}\label{eq:newton-linesearch}
-  (q_h^{k+1},w_h^{k+1})
-  = (q_h^k,w_h^k) + \lambda_k d_h^k,
-  \qquad 0 < \lambda_k \le 1,
+
+\subsection{Admissible Iterates and Frozen Linearization}
+We define the admissible discrete set
+\[
+    \widetilde{Q}_h
+    := \left\{q_h\in Q_h :
+    \underline{P}\le P_h\le \overline{P},\;
+    \underline{S}\le S_h\le \overline{S}
+    \text{ a.e. in }\Omega,\;
+    \underline{S}\le T_h\le \overline{S}
+    \text{ a.e. on }\Gamma_\text{out},
+\right.
+\]
+\[
+\left.
+    \qquad\qquad
+    \langle(\mat{K}_\mathrm{L}\Lambda_\mathrm{L}(T_h)\vect{V}_{\mathrm{G},h})
+    \cdot\vect{n}\,\widehat{T}_h,\widehat{T}_h\rangle_{\Gamma_\mathrm{out}}
+    \ge 0
+    \quad \forall\,\widehat{T}_h\in
+    \mathcal{M}_d\left(\mathcal{E}_h^\text{out}\right)\right\}.
+\]
+For $q_h\in Q_h$, let $m_{\mathrm{box}}(q_h)$ denote the minimum
+cellwise and edgewise distance of $P_h$, $S_h$, and $T_h$ from their
+admissible intervals, define
+\[
+    m_{\Gamma}\left(q_h\right)
+    :=
+    \inf_{\widehat{T}_h\in
+    \mathcal{M}_d\left(\mathcal{E}_h^\mathrm{out}\right)\setminus\{0\}}
+    \frac{
+        \langle(\mat{K}_\mathrm{L}\Lambda_\mathrm{L}(T_h)\vect{V}_{\mathrm{G},h})
+        \cdot\vect{n}\,\widehat{T}_h,\widehat{T}_h\rangle_{\Gamma_\mathrm{out}}
+    }{
+        \|\widehat{T}_h\|_{L^2(\Gamma_\mathrm{out})}^2
+    },
+\]
+and set
+\[
+    m_{\mathrm{adm}}\left(q_h\right)
+    := \min\!\left\{m_{\mathrm{box}}\left(q_h\right),
+    m_{\Gamma}\left(q_h\right)\right\},
+    \qquad
+    \widetilde{Q}_h^\mathrm{int}
+    := \left\{q_h\in Q_h : m_{\mathrm{adm}}\left(q_h\right) > 0\right\}.
+\]
+Thus $\widetilde{Q}_h^\mathrm{int}$ is the strict-interior admissible set
+used by the safeguarded nonlinear iteration.
+
+Given $q^n\in \widetilde{Q}_h$, we linearize the nonlinear form
+$\mathcal{A}$ as
+\[
+    \mathcal{A}\left(q^n + \delta q;\widehat{q}\right)
+    \approx \mathcal{A}\left(q^n; \widehat{q}\right)
+    + a_{\theta}^n\left(\delta q, \widehat{q}\right),
+    \qquad
+    a_{\theta}^n := a_L^n + \theta^n a_N^n,
+\]
+where $\theta^n\in[0,1]$ is a Picard-to-Newton continuation parameter.
+For outlet stabilization we also define
+\begin{equation}
+    \label{eq:memo-a-theta-nu}
+    a_{\theta,\nu_h}^n\left(\delta q,\widehat{q}\right)
+    := a_{\theta}^n\left(\delta q,\widehat{q}\right)
+    + \nu_h^n
+    \left\langle
+        \delta \vect{V}_\mathrm{G}\cdot\vect{n},
+        \widehat{\vect{V}}_\mathrm{G}\cdot\vect{n}
+    \right\rangle_{\Gamma_\mathrm{out}},
 \end{equation}
-to accept the next iterate.  The step length $\lambda_k$ is chosen using
-the true nonlinear residual of~\eqref{eq:nl-mixed-a}--\eqref{eq:nl-mixed-b};
-the Jacobian regularization is not added to the residual itself.
-\end{chgblock}
-The discrete kernel of the constraint operator is
-\[
-  Z_h := \{q_h\in Q_h : b(q_h,\hat{w}_h)=0\;\forall\,\hat{w}_h\in W_h\}.
-\]
+with $\nu_h^n\ge 0$. If the frozen outlet derivative becomes too weak,
+an additional safeguard term
+$\mu_h^n\langle \delta T,\widehat{T}\rangle_{\Gamma_\mathrm{out}}$ may be
+added, but this is treated as optional rather than constitutive.
 
-\subsection{\texorpdfstring{\chg{Standing Assumptions, Jacobian Regularization, and Route Structure}}{Standing Assumptions, Jacobian Regularization, and Route Structure}}
-\label{sec:assumptions}
+The frozen bilinear forms are
+\begin{align}
+    a_L^n\left(\delta q, \widehat{q}\right)
+    =& - \left(\mathbf{1}_A F_G^\prime\left(P^n\right) \delta P, \widehat{P}\right)
+    + \left(\mat{K}_\mathrm{G}\Lambda_G\left(P^n, S^n\right)\delta \vect{V}_\mathrm{G},
+    \widehat{\vect{V}}_\mathrm{G}\right) \notag\\
+    &+ \left(\mat{K}_\mathrm{L}\Lambda_\mathrm{S}\left(S^n\right)\delta \vect{V}_\mathrm{S},
+    \widehat{\vect{V}}_\mathrm{S}\right)
+    + \left\langle
+    \left(\mat{K}_\mathrm{L}\Lambda_\mathrm{L}^\prime\left(T^n\right)
+    \vect{V}_\mathrm{G}^n\right)\cdot\vect{n}\,\delta T,
+    \widehat{T}\right\rangle_{\Gamma_\mathrm{out}}, \notag\\
+    a_N^n\left(\delta q, \widehat{q}\right)
+    =& \left(\mat{K}_\mathrm{G}\partial_P\Lambda_G\left(P^n, S^n\right)
+    \vect{V}_\mathrm{G}^n \delta P,\widehat{\vect{V}}_\mathrm{G}\right)
+    + \left(\mat{K}_\mathrm{G}\partial_S\Lambda_G\left(P^n, S^n\right)
+    \vect{V}_\mathrm{G}^n \delta S,\widehat{\vect{V}}_\mathrm{G}\right) \notag\\
+    &+ \left(\mat{K}_\mathrm{L}\left[
+    \Lambda_\mathrm{L}^\prime\left(S^n\right)\vect{V}_\mathrm{G}^n
+    + \Lambda_\mathrm{S}^\prime\left(S^n\right)\vect{V}_\mathrm{S}^n\right]
+    \delta S,\widehat{\vect{V}}_\mathrm{S}\right)
+    + \left(\mat{K}_\mathrm{L}\Lambda_\mathrm{L}\left(S^n\right)
+    \delta \vect{V}_\mathrm{G},\widehat{\vect{V}}_\mathrm{S}\right) \notag\\
+    &+ \left(\mathbf{1}_A F_L^\prime\left(P^n\right)\delta P,\widehat{S}\right)
+    + \left\langle
+    \left(\mat{K}_\mathrm{L}\Lambda_\mathrm{L}\left(T^n\right)
+    \delta \vect{V}_\mathrm{G}\right)\cdot\vect{n},
+    \widehat{T}\right\rangle_{\Gamma_\mathrm{out}}. \notag
+\end{align}
+The augmented linearized subproblem is therefore: given
+$q^n\in \widetilde{Q}_h$, find $(\delta q,w)\in Q_h\times W_h$ such that
+\begin{equation}
+\begin{aligned}
+    \label{eqs:linearized-subproblem-augmented}
+    a_{\theta,\nu_h}^n\left(\delta q, \widehat{q}\right)
+    + b\left(\widehat{q}, w\right)
+    =& -\mathcal{A}\left(q^n; \widehat{q}\right), \\
+    b\left(\delta q, \widehat{w}\right)
+    =& \ell\left(\widehat{w}\right) - b\left(q^n, \widehat{w}\right),
+\end{aligned}
+\end{equation}
+for all $(\widehat{q},\widehat{w})\in Q_h\times W_h$.
 
-{We collect here the single iterate hypothesis used throughout the
-remainder of Section~\ref{sec:fem}, together with \chg{the Jacobian regularization} and
-the bookkeeping for the two coercivity routes.  The coefficient bounds
-and the favorable signs of the diagonal terms follow from the
-constitutive regularity already stated in the model setup of
-Sections~\ref{sec:model} and~\ref{sec:scaling}, the
-regularized constitutive laws used in the discrete solver, and the
-compact admissible set in Assumption~\ref{ass:iterate}.  The mixed
-volumetric sign condition needed for Route~A, however, is not derived
-from those ingredients; it enters later as a separate full-kernel
-hypothesis, while Route~B avoids that global assumption by restricting
-to the admissible cone.}
+\subsection{Main Well-Posedness Result}
+\begin{proposition}[Mixed-constraint backbone]
+    \label{prop:mixed-constraint-backbone}
+    There exist constants $C_b,\beta_b>0$, depending only on the
+    polynomial degree and the shape regularity of the mesh family, such
+    that
+    \[
+        |b(q_h,\widehat{w}_h)|
+        \le
+        C_b \|q_h\|_{Q_{h,\Gamma}}\|\widehat{w}_h\|_{W_h}
+        \qquad
+        \forall\,(q_h,\widehat{w}_h)\in Q_h\times W_h,
+    \]
+    and
+    \[
+        \inf_{\widehat{w}_h\in W_h\setminus\{0\}}
+        \sup_{q_h\in Q_h\setminus\{0\}}
+        \frac{b(q_h,\widehat{w}_h)}
+        {\|q_h\|_{Q_{h,\Gamma}}\|\widehat{w}_h\|_{W_h}}
+        \ge \beta_b.
+    \]
+\end{proposition}
+Appendix~\ref{app:mixed-constraint} proves
+Proposition~\ref{prop:mixed-constraint-backbone}. The only standard
+ingredients used there are the normal-trace bound, a
+Raviart--Thomas control estimate, and standard mixed-FEM lifting
+operators on shape-regular mesh families; we cite
+\cite[Chapters~II--IV]{BoffiBrezziFortin2013} for those textbook facts.
 
-\begin{assumption}[Admissible Newton iterate and source term]
-\label{ass:iterate}
-  There exist positive constants satisfying
-  \[
-    \delta_P,\delta_S,\delta_T,\underline{V}_g,P_{\max},M_g,M_s > 0
-  \]
-  such that the Newton iterate
-  $q^k=(P^k,S^k,V_g^k,V_s^k,T^k)$ satisfies
-  \begin{equation}\label{eq:twophase}
-    P^w_G + \delta_P \le P^k \le P_{\max} \text{ a.e.\ on }(0,1),
-    \qquad
-    \delta_S \le S^k \le 1-\delta_S \text{ a.e.\ on }(0,1),
-  \end{equation}
-  \begin{equation}\label{eq:iterate-bounds}
-    \delta_T \le T^k \le 1-\delta_T,
-    \qquad
-    V_g^k(1)\ge \underline{V}_g,
-    \qquad
-    \|V_g^k\|_{L^\infty(0,1)}\le M_g,
-    \qquad
-    \|V_s^k\|_{L^\infty(0,1)}\le M_s.
-  \end{equation}
-  We also set
-  \[
-    f^k := P^w_G F(P^k)-\alpha_6^k P^k
-  \]
-  and note that $f^k\in L^\infty(0,1)\subset L^2(0,1)$.
+\begin{assumption}[Uniform coefficient and coercivity regime]
+    \label{ass:coefficient-regime}
+    Consider a family of iterates $q^n\in\widetilde{Q}_h^\mathrm{int}$.
+    Let $C_{L,0}^n$, $C_{N,\Gamma}^n$,
+    $\delta_{\mathrm{G},\theta}^n$, and
+    $\widetilde{\delta}_{\mathrm{S},\theta,\nu}^n$ denote the
+    iterate-dependent continuity and coercivity quantities defined in
+    Appendix~\ref{app:linearized-estimates} and
+    Appendix~\ref{app:coercivity-linearized}. We assume that there
+    exist positive constants
+    $\overline{C}_{L,0}$,
+    $\overline{C}_{N,\Gamma}$,
+    $\overline{\nu}$,
+    $\underline{\delta}_{\mathrm{G},\theta}$,
+    $\underline{\delta}_{\mathrm{S},\theta,\nu}$,
+    and $\underline{\delta}_{\Gamma}$, all independent of $h$, together
+    with parameters $\kappa^n\in(0,1)$, such that
+    \[
+        C_{L,0}^n \le \overline{C}_{L,0},
+        \qquad
+        C_{N,\Gamma}^n \le \overline{C}_{N,\Gamma},
+        \qquad
+        \nu_h^n \le \overline{\nu},
+    \]
+    \[
+        \delta_{\mathrm{G},\theta}^n
+        \ge
+        \underline{\delta}_{\mathrm{G},\theta},
+        \qquad
+        \widetilde{\delta}_{\mathrm{S},\theta,\nu}^n
+        \ge
+        \underline{\delta}_{\mathrm{S},\theta,\nu},
+        \qquad
+        (1-\kappa^n)\nu_h^n
+        \ge
+        \underline{\delta}_{\Gamma},
+    \]
+    throughout the iterate family under consideration.
 \end{assumption}
 
-\begin{lemma}[Coefficient bounds inherited from the constitutive data]
-\label{lem:coeffdata}
-  Assume Assumption~\ref{ass:iterate}.  Then the interior Jacobian
-  coefficients $\alpha_j^k\in L^\infty(0,1)$ for $j=1,\ldots,9$ are
-  uniformly bounded in the Newton iteration index, and the boundary coefficients
-  $\alpha_{10}^k,\alpha_{11}^k\in\mathbb{R}$ are uniformly bounded.  We
-  therefore write
-  \[
-    \Lambda_j := \sup_k\|\alpha_j^k\|_{L^\infty}, \quad j=1,\ldots,9,
-    \qquad
-    A_{10} := \sup_k|\alpha_{10}^k|,
-    \qquad
-    A_{11} := \sup_k|\alpha_{11}^k|.
-  \]
-\end{lemma}
-
-\begin{proof}
-  The regularized constitutive laws $\lambda_G$, $\lambda_L$, and $D$
-  are sufficiently smooth on $[0,1]$, while the source law
-  $F(P)=(P-P^w_G)^{-1}-1$ is smooth on
-  $[P^w_G+\delta_P,P_{\max}]$.  By Assumption~\ref{ass:iterate}, the
-  iterate values remain in the compact set
-  \[
-    [P^w_G+\delta_P,P_{\max}]\times[\delta_S,1-\delta_S]
-    \times[\delta_T,1-\delta_T]\times[-M_g,M_g]\times[-M_s,M_s].
-  \]
-  Hence every constitutive factor and first derivative appearing in
-  \eqref{eq:coef-a}--\eqref{eq:coef-f} is bounded.  Substituting the
-  definitions of the coefficients therefore yields the stated constants.
-\end{proof}
-
-\begin{lemma}[Derived sign and coercivity properties of the diagonal coefficients]
-\label{lem:diagcoeff}
-  Assume Assumption~\ref{ass:iterate}.  Then the diagonal Jacobian
-  coefficients satisfy
-  \[
-    \alpha_1^k < 0 \text{ a.e.\ on }(0,\varphi),
-    \qquad
-    \alpha_{10}^k \ge 0,
-  \]
-  and there exist positive constants
-  $\underline{\alpha}_5,\underline{\alpha}_9,\underline{\alpha}_{11}>0$
-  such that
-  \[
-    \alpha_5^k \ge \underline{\alpha}_5 \text{ a.e.\ on }(0,1),\qquad
-    \alpha_9^k \ge \underline{\alpha}_9 \text{ a.e.\ on }(0,1),\qquad
-    \alpha_{11}^k \ge \underline{\alpha}_{11}.
-  \]
-\end{lemma}
-
-\begin{proof}
-  For the source law $F(P)=(P-P^w_G)^{-1}-1$ one has
-  \[
-    \alpha_1^k
-    = F(P^k) + P^k(F')^k
-    = -\frac{P^w_G + (P^k-P^w_G)^2}{(P^k-P^w_G)^2}
-    < 0.
-  \]
-  Since $\lambda_L\ge 0$ on $[0,1]$ and $T^k\in[\delta_T,1-\delta_T]$,
-  it follows that $\alpha_{10}^k=\nu K\lambda_L(T^k)\ge 0$.
-
-  Because the regularized constitutive laws used here satisfy
-  $\lambda_G(s)>0$, $D(s)>0$, and $\lambda_L'(s)>0$ for $\delta_S <s<1 - \delta_S$,
-  continuity on the compact intervals from
-  Assumption~\ref{ass:iterate} gives
-  \[
-    m_G := \min_{s\in[\delta_S,1-\delta_S]}\lambda_G(s) > 0,\qquad
-    m_D := \min_{s\in[\delta_S,1-\delta_S]}D(s) > 0,
-  \]
-  \[
-    m_{L'} := \min_{t\in[\delta_T,1-\delta_T]}\lambda_L'(t) > 0.
-  \]
-  Therefore
-  \[
-    \alpha_5^k = KP^k\lambda_G(S^k)
-    \ge K(P^w_G+\delta_P)m_G =: \underline{\alpha}_5 > 0,
-  \]
-  \[
-    \alpha_9^k = \nu K D(S^k)
-    \ge \nu K m_D =: \underline{\alpha}_9 > 0,
-  \]
-  and
-  \[
-    \alpha_{11}^k = \nu K\lambda_L'(T^k)V_g^k(1)
-    \ge \nu K m_{L'}\underline{V}_g =: \underline{\alpha}_{11} > 0.
-  \]
-\end{proof}
-
-\begin{chgblock}
-\begin{definition}[Admissible Jacobian-regularization scales]\label{def:delta}
-  The outlet-trace regularization scale and the $Q_h$-block mass shift satisfy
-  \begin{equation}\label{eq:delta-scale}
-    0 < \delta_h \le \delta_{\max},
-  \end{equation}
-  \begin{equation}\label{eq:mu-scale}
-    0 \le \mu_Q \le \mu_{Q,\max},
-  \end{equation}
-  where $\delta_{\max}$ and $\mu_{Q,\max}$ are independent of $h$.
-\end{definition}
-\end{chgblock}
-
-\begin{definition}[Admissible cone]\label{def:cone}
-  \[
-    C_h := \{q_h\in Q_h : V_{g,h}\ge 0,\;V_{s,h}\ge 0
-      \text{ on }(0,1),\;T_h\ge 0\}.
-  \]
-\end{definition}
-
-\begin{chgblock}
-For later consistency estimates we write
-\begin{equation}\label{eq:rh}
-  r_h(q;\hat{q}_h)
-  := a_k(q,\hat{q}_h)-a_k^{\delta_h,\mu_Q}(q,\hat{q}_h)
-  = -\delta_h B_h(q,\hat{q}_h) - \mu_Q M_h(q,\hat{q}_h).
-\end{equation}
-\chg{If $(q,w)$ solves the corresponding unstabilized linearized problem,
-obtained by omitting $\delta_h B_h$ and $\mu_Q M_h$, then $r_h(q;\cdot)$
-is exactly the residual introduced by replacing $a_k$ with
-$a_k^{\delta_h,\mu_Q}$.}
-\end{chgblock}
-
-\begin{remark}[The two coercivity routes]\label{rem:routes}
-  {Both routes use the same splitting of $a_k(q_h,q_h)$ into
-  diagonal and mixed pieces, so they share the same continuity and
-  inf-sup framework.
-  The real fork in the argument is the treatment of the mixed
-  volumetric term $t_1^k+t_2^k$.  Route~A assumes the full-kernel sign
-  condition $t_1^k+t_2^k\ge 0$ for every $q_h\in Z_h$ and then proves
-  coercivity on the whole linear kernel.  Route~B does not make that
-  global assumption; instead it restricts the unknown to $Z_h\cap C_h$,
-  where the admissible cone enforces the needed signs directly.}
-\end{remark}
-
-\chg{For the diagonal evaluation of $a_k$, we group the mixed terms as}
-\begin{align}
-  \chg{t_1^k(P,S,V_s)}
-    &\chg{{}:= \int_0^\varphi \alpha_6^k P S\,dy
-       + \bigl(\alpha_8^k S,V_s\bigr),} \label{eq:t1}\\
-  \chg{t_2^k(P,S,V_g,V_s)}
-    &\chg{{}:= \bigl(\alpha_3^k P+\alpha_4^k S,V_g\bigr)
-       + \bigl(\alpha_7^k V_g,V_s\bigr),} \label{eq:t2}\\
-  \chg{t_b^k(T,V_g)}
-    &\chg{{}:= \alpha_{10}^k T\,V_g(1).} \label{eq:tb}
-\end{align}
-\chg{Substituting $\hat{q}_h=q_h$ into~\eqref{eq:ak} and regrouping the
-mixed terms from~\eqref{eq:t1}--\eqref{eq:tb} gives the exact identity}
-\begin{align}
-  a_k(q_h,q_h)
-  &= -\int_0^\varphi \alpha_1^k |P_h|^2\,dy
-    + \bigl(\alpha_5^k V_{g,h},V_{g,h}\bigr)
-    + \bigl(\alpha_9^k V_{s,h},V_{s,h}\bigr) \notag\\
-  &\quad
-    + \alpha_{11}^k T_h^2
-    + t_1^k(P_h,S_h,V_{s,h})
-    + t_2^k(P_h,S_h,V_{g,h},V_{s,h})
-    + t_b^k(T_h,V_{g,h}). \label{eq:diag-ak}
-\end{align}
-Lemma~\ref{lem:diagcoeff} shows that the first term on the right-hand side
-is nonnegative and may be dropped, so
-\begin{equation}\label{eq:lower-decomp}
-  a_k(q_h,q_h) \ge
-    \bigl(\alpha_5^k V_{g,h},V_{g,h}\bigr)
-    + \bigl(\alpha_9^k V_{s,h},V_{s,h}\bigr)
-    + \alpha_{11}^k T_h^2
-    + t_1^k(P_h,S_h,V_{s,h})
-    + t_2^k(P_h,S_h,V_{g,h},V_{s,h})
-    + t_b^k(T_h,V_{g,h}).
-\end{equation}
-This is the only step behind the lower bound: \eqref{eq:lower-decomp}
-is simply \eqref{eq:diag-ak} with a nonnegative term omitted.  In
-addition, Lemma~\ref{lem:diagcoeff} gives $\alpha_{10}^k\ge0$, so on
-the cone $C_h$ one has
-$t_b^k(T_h,V_{g,h})\ge 0$ whenever $T_h\ge0$ and $V_{g,h}(1)\ge0$.
-{This decomposition is the structural pivot for both routes: once
-the diagonal terms and the boundary term are understood, the only
-unresolved interior issue is the sign of $t_1^k+t_2^k$.  Route~A treats
-that issue by hypothesis on $Z_h$, whereas Route~B treats it by
-restriction to the cone.}
-
-\begin{lemma}[Characterisation of $Z_h$]\label{lem:Zh}
-  A state $q_h=(P_h,S_h,V_{g,h},V_{s,h},T_h)\in Q_h$ belongs to $Z_h$
-  if and only if
-  \begin{align}
-    (V_{g,h},\hat{u}_{g,h}) &= (P_h,\hat{u}_{g,h}')
-      &&\forall\,\hat{u}_{g,h}\in\mathcal{H}_d, \label{eq:Zh-a}\\
-    (V_{s,h},\hat{u}_{L,h}) &= (S_h,\hat{u}_{L,h}') - T_h\hat{u}_{L,h}(1)
-      &&\forall\,\hat{u}_{L,h}\in\mathcal{H}_d. \label{eq:Zh-b}
-  \end{align}
-\end{lemma}
-
-\begin{proof}
-  By definition, $q_h\in Z_h$ if and only if
-  $b(q_h,\hat{w}_h)=0$ for all
-  $\hat{w}_h=(\hat{u}_{g,h},\hat{u}_{L,h})\in W_h$.  Using
-  \eqref{eq:b},
-  \[
-    b(q_h,\hat{w}_h)
-    = \underbrace{(P_h,\hat{u}_{g,h}')-(V_{g,h},\hat{u}_{g,h})}_{=:R_g}
-      + \underbrace{(S_h,\hat{u}_{L,h}')-(V_{s,h},\hat{u}_{L,h})
-        - T_h\hat{u}_{L,h}(1)}_{=:R_s}.
-  \]
-  If $q_h\in Z_h$, choosing $\hat{u}_{L,h}=0$ gives $R_g=0$ for all
-  $\hat{u}_{g,h}\in\mathcal{H}_d$, which is \eqref{eq:Zh-a}.  Choosing
-  $\hat{u}_{g,h}=0$ gives $R_s=0$ for all
-  $\hat{u}_{L,h}\in\mathcal{H}_d$, which is \eqref{eq:Zh-b}.  Conversely,
-  assume that~\eqref{eq:Zh-a} and~\eqref{eq:Zh-b} hold.  Then for any
-  $\hat{w}_h=(\hat{u}_{g,h},\hat{u}_{L,h})\in W_h$, the first bracket
-  above vanishes by~\eqref{eq:Zh-a} and the second bracket vanishes
-  by~\eqref{eq:Zh-b}.  Hence
-  $b(q_h,\hat{w}_h)=R_g+R_s=0$ for every $\hat{w}_h\in W_h$, so
-  $q_h\in Z_h$.
-\end{proof}
-
-% ---------------------------------------------------------------
-\subsection{Continuity, Inf-Sup Stability, and Bounded
-  Right-Hand Sides}\label{sec:infsup}
-% ---------------------------------------------------------------
-
-This section establishes the mesh-independent properties of $b$,
-$a_k$, $a_k^{\delta_h,\mu_Q}$, and the right-hand side functionals that are
-shared by both coercivity routes.
-
-\subsubsection*{Trace inequalities}
-
-\begin{lemma}[Trace inequalities]\label{lem:trace}
-  There exist constants $C_{\mathrm{tr}}=2/\sqrt{3}$ and
-  $C_{\mathrm{tr},0}=\sqrt{2}$, both independent of $h$, such that
-  \[
-    |u(1)| \le C_{\mathrm{tr}}\|u\|_{H^1},\qquad
-    |u(0)| \le C_{\mathrm{tr},0}\|u\|_{H^1}
-    \qquad\forall\,u\in H^1(0,1).
-  \]
-\end{lemma}
-
-\begin{proof}
-  For $u\in H^1(0,1)$,
-  \[
-    u(1) = \int_0^1 u(x)\,dx + \int_0^1 x\,u'(x)\,dx,
-  \]
-  so
-  \[
-    |u(1)|
-    \le \|u\|_{L^2} + \|x\|_{L^2(0,1)}\|u'\|_{L^2}
-    = \|u\|_{L^2} + \frac{1}{\sqrt{3}}\|u'\|_{L^2}
-    \le \frac{2}{\sqrt{3}}\|u\|_{H^1}.
-  \]
-  Likewise,
-  \[
-    u(0) = u(x) - \int_0^x u'(t)\,dt
-  \]
-  for every $x\in(0,1)$, hence
-  $|u(0)|\le |u(x)|+\|u'\|_{L^2}$.  Integrating over $x\in(0,1)$ gives
-  $|u(0)|\le \|u\|_{L^2}+\|u'\|_{L^2}\le \sqrt{2}\|u\|_{H^1}$.
-\end{proof}
-
-\subsubsection*{Continuity of $b$}
-
-\begin{lemma}[Continuity of $b$ in $\|\cdot\|_{Q_h}$]\label{lem:contb}
-  For all $q_h\in Q_h$ and $\hat{w}_h\in W_h$,
-  \begin{equation}\label{eq:contb}
-    |b(q_h,\hat{w}_h)| \;\le\;
-    \sqrt{1+C_{\mathrm{tr}}^2}\;\|q_h\|_{Q_h}\|\hat{w}_h\|_{W_h}.
-  \end{equation}
-\end{lemma}
-
-\begin{proof}
-  Let $q_h=(P_h,S_h,V_{g,h},V_{s,h},T_h)$ and
-  $\hat{w}_h=(\hat{u}_{g,h},\hat{u}_{L,h})$.
-  By Cauchy--Schwarz applied to~\eqref{eq:b},
-  \begin{align*}
-    |b(q_h,\hat{w}_h)|
-      &\le \bigl(\|P_h\|_{L^2}^2+\|V_{g,h}\|_{L^2}^2\bigr)^{1/2}
-           \|\hat{u}_{g,h}\|_{H^1}\\
-      &\quad
-        + \bigl(\|S_h\|_{L^2}^2+\|V_{s,h}\|_{L^2}^2+T_h^2\bigr)^{1/2}
-          \bigl(\|\hat{u}_{L,h}'\|_{L^2}^2
-               +\|\hat{u}_{L,h}\|_{L^2}^2+|\hat{u}_{L,h}(1)|^2\bigr)^{1/2}.
-  \end{align*}
-  Lemma~\ref{lem:trace} gives $|\hat{u}_{L,h}(1)|^2\le C_{\mathrm{tr}}^2
-  \|\hat{u}_{L,h}\|_{H^1}^2$, so the second square root is bounded by
-  $\sqrt{1+C_{\mathrm{tr}}^2}\|\hat{u}_{L,h}\|_{H^1}$.  Since
-  $\sqrt{1+C_{\mathrm{tr}}^2}\ge 1$, a further Cauchy--Schwarz in
-  $\mathbb{R}^2$ and the fact that $\|q_h\|_{Q_h}$ contains
-  $|V_{g,h}(1)|^2\ge 0$ yield~\eqref{eq:contb}.
-\end{proof}
-
-\subsubsection*{Discrete inf-sup}
-
-\begin{theorem}[Discrete inf-sup in $\|\cdot\|_{Q_h}$]\label{thm:infsup}
-  For all $d\ge 1$,
-  \begin{equation}\label{eq:infsup}
-    \inf_{\hat{w}_h\in W_h\setminus\{0\}}
-    \sup_{q_h\in Q_h\setminus\{0\}}
-    \frac{b(q_h,\hat{w}_h)}{\|q_h\|_{Q_h}\|\hat{w}_h\|_{W_h}}
-    \;\ge\; \beta \;:=\; \frac{1}{\sqrt{2(1+C_{\mathrm{tr}}^2)}}
-    \;=\; \sqrt{\frac{3}{14}}.
-  \end{equation}
-  The constant $\beta$ is independent of $h$ and $d$.
+\begin{theorem}[Mesh-uniform well-posedness of the augmented linearized subproblem]
+    \label{thm:linearized-wellposed}
+    Under Assumption~\ref{ass:coefficient-regime}, the augmented
+    linearized subproblem~\eqref{eqs:linearized-subproblem-augmented}
+    has a unique solution. Moreover, there exists a constant
+    $C_{\mathrm{wp}}>0$, independent of $h$, such that
+    \[
+        \|\delta q\|_{Q_{h,\Gamma}} + \|w\|_{W_h}
+        \le
+        C_{\mathrm{wp}}
+        \left(
+            \|\mathcal{A}(q^n;\cdot)\|_{Q_{h,\Gamma}^\ast}
+            + \|\ell - b(q^n,\cdot)\|_{W_h^\ast}
+        \right).
+    \]
 \end{theorem}
-\begin{proof}
-  Fix $\hat{w}_h=(\hat{u}_{g,h},\hat{u}_{L,h})\in W_h\setminus\{0\}$.
+The full proof is given in
+Appendix~\ref{app:proof-thm-linearized}. More precisely,
+Appendix~\ref{app:mixed-constraint} establishes
+Proposition~\ref{prop:mixed-constraint-backbone},
+Appendix~\ref{app:linearized-estimates} proves continuity of the frozen
+forms together with a trace-strengthened kernel estimate on
+$Z_h=\ker b$, and Appendix~\ref{app:coercivity-linearized} proves
+coercivity of $a_{\theta,\nu_h}^n$ on $Z_h$ under
+Assumption~\ref{ass:coefficient-regime}. The theorem then follows from
+the Brezzi theory for mixed saddle-point problems; see, for example,
+\cite[Chapter~4]{BoffiBrezziFortin2013}.
 
-  \medskip\noindent
-  \emph{Test state 1.}
-  Set $q_h^{(1)}=(\hat{u}_{g,h}',0,-\hat{u}_{g,h},0,0)\in Q_h$
-  (derivatives of $\mathcal{H}_d$ functions lie in $\mathcal{X}_{d-1}$).
-  From~\eqref{eq:b},
-  $b(q_h^{(1)},\hat{w}_h)=\|\hat{u}_{g,h}'\|_{L^2}^2+\|\hat{u}_{g,h}\|_{L^2}^2
-  =\|\hat{u}_{g,h}\|_{H^1}^2$.
-  Lemma~\ref{lem:trace} gives $\|q_h^{(1)}\|_{Q_h}^2
-  =\|\hat{u}_{g,h}\|_{H^1}^2+|\hat{u}_{g,h}(1)|^2
-  \le(1+C_{\mathrm{tr}}^2)\|\hat{u}_{g,h}\|_{H^1}^2$, so
-  \begin{equation}\label{eq:is1}
-    \frac{b(q_h^{(1)},\hat{w}_h)}{\|q_h^{(1)}\|_{Q_h}}
-    \;\ge\; \frac{\|\hat{u}_{g,h}\|_{H^1}}{\sqrt{1+C_{\mathrm{tr}}^2}}.
-  \end{equation}
+\subsection{Safeguarded Nonlinear Solver}
+\begin{proposition}[Local admissible backtracking]
+    \label{prop:solver-consequence}
+    Let $q^n\in \widetilde{Q}_h^\mathrm{int}$ and let $\delta q\in Q_h$.
+    Then there exists $\alpha_{\max}^n>0$ such that
+    $q^n+\alpha\delta q\in \widetilde{Q}_h^\mathrm{int}$ for every
+    $\alpha\in [0,\alpha_{\max}^n]$. In particular, if
+    $(\delta q,w)$ solves \eqref{eqs:linearized-subproblem-augmented},
+    then any backtracking procedure that tests sufficiently small
+    positive step lengths eventually reaches an admissible trial state.
+\end{proposition}
+Appendix~\ref{app:admissible-backtracking} contains the proof.
 
-  \medskip\noindent
-  \emph{Test state 2.}
-  Set $q_h^{(2)}=(0,\hat{u}_{L,h}',0,0,-\hat{u}_{L,h}(1))\in Q_h$.
-  Then $b(q_h^{(2)},\hat{w}_h)=\|\hat{u}_{L,h}'\|_{L^2}^2+|\hat{u}_{L,h}(1)|^2
-  =\|q_h^{(2)}\|_{Q_h}^2$.
-  Using the identity $u(x)=u(1)-\int_x^1 u'(t)\,dt$ and integrating,
-  $\|\hat{u}_{L,h}\|_{L^2}^2\le 2|\hat{u}_{L,h}(1)|^2+\|\hat{u}_{L,h}'\|_{L^2}^2$,
-  so $\|\hat{u}_{L,h}\|_{H^1}^2\le 2\|q_h^{(2)}\|_{Q_h}^2$.  Therefore
-  \begin{equation}\label{eq:is2}
-    \frac{b(q_h^{(2)},\hat{w}_h)}{\|q_h^{(2)}\|_{Q_h}}
-    = \|q_h^{(2)}\|_{Q_h}
-    \;\ge\; \frac{\|\hat{u}_{L,h}\|_{H^1}}{\sqrt{2}}.
-  \end{equation}
+\paragraph{Practical parameter updates.}
+Proposition~\ref{prop:solver-consequence} addresses admissibility only.
+In computations we additionally require decrease of the nonlinear
+residual. We therefore start from a Picard-like value $\theta^0=0$ and
+increase $\theta^n$ toward $1$ only after accepted iterates remain
+comfortably inside $\widetilde{Q}_h^\mathrm{int}$. Likewise, we reduce
+$\nu_h^n$ only while the outlet-coupling margin remains positive. The
+optional outlet-$T$ safeguard with coefficient $\mu_h^n$ is activated
+only when the frozen outlet derivative becomes too weak.
 
-  \medskip\noindent
-  \emph{Combination.}
-  Since $1+C_{\mathrm{tr}}^2=7/3\ge 2$, we have
-  $1/\sqrt{2}\ge 1/\sqrt{1+C_{\mathrm{tr}}^2}$, so
-  \[
-    \sup_{q_h\ne 0}
-    \frac{b(q_h,\hat{w}_h)}{\|q_h\|_{Q_h}}
-    \;\ge\;
-    \max\!\left\{\frac{\|\hat{u}_{g,h}\|_{H^1}}{\sqrt{1+C_{\mathrm{tr}}^2}},\;
-                 \frac{\|\hat{u}_{L,h}\|_{H^1}}{\sqrt{2}}\right\}
-    \;\ge\;
-    \frac{\max\{\|\hat{u}_{g,h}\|_{H^1},\|\hat{u}_{L,h}\|_{H^1}\}}
-         {\sqrt{1+C_{\mathrm{tr}}^2}}.
-  \]
-  Using $\max\{a,b\}\ge\sqrt{(a^2+b^2)/2}$ and
-  $\|\hat{w}_h\|_{W_h}^2=\|\hat{u}_{g,h}\|_{H^1}^2+\|\hat{u}_{L,h}\|_{H^1}^2$,
-  \[
-    \sup_{q_h\ne 0}
-    \frac{b(q_h,\hat{w}_h)}{\|q_h\|_{Q_h}}
-    \;\ge\;
-    \frac{\|\hat{w}_h\|_{W_h}}{\sqrt{2(1+C_{\mathrm{tr}}^2)}}.
-  \]
-  Taking the infimum over $\hat{w}_h\ne 0$ yields~\eqref{eq:infsup}.
-\end{proof}
-
-\subsubsection*{\chg{Continuity of $a_k$ and $a_k^{\delta_h,\mu_Q}$}}
-
-\begin{lemma}[Continuity of $a_k$]\label{lem:contak}
-  Under Assumption~\ref{ass:iterate},
-  \begin{equation}\label{eq:contak}
-    |a_k(q_h,\hat{q}_h)| \;\le\; C_a\,\|q_h\|_{Q_h}\|\hat{q}_h\|_{Q_h}
-    \qquad\forall\,q_h,\hat{q}_h\in Q_h,
-  \end{equation}
-  where
-  \begin{equation}\label{eq:Ca}
-    C_a := \Lambda_1+\Lambda_3+\Lambda_4+\Lambda_5+\Lambda_6
-           +\Lambda_7+\Lambda_8+\Lambda_9+A_{10}+A_{11}.
-  \end{equation}
-  The constant $C_a$ is independent of $h$ and $d$.
-\end{lemma}
-
-\begin{proof}
-  Lemma~\ref{lem:coeffdata} supplies the uniform
-  coefficient bounds used in the estimates below.
-  Every interior term in~\eqref{eq:ak} is bounded by Cauchy--Schwarz
-  and the $L^\infty$ bounds.  For example,
-  \[
-    \left|\int_0^\varphi\alpha_1^k P_h\hat{p}_h\,dy\right|
-    \le \Lambda_1\|P_h\|_{L^2}\|\hat{p}_h\|_{L^2}
-    \le \Lambda_1\|q_h\|_{Q_h}\|\hat{q}_h\|_{Q_h},
-  \]
-  and the same applies to all terms involving
-  $\alpha_3^k,\ldots,\alpha_9^k$.  For the boundary terms,
-  $|V_{g,h}(1)|\le\|q_h\|_{Q_h}$,
-  $|T_h|\le\|q_h\|_{Q_h}$,
-  $|\hat{v}_{g,h}(1)|\le\|\hat{q}_h\|_{Q_h}$, and
-  $|\hat{t}_h|\le\|\hat{q}_h\|_{Q_h}$, so
-  \[
-    |\hat{t}_h(\alpha_{10}^k V_{g,h}(1)+\alpha_{11}^k T_h)|
-    \le (A_{10}+A_{11})\|q_h\|_{Q_h}\|\hat{q}_h\|_{Q_h}.
-  \]
-  Collecting the bounds yields~\eqref{eq:contak}.
-\end{proof}
-
-\begin{chgblock}
-\begin{lemma}[Continuity of $a_k^{\delta_h,\mu_Q}$]\label{lem:contadkh}
-  Under Assumption~\ref{ass:iterate} and
-  \eqref{eq:delta-scale}--\eqref{eq:mu-scale},
-  \begin{equation}\label{eq:contadkh}
-    |a_k^{\delta_h,\mu_Q}(q_h,\hat{q}_h)|
-    \;\le\; C_a^{\delta,\mu}\,\|q_h\|_{Q_h}\|\hat{q}_h\|_{Q_h}
-    \qquad\forall\,q_h,\hat{q}_h\in Q_h,
-  \end{equation}
-  where $C_a^{\delta,\mu}:=C_a+\delta_{\max}+\mu_{Q,\max}$.
-\end{lemma}
-
-\begin{proof}
-  By Definition~\ref{def:stab}, Lemma~\ref{lem:contak}, and
-  Cauchy--Schwarz in $\mathbb{R}^5$,
-  \[
-    |M_h(q_h,\hat{q}_h)|
-    \le \|q_h\|_{Q_h}\|\hat{q}_h\|_{Q_h}.
-  \]
-  Therefore
-  \[
-    |a_k^{\delta_h,\mu_Q}(q_h,\hat{q}_h)|
-    \le |a_k(q_h,\hat{q}_h)|
-      + \delta_h|V_{g,h}(1)||\hat{v}_{g,h}(1)|
-      + \mu_Q|M_h(q_h,\hat{q}_h)|
-    \le (C_a+\delta_{\max}+\mu_{Q,\max})\|q_h\|_{Q_h}\|\hat{q}_h\|_{Q_h}.
-  \]
-\end{proof}
-\end{chgblock}
-
-\begin{lemma}[Boundedness of $g$ and $\ell_k$]\label{lem:rhs}
-  Under Assumption~\ref{ass:iterate}, there exist
-  constants $C_g>0$ and $C_{\ell,k}>0$ such that
-  \begin{equation}\label{eq:rhs}
-    |g(\hat{w}_h)| \le C_g\|\hat{w}_h\|_{W_h},\qquad
-    |\ell_k(\hat{q}_h)| \le C_{\ell,k}\|\hat{q}_h\|_{Q_h},
-  \end{equation}
-  for all $\hat{w}_h\in W_h$ and $\hat{q}_h\in Q_h$.  The constant $C_g$
-  is independent of $h$ and $k$; $C_{\ell,k}$ is independent of $h$ but
-  may depend on the iterate $q^k$.  Explicitly,
-  \begin{align*}
-    C_g &:= \bigl(|P_{\mathrm{in}}|+1\bigr)\sqrt{2}
-             + |P_{\mathrm{out}}|C_{\mathrm{tr}},\\
-    C_{\ell,k} &:= \Lambda_2
-      + (\Lambda_4+\Lambda_8)\|S^k\|_{L^2}
-      + \Lambda_5\|V_g^k\|_{L^2}
-      + \|f^k\|_{L^2} + A_{11}|T^k|.
-  \end{align*}
-\end{lemma}
-
-\begin{proof}
-  For $g$, Lemma~\ref{lem:trace} gives
-  $|P_{\mathrm{in}}\hat{u}_{g,h}(0)|
-  \le |P_{\mathrm{in}}|C_{\mathrm{tr},0}\|\hat{u}_{g,h}\|_{H^1}$,
-  $|P_{\mathrm{out}}\hat{u}_{g,h}(1)|
-  \le |P_{\mathrm{out}}|C_{\mathrm{tr}}\|\hat{u}_{g,h}\|_{H^1}$, and
-  $|\hat{u}_{L,h}(0)|\le C_{\mathrm{tr},0}\|\hat{u}_{L,h}\|_{H^1}$;
-  collecting with $C_{\mathrm{tr},0}=\sqrt{2}$ gives $C_g$.
-  For $\ell_k$, each term in~\eqref{eq:ellk} is bounded by
-  Cauchy--Schwarz together with the $L^\infty$ coefficient bounds from
-  Lemma~\ref{lem:coeffdata}, giving $C_{\ell,k}$.
-\end{proof}
-
-% ---------------------------------------------------------------
-\subsection{Discrete Kernel Bounds}
-\label{sec:kernelbounds}
-% ---------------------------------------------------------------
-
-\begin{lemma}[Local inverse trace inequality]\label{lem:invtrace}
-  Let $L_e\subset\mathcal{L}_h$ be the terminal element containing
-  $y=1$, with length $\ell_e$.  Then for every
-  $v_h\in\mathcal{H}_d$,
-  \[
-    |v_h(1)|^2 \;\le\; \frac{c_d}{\ell_e}\|v_h\|_{L^2(0,1)}^2,
-    \qquad c_d:=(d+1)^2.
-  \]
-\end{lemma}
-
-\begin{proof}
-  Let $y_e$ denote the left endpoint of $L_e$, so that
-  $L_e=(y_e,1)$.  Since $v_h\in\mathcal{H}_d$, its restriction to
-  $L_e$ is a polynomial of degree at most $d$.  Introduce the affine map
-  $\xi=(y-y_e)/\ell_e$ and define
-  $\hat{v}(\xi):=v_h(y_e+\ell_e\xi)$.  Then
-  $\hat{v}\in\mathbb{P}_d[0,1]$ and $\hat{v}(1)=v_h(1)$.
-  The change of variables $y=y_e+\ell_e\xi$ gives
-  \[
-    \|\hat{v}\|_{L^2(0,1)}^2
-    = \frac{1}{\ell_e}\|v_h\|_{L^2(L_e)}^2
-    \le \frac{1}{\ell_e}\|v_h\|_{L^2(0,1)}^2.
-  \]
-  Let $\{\phi_k\}_{k=0}^d$ be the $L^2(0,1)$-orthonormal basis of
-  shifted Legendre polynomials
-  $\phi_k(\xi)=\sqrt{2k+1}\,P_k(2\xi-1)$.  Since $P_k(1)=1$,
-  $\phi_k(1)=\sqrt{2k+1}$ for all $k$.  Writing
-  $\hat{v}=\sum_{k=0}^d (\hat{v},\phi_k)\phi_k$ and applying
-  Cauchy--Schwarz,
-  \[
-    |\hat{v}(1)|^2
-    = \left|\sum_{k=0}^d (\hat{v},\phi_k)\phi_k(1)\right|^2
-    \le \|\hat{v}\|_{L^2(0,1)}^2\sum_{k=0}^d (2k+1)
-    = (d+1)^2\|\hat{v}\|_{L^2(0,1)}^2.
-  \]
-  Combining the two estimates yields the claim.
-\end{proof}
-
-\begin{lemma}[Discrete kernel bounds]\label{lem:kerbounds}
-  Let $q_h=(P_h,S_h,V_{g,h},V_{s,h},T_h)\in Z_h$.  Then
-  \begin{equation}\label{eq:ker-bounds-linear}
-    \|P_h\|_{L^2}\le C_P\|V_{g,h}\|_{L^2},\qquad
-    \|S_h\|_{L^2}\le C_P\|V_{s,h}\|_{L^2}+|T_h|,
-    \qquad C_P:=\frac{2}{\pi}.
-  \end{equation}
-  Consequently,
-  \begin{equation}\label{eq:ker-bounds}
-    \|P_h\|_{L^2}^2\le C_P^2\|V_{g,h}\|_{L^2}^2,\qquad
-    \|S_h\|_{L^2}^2\le (1+C_P^2)\bigl(\|V_{s,h}\|_{L^2}^2+T_h^2\bigr),
-  \end{equation}
-  and, together with Lemma~\ref{lem:invtrace},
-  \begin{equation}\label{eq:CQtilde}
-    \|q_h\|_{Q_h}^2 \;\le\; \widetilde{C}_Q\!
-    \left(\|V_{g,h}\|_{L^2}^2+\|V_{s,h}\|_{L^2}^2+T_h^2\right),
-    \qquad
-    \widetilde{C}_Q := 2+C_P^2+c_d/\ell_e.
-  \end{equation}
-\end{lemma}
-
-\begin{proof}
-  Define
-  \[
-    \hat{u}_{g,h}(y) := \int_0^y P_h(x)\,dx,
-    \qquad
-    \hat{u}_{L,h}(y) := \int_0^y S_h(x)\,dx.
-  \]
-  Since $P_h,S_h\in\mathcal{X}_{d-1}$, both antiderivatives belong to
-  $\mathcal{H}_d$, satisfy
-  $\hat{u}_{g,h}(0)=\hat{u}_{L,h}(0)=0$, and obey
-  $\hat{u}_{g,h}'=P_h$, $\hat{u}_{L,h}'=S_h$.  Testing
-  \eqref{eq:Zh-a} with $\hat{u}_{g,h}$ gives
-  \[
-    \|P_h\|_{L^2}^2
-    = (V_{g,h},\hat{u}_{g,h})
-    \le \|V_{g,h}\|_{L^2}\|\hat{u}_{g,h}\|_{L^2}
-    \le C_P\|V_{g,h}\|_{L^2}\|P_h\|_{L^2},
-  \]
-  hence $\|P_h\|_{L^2}\le C_P\|V_{g,h}\|_{L^2}$.  Likewise, testing
-  \eqref{eq:Zh-b} with $\hat{u}_{L,h}$ yields
-  \[
-    \|S_h\|_{L^2}^2
-    = (V_{s,h},\hat{u}_{L,h}) + T_h\hat{u}_{L,h}(1)
-    \le \|V_{s,h}\|_{L^2}\|\hat{u}_{L,h}\|_{L^2}
-      + |T_h|\,|\hat{u}_{L,h}(1)|.
-  \]
-  Since $\hat{u}_{L,h}(0)=0$, the Poincar\'e inequality gives
-  $\|\hat{u}_{L,h}\|_{L^2}\le C_P\|S_h\|_{L^2}$, and
-  $|\hat{u}_{L,h}(1)| = |\int_0^1 S_h(x)\,dx|
-  \le \|S_h\|_{L^2}$.  Therefore
-  \[
-    \|S_h\|_{L^2}^2
-    \le \bigl(C_P\|V_{s,h}\|_{L^2}+|T_h|\bigr)\|S_h\|_{L^2},
-  \]
-  which proves~\eqref{eq:ker-bounds-linear}.  The first part of
-  \eqref{eq:ker-bounds} is immediate.  For the second,
-  \[
-    \|S_h\|_{L^2}^2
-    \le \bigl(C_P\|V_{s,h}\|_{L^2}+|T_h|\bigr)^2
-    \le (1+C_P^2)\bigl(\|V_{s,h}\|_{L^2}^2+T_h^2\bigr).
-  \]
-  Lemma~\ref{lem:invtrace} gives
-  $|V_{g,h}(1)|^2\le (c_d/\ell_e)\|V_{g,h}\|_{L^2}^2$.  Substituting
-  these bounds into~\eqref{eq:Qh-norm} yields~\eqref{eq:CQtilde}.
-\end{proof}
-
-\begin{chgblock}
-\begin{remark}[Mesh-dependence of $\widetilde{C}_Q$]
-  The constant $\widetilde{C}_Q$ grows as $\ell_e\to 0$ through the
-  inverse trace term $c_d/\ell_e$.  Estimate~\eqref{eq:CQtilde} is used
-  only by Theorem~\ref{thm:coercBunstab}.  Once $\mu_Q>0$, both
-  Jacobian-regularized routes control $\|q_h\|_{Q_h}$ directly and do
-  not require Lemma~\ref{lem:kercompB}.  We retain
-  Lemma~\ref{lem:kercompB} as a comparison tool for the boundary-only
-  case $\mu_Q=0$.
-\end{remark}
-\end{chgblock}
-
-\begin{lemma}[Mesh-independent kernel comparison for the stabilized routes]
-\label{lem:kercompB}
-  Define the reduced norm
-  \[
-    \|q_h\|_r^2 :=
-      \|V_{g,h}\|_{L^2}^2 + |V_{g,h}(1)|^2 + \|V_{s,h}\|_{L^2}^2 + T_h^2.
-  \]
-  Then $\|\cdot\|_r$ is a norm on $Z_h$, and every $q_h\in Z_h$ satisfies
-  \begin{equation}\label{eq:C0}
-    \|q_h\|_r \;\le\; \|q_h\|_{Q_h} \;\le\; \sqrt{C_0}\,\|q_h\|_r,
-    \qquad C_0 := 2+C_P^2,
-  \end{equation}
-  where $C_0$ is \emph{independent of $h$, $d$, and $\ell_e$}.
-\end{lemma}
-
-\begin{proof}
-  The left inequality is immediate from the definitions.
-  For the right inequality, substitute the kernel bounds
-  \eqref{eq:ker-bounds} into~\eqref{eq:Qh-norm}:
-  \begin{align*}
-    \|q_h\|_{Q_h}^2
-    &\le C_P^2\|V_{g,h}\|_{L^2}^2
-       + (1+C_P^2)\bigl(\|V_{s,h}\|_{L^2}^2+T_h^2\bigr)
-       + \|V_{g,h}\|_{L^2}^2 + |V_{g,h}(1)|^2
-       + \|V_{s,h}\|_{L^2}^2 + T_h^2\\
-    &\le (1+C_P^2)\|V_{g,h}\|_{L^2}^2 + |V_{g,h}(1)|^2
-       + (2+C_P^2)\|V_{s,h}\|_{L^2}^2 + (2+C_P^2)T_h^2\\
-    &\le C_0\|q_h\|_r^2.
-  \end{align*}
-  No inverse trace is used; $|V_{g,h}(1)|^2$ already appears in both
-  norms.  If $\|q_h\|_r=0$, then $V_{g,h}=V_{s,h}=0$ a.e. and
-  $T_h=V_{g,h}(1)=0$; applying~\eqref{eq:ker-bounds} gives $P_h=S_h=0$,
-  so $\|\cdot\|_r$ is a norm on $Z_h$.
-\end{proof}
-
-\begin{chgblock}
-\begin{remark}[Why the two kernel comparisons differ]
-  Lemma~\ref{lem:kerbounds} bounds $\|q_h\|_{Q_h}^2$ in terms of
-  $\|V_{g,h}\|_{L^2}^2+\|V_{s,h}\|_{L^2}^2+T_h^2$ only, so the outlet
-  term $|V_{g,h}(1)|^2$ must be recovered by the inverse trace
-  inequality; this introduces the mesh-dependent factor $c_d/\ell_e$ in
-  $\widetilde{C}_Q$.  Lemma~\ref{lem:kercompB} instead keeps
-  $|V_{g,h}(1)|^2$ inside the reduced norm $\|\cdot\|_r$, so no inverse
-  trace is needed and $C_0=2+C_P^2$ is mesh-independent.  This reduced
-  norm is useful for comparing the present $\delta_h B_h+\mu_Q M_h$
-  regularization with the older boundary-only case $\mu_Q=0$, whereas
-  the unmodified cone argument must use Lemma~\ref{lem:kerbounds}.
-\end{remark}
-\end{chgblock}
-
-% ---------------------------------------------------------------
-\subsection{Route~A: Coercivity on the Full Discrete Kernel}
-\label{sec:routeA}
-% ---------------------------------------------------------------
-
-\begin{chgblock}
-{Route~A is the strongest coercivity statement available in this
-framework.  If the mixed volumetric contribution is assumed
-nonnegative on every state in the full kernel $Z_h$, then the
-Jacobian regularization controls the remaining boundary coupling and the
-bulk $Q_h$ directions and yields
-coercivity on that entire linear space.  The theorem below should
-therefore be read as a conditional result: it records the consequence
-of the sign hypothesis~\eqref{eq:routeA-sign}; it does not establish
-that hypothesis.}
-
-\begin{theorem}[Discrete coercivity on $Z_h$ --- Route~A]
-  \label{thm:coercA}
-  Assume Assumption~\ref{ass:iterate} and let
-  $\delta_h,\mu_Q$ satisfy~\eqref{eq:delta-scale}--\eqref{eq:mu-scale},
-  with $\mu_Q>0$.  {Assume further the
-  full-kernel sign condition}
-  \begin{equation}\label{eq:routeA-sign}
-    \chg{t_1^k(P_h,S_h,V_{s,h}) + t_2^k(P_h,S_h,V_{g,h},V_{s,h}) \;\ge\; 0}
-    \qquad\forall\,q_h\in Z_h.
-  \end{equation}
-  If
-  \begin{equation}\label{eq:deltacond}
-    \delta_h \;>\; \frac{A_{10}^2}{2\,(\underline{\alpha}_{11}+\mu_Q)},
-  \end{equation}
-  define
-  \begin{equation}\label{eq:alphaA}
-    \alpha_h^A
-    := \min\!\left\{
-      \mu_Q,\;
-      \underline{\alpha}_5+\mu_Q,\;
-      \underline{\alpha}_9+\mu_Q,\;
-      \underline{\alpha}_{11}+\mu_Q - \frac{A_{10}^2}{2\delta_h},\;
-      \frac{\delta_h}{2}
-    \right\}
-    \;>\; 0.
-  \end{equation}
-  Then
-  \begin{equation}\label{eq:coercA}
-    a_k^{\delta_h,\mu_Q}(q_h,q_h) \;\ge\; \alpha_h^A\,\|q_h\|_{Q_h}^2
-    \qquad\forall\,q_h\in Z_h,
-  \end{equation}
-  and for fixed positive $\delta_h,\mu_Q$ satisfying~\eqref{eq:deltacond}
-  the bound is uniform in $h$.
-\end{theorem}
-
-\begin{proof}
-  Let $q_h\in Z_h$.  {This is precisely where Route~A uses its extra
-  hypothesis: once \eqref{eq:routeA-sign} is assumed, the mixed
-  volumetric terms drop out of the lower bound.}  The lower-bound decomposition
-  \eqref{eq:lower-decomp} and the full-kernel sign hypothesis
-  \eqref{eq:routeA-sign} give
-  \[
-    a_k(q_h,q_h) \;\ge\;
-      \bigl(\alpha_5^k V_{g,h},V_{g,h}\bigr)
-      + \bigl(\alpha_9^k V_{s,h},V_{s,h}\bigr)
-      + \alpha_{11}^k T_h^2
-      + \alpha_{10}^k T_hV_{g,h}(1).
-  \]
-  Adding the Jacobian regularization from Definition~\ref{def:stab} and applying
-  Young's inequality to the boundary cross-term,
-  \[
-    \alpha_{10}^k T_hV_{g,h}(1) + \delta_h|V_{g,h}(1)|^2
-    \ge -\frac{(\alpha_{10}^k)^2}{2\delta_h}T_h^2
-      + \frac{\delta_h}{2}|V_{g,h}(1)|^2.
-  \]
-  Hence
-  \[
-    \begin{aligned}
-      a_k^{\delta_h,\mu_Q}(q_h,q_h) \;\ge\;&\;
-        \mu_Q\bigl(\|P_h\|_{L^2}^2+\|S_h\|_{L^2}^2\bigr)
-        + \bigl(\alpha_5^k V_{g,h},V_{g,h}\bigr)
-        + \mu_Q\|V_{g,h}\|_{L^2}^2 \\
-      &+ \bigl(\alpha_9^k V_{s,h},V_{s,h}\bigr)
-        + \mu_Q\|V_{s,h}\|_{L^2}^2
-        + \Bigl(\alpha_{11}^k+\mu_Q-\frac{(\alpha_{10}^k)^2}{2\delta_h}\Bigr)T_h^2 \\
-      &+ \frac{\delta_h}{2}|V_{g,h}(1)|^2.
-    \end{aligned}
-  \]
-  By~\eqref{eq:deltacond},
-  $\alpha_{11}^k+\mu_Q-(\alpha_{10}^k)^2/(2\delta_h)
-  \ge \underline{\alpha}_{11}+\mu_Q-A_{10}^2/(2\delta_h)>0$, so
-  \[
-    \begin{aligned}
-      a_k^{\delta_h,\mu_Q}(q_h,q_h)\ge&\;
-        \mu_Q\bigl(\|P_h\|_{L^2}^2+\|S_h\|_{L^2}^2\bigr)
-        + (\underline{\alpha}_5+\mu_Q)\|V_{g,h}\|_{L^2}^2 \\
-      &+ (\underline{\alpha}_9+\mu_Q)\|V_{s,h}\|_{L^2}^2
-        + \Bigl(\underline{\alpha}_{11}+\mu_Q-\frac{A_{10}^2}{2\delta_h}\Bigr)T_h^2 \\
-      &+ \frac{\delta_h}{2}|V_{g,h}(1)|^2
-      \ge \alpha_h^A\|q_h\|_{Q_h}^2.
-    \end{aligned}
-  \]
-\eqref{eq:coercA} follows.
-\end{proof}
-
-\begin{remark}[Why Route~A is a full-kernel theorem]
-{The benefit of Route~A is that coercivity holds on the linear
-kernel $Z_h$ itself.  The price is that the sign
-hypothesis~\eqref{eq:routeA-sign} must already be available on all of
-$Z_h$.  In particular, Theorem~\ref{thm:coercA} is not a proof of
-\eqref{eq:routeA-sign}; it is the coercivity theorem that follows once
-that hypothesis is granted.  In the present formulation, $\mu_Q M_h$
-provides the bulk $Q_h$ control while $\delta_h B_h$ handles the outlet
-trace term.}
-\end{remark}
-\end{chgblock}
-
-% ---------------------------------------------------------------
-\subsection{Route~B: Admissible-Cone Coercivity}
-\label{sec:routeB}
-% ---------------------------------------------------------------
-
-{Route~B is the fallback when the full-kernel sign
-condition~\eqref{eq:routeA-sign} is unavailable, unjustified, or simply
-too strong for the iterate under study.  Instead of asking for
-nonnegativity of $t_1^k+t_2^k$ on all of $Z_h$, it restricts the
-analysis to the nonlinear set $Z_h\cap C_h$, where the admissible cone
-provides the needed signs directly.}
-
-\begin{theorem}[Admissible-cone coercivity, unmodified $a_k$]
-  \label{thm:coercBunstab}
-  Assume Assumption~\ref{ass:iterate}, and let
-  \[
-    \alpha_{\min}
-    := \min\{\underline{\alpha}_5,\underline{\alpha}_9,\underline{\alpha}_{11}\}.
-  \]
-  Suppose
-  \begin{equation}\label{eq:mixed-nonneg}
-    \chg{t_1^k(P_h,S_h,V_{s,h}) + t_2^k(P_h,S_h,V_{g,h},V_{s,h}) \;\ge\; 0}
-    \qquad\forall\,q_h\in Z_h\cap C_h.
-  \end{equation}
-  Then
-  \begin{equation}\label{eq:routeBunstab}
-    a_k(q_h,q_h) \;\ge\; \tilde{\alpha}_h^B\,\|q_h\|_{Q_h}^2
-    \qquad\forall\,q_h\in Z_h\cap C_h,
-  \end{equation}
-  where
-  $\tilde{\alpha}_h^B := \alpha_{\min}/\widetilde{C}_Q$ and
-  $\widetilde{C}_Q = 2+C_P^2+c_d/\ell_e$.
-  The constant is mesh-dependent; $\tilde{\alpha}_h^B\to 0$ as $h\to 0$.
-\end{theorem}
-
-\begin{proof}
-  Let $q_h\in Z_h\cap C_h$.  Since $V_{g,h}\in\mathcal{H}_d$ is
-  continuous and $V_{g,h}\ge 0$ a.e., we have $V_{g,h}(1)\ge 0$.
-  Together with $T_h\ge 0$ and $\alpha_{10}^k\ge 0$, this gives
-  $t_b^k(T_h,V_{g,h})\ge 0$.  The lower-bound decomposition
-  \eqref{eq:lower-decomp} and the cone sign assumption
-  \eqref{eq:mixed-nonneg} therefore yield
-  \[
-    a_k(q_h,q_h)
-    \ge \alpha_{\min}\bigl(\|V_{g,h}\|_{L^2}^2
-      + \|V_{s,h}\|_{L^2}^2 + T_h^2\bigr).
-  \]
-  Applying~\eqref{eq:CQtilde} from Lemma~\ref{lem:kerbounds} gives
-  \eqref{eq:routeBunstab}.
-\end{proof}
-
-\begin{chgblock}
-\begin{remark}[Comparison with the boundary-only regularization]
-  Theorem~\ref{thm:coercBunstab} is the only result that uses the
-  mesh-dependent constant $\widetilde{C}_Q$.  When $\mu_Q>0$,
-  Theorem~\ref{thm:coercB} controls $\|q_h\|_{Q_h}$ directly, so no
-  kernel comparison is needed.  If one sets $\mu_Q=0$, then the present
-  argument reverts to the older boundary-only estimate
-  \[
-    a_k^{\delta_h,0}(q_h,q_h)
-    \ge \frac{\min\{\alpha_{\min},\,\delta_h\}}{C_0}\|q_h\|_{Q_h}^2,
-    \qquad C_0=2+C_P^2,
-  \]
-  by combining the lower bound for
-  $a_k^{\delta_h,0}(q_h,q_h)$ with Lemma~\ref{lem:kercompB}.
-\end{remark}
-
-\begin{theorem}[Admissible-cone coercivity, regularized $a_k^{\delta_h,\mu_Q}$]
-  \label{thm:coercB}
-  Under the same hypotheses as Theorem~\ref{thm:coercBunstab}, for any
-  $\delta_h>0$ and $\mu_Q>0$ satisfying~\eqref{eq:mu-scale},
-  \begin{equation}\label{eq:routeB}
-    a_k^{\delta_h,\mu_Q}(q_h,q_h) \;\ge\; \alpha_h^B\,\|q_h\|_{Q_h}^2
-    \qquad\forall\,q_h\in Z_h\cap C_h,
-  \end{equation}
-  where
-  \begin{equation}\label{eq:alphahB}
-    \alpha_h^B \;:=\; \min\{\mu_Q,\,\alpha_{\min}+\mu_Q,\,\delta_h\}.
-  \end{equation}
-  For fixed positive $\delta_h,\mu_Q$ the bound is uniform in $h$.
-\end{theorem}
-
-\begin{proof}
-  Let $q_h\in Z_h\cap C_h$.  Since $t_b^k(T_h,V_{g,h})\ge0$ on $C_h$,
-  the proof of Theorem~\ref{thm:coercBunstab} gives
-  \[
-    a_k(q_h,q_h)
-    \ge \alpha_{\min}\bigl(\|V_{g,h}\|_{L^2}^2
-      + \|V_{s,h}\|_{L^2}^2 + T_h^2\bigr).
-  \]
-  Adding the Jacobian regularization from Definition~\ref{def:stab},
-  \[
-    a_k^{\delta_h,\mu_Q}(q_h,q_h)
-    \ge \mu_Q\bigl(\|P_h\|_{L^2}^2+\|S_h\|_{L^2}^2\bigr)
-      + (\alpha_{\min}+\mu_Q)\bigl(\|V_{g,h}\|_{L^2}^2
-      + \|V_{s,h}\|_{L^2}^2 + T_h^2\bigr)
-      + \delta_h|V_{g,h}(1)|^2.
-  \]
-  Since $\|q_h\|_{Q_h}^2
-  = \|P_h\|_{L^2}^2+\|S_h\|_{L^2}^2+\|V_{g,h}\|_{L^2}^2
-    +|V_{g,h}(1)|^2+\|V_{s,h}\|_{L^2}^2+T_h^2$,
-  the lower bound above gives \eqref{eq:routeB}.
-\end{proof}
-
-\begin{remark}[Consistency defect of the Jacobian regularization]
-  \label{rem:consistency}
-  \chg{If $(q,w)$ solves the corresponding unstabilized linearized problem,
-  obtained by omitting $\delta_h B_h$ and $\mu_Q M_h$, and if
-  $P,S,V_s\in L^2(0,1)$, $V_g\in H^1(0,1)$, and $T\in\mathbb{R}$, then}
-  \[
-    a_k^{\delta_h,\mu_Q}(q,\hat{q}_h) + b(\hat{q}_h,w)
-    = \ell_k(\hat{q}_h) - r_h(q;\hat{q}_h)
-    \qquad\forall\,\hat{q}_h\in Q_h,
-  \]
-  where $r_h$ is defined in~\eqref{eq:rh}.  Writing
-  \[
-    \|q\|_M^2
-    := \|P\|_{L^2}^2 + \|S\|_{L^2}^2 + \|V_g\|_{L^2}^2
-      + \|V_s\|_{L^2}^2 + T^2,
-  \]
-  Lemma~\ref{lem:trace} and Cauchy--Schwarz give
-  \begin{equation}\label{eq:consistency-bound}
-    \|r_h(q;\cdot)\|_{Q_h'}
-    := \sup_{\hat{q}_h\ne 0}
-    \frac{|r_h(q;\hat{q}_h)|}{\|\hat{q}_h\|_{Q_h}}
-    \le \delta_h C_{\mathrm{tr}}\|V_g\|_{H^1}
-      + \mu_Q\|q\|_M.
-  \end{equation}
-  Thus the Jacobian regularization improves the discrete coercivity by
-  adding outlet-trace and bulk $Q_h$ control, at the price of an
-  $O(\delta_h+\mu_Q)$ defect against the unstabilized linearized problem.
-\end{remark}
-
-\begin{remark}[How the two routes fit together]
-  {Lemmas~\ref{lem:contb}, \ref{lem:contak}, \ref{lem:contadkh},
-  and~\ref{lem:rhs}, together with Theorem~\ref{thm:infsup}, provide the
-  common Babu\v{s}ka--Brezzi backbone used by both routes.  Route~A is
-  the cleaner linear-space theorem, but only after assuming the
-  full-kernel sign condition~\eqref{eq:routeA-sign}.  Route~B is the
-  pragmatic fallback when that assumption is unavailable at a given
-  Newton iterate: the cone supplies the sign control, but coercivity is
-  then obtained only on $Z_h\cap C_h$.  In both routes,
-  $\delta_h B_h$ supplies the missing outlet-trace control while
-  $\mu_Q M_h$ supplies bulk $Q_h$ control.  The diagnostics plotted in
-  Figure~2 are therefore interpreted as iterate-level evidence about
-  which route is plausible, not as a proof of the Route~A hypothesis on
-  all of $Z_h$.}
-\end{remark}
-\end{chgblock}
+The resulting algorithm is:
+\begin{enumerate}
+    \item Choose an admissible initial state $q^0\in\widetilde{Q}_h^\mathrm{int}$, initialize $\theta^0=0$, and select an initial outlet regularization $\nu_h^0>0$.
+    \item At iterate $q^n$, assemble the frozen forms $a_L^n$, $a_N^n$, and $a_{\theta,\nu_h}^n$, then solve~\eqref{eqs:linearized-subproblem-augmented} for the correction $\delta q$.
+    \item Perform a backtracking line search on the nonlinear residual of~\eqref{eqs:star}, using Proposition~\ref{prop:solver-consequence} to guarantee admissibility for sufficiently small trial steps and accepting the largest step that also satisfies the residual acceptance test.
+    \item Update $\theta^n$ upward and $\nu_h^n$ downward only when the accepted iterate remains comfortably inside the admissible set and the outlet coupling remains stable.
+    \item Stop when both the nonlinear residual and the accepted correction are below the prescribed tolerances.
+\end{enumerate}
 
     \section{Numerical Experiments}
-    A variety of numerical experiments
-    were performed to assess the accuracy
-    and convergence of the mixed finite element method
-    described above.
-    The numerical experiments were performed
-    using the parameters depicted in Table~\ref{tbl:1}.
+    A variety of numerical experiments were performed to assess the
+    accuracy and robustness of the mixed finite element method and
+    safeguarded nonlinear solver described in
+    Section~\ref{sec:fem}. Throughout this section, each nonlinear solve
+    is driven by the frozen linearized subproblem
+    \eqref{eqs:linearized-subproblem-augmented}, with continuation in
+    $\theta^n$, admissibility-preserving backtracking, and outlet
+    regularization $\nu_h^n$ adjusted only when the iterate remains
+    safely inside the admissible regime. The physical parameters used in
+    the numerical experiments are listed in Table~\ref{tbl:1}; the
+    continuation and safeguarding parameters are solver controls rather
+    than constitutive data and are therefore not included in the table.
 
-The
-coercivity diagnostics reported below are evaluated on the undamped
-state $(\widetilde{q}_h^{k+1},\widetilde{w}_h^{k+1})$, whereas the
-convergence studies use the accepted line-search iterate.
-{Accordingly, these diagnostics should be read as measurements on
-computed Newton states, not as an analytic verification of the
-full-kernel sign hypothesis required by Route~A.}
-\begin{chgblock}
-Throughout this section, the nonlinear system is solved with the
-Jacobian-regularized Newton method from
-Section~\ref{sec:varform}.  The nonlinear residual is the original
-mixed residual from~\eqref{eq:nl-mixed-a}--\eqref{eq:nl-mixed-b},
-whereas each Newton correction is computed with the regularized Jacobian
-$a_k^{\delta_h,\mu_Q}$.  The parameters $\delta_h$ and $\mu_Q$ are
-therefore treated as fixed solver settings rather than physical data.
-\end{chgblock}
-
-    \begin{table}
+	    \begin{table}
         \centering
 	        \caption{Values of parameters used in the numerical experiments.}
 	        \begin{tabular}{c|c}
@@ -1539,23 +823,16 @@ therefore treated as fixed solver settings rather than physical data.
 	            \hline
 	            $K$ & 60.0175 \\
             $\mathsf{P_w}$ & 0.3406 \\
-            $\mathsf{P_{atm}}$ & 0.0950 \\
+	            $\mathsf{P_{atm}}$ & 0.0950 \\
             $P_\text{G}^\text{w}$ & 0.0033 \\
 	            $R$ & 0.0093 \\
 	            $m$ & 0.59 \\
 	            $\varphi$ & 0.1 \\
 	            $s_\star$ & 0.995 \\
-	            {\color{blue}$\delta_h$} & {\color{blue}fixed outlet-trace regularization} \\
-	            {\color{blue}$\mu_Q$} & {\color{blue}fixed $Q_h$-block mass shift} \\
 	            \hline
 	        \end{tabular}
 	        \label{tbl:1}
 	    \end{table}
-	    \begin{chgblock}
-	    The rows for $\delta_h$ and $\mu_Q$ record the solver settings used
-	    in the Jacobian-regularized Newton iteration; unlike the physical
-	    parameters above, they are not constitutive data.
-	    \end{chgblock}
 
     In this work, we express $\lambda_\text{L}$ and $p_\text{c}$
     via the van Genuchten{--}Mualem model~\cite{vanGenuchten1980,Mualem1976}:
@@ -1595,85 +872,14 @@ therefore treated as fixed solver settings rather than physical data.
     and $\mathrm{sgn}\left(\lambda_\text{G}^{\prime\prime}\left(s\right)\right) = \mathrm{sgn}\left(b\right)$,
     where $\mathrm{sgn}\left(x\right)$ is positive if $x > 0$, zero if $x= 0$, and negative otherwise.
 
-    \begin{figure}[h!]
-        \centering
-        \includegraphics[width=0.5\textwidth]{test-results-k1_plot.png}
-	        \caption{
-	            (top) Values of $t_1^k\left(P, S, V_s\right)$,
-	            \chg{$t_2^k\left(P, S, V_g, V_s\right)$,}
-	            $t_3^k$, and $t_4^k$
-	            as a function of Newton iteration for the
-	            \chg{Jacobian-regularized Newton solve using
-	            $\delta_h B_h + \mu_Q M_h$
-	            for finite element degree $d=1$.}
-            (middle) Residual norm
-            as a function of Newton iteration
-            $k$, shown for both the undamped full Newton update
-            and the accepted backtracking line-search update.
-            At iteration $k$, both updates start from the same
-            accepted iterate
-            $\left(q_h^k, w_h^k\right)$.
-            (bottom) Fractional step length
-            chosen by line search as a function
-            of Newton iteration.
-        }
-        \label{fig:iterate-k1}
-    \end{figure}
-
-	    \chg{We first assessed the validity of the conditions
-	    $t_1^k\left(P, S, V_s\right) \ge 0$
-	    and $t_2^k\left(P, S, V_g, V_s\right) \ge 0$
-	    from~\eqref{eq:t1} and~\eqref{eq:t2}, respectively,
-	    for the Jacobian-regularized Newton solve.}
-    Here, $t_1^k$ and $t_2^k$ are evaluated on the undamped
-    full-step state
-    $\left(\widetilde{q}_h^{k+1}, \widetilde{w}_h^{k+1}\right)$
-    generated from the accepted iterate
-    $\left(q_h^k, w_h^k\right)$,
-    while the residual norms and step lengths in
-    Figure~\ref{fig:iterate-k1} correspond to the accepted backtracking
-    line-search update.
-    We also tracked these quantities as functions of $k$,
-    together with $t_3^k$, $t_4^k$, and the fractional
-    step chosen by the line search.
-    The results for finite element degree $d=1$
-    and $N=10$ are shown in Figure~\ref{fig:iterate-k1}.
-    The results illustrate that,
-    while $t_1^k\left(P, S, V_s\right)$
-    and \chg{$t_2^k\left(P, S, V_g, V_s\right)$,}
-    are not positive for all $k$,
-    they become positive after a few iterations
-    and remain positive thereafter
-    (especially for iterations
-    where the residual norm is small
-    and the line-search step length is 1).
-    Similar results are observed
-    for $t_4^k$, which unlike $t_1^k$ and $t_2^k$,
-    does not depend on the solution at the previous iteration.
-    The term $t_3^k$, however,
-    is always negative.
-    This suggests that the bounds
-    developed in the analysis
-    for $t_3^k$ are too conservative.
-    {Nevertheless, the eventual positivity of
-    $t_1^k\left(P, S, V_s\right)$
-    and \chg{$t_2^k\left(P, S, V_g, V_s\right)$}
-    suggests that the computed Newton states enter a regime where the
-    cone-based coercivity picture is favorable and where the
-    Route~A sign assumption may become plausible.  It should not be
-    interpreted as a proof that~\eqref{eq:routeA-sign} holds for every
-    state in the full kernel $Z_h$.}
-
-    To assess the accuracy of the numerical solution,
-    we performed a mesh-refinement analysis
-    and investigated the dependence of the numerical solution
-    on the amount of mesh refinement.
-    The initial mesh was constructed as above
-    with $N=10$ and was refined a total of 3 to 10 times.
-    Each mesh was generated with the standard refinement; i.e.,
-    by bisecting each line segment in half.
-    The values of parameters chosen for the
-    numerical experiments are depicted in Table~\ref{tbl:1}.
+    To assess the accuracy of the numerical solution, we performed a
+    mesh-refinement study on the baseline flow-cell triangulation with
+    $N=10$ subdivisions along the streamwise direction and with a total
+    of 3 to 10 uniform refinement levels. Each refinement halves the
+    local mesh diameter, so the resulting error plots can be interpreted
+    against a representative mesh size $h_r \simeq 2^{-r}$. The values
+    of parameters chosen for the numerical experiments are depicted in
+    Table~\ref{tbl:1}.
     % The first quantities we investigated were
     % \[
     %     \|S_r - S_8\|_{L^2\left(\Omega\right)},
@@ -1686,27 +892,24 @@ therefore treated as fixed solver settings rather than physical data.
     % times, and $S_8$ and $P_8$ are the numerical solutions
     % obtained on the mesh refined 8 times.
     To investigate the dependence of the numerical solution on the
-    amount of refinement, we estimated the error in
-    the $L^2$ norm as a function of number of refinements $r=3,\ldots, 10$,
-    via
+    amount of refinement, we estimated the error in the $L^2$ norm as a
+    function of the number of refinements $r=3,\ldots,10$ via
     \[
-        \|X_r - X_{10}\|_{L^2\left(0, 1\right)},
+        \|X_r - X_{10}\|_{L^2\left(\Omega\right)},
     \]
-    for each $X \in \{P, S, V_g, V_s, U_L, U_g, U_L^\prime, U_g^\prime\}$,
-    where $X_r$ is the numerical solution
-    obtained on the mesh refined $r$
-    times, and $X_{10}$ is the numerical solution
-    obtained on the mesh refined 10 times.
+    for each field $X$ appearing in the convergence plots, where $X_r$
+    is the numerical solution obtained on the mesh refined $r$ times and
+    $X_{10}$ is the numerical solution obtained on the mesh refined 10
+    times. For vector-valued fields we use the componentwise
+    $L^2\left(\Omega\right)$ norm.
 
 
     \begin{figure}[h!]
         \centering
         \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=1-all.png}
         \caption{
-            Estimated $L^2$ error as a function of number of standard refinements
+            Estimated $L^2$ error as a function of uniform refinement level
             for finite element degree $d=1$.
-            Note that the number of vertexes of line segments doubles
-            each refinement.
         }
         \label{fig:d1}
     \end{figure}
@@ -1725,7 +928,7 @@ therefore treated as fixed solver settings rather than physical data.
         \centering
         \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=3-all.png}
         \caption{
-            as figure~\ref{fig:d1} for finite element degree $d=3$.
+            As Figure~\ref{fig:d1} for finite element degree $d=3$.
         }
         \label{fig:d3}
     \end{figure}
@@ -1742,108 +945,39 @@ therefore treated as fixed solver settings rather than physical data.
 
 
 
-    The results for finite element degrees $d=1$, 2, and 3
-    are shown in Figures~\ref{fig:d1},~\ref{fig:d2}, and~\ref{fig:d3}, respectively.
-    The figures illustrate that the estimated error in the $L^2$ norm,
-    $E_2$, can be expressed as
+    The results for finite element degrees $d=1$, 2, 3, and 4 are shown
+    in Figures~\ref{fig:d1}--\ref{fig:d4}. The figures illustrate that
+    the estimated error in the $L^2$ norm, denoted by $E_2(r)$, is close
+    to linear on a $\log_2$ scale:
     \[
-        \log_2\left(E_2\right) \approx -sr + b,
+        \log_2\left(E_2\left(r\right)\right) \approx -sr + b,
     \]
-    for some slope $s$ and intercept $b$.
-    Since the number of vertices $N_v = N2^{r+1} + 1$,
-    it follows that
+    for some slope $s$ and intercept $b$. Since $h_r \simeq 2^{-r}$, it
+    follows that
     \[
-        E_2 \approx C h^{-s},
+        E_2\left(r\right) \approx C h_r^s,
     \]
-    where $h\coloneqq 1/(N_v - 1)$ is average length of
-    the line segments, and $C = 2^{b+1} N^s$
-    is independent of $N_v$.
+    where $C$ is independent of the refinement level. Because the
+    problem is nonlinear, the accepted iterate is produced by a
+    safeguarded continuation method, and the reference state on the
+    finest mesh is itself numerical, we interpret these slopes as
+    empirical consistency checks rather than as theorem-derived
+    asymptotic rates.
 
-    In interpreting the results in the figures,
-    it is useful to keep in mind that the \chg{unmodified} coercivity estimate
-    in Theorem~\ref{thm:coercBunstab} depends on $h$ and $d$
-    through the mesh-dependent factor $\widetilde{C}_Q=1+C_P^2+c_d/\ell_e$,
-    \chg{whereas the Jacobian-regularized bounds from
-    Theorems~\ref{thm:coercA} and~\ref{thm:coercB} are mesh-independent
-    for fixed positive $\delta_h$ and $\mu_Q$.}
-    We therefore do not invoke an $h$-uniform mixed-method
-    quasi-optimality theorem here.
-    Instead, we use standard approximation estimates as heuristic
-    guidance for the observed slopes.
-
-    Let $\Pi_d: L^2\left(0, 1\right) \to \mathcal{H}_d$ be the 
-    $L^2$-orthogonal projection,
-    \[
-        \int_0^1 \left(v - \Pi_d v\right) \hat{v}_h \, dy = 0,
-        \quad \forall \hat{v}_h \in \mathcal{H}_d,
-    \]
-    for any $v\in L^2\left(0, 1\right)$.
-    Standard interpolation theory yields
-    \begin{equation}
-        \label{eq:75}
-        \|v - \Pi_d v\|_{L^2}
-        \le C h^{k+1} \|v\|_{H^{k+1}},
-    \end{equation}
-    for some constant $C$ independent of $h$ and $v$.
-    Likewise, if $I_d: H^{d+1}\left(0, 1\right) \to \mathcal{H}_d$
-    is the nodal interpolation operator, then
-    \begin{equation}
-        \label{eq:78}
-        \|v - I_d v\|_{H^1}
-        \le C h^{d} \|v\|_{H^{d+1}},
-    \end{equation}
-    for smooth enough $v$.
-
-    Consequently, if the exact solution at a given Newton iterate is
-    sufficiently regular, the polynomial spaces used here
-    suggest $L^2$ errors of order $h^d$ for
-    $P$, $S$, $V_g$, and $V_s$, and $H^1$ errors of order $h^d$ for
-    $U_g$ and $U_L$.
-    The same heuristic order is expected for the outlet traces by the
-    trace inequality.
-    Since the experiments below compare each mesh to the finest
-    available numerical solution rather than to an analytical solution,
-    the slopes are interpreted as empirical consistency checks rather
-    than theorem-derived asymptotic rates.
-
-    Figure~\ref{fig:d1} shows that this is indeed the case for
-    $d=1$ with pressure, saturation, gas velocity, and liquid velocity.
-    It is not, however, the gas for the gradient in
-    gas pressure or saturation, where $s$ is $0.89\pm0.06$
-    and $0.58\pm0.06$, respectively.
-    This may be due to the regularity of the solution being limited
-    as a result of the nonlinearities present in the problem
-    and the jump the source function between the permeable
-    and impermeable sections of the membrane.
-
-    As $d$ is increased to 2 and 3 in Figures~\ref{fig:d2}
-    and~\ref{fig:d3}, respectively,
-    the rates $s$
-    for each quantity increases except for that of $U_L^\prime$.
-    For $d=2$, $s$ ranges between
-    $1.43\pm0.19$ for $V_g$
-    to $1.75\pm0.12$ for $U_g$.
-    For $d=3$, $s$ ranges between
-    $2.04\pm0.13$ for $U_g$
-    and $2.56\pm0.27$ for $S$.
-    For large $d$ and $r$,
-    the error $\|U_{L,r}^\prime - U_{L,10}^\prime|_{L^2}$
-    does not change.
-    This may be due to the scaling of the problem
-    and the fact that $U_L^\prime$ is small
-    compared to the other variables.
-    Overall, the numerical results
-    typically exhibit theoretical rates that are slightly
-    smaller than idealized rates for linear problems.
-    The smaller rates may be due to
-    the nonlinearities present in the problem
-    and the limited regularity of the solution.
+    Across Figures~\ref{fig:d1}--\ref{fig:d4}, the observed slopes
+    improve as the polynomial degree increases. The primary pressure,
+    saturation, and flux fields show the clearest gain under refinement,
+    while quantities tied more directly to derivatives and outlet traces
+    converge somewhat more slowly. This behavior is consistent with the
+    strong nonlinear coupling in the model and with the reduced
+    regularity expected near the transition between the active and
+    inactive membrane regions.
 
     \begin{figure}[h]
         \centering
         \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=1-unstructured-velocity-bottom.png}
         \caption{
-            Velocity of gas at $Y=0$ as a function of number of standard refinements
+            Bottom-boundary gas-velocity diagnostic as a function of uniform refinement level
             for finite element degree $d=1$.
         }
         \label{fig:d1-velocity}
@@ -1876,33 +1010,17 @@ therefore treated as fixed solver settings rather than physical data.
         \label{fig:d4-velocity}
     \end{figure}
 
-    Another important aspect of the numerical
-    simulations is the ability of the numerical 
-    solution to converve mass.
-    Since $U_g, U_L \in \mathcal{H}_d$,
-    each quantity is continuous between each element,
-    and therefore mass conservation is guaranteed.
-    However, $U_g\left(0\right)$ is not necessarily
-    zero in the numerical solution
-    since the boundary condition $S=1$ at $Y=0$
-    is only weakly enforced.
-    As a result, the numerical approximation
-    may lead to additional gas entering
-    the flow cell at $Y=0$.
-    To investigate this, we also examined
-    how $U_g\left(0\right)$ changes with
-    increasing refinement in
-    Figure~\ref{fig:d1-velocity} for $d=1$.
-    The figure illustrates that $U_{g,h}\left(0\right)=O\left(h^d\right)$
-    for $d=1$, as expected from the analysis above.
-    As illustrated in Figures~\ref{fig:d2-velocity},~\ref{fig:d3-velocity},
-    and~\ref{fig:d4-velocity} the numerical convergence rate increases
-    to approximately $1.69\pm0.06$, $2.01\pm0.10$,
-    and $2.07\pm0.10$ for $d=2$, 3, and 4, respectively.
-    The reason that the rate does not increase above 2
-    when $d$ is increased above 2 may be due to the limited regularity
-    of the solution as a result of the nonlinearities
-    present in the problem and the degeneracy at $Y=0$.
+    Another important aspect of the numerical simulations is local mass
+    conservation. Because the phase fluxes are approximated in
+    Raviart--Thomas spaces, their normal components are single-valued
+    across interior faces, so the discrete continuity equations enforce
+    elementwise balance. A useful supplementary diagnostic is the
+    parasitic gas influx at the lower boundary, which can remain
+    nonzero on coarse meshes because the saturation boundary condition is
+    imposed weakly. Figures~\ref{fig:d1-velocity}--\ref{fig:d4-velocity}
+    show that this lower-boundary gas-velocity diagnostic decays under
+    refinement for all polynomial degrees, with faster decay for higher
+    degree until boundary regularity becomes the limiting effect.
 
     \section{Parameter Identification}
     Having observed numerical errors tending
@@ -1941,17 +1059,18 @@ therefore treated as fixed solver settings rather than physical data.
     $h$, $k_{yy}$, and $\pi$
     are encapsulated in the effective parameter $K_{yy}=: K$.
     To convert the outlet flowrates measured experimentally
-    in units of mol/s, $\widetilde{Q}_\alpha$ for each phase $\alpha=\text{L, g}$,
-    to the normalized model outputs, they are divided by
+    in units of mol/s, $\widetilde{Q}_\alpha$ for each phase
+    $\alpha=\text{L}, \text{G}$, to the normalized model outputs
+    $\mathcal{Q}_\alpha(K,i)$, they are divided by
     $\Pi\coloneqq \pi p_\text{f}\ell_\text{x}\ell_\text{y}$,
     which represents the flow of gas in mol/s that would go through
     the membrane if the permeate pressure was 0 and $\varphi = 1$.
-    In this way, $\Pi$ and $K$ are determined through the argument of
+    In this way, $\Pi$ and $K$ are determined as minimizers of
     \begin{equation}
         \label{eq:81}
         \min_{K, \Pi} \left\{
-            \max_{i=1, \ldots, 3} \left| \frac{\widetilde{Q}_L\left(i\right)}{\Pi} - U_L\left(1\right)\left(K, i\right)\right|
-            + 10 \max_{i=1, \ldots, 3} \left| \frac{\widetilde{Q}_g\left(i\right)}{\Pi} - U_g\left(1\right)\left(K, i\right)\right|
+            \max_{i=1, \ldots, 3} \left| \frac{\widetilde{Q}_L\left(i\right)}{\Pi} - \mathcal{Q}_L\left(K, i\right)\right|
+            + 10 \max_{i=1, \ldots, 3} \left| \frac{\widetilde{Q}_G\left(i\right)}{\Pi} - \mathcal{Q}_G\left(K, i\right)\right|
         \right\}.
     \end{equation}
     Here, the index $i$ runs over the total number of experiments.
@@ -2002,6 +1121,984 @@ therefore treated as fixed solver settings rather than physical data.
 	    \bibliography{references}
 
 	    \section{Appendix}
+
+            \subsection{Proof-support material for Theorem~\ref{thm:linearized-wellposed}}
+            \label{app:theorem-support}
+            This subsection collects the proof-support material for
+            Theorem~\ref{thm:linearized-wellposed} and
+            Proposition~\ref{prop:solver-consequence}. Only the
+            outlet-coupled arguments specific to the present formulation
+            are proved in detail. Standard mixed finite element tools are
+            cited from \cite{BoffiBrezziFortin2013}.
+
+            \subsubsection{Mixed-constraint ingredients}
+            \label{app:mixed-constraint}
+
+            Let
+            \[
+                \Pi_h:\left[L^2\left(\Omega\right)\right]^2
+                \to \left[\mathcal{X}_d\left(\mathcal{T}_h\right)\right]^2
+            \]
+            denote the elementwise $L^2$-orthogonal projection. We use
+            the following standard consequences of the
+            Raviart--Thomas construction on shape-regular mesh families.
+
+            \begin{lemma}[Standard Raviart--Thomas tools]
+                \label{lem:standard-rt-tools}
+                There exist positive constants
+                $C_{\mathrm{tr}}$,
+                $C_{\mathrm{RT}}$,
+                $C_{\mathrm{G,div}}$,
+                $C_{\mathrm{L,div}}$, and
+                $C_{\mathrm{L,\Gamma}}$, independent of $h$, such that
+                \begin{equation}
+                    \label{eq:app-trace}
+                    \|\vect{u}_h\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})}
+                    \le
+                    C_{\mathrm{tr}}
+                    \|\vect{u}_h\|_{H(\mathrm{div};\Omega)}
+                    \qquad
+                    \forall\,\vect{u}_h\in
+                    \mathrm{RT}^{\mathrm{wall}}_d\left(\mathcal{T}_h\right),
+                \end{equation}
+                \begin{equation}
+                    \label{eq:app-rt-control}
+                    \|\vect{u}_h\|_{H(\mathrm{div};\Omega)}
+                    \le
+                    C_{\mathrm{RT}}
+                    \Bigl(
+                        \|\nabla\cdot\vect{u}_h\|_{L^2(\Omega)}^2
+                        + \|\Pi_h\vect{u}_h\|_{L^2(\Omega)}^2
+                        + \|\vect{u}_h\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})}^2
+                    \Bigr)^{1/2},
+                \end{equation}
+                and there exist linear operators
+                \[
+                    \mathcal{R}_{\mathrm{G},h}:
+                    \mathcal{X}_d\left(\mathcal{T}_h\right)
+                    \to
+                    \mathrm{RT}^{\mathrm{wall}}_d\left(\mathcal{T}_h\right),
+                \]
+                \[
+                    \mathcal{R}_{\mathrm{L},h}^{0}:
+                    \mathcal{X}_d\left(\mathcal{T}_h\right)
+                    \to
+                    \mathrm{RT}^{\mathrm{wall}}_d\left(\mathcal{T}_h\right),
+                    \qquad
+                    \mathcal{R}_{\mathrm{L},h}^{\Gamma}:
+                    \mathcal{M}_d\left(\mathcal{E}_h^\mathrm{out}\right)
+                    \to
+                    \mathrm{RT}^{\mathrm{wall}}_d\left(\mathcal{T}_h\right),
+                \]
+                such that
+                \[
+                    \nabla\cdot\mathcal{R}_{\mathrm{G},h}p_h = p_h,
+                    \qquad
+                    \|\mathcal{R}_{\mathrm{G},h}p_h\|_{L^2(\Omega)}
+                    \le
+                    C_{\mathrm{G,div}}\|p_h\|_{L^2(\Omega)},
+                \]
+                \[
+                    \nabla\cdot\mathcal{R}_{\mathrm{L},h}^{0}s_h = s_h,
+                    \qquad
+                    \mathcal{R}_{\mathrm{L},h}^{0}s_h\cdot\vect{n}=0
+                    \text{ on }\Gamma_\mathrm{out},
+                    \qquad
+                    \|\mathcal{R}_{\mathrm{L},h}^{0}s_h\|_{L^2(\Omega)}
+                    \le
+                    C_{\mathrm{L,div}}\|s_h\|_{L^2(\Omega)},
+                \]
+                and
+                \[
+                    \nabla\cdot\mathcal{R}_{\mathrm{L},h}^{\Gamma}\eta_h = 0,
+                    \qquad
+                    \mathcal{R}_{\mathrm{L},h}^{\Gamma}\eta_h\cdot\vect{n}
+                    = \eta_h
+                    \text{ on }\Gamma_\mathrm{out},
+                    \qquad
+                    \|\mathcal{R}_{\mathrm{L},h}^{\Gamma}\eta_h\|_{L^2(\Omega)}
+                    \le
+                    C_{\mathrm{L,\Gamma}}\|\eta_h\|_{L^2(\Gamma_\mathrm{out})}.
+                \]
+            \end{lemma}
+            \begin{proof}
+                These are standard consequences of the normal-trace
+                estimate, norm equivalence in
+                Raviart--Thomas spaces, and discrete divergence right
+                inverses on shape-regular families; see
+                \cite[Chapters~II--IV]{BoffiBrezziFortin2013}.
+            \end{proof}
+
+            For later use, define
+            \[
+                Z_h
+                :=
+                \left\{
+                    q_h\in Q_h :
+                    b\left(q_h,\widehat{w}_h\right)=0
+                    \quad
+                    \forall\,\widehat{w}_h\in W_h
+                \right\}.
+            \]
+
+            \begin{lemma}[Characterization of $Z_h$]
+                \label{lem:kernel-B}
+                Let
+                $q_h=
+                \left(
+                    P_h,S_h,\vect{V}_{\mathrm{G},h},\vect{V}_{\mathrm{S},h},T_h
+                \right)\in Q_h$.
+                Then $q_h\in Z_h$ if and only if
+                \begin{align}
+                    \label{eq:kernel-B-g}
+                    (\vect{V}_{\mathrm{G},h},\widehat{\vect{U}}_{\mathrm{G},h})
+                    &=
+                    (P_h,\nabla\cdot\widehat{\vect{U}}_{\mathrm{G},h})
+                    &&
+                    \forall\,\widehat{\vect{U}}_{\mathrm{G},h}
+                    \in \mathrm{RT}^{\mathrm{wall}}_d\left(\mathcal{T}_h\right),
+                    \\
+                    \label{eq:kernel-B-l}
+                    (\vect{V}_{\mathrm{S},h},\widehat{\vect{U}}_{\mathrm{L},h})
+                    &=
+                    (S_h,\nabla\cdot\widehat{\vect{U}}_{\mathrm{L},h})
+                    - \langle T_h,\widehat{\vect{U}}_{\mathrm{L},h}\cdot\vect{n}\rangle_{\Gamma_\mathrm{out}}
+                    &&
+                    \forall\,\widehat{\vect{U}}_{\mathrm{L},h}
+                    \in \mathrm{RT}^{\mathrm{wall}}_d\left(\mathcal{T}_h\right).
+                \end{align}
+            \end{lemma}
+            \begin{proof}
+                By definition, $q_h\in Z_h$ if and only if
+                $b(q_h,\widehat{w}_h)=0$ for every
+                $\widehat{w}_h=
+                (\widehat{\vect{U}}_{\mathrm{G},h},
+                \widehat{\vect{U}}_{\mathrm{L},h})\in W_h$.
+                Expanding $b$ gives
+                \[
+                    b(q_h,\widehat{w}_h)
+                    =
+                    \underbrace{
+                        (P_h,\nabla\cdot\widehat{\vect{U}}_{\mathrm{G},h})
+                        - (\vect{V}_{\mathrm{G},h},\widehat{\vect{U}}_{\mathrm{G},h})
+                    }_{=:R_{\mathrm{G}}}
+                    +
+                    \underbrace{
+                        (S_h,\nabla\cdot\widehat{\vect{U}}_{\mathrm{L},h})
+                        - (\vect{V}_{\mathrm{S},h},\widehat{\vect{U}}_{\mathrm{L},h})
+                        - \langle T_h,\widehat{\vect{U}}_{\mathrm{L},h}\cdot\vect{n}\rangle_{\Gamma_\mathrm{out}}
+                    }_{=:R_{\mathrm{L}}}.
+                \]
+                Choosing $\widehat{\vect{U}}_{\mathrm{L},h}=\vect{0}$ and
+                then $\widehat{\vect{U}}_{\mathrm{G},h}=\vect{0}$ proves the
+                forward implication, and the converse is immediate by adding
+                \eqref{eq:kernel-B-g} and \eqref{eq:kernel-B-l}.
+            \end{proof}
+
+            \begin{proof}[Proof of Proposition~\ref{prop:mixed-constraint-backbone}]
+                Let
+                \[
+                    q_h=
+                    \left(
+                        P_h,S_h,\vect{V}_{\mathrm{G},h},\vect{V}_{\mathrm{S},h},T_h
+                    \right)\in Q_h,
+                    \qquad
+                    \widehat{w}_h=
+                    \left(
+                        \widehat{\vect{U}}_{\mathrm{G},h},
+                        \widehat{\vect{U}}_{\mathrm{L},h}
+                    \right)\in W_h.
+                \]
+                By Cauchy--Schwarz and \eqref{eq:app-trace},
+                \begin{align*}
+                    |b(q_h,\widehat{w}_h)|
+                    \le&\;
+                    \|P_h\|_{L^2(\Omega)}
+                    \|\nabla\cdot\widehat{\vect{U}}_{\mathrm{G},h}\|_{L^2(\Omega)}
+                    +
+                    \|\vect{V}_{\mathrm{G},h}\|_{L^2(\Omega)}
+                    \|\widehat{\vect{U}}_{\mathrm{G},h}\|_{L^2(\Omega)} \\
+                    &+
+                    \|S_h\|_{L^2(\Omega)}
+                    \|\nabla\cdot\widehat{\vect{U}}_{\mathrm{L},h}\|_{L^2(\Omega)}
+                    +
+                    \|\vect{V}_{\mathrm{S},h}\|_{L^2(\Omega)}
+                    \|\widehat{\vect{U}}_{\mathrm{L},h}\|_{L^2(\Omega)} \\
+                    &+
+                    \|T_h\|_{L^2(\Gamma_\mathrm{out})}
+                    \|\widehat{\vect{U}}_{\mathrm{L},h}\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})} \\
+                    \le&\;
+                    C_b
+                    \|q_h\|_{Q_{h,\Gamma}}
+                    \|\widehat{w}_h\|_{W_h}
+                \end{align*}
+                for a constant $C_b>0$ depending only on
+                $C_{\mathrm{tr}}$.
+
+                For the inf-sup bound, fix
+                $\widehat{w}_h=
+                (\widehat{\vect{U}}_{\mathrm{G},h},
+                \widehat{\vect{U}}_{\mathrm{L},h})\in W_h\setminus\{0\}$.
+
+                Set
+                \[
+                    q_h^{(1)}
+                    :=
+                    \left(
+                        \nabla\cdot\widehat{\vect{U}}_{\mathrm{G},h},
+                        0,
+                        -\widehat{\vect{U}}_{\mathrm{G},h},
+                        \vect{0},
+                        0
+                    \right)\in Q_h.
+                \]
+                Then
+                \[
+                    b\left(q_h^{(1)},\widehat{w}_h\right)
+                    =
+                    \|\widehat{\vect{U}}_{\mathrm{G},h}\|_{H(\mathrm{div};\Omega)}^2,
+                \]
+                while
+                \[
+                    \|q_h^{(1)}\|_{Q_{h,\Gamma}}^2
+                    =
+                    \|\nabla\cdot\widehat{\vect{U}}_{\mathrm{G},h}\|_{L^2(\Omega)}^2
+                    +
+                    \|\widehat{\vect{U}}_{\mathrm{G},h}\|_{L^2(\Omega)}^2
+                    +
+                    \|\widehat{\vect{U}}_{\mathrm{G},h}\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})}^2
+                    \le
+                    \left(1+C_{\mathrm{tr}}^2\right)
+                    \|\widehat{\vect{U}}_{\mathrm{G},h}\|_{H(\mathrm{div};\Omega)}^2.
+                \]
+                Hence
+                \begin{equation}
+                    \label{eq:app-infsup-gas}
+                    \frac{
+                        b\left(q_h^{(1)},\widehat{w}_h\right)
+                    }{
+                        \|q_h^{(1)}\|_{Q_{h,\Gamma}}
+                    }
+                    \ge
+                    \frac{
+                        \|\widehat{\vect{U}}_{\mathrm{G},h}\|_{H(\mathrm{div};\Omega)}
+                    }{
+                        \sqrt{1+C_{\mathrm{tr}}^2}
+                    }.
+                \end{equation}
+
+                Set
+                \[
+                    q_h^{(2)}
+                    :=
+                    \left(
+                        0,
+                        \nabla\cdot\widehat{\vect{U}}_{\mathrm{L},h},
+                        \vect{0},
+                        -\Pi_h\widehat{\vect{U}}_{\mathrm{L},h},
+                        -\widehat{\vect{U}}_{\mathrm{L},h}\cdot\vect{n}\big|_{\Gamma_\mathrm{out}}
+                    \right)\in Q_h.
+                \]
+                Since the gas-flux component of $q_h^{(2)}$ vanishes, we have
+                $\|q_h^{(2)}\|_{Q_{h,\Gamma}}=\|q_h^{(2)}\|_{Q_h}$, and
+                \[
+                    b\left(q_h^{(2)},\widehat{w}_h\right)
+                    =
+                    \|q_h^{(2)}\|_{Q_{h,\Gamma}}^2.
+                \]
+                Therefore \eqref{eq:app-rt-control} implies
+                \begin{equation}
+                    \label{eq:app-infsup-liquid}
+                    \frac{
+                        b\left(q_h^{(2)},\widehat{w}_h\right)
+                    }{
+                        \|q_h^{(2)}\|_{Q_{h,\Gamma}}
+                    }
+                    =
+                    \|q_h^{(2)}\|_{Q_{h,\Gamma}}
+                    \ge
+                    \frac{
+                        \|\widehat{\vect{U}}_{\mathrm{L},h}\|_{H(\mathrm{div};\Omega)}
+                    }{
+                        C_{\mathrm{RT}}
+                    }.
+                \end{equation}
+
+                Let
+                \[
+                    a
+                    :=
+                    \|\widehat{\vect{U}}_{\mathrm{G},h}\|_{H(\mathrm{div};\Omega)},
+                    \qquad
+                    b
+                    :=
+                    \|\widehat{\vect{U}}_{\mathrm{L},h}\|_{H(\mathrm{div};\Omega)},
+                \]
+                and
+                \[
+                    c_{*,\Gamma}
+                    :=
+                    \max\!\left\{
+                        \sqrt{1+C_{\mathrm{tr}}^2},
+                        C_{\mathrm{RT}}
+                    \right\}.
+                \]
+                By \eqref{eq:app-infsup-gas} and \eqref{eq:app-infsup-liquid},
+                \[
+                    \sup_{q_h\in Q_h\setminus\{0\}}
+                    \frac{
+                        b(q_h,\widehat{w}_h)
+                    }{
+                        \|q_h\|_{Q_{h,\Gamma}}
+                    }
+                    \ge
+                    \max\!\left\{
+                        \frac{a}{\sqrt{1+C_{\mathrm{tr}}^2}},
+                        \frac{b}{C_{\mathrm{RT}}}
+                    \right\}
+                    \ge
+                    \frac{\max\{a,b\}}{c_{*,\Gamma}}.
+                \]
+                Since
+                $\max\{a,b\}\ge \sqrt{(a^2+b^2)/2}
+                = \|\widehat{w}_h\|_{W_h}/\sqrt{2}$,
+                it follows that
+                \[
+                    \sup_{q_h\in Q_h\setminus\{0\}}
+                    \frac{
+                        b(q_h,\widehat{w}_h)
+                    }{
+                        \|q_h\|_{Q_{h,\Gamma}}
+                        \|\widehat{w}_h\|_{W_h}
+                    }
+                    \ge
+                    \frac{1}{\sqrt{2}\,c_{*,\Gamma}}.
+                \]
+                Taking the infimum over
+                $\widehat{w}_h\in W_h\setminus\{0\}$ gives the claimed
+                mesh-uniform inf-sup constant.
+            \end{proof}
+
+            \subsubsection{Linearized-form continuity and kernel estimates}
+            \label{app:linearized-estimates}
+
+            \begin{lemma}[Continuity of the $a_L^n$ block]
+                \label{lem:aL-cont}
+                For each fixed iterate $q^n\in\widetilde{Q}_h$, define
+                \[
+                    g_T^n
+                    :=
+                    \left(
+                        \mat{K}_\mathrm{L}
+                        \Lambda_\mathrm{L}^\prime(T^n)
+                        \vect{V}_\mathrm{G}^n
+                    \right)\cdot\vect{n}
+                    \in L^\infty(\Gamma_\mathrm{out})
+                \]
+                and
+                \[
+                    C_{L,0}^n
+                    :=
+                    \|\mathbf{1}_A F_\mathrm{G}^\prime(P^n)\|_{L^\infty(\Omega)}
+                    +
+                    \|\mat{K}_\mathrm{G}\|_2
+                    \|\Lambda_\mathrm{G}(P^n,S^n)\|_{L^\infty(\Omega)}
+                \]
+                \[
+                    \qquad\qquad
+                    +
+                    \|\mat{K}_\mathrm{L}\|_2
+                    \|\Lambda_\mathrm{S}(S^n)\|_{L^\infty(\Omega)}
+                    +
+                    \|g_T^n\|_{L^\infty(\Gamma_\mathrm{out})}.
+                \]
+                Then
+                \[
+                    \left|
+                        a_L^n\left(\delta q,\widehat{q}\right)
+                    \right|
+                    \le
+                    C_{L,0}^n
+                    \|\delta q\|_{Q_{h,\Gamma}}
+                    \|\widehat{q}\|_{Q_{h,\Gamma}}
+                    \qquad
+                    \forall\,\delta q,\widehat{q}\in Q_h.
+                \]
+            \end{lemma}
+            \begin{proof}
+                Write
+                \[
+                    \delta q=
+                    \left(
+                        \delta P,\delta S,\delta \vect{V}_\mathrm{G},
+                        \delta \vect{V}_\mathrm{S},\delta T
+                    \right),
+                    \qquad
+                    \widehat{q}=
+                    \left(
+                        \widehat{P},\widehat{S},\widehat{\vect{V}}_\mathrm{G},
+                        \widehat{\vect{V}}_\mathrm{S},\widehat{T}
+                    \right).
+                \]
+                Since $q^n\in\widetilde{Q}_h$, all coefficient functions in
+                $a_L^n$ are bounded on their admissible ranges. The stated
+                bound therefore follows from Cauchy--Schwarz applied termwise
+                to the definition of $a_L^n$.
+            \end{proof}
+
+            \begin{lemma}[Continuity of the $a_N^n$ block]
+                \label{lem:aN-cont}
+                For each fixed iterate $q^n\in\widetilde{Q}_h$, define
+                \[
+                    M_{\mathrm{GP}}^n
+                    :=
+                    \left\|
+                        \mat{K}_\mathrm{G}
+                        \partial_P\Lambda_\mathrm{G}(P^n,S^n)
+                        \vect{V}_\mathrm{G}^n
+                    \right\|_{L^\infty(\Omega)},
+                \]
+                \[
+                    M_{\mathrm{GS}}^n
+                    :=
+                    \left\|
+                        \mat{K}_\mathrm{G}
+                        \partial_S\Lambda_\mathrm{G}(P^n,S^n)
+                        \vect{V}_\mathrm{G}^n
+                    \right\|_{L^\infty(\Omega)},
+                \]
+                \[
+                    M_{\mathrm{LS}}^n
+                    :=
+                    \left\|
+                        \mat{K}_\mathrm{L}
+                        \left(
+                            \Lambda_\mathrm{L}^\prime(S^n)\vect{V}_\mathrm{G}^n
+                            + \Lambda_\mathrm{S}^\prime(S^n)\vect{V}_\mathrm{S}^n
+                        \right)
+                    \right\|_{L^\infty(\Omega)},
+                \]
+                \[
+                    M_{\mathrm{LG}}^n
+                    :=
+                    \|\mat{K}_\mathrm{L}\|_2
+                    \|\Lambda_\mathrm{L}(S^n)\|_{L^\infty(\Omega)},
+                    \qquad
+                    M_F^n
+                    :=
+                    \|\mathbf{1}_A F_\mathrm{L}^\prime(P^n)\|_{L^\infty(\Omega)},
+                \]
+                \[
+                    M_{\Gamma}^n
+                    :=
+                    \|\mat{K}_\mathrm{L}\|_2
+                    \|\Lambda_\mathrm{L}(T^n)\|_{L^\infty(\Gamma_\mathrm{out})},
+                \]
+                and
+                \[
+                    C_{N,\Gamma}^n
+                    :=
+                    M_{\mathrm{GP}}^n
+                    + M_{\mathrm{GS}}^n
+                    + M_{\mathrm{LS}}^n
+                    + M_{\mathrm{LG}}^n
+                    + M_F^n
+                    + M_{\Gamma}^n.
+                \]
+                Then
+                \[
+                    \left|
+                        a_N^n\left(\delta q,\widehat{q}\right)
+                    \right|
+                    \le
+                    C_{N,\Gamma}^n
+                    \|\delta q\|_{Q_{h,\Gamma}}
+                    \|\widehat{q}\|_{Q_{h,\Gamma}}
+                    \qquad
+                    \forall\,\delta q,\widehat{q}\in Q_h.
+                \]
+            \end{lemma}
+            \begin{proof}
+                Every term in $a_N^n$ is either a bulk $L^2$ pairing with a
+                bounded coefficient or the outlet pairing
+                \[
+                    \left\langle
+                        \left(
+                            \mat{K}_\mathrm{L}\Lambda_\mathrm{L}(T^n)
+                            \delta \vect{V}_\mathrm{G}
+                        \right)\cdot\vect{n},
+                        \widehat{T}
+                    \right\rangle_{\Gamma_\mathrm{out}},
+                \]
+                which is controlled by
+                $M_{\Gamma}^n
+                \|\delta \vect{V}_\mathrm{G}\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})}
+                \|\widehat{T}\|_{L^2(\Gamma_\mathrm{out})}$.
+                The stated estimate follows by applying Cauchy--Schwarz to
+                each term and summing the resulting bounds.
+            \end{proof}
+
+            \begin{lemma}[Continuity of the augmented linearized form]
+                \label{lem:a-theta-cont}
+                For each fixed iterate $q^n\in\widetilde{Q}_h$ and each fixed
+                choice of parameters $\theta^n\in[0,1]$ and $\nu_h^n\ge 0$,
+                \[
+                    \left|
+                        a_{\theta,\nu_h}^n\left(\delta q,\widehat{q}\right)
+                    \right|
+                    \le
+                    C_{\theta,\nu,\Gamma}^n
+                    \|\delta q\|_{Q_{h,\Gamma}}
+                    \|\widehat{q}\|_{Q_{h,\Gamma}}
+                    \qquad
+                    \forall\,\delta q,\widehat{q}\in Q_h,
+                \]
+                where
+                \[
+                    C_{\theta,\nu,\Gamma}^n
+                    :=
+                    C_{L,0}^n
+                    + C_{N,\Gamma}^n
+                    + \nu_h^n.
+                \]
+            \end{lemma}
+            \begin{proof}
+                The claim follows immediately from
+                Lemma~\ref{lem:aL-cont},
+                Lemma~\ref{lem:aN-cont}, and the estimate
+                \[
+                    \nu_h^n
+                    \left|
+                        \left\langle
+                            \delta \vect{V}_\mathrm{G}\cdot\vect{n},
+                            \widehat{\vect{V}}_\mathrm{G}\cdot\vect{n}
+                        \right\rangle_{\Gamma_\mathrm{out}}
+                    \right|
+                    \le
+                    \nu_h^n
+                    \|\delta q\|_{Q_{h,\Gamma}}
+                    \|\widehat{q}\|_{Q_{h,\Gamma}}.
+                \]
+            \end{proof}
+
+            \begin{lemma}[Trace-strengthened kernel estimate on $Z_h$]
+                \label{lem:Zh-trace}
+                Let
+                \[
+                    C_{Z,0}
+                    :=
+                    \max\!\left\{
+                        1+C_{\mathrm{G,div}}^2,\,
+                        1+C_{\mathrm{L,div}}^2+C_{\mathrm{L,\Gamma}}^2
+                    \right\},
+                    \qquad
+                    C_{Z,\Gamma}
+                    :=
+                    \max\!\left\{C_{Z,0},1\right\}.
+                \]
+                Then
+                \[
+                    \|q_h\|_{Q_{h,\Gamma}}^2
+                    \le
+                    C_{Z,\Gamma}
+                    \Bigl(
+                        \|\vect{V}_{\mathrm{G},h}\|_{L^2(\Omega)}^2
+                        +
+                        \|\vect{V}_{\mathrm{S},h}\|_{L^2(\Omega)}^2
+                        +
+                        \|\vect{V}_{\mathrm{G},h}\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})}^2
+                    \Bigr)
+                    \qquad
+                    \forall\,q_h\in Z_h.
+                \]
+            \end{lemma}
+            \begin{proof}
+                Let
+                \[
+                    q_h=
+                    \left(
+                        P_h,S_h,\vect{V}_{\mathrm{G},h},\vect{V}_{\mathrm{S},h},T_h
+                    \right)\in Z_h.
+                \]
+                Testing \eqref{eq:kernel-B-g} with
+                $\widehat{\vect{U}}_{\mathrm{G},h}
+                =\mathcal{R}_{\mathrm{G},h}P_h$ gives
+                \[
+                    \|P_h\|_{L^2(\Omega)}^2
+                    =
+                    (\vect{V}_{\mathrm{G},h},\mathcal{R}_{\mathrm{G},h}P_h)
+                    \le
+                    C_{\mathrm{G,div}}
+                    \|\vect{V}_{\mathrm{G},h}\|_{L^2(\Omega)}
+                    \|P_h\|_{L^2(\Omega)},
+                \]
+                hence
+                \[
+                    \|P_h\|_{L^2(\Omega)}
+                    \le
+                    C_{\mathrm{G,div}}
+                    \|\vect{V}_{\mathrm{G},h}\|_{L^2(\Omega)}.
+                \]
+                Testing \eqref{eq:kernel-B-l} with
+                $\widehat{\vect{U}}_{\mathrm{L},h}
+                =\mathcal{R}_{\mathrm{L},h}^{0}S_h$ gives
+                \[
+                    \|S_h\|_{L^2(\Omega)}^2
+                    =
+                    (\vect{V}_{\mathrm{S},h},\mathcal{R}_{\mathrm{L},h}^{0}S_h)
+                    \le
+                    C_{\mathrm{L,div}}
+                    \|\vect{V}_{\mathrm{S},h}\|_{L^2(\Omega)}
+                    \|S_h\|_{L^2(\Omega)},
+                \]
+                so
+                \[
+                    \|S_h\|_{L^2(\Omega)}
+                    \le
+                    C_{\mathrm{L,div}}
+                    \|\vect{V}_{\mathrm{S},h}\|_{L^2(\Omega)}.
+                \]
+                Testing \eqref{eq:kernel-B-l} with
+                $\widehat{\vect{U}}_{\mathrm{L},h}
+                =\mathcal{R}_{\mathrm{L},h}^{\Gamma}T_h$ gives
+                \[
+                    -\|T_h\|_{L^2(\Gamma_\mathrm{out})}^2
+                    =
+                    (\vect{V}_{\mathrm{S},h},\mathcal{R}_{\mathrm{L},h}^{\Gamma}T_h),
+                \]
+                and therefore
+                \[
+                    \|T_h\|_{L^2(\Gamma_\mathrm{out})}
+                    \le
+                    C_{\mathrm{L,\Gamma}}
+                    \|\vect{V}_{\mathrm{S},h}\|_{L^2(\Omega)}.
+                \]
+                Combining the three estimates yields
+                \[
+                    \|q_h\|_{Q_h}^2
+                    \le
+                    C_{Z,0}
+                    \Bigl(
+                        \|\vect{V}_{\mathrm{G},h}\|_{L^2(\Omega)}^2
+                        +
+                        \|\vect{V}_{\mathrm{S},h}\|_{L^2(\Omega)}^2
+                    \Bigr).
+                \]
+                Adding the outlet trace term of
+                $\|\cdot\|_{Q_{h,\Gamma}}$ proves the claim.
+            \end{proof}
+
+            \subsubsection{Coercivity of the augmented linearized form}
+            \label{app:coercivity-linearized}
+
+            \begin{proposition}[Coercivity criterion for the augmented linearized form]
+                \label{prop:trace-coercivity}
+                Fix an iterate $q^n\in\widetilde{Q}_h$, parameters
+                $\theta^n\in[0,1]$, $\nu_h^n>0$, and $\kappa^n\in(0,1)$.
+                Let
+                \[
+                    g_T^n
+                    :=
+                    \left(
+                        \mat{K}_\mathrm{L}
+                        \Lambda_\mathrm{L}^\prime(T^n)
+                        \vect{V}_\mathrm{G}^n
+                    \right)\cdot\vect{n}
+                    \in L^\infty(\Gamma_\mathrm{out}),
+                \]
+                and choose $\eta_T^n\ge 0$ such that
+                \begin{equation}
+                    \label{eq:app-outlet-small-negative}
+                    \left\langle
+                        g_T^n\widehat{T},
+                        \widehat{T}
+                    \right\rangle_{\Gamma_\mathrm{out}}
+                    \ge
+                    -\eta_T^n\|\widehat{T}\|_{L^2(\Gamma_\mathrm{out})}^2
+                    \qquad
+                    \forall\,\widehat{T}\in
+                    \mathcal{M}_d\left(\mathcal{E}_h^\mathrm{out}\right).
+                \end{equation}
+                One admissible choice is
+                $\eta_T^n=\|(g_T^n)_-\|_{L^\infty(\Gamma_\mathrm{out})}$;
+                in particular, $\eta_T^n=0$ whenever $g_T^n\ge 0$ a.e. on
+                $\Gamma_\mathrm{out}$.
+
+                Define
+                \[
+                    \gamma_\mathrm{S}^n
+                    :=
+                    \lambda_{\min}\!\left(\mat{K}_\mathrm{L}\right)
+                    \min_{s\in[\underline{S},\overline{S}]}
+                    \Lambda_\mathrm{S}(s),
+                    \qquad
+                    \gamma_\mathrm{G}^n
+                    :=
+                    \lambda_{\min}\!\left(\mat{K}_\mathrm{G}\right)
+                \]
+                \[
+                    \qquad\qquad\qquad
+                    \times
+                    \min_{\substack{
+                        p\in[\underline{P},\overline{P}]\\
+                        s\in[\underline{S},\overline{S}]
+                    }}
+                    \Lambda_\mathrm{G}(p,s),
+                \]
+                together with
+                \[
+                    B_\mathrm{G}^n
+                    :=
+                    M_{\mathrm{GP}}^n C_{\mathrm{G,div}}
+                    + \frac{1}{2}M_{\mathrm{GS}}^n C_{\mathrm{L,div}}
+                    + \frac{1}{2}M_{\mathrm{LG}}^n
+                    + \frac{1}{2}M_F^n C_{\mathrm{G,div}}C_{\mathrm{L,div}},
+                \]
+                \[
+                    B_\mathrm{S}^n
+                    :=
+                    \frac{1}{2}M_{\mathrm{GS}}^n C_{\mathrm{L,div}}
+                    + M_{\mathrm{LS}}^n C_{\mathrm{L,div}}
+                    + \frac{1}{2}M_{\mathrm{LG}}^n
+                    + \frac{1}{2}M_F^n C_{\mathrm{G,div}}C_{\mathrm{L,div}},
+                \]
+                and the margin quantities
+                \[
+                    \delta_{\mathrm{G},\theta}^n
+                    :=
+                    \gamma_\mathrm{G}^n - \theta^n B_\mathrm{G}^n,
+                \]
+                \[
+                    \widetilde{\delta}_{\mathrm{S},\theta,\nu}^n
+                    :=
+                    \gamma_\mathrm{S}^n - \theta^n B_\mathrm{S}^n
+                    -
+                    \left(
+                        \eta_T^n
+                        +
+                        \frac{(\theta^n M_{\Gamma}^n)^2}{4\kappa^n\nu_h^n}
+                    \right)
+                    C_{\mathrm{L,\Gamma}}^2.
+                \]
+                If
+                $\delta_{\mathrm{G},\theta}^n>0$ and
+                $\widetilde{\delta}_{\mathrm{S},\theta,\nu}^n>0$,
+                then
+                \[
+                    a_{\theta,\nu_h}^n(q_h,q_h)
+                    \ge
+                    \alpha_{\theta,\nu,\Gamma}^n
+                    \|q_h\|_{Q_{h,\Gamma}}^2
+                    \qquad
+                    \forall\,q_h\in Z_h,
+                \]
+                where
+                \[
+                    \alpha_{\theta,\nu,\Gamma}^n
+                    :=
+                    \frac{
+                        \min\!\left\{
+                            \delta_{\mathrm{G},\theta}^n,\,
+                            \widetilde{\delta}_{\mathrm{S},\theta,\nu}^n,\,
+                            (1-\kappa^n)\nu_h^n
+                        \right\}
+                    }{
+                        C_{Z,\Gamma}
+                    }.
+                \]
+            \end{proposition}
+            \begin{proof}
+                Let
+                \[
+                    q_h=
+                    \left(
+                        P_h,S_h,\vect{V}_\mathrm{G},\vect{V}_\mathrm{S},T_h
+                    \right)\in Z_h.
+                \]
+                By Cauchy--Schwarz, the kernel estimate from
+                Lemma~\ref{lem:Zh-trace}, and the definitions of
+                $M_{\mathrm{GP}}^n$, $M_{\mathrm{GS}}^n$,
+                $M_{\mathrm{LS}}^n$, $M_{\mathrm{LG}}^n$,
+                $M_F^n$, and $M_{\Gamma}^n$,
+                \begin{align}
+                    \label{eq:app-aN-explicit}
+                    \left|a_N^n(q_h,q_h)\right|
+                    \le&\;
+                    B_\mathrm{G}^n
+                    \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2
+                    +
+                    B_\mathrm{S}^n
+                    \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2 \notag\\
+                    &+
+                    M_{\Gamma}^n
+                    \|\vect{V}_\mathrm{G}\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})}
+                    \|T_h\|_{L^2(\Gamma_\mathrm{out})}.
+                \end{align}
+                Since $-\mathbf{1}_A F_\mathrm{G}^\prime(P^n)\ge 0$ on
+                $\Omega$, \eqref{eq:app-outlet-small-negative} gives
+                \[
+                    a_L^n(q_h,q_h)
+                    \ge
+                    \gamma_\mathrm{G}^n
+                    \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2
+                    +
+                    \gamma_\mathrm{S}^n
+                    \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2
+                    -
+                    \eta_T^n \|T_h\|_{L^2(\Gamma_\mathrm{out})}^2.
+                \]
+                Lemma~\ref{lem:Zh-trace} implies
+                $\|T_h\|_{L^2(\Gamma_\mathrm{out})}
+                \le C_{\mathrm{L,\Gamma}}
+                \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}$, so
+                \[
+                    a_L^n(q_h,q_h)
+                    \ge
+                    \gamma_\mathrm{G}^n
+                    \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2
+                    +
+                    \left(
+                        \gamma_\mathrm{S}^n
+                        - \eta_T^n C_{\mathrm{L,\Gamma}}^2
+                    \right)
+                    \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2.
+                \]
+
+                Set
+                \[
+                    a
+                    :=
+                    \|\vect{V}_\mathrm{G}\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})},
+                    \qquad
+                    b
+                    :=
+                    \|T_h\|_{L^2(\Gamma_\mathrm{out})}.
+                \]
+                Weighted Young's inequality yields
+                \[
+                    \theta^n M_{\Gamma}^n ab
+                    \le
+                    \kappa^n\nu_h^n a^2
+                    +
+                    \frac{(\theta^n M_{\Gamma}^n)^2}{4\kappa^n\nu_h^n}b^2.
+                \]
+                Combining this with \eqref{eq:app-aN-explicit} gives
+                \begin{align*}
+                    a_{\theta,\nu_h}^n(q_h,q_h)
+                    \ge&\;
+                    \delta_{\mathrm{G},\theta}^n
+                    \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2 \\
+                    &+
+                    \widetilde{\delta}_{\mathrm{S},\theta,\nu}^n
+                    \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2
+                    +
+                    (1-\kappa^n)\nu_h^n
+                    \|\vect{V}_\mathrm{G}\cdot\vect{n}\|_{L^2(\Gamma_\mathrm{out})}^2.
+                \end{align*}
+                An application of Lemma~\ref{lem:Zh-trace} completes the
+                proof.
+            \end{proof}
+
+            \subsubsection{Proof of Theorem~\ref{thm:linearized-wellposed}}
+            \label{app:proof-thm-linearized}
+
+            \begin{proof}[Proof of Theorem~\ref{thm:linearized-wellposed}]
+                Proposition~\ref{prop:mixed-constraint-backbone} gives
+                continuity and a mesh-uniform inf-sup constant for $b$ in the
+                norm pair
+                $\|\cdot\|_{Q_{h,\Gamma}}$--$\|\cdot\|_{W_h}$.
+                Lemma~\ref{lem:a-theta-cont} shows that
+                $a_{\theta,\nu_h}^n$ is continuous on
+                $Q_h\times Q_h$ with respect to
+                $\|\cdot\|_{Q_{h,\Gamma}}$, while
+                Proposition~\ref{prop:trace-coercivity} gives coercivity of
+                $a_{\theta,\nu_h}^n$ on $Z_h=\ker b$.
+
+                Under Assumption~\ref{ass:coefficient-regime}, all of the
+                continuity, inf-sup, and coercivity constants entering these
+                statements are bounded independently of $h$. Since
+                $q^n\in\widetilde{Q}_h$, the coefficient functions in
+                $\mathcal{A}(q^n;\widehat{q})$ are bounded on their compact
+                admissible ranges, so $\mathcal{A}(q^n;\cdot)$ defines a
+                bounded functional on $Q_{h,\Gamma}$. Likewise,
+                $\ell\in W_h^\ast$ by the normal-trace bound
+                \eqref{eq:app-trace} and the fixed inlet and outlet data, and
+                $b(q^n,\cdot)\in W_h^\ast$ by
+                Proposition~\ref{prop:mixed-constraint-backbone}.
+
+                The Brezzi theory for mixed saddle-point problems
+                \cite[Chapter~4]{BoffiBrezziFortin2013} therefore applies to
+                \eqref{eqs:linearized-subproblem-augmented}, yielding
+                existence, uniqueness, and the stability bound stated in the
+                theorem. The constant $C_{\mathrm{wp}}$ depends only on the
+                $h$-independent bounds from
+                Assumption~\ref{ass:coefficient-regime} and on the standard
+                mixed-FEM constants, and is therefore independent of $h$.
+            \end{proof}
+
+            \subsubsection{Local admissible backtracking}
+            \label{app:admissible-backtracking}
+
+            \begin{proof}[Proof of Proposition~\ref{prop:solver-consequence}]
+                Because $Q_h$ and
+                $\mathcal{M}_d(\mathcal{E}_h^\mathrm{out})$ are
+                finite-dimensional, each cellwise or edgewise polynomial in the
+                definitions of the box constraints depends continuously on the
+                coefficient vector of $q_h$. Since only finitely many cells and
+                outlet edges are involved, the box-margin map
+                $m_{\mathrm{box}}:Q_h\to\mathbb{R}$ is continuous.
+
+                For the outlet-coupling margin, fix a basis
+                $\{\psi_j\}_{j=1}^{N_\Gamma}$ of
+                $\mathcal{M}_d(\mathcal{E}_h^\mathrm{out})$ and define the
+                symmetric matrix
+                $G(q_h)\in\mathbb{R}^{N_\Gamma\times N_\Gamma}$ by
+                \[
+                    G(q_h)_{ij}
+                    :=
+                    \left\langle
+                        \left(
+                            \mat{K}_\mathrm{L}\Lambda_\mathrm{L}(T_h)
+                            \vect{V}_{\mathrm{G},h}
+                        \right)\cdot\vect{n}\,\psi_j,
+                        \psi_i
+                    \right\rangle_{\Gamma_\mathrm{out}}.
+                \]
+                Its entries depend continuously on $q_h$, so the smallest
+                eigenvalue of $G(q_h)$, which is exactly
+                $m_{\Gamma}(q_h)$, is continuous. Therefore
+                \[
+                    m_{\mathrm{adm}}(q_h)
+                    =
+                    \min\!\left\{
+                        m_{\mathrm{box}}(q_h),\,
+                        m_{\Gamma}(q_h)
+                    \right\}
+                \]
+                is continuous on $Q_h$.
+
+                Since $q^n\in\widetilde{Q}_h^\mathrm{int}$, we have
+                $m_{\mathrm{adm}}(q^n)>0$. By continuity, there exists
+                $\varepsilon_n>0$ such that
+                $m_{\mathrm{adm}}(q_h)>0$ whenever
+                $\|q_h-q^n\|_{Q_{h,\Gamma}}<\varepsilon_n$.
+                If $\delta q=0$, any positive value of $\alpha_{\max}^n$
+                works. Otherwise, set
+                $\alpha_{\max}^n:=\varepsilon_n/\|\delta q\|_{Q_{h,\Gamma}}$.
+                Then
+                \[
+                    \|q^n+\alpha\delta q-q^n\|_{Q_{h,\Gamma}}
+                    =
+                    \alpha\|\delta q\|_{Q_{h,\Gamma}}
+                    \le
+                    \varepsilon_n
+                    \qquad
+                    \forall\,\alpha\in[0,\alpha_{\max}^n],
+                \]
+                which implies
+                $q^n+\alpha\delta q\in\widetilde{Q}_h^\mathrm{int}$ on that
+                interval. This proves the claim.
+            \end{proof}
 
             \subsection{Measurement-specific scaling and specialization}
             \label{app:scaled-derivation}
@@ -2361,8 +2458,9 @@ therefore treated as fixed solver settings rather than physical data.
 	    $\mu_Q$ and $\delta_h$ can absorb the mixed terms and recover a
 	    coercive bound on all of $Z_h$ without appealing to the cone
 	    restriction.  We do not optimize the resulting algebraic threshold
-	    conditions here, since the main text already provides the cleaner
-	    Route~A and Route~B statements used in the analysis.
+	    conditions here, since this appendix material is retained only as
+	    background while the main text emphasizes the safeguarded
+	    formulation used for the numerical method.
 	    \end{chgblock}
 
 	    \begin{lemma}

@@ -8,14 +8,14 @@ Create a phased submission tracker for turning `research/papers/manuscripts/flow
 
 ## Checklist Content
 
-- [ ] Phase 1: Manuscript restructuring.
+- [x] Phase 1: Manuscript restructuring.
 - [x] Move the current derivation from the main text into an appendix; keep the main model statement at the scaled-equation level used in the memo.
 - [x] Remove discussion centered on manuscript equations `(18)` and `(19)` as derivational targets; treat that material as already built into the model.
 - [x] Add a short main-text explanation of the key parameters and functions that remain visible in the scaled model.
 - [x] Move Lemma 1, its proof, and the reduction-to-1D argument to the appendix.
 - [x] Rewrite the abstract and introduction so the paper no longer sells the method primarily through 1D reduction; keep 2D applicability as the main framing.
-- [ ] Replace the current Section 5 with a shorter memo-based section containing only the essentials: RT/DG spaces, nonlinear saddle formulation, admissible iterate concept, memo linearization, and practical solver algorithm.
-- [ ] Move proof-heavy well-posedness details out of the main body unless a short theorem statement is needed for narrative support.
+- [x] Replace the current Section 5 with a shorter memo-based section containing only the essentials: RT/DG spaces, nonlinear saddle formulation, admissible iterate concept, memo linearization, and practical solver algorithm.
+- [x] Move proof-heavy well-posedness details out of the main body unless a short theorem statement is needed for narrative support.
 
 - [ ] Phase 2: Solver migration and code alignment.
 - [ ] Make `FlowCell` in `src/flowcell/flow_cell.py` the primary implementation path for the submission.
@@ -25,7 +25,7 @@ Create a phased submission tracker for turning `research/papers/manuscripts/flow
 - [ ] Add a small benchmark task comparing robustness and runtime of the memo-reference PETSc path and the DOLFINx/multiphenicsx path; treat this as validation, not as a blocker for making `flow_cell.py` primary.
 
 - [ ] Phase 3: Diagnostics and numerical experiments.
-- [ ] Retire the old main-text emphasis on `t_1^k`, `t_2^k`, `t_3^k`, and `t_4^k`; keep them only if they remain useful as development diagnostics.
+- [x] Retire the old main-text emphasis on `t_1^k`, `t_2^k`, `t_3^k`, and `t_4^k`; keep them only if they remain useful as development diagnostics.
 - [ ] Track memo-native diagnostics during development: residual norm, accepted step length, line-search rejections, chosen `theta/mu/nu`, admissibility margins, outlet-coupling margin, mass-balance errors, and fallback-to-full-Newton usage.
 - [ ] Regenerate the convergence-study figures corresponding to current Figures 3 to 6 using the new solver path.
 - [ ] Regenerate the gas-velocity figures corresponding to current Figures 7 to 10 with the new outlet-flow and velocity calculation.
@@ -45,7 +45,7 @@ Create a phased submission tracker for turning `research/papers/manuscripts/flow
 - [ ] Add cross-checks on tiny meshes between `flow_cell.py` and the memo-reference 2D PETSc solver.
 - [ ] Keep or extend integration tests that require converged admissible states, finite outlet quantities, and reasonable residual reduction.
 - [ ] Add regression coverage for the new convergence-study and parameter-fit entry points.
-- [ ] Rebuild the manuscript with `make latex-flow-cell` after each major paper rewrite stage.
+- [x] Rebuild the manuscript with `make latex-flow-cell` after each major paper rewrite stage.
 
 ## Assumptions
 

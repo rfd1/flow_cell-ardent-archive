@@ -9,6 +9,7 @@ research assets, scripts, tooling, and the generated-artifact workflow.
    :caption: Guide
 
    getting-started
+   memo-solver
    repo-map
    workflows/index
    api/index

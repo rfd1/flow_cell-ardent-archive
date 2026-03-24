@@ -4,7 +4,7 @@ Submission target: Computational Geosciences
 
 ## Summary
 
-Create a phased submission tracker for turning `research/papers/manuscripts/flow-cell.tex` into a paper whose primary numerical method is the 2D memo formulation from `research/papers/manuscripts/memo-new-linearization.tex`, with the production solver centered on `src/flowcell/flow_cell.py`.
+Create a phased submission tracker for turning `research/papers/manuscripts/flow-cell.tex` into a paper whose primary numerical method is the 2D memo formulation from `research/papers/manuscripts/memo-new-linearization.tex`, with the production solver centered on `src/flowcell/memo_flow_cell.py`.
 
 ## Checklist Content
 
@@ -18,11 +18,11 @@ Create a phased submission tracker for turning `research/papers/manuscripts/flow
 - [x] Move proof-heavy well-posedness details out of the main body unless a short theorem statement is needed for narrative support.
 
 - [ ] Phase 2: Solver migration and code alignment.
-- [ ] Make `FlowCell` in `src/flowcell/flow_cell.py` the primary implementation path for the submission.
-- [ ] Port the memo-style iteration structure into `FlowCell`: Picard-to-Newton continuation via `theta`, outlet regularization via `nu`, and any extra safeguard only when numerically necessary.
-- [ ] Keep `flow_cell_2d_petsc.py` as the reference implementation for verifying algebra, admissibility logic, and small-mesh behavior.
-- [ ] Standardize the outlet-flow calculation used by solver, experiments, and manuscript so parameter fitting and reported velocities use one definition.
-- [ ] Add a small benchmark task comparing robustness and runtime of the memo-reference PETSc path and the DOLFINx/multiphenicsx path; treat this as validation, not as a blocker for making `flow_cell.py` primary.
+- [x] Make `MemoFlowCell` in `src/flowcell/memo_flow_cell.py` the primary documented implementation path for the submission.
+- [x] Route the active public API through the memo-style iteration structure (`theta`, `mu`, `nu`) and keep the implementation focused on the memo algorithm rather than the older solver variants.
+- [x] Keep `flow_cell_2d_petsc.py` as the internal reference implementation for verifying algebra, admissibility logic, and small-mesh behavior.
+- [x] Standardize the outlet-flow calculation used by solver, experiments, and manuscript-facing scripts so parameter fitting and reported velocities use one definition.
+- [ ] Decide whether a benchmark comparing the memo public API and the internal reference backend is still worth keeping once the simplified solver path is stable.
 
 - [ ] Phase 3: Diagnostics and numerical experiments.
 - [x] Retire the old main-text emphasis on `t_1^k`, `t_2^k`, `t_3^k`, and `t_4^k`; keep them only if they remain useful as development diagnostics.
@@ -35,22 +35,22 @@ Create a phased submission tracker for turning `research/papers/manuscripts/flow
 
 ## Interfaces To Update
 
-- [ ] `FlowCell` constructor and scripts should expose the memo iteration controls and record iteration history in a form suitable for plots and tables.
-- [ ] Convergence and parameter-fit scripts should target the memo-based 2D production solver rather than the legacy 1D-centered workflow.
+- [x] `MemoFlowCell` and its scripts should expose the memo iteration controls and record iteration history in a form suitable for plots and tables.
+- [x] Convergence and parameter-fit scripts should target the memo-based 2D production solver rather than the legacy 1D-centered workflow.
 - [ ] Manuscript references to spaces, unknown ordering, and solver steps should match the implementation actually used for figures and fitting.
 
 ## Test Plan
 
-- [ ] Add unit coverage for memo parameter selection and update logic, plus outlet-flow computation.
-- [ ] Add cross-checks on tiny meshes between `flow_cell.py` and the memo-reference 2D PETSc solver.
-- [ ] Keep or extend integration tests that require converged admissible states, finite outlet quantities, and reasonable residual reduction.
+- [x] Add unit coverage for memo parameter selection and update logic, plus outlet-flow computation.
+- [x] Add cross-checks on tiny meshes between `MemoFlowCell` and the memo-reference 2D PETSc solver.
+- [x] Keep or extend integration tests that require converged admissible states, finite outlet quantities, and reasonable residual reduction.
 - [ ] Add regression coverage for the new convergence-study and parameter-fit entry points.
 - [x] Rebuild the manuscript with `make latex-flow-cell` after each major paper rewrite stage.
 
 ## Assumptions
 
 - [ ] Phased tracker is preferred over a flat backlog.
-- [ ] `src/flowcell/flow_cell.py` is the primary solver target; the memo-exact 2D PETSc solver remains a validation tool.
+- [x] `src/flowcell/memo_flow_cell.py` is the primary public solver target; `flow_cell_2d_petsc.py` remains an internal validation tool.
 - [ ] The checklist should cover scientific merge work first, then submission polish.
 - [ ] Journal-format conversion, bibliography cleanup, confidential-header removal, authors and affiliations, and reproducibility statements belong in a final submission phase after figures and solver results are stable.
 - [ ] Current figure numbers are treated as placeholders for the existing manuscript numbering and may shift after restructuring.

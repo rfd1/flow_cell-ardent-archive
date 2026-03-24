@@ -1,4 +1,4 @@
-"""Drive the main compare-to-flow-cell simulation sweep."""
+"""Drive the main compare-to-measurement memo-solver sweep."""
 
 from pathlib import Path
 import sys
@@ -20,13 +20,8 @@ DATA_DIR = PROJECT_ROOT / "research" / "data" / "compare_to_flow_cell"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from flowcell.flow_cell import (
-    DEFAULT_BOUNDARY_STABILIZATION_DELTA,
-    FlowCell,
-    Parameters,
-)
+from flowcell.memo_flow_cell import MemoFlowCell, MemoIterationControls, MemoParameters
 from flowcell.paths import SIMULATION_ARTIFACTS_DIR, ensure_dir
-from flowcell.units import psig_to_Pa, R_SI_UNITS
 
 
 OUTPUT_DIR = ensure_dir(SIMULATION_ARTIFACTS_DIR / "compare_to_flow_cell")
@@ -59,36 +54,39 @@ def main(file, num_points=10, k=3,
     }
     for i in range(len(Pws)):
         print("Pw = ", Pws[i])
-        params = Parameters(p_f__psig=Pfin, p_w__psig=Pws[i])
+        params = MemoParameters(p_f__psig=Pfin, p_w__psig=Pws[i])
         params.scale()
-        params.K_yy = FITTED_K_YY_SCALE * params.K_yy
+        params.K_G *= FITTED_K_YY_SCALE
+        params.K_L *= FITTED_K_YY_SCALE
         pi = FITTED_PI_SCALE * params.pi
         characteristic_flux_through_membrane = pi * params.p_f * params.l_x * params.l_y
 
-        kwargs = dict(k=k, varphi=varphi, **params.make_kwargs())
-        kls = FlowCell(num_refinements=num_refinements,
-                       structured=False,
-                       boundary_stabilization_delta=DEFAULT_BOUNDARY_STABILIZATION_DELTA,
-                       **kwargs)
+        d = max(int(k) - 1, 0)
+        controls = MemoIterationControls(parameter_update="fixed", theta_fixed=1.0, mu_fixed=0.0, nu_fixed=1.0e-3)
+        kls = MemoFlowCell(
+            d=d,
+            varphi=varphi,
+            num_refinements=num_refinements,
+            controls=controls,
+            **params.make_kwargs(),
+        )
         kls.assemble()
 
         try:
-            P, Vg, Ug, s, Vs, Ul, L = kls.solve_iteratively()
-
-            kls.compute_dimensionless_outlet_velocities(Ug, Ul)
-            Ugas_sim_dimensional = kls.Ug_out*characteristic_flux_through_membrane
-            Uwater_sim_dimensional = kls.Ul_out*characteristic_flux_through_membrane
-            kls.compute_s_out(L)
+            solution = kls.solve()
+            observables = kls.outlet_observables(solution)
+            Ugas_sim_dimensional = observables.ug_out * characteristic_flux_through_membrane
+            Uwater_sim_dimensional = observables.ul_out * characteristic_flux_through_membrane
 
             data["Vg out"][i] = np.nan
             data["Vl out"][i] = np.nan
-            data["s out"][i] = kls.s_out
+            data["s out"][i] = observables.s_out
             data["Vg bot"][i] = np.nan
             data["Vl bot"][i] = np.nan
 
             data["Vg out mixed"][i] = Ugas_sim_dimensional
             data["Vl out mixed"][i] = Uwater_sim_dimensional
-        except AssertionError:
+        except RuntimeError:
             data["Vg out"][i] = np.nan
             data["Vl out"][i] = np.nan
             data["s out"][i] = np.nan

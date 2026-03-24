@@ -1,8 +1,9 @@
-"""Full mixed flow-cell model based on DOLFINx and multiphenicsx."""
+"""Legacy DOLFINx/multiphenicsx solver retained for historical reference."""
 
 import numpy as np
 import time
 from functools import partial
+from typing import Callable
 import dolfinx
 from dolfinx.fem import (Function, functionspace, Expression,
                          dirichletbc, locate_dofs_geometrical,
@@ -30,6 +31,7 @@ from flowcell.units import (inches_to_meters, celcius_to_kelvin,
 from flowcell.van_genuchten_m import (
     VGM_Expressions, lm_l_below_cut, lm_g_below_cut, p_c_prime_below_cut,
     lm_l_prime_below_cut, negative_lmlpcp_p_below_cut)
+from flowcell.solver_diagnostics import IterationControls, OutletObservables
 
 
 # better error handling
@@ -41,6 +43,10 @@ DEFAULT_SATURATION_FLOOR = 1.0e-8
 DEFAULT_VELOCITY_H1_REGULARIZATION_EPSILON = 0.0
 DEFAULT_JACOBIAN_MASS_SHIFT = 0.0
 DEFAULT_FRACTION_TO_BOUNDARY_SAFETY = 0.99
+DEFAULT_THETA_INITIAL = 1.0
+DEFAULT_THETA_INCREMENT = 0.0
+DEFAULT_MU_MIN = 0.0
+DEFAULT_NU_MIN = 0.0
 ADAPTIVE_OUTLET_REGULARIZATION_MAX_STAGES = 12
 ADAPTIVE_OUTLET_REGULARIZATION_STAGE_MAX_IT = 25
 ADAPTIVE_OUTLET_REGULARIZATION_CLEANUP_MAX_IT = 80
@@ -147,6 +153,14 @@ class FlowCell:
                  enforce_saturation_upper_bound: bool = False,
                  enforce_trace_bounds: bool = False,
                  fraction_to_boundary_safety: float = DEFAULT_FRACTION_TO_BOUNDARY_SAFETY,
+                 parameter_update: str | Callable[..., dict] = "auto",
+                 theta_initial: float = DEFAULT_THETA_INITIAL,
+                 theta_increment: float = DEFAULT_THETA_INCREMENT,
+                 mu_min: float = DEFAULT_MU_MIN,
+                 nu_min: float = DEFAULT_NU_MIN,
+                 theta_fixed: float | None = None,
+                 mu_fixed: float | None = None,
+                 nu_fixed: float | None = None,
                  mesh_output_dir=None):
 
         # assert that varphi is consistent with N
@@ -201,8 +215,28 @@ class FlowCell:
         self.R = Constant(self.mesh, default_scalar_type(R))
         self.v = Constant(self.mesh, default_scalar_type(v))
         self.beta = Constant(self.mesh, default_scalar_type(beta))
-        self.boundary_stabilization_delta = float(boundary_stabilization_delta)
-        self.velocity_h1_regularization_epsilon = float(velocity_h1_regularization_epsilon)
+        resolved_boundary_delta = float(boundary_stabilization_delta)
+        if nu_fixed is not None:
+            if (
+                resolved_boundary_delta > 0.0
+                and not np.isclose(resolved_boundary_delta, float(nu_fixed))
+            ):
+                raise ValueError(
+                    "boundary_stabilization_delta and nu_fixed must agree when both are provided"
+                )
+            resolved_boundary_delta = float(nu_fixed)
+        resolved_velocity_epsilon = float(velocity_h1_regularization_epsilon)
+        if mu_fixed is not None:
+            if (
+                resolved_velocity_epsilon > 0.0
+                and not np.isclose(resolved_velocity_epsilon, float(mu_fixed))
+            ):
+                raise ValueError(
+                    "velocity_h1_regularization_epsilon and mu_fixed must agree when both are provided"
+                )
+            resolved_velocity_epsilon = float(mu_fixed)
+        self.boundary_stabilization_delta = resolved_boundary_delta
+        self.velocity_h1_regularization_epsilon = resolved_velocity_epsilon
         self.jacobian_mass_shift = float(jacobian_mass_shift)
         self.pressure_floor = float(pressure_floor)
         self.saturation_floor = float(saturation_floor)
@@ -211,6 +245,14 @@ class FlowCell:
         self.enforce_saturation_upper_bound = bool(enforce_saturation_upper_bound)
         self.enforce_trace_bounds = bool(enforce_trace_bounds)
         self.fraction_to_boundary_safety = float(fraction_to_boundary_safety)
+        self.parameter_update = parameter_update
+        self.theta_initial = float(theta_initial)
+        self.theta_increment = float(theta_increment)
+        self.mu_min = float(mu_min)
+        self.nu_min = float(nu_min)
+        self.theta_fixed = None if theta_fixed is None else float(theta_fixed)
+        self.mu_fixed = None if mu_fixed is None else float(mu_fixed)
+        self.nu_fixed = None if nu_fixed is None else float(nu_fixed)
         self.outlet_regularization_shift = Constant(
             self.mesh,
             default_scalar_type(self.boundary_stabilization_delta)
@@ -306,6 +348,9 @@ class FlowCell:
 
         self.n_y = ufl.unit_vector(1, 2)
         self._last_fraction_to_boundary_scale = 1.0
+        self.latest_parameters: IterationControls | None = None
+        self.latest_requested_parameters: IterationControls | None = None
+        self.latest_outlet_observables: OutletObservables | None = None
         self.init_iterative()
 
     def print_dimensionless_parameters(self):
@@ -849,6 +894,57 @@ class FlowCell:
                 return False
         return True
 
+    def _select_iteration_controls(
+        self,
+        *,
+        eta: float | None = None,
+        epsilon: float | None = None,
+        theta_previous: float | None = None,
+    ) -> tuple[IterationControls, IterationControls]:
+        eta_value = float(self.boundary_stabilization_delta if eta is None else eta)
+        epsilon_value = float(
+            self.velocity_h1_regularization_epsilon if epsilon is None else epsilon
+        )
+        requested_theta = 1.0
+        if callable(self.parameter_update):
+            payload = self.parameter_update(
+                self,
+                {
+                    "theta_previous": theta_previous,
+                    "eta": eta_value,
+                    "epsilon": epsilon_value,
+                },
+            )
+            requested_theta = float(payload.get("theta", 1.0))
+            mu = float(payload.get("mu", max(self.mu_min, epsilon_value)))
+            nu = float(payload.get("nu", max(self.nu_min, eta_value)))
+        else:
+            if self.parameter_update not in {"auto", "fixed", "legacy"}:
+                raise ValueError(
+                    "parameter_update must be 'auto', 'fixed', 'legacy', or a callable"
+                )
+            if self.theta_fixed is not None:
+                requested_theta = self.theta_fixed
+            mu = self.mu_fixed if self.mu_fixed is not None else max(self.mu_min, epsilon_value)
+            nu = self.nu_fixed if self.nu_fixed is not None else max(self.nu_min, eta_value)
+
+        # The DOLFINx backend still uses the full nonlinear Jacobian.
+        actual = IterationControls(theta=1.0, mu=float(mu), nu=float(nu))
+        requested = IterationControls(
+            theta=float(requested_theta),
+            mu=float(mu),
+            nu=float(nu),
+        )
+        self.latest_parameters = actual
+        self.latest_requested_parameters = requested
+        return actual, requested
+
+    def current_iteration_controls(self) -> IterationControls:
+        if self.latest_parameters is not None:
+            return self.latest_parameters
+        controls, _ = self._select_iteration_controls()
+        return controls
+
     def _set_boundary_stabilization(self, delta_h: float):
         self.boundary_stabilization_delta = float(delta_h)
         self.outlet_regularization_shift.value = default_scalar_type(delta_h)
@@ -873,12 +969,19 @@ class FlowCell:
 
     def _store_snes_history(self, problem, include_well_posedness=False):
         fnorms, lit_counts = problem._snes.getConvergenceHistory()
+        controls = self.current_iteration_controls()
+        requested = self.latest_requested_parameters or controls
         self.iteration_history = [
             {
                 "iteration": i,
                 "boundary_stabilization_delta": self.boundary_stabilization_delta,
                 "velocity_h1_regularization_epsilon": self.velocity_h1_regularization_epsilon,
                 "jacobian_mass_shift": self.jacobian_mass_shift,
+                "theta": controls.theta,
+                "theta_requested": requested.theta,
+                "mu": controls.mu,
+                "nu": controls.nu,
+                "linearization": "full_newton",
                 "fnorm": fnorm,
                 "linear_its": int(lits),
             }
@@ -927,9 +1030,15 @@ class FlowCell:
             )
 
             print("k = %i, t1k: %7.5f, t2k: %7.5f" % (count, t1k, t2k))
+            controls, requested = self._select_iteration_controls()
             self.iteration_history.append({
                 "iteration": count,
                 "boundary_stabilization_delta": self.boundary_stabilization_delta,
+                "theta": controls.theta,
+                "theta_requested": requested.theta,
+                "mu": controls.mu,
+                "nu": controls.nu,
+                "linearization": "full_newton",
                 "alpha_Vs": alpha_Vs,
                 "alpha_Vg": alpha_Vg,
                 "coeff_Vg": coeffs[0],
@@ -1017,6 +1126,10 @@ class FlowCell:
             self._restore_solution_state(self.problem.u, best_state)
             self._set_outlet_regularization_shift(eta)
             self._set_velocity_h1_regularization_shift(epsilon)
+            controls, requested = self._select_iteration_controls(
+                eta=eta,
+                epsilon=epsilon,
+            )
             self.problem._snes.setTolerances(
                 max_it=ADAPTIVE_OUTLET_REGULARIZATION_STAGE_MAX_IT
             )
@@ -1040,6 +1153,11 @@ class FlowCell:
                     "eta_shift": eta,
                     "epsilon_shift": epsilon,
                     "jacobian_mass_shift": self.jacobian_mass_shift,
+                    "theta": controls.theta,
+                    "theta_requested": requested.theta,
+                    "mu": controls.mu,
+                    "nu": controls.nu,
+                    "linearization": "full_newton",
                     "fnorm_before": best_norm,
                     "fnorm_after": trial_norm,
                     "fraction_to_boundary_scale": self._last_fraction_to_boundary_scale,
@@ -1282,16 +1400,60 @@ class FlowCell:
 
     def compute_dimensionless_outlet_velocities(self, Ug, Ul):
         self.Ug_out = assemble_scalar(form(
-            Ug*self.dGt
+            ufl.dot(Ug, self.n_y)*self.dGt
         ))
         self.Ul_out = assemble_scalar(form(
-            Ul*self.dGt
+            ufl.dot(Ul, self.n_y)*self.dGt
         ))
 
     def compute_s_out(self, L):
         self.s_out = assemble_scalar(form(
             L*self.dGt
         ))
+
+    def outlet_observables(self, solution=None) -> OutletObservables:
+        if solution is None:
+            if not hasattr(self, "problem"):
+                raise RuntimeError("Call assemble() and solve_iteratively() before requesting outlet observables")
+            solution = self.problem.u
+        P, Vg, Ug, s, Vs, Ul, L = solution
+        del Vg, Vs
+        self.compute_dimensionless_outlet_velocities(Ug, Ul)
+        self.compute_s_out(L)
+        self.get_mass_balance_error_mixed(Ul, Ug, s, P)
+        observables = OutletObservables(
+            ug_out=float(self.Ug_out),
+            ul_out=float(self.Ul_out),
+            s_out=float(self.s_out),
+            eg_mixed=float(self.Eg_mixed),
+            el_mixed=float(self.El_mixed),
+            eg_mixed_bot=float(self.Eg_mixed_bot),
+        )
+        self.latest_outlet_observables = observables
+        return observables
+
+    def solver_diagnostics(self, solution=None) -> dict[str, float | int | str | None]:
+        observables = self.outlet_observables(solution=solution)
+        controls = self.current_iteration_controls()
+        requested = self.latest_requested_parameters or controls
+        final_fnorm = np.nan
+        snes_reason = None
+        if hasattr(self, "problem"):
+            final_fnorm = self._latest_snes_fnorm(self.problem)
+            snes_reason = int(self.problem._snes.getConvergedReason())
+        return {
+            "backend": "dolfinx_multiphenicsx",
+            "theta": controls.theta,
+            "theta_requested": requested.theta,
+            "mu": controls.mu,
+            "nu": controls.nu,
+            "iteration_count": len(self.iteration_history),
+            "adaptive_iteration_count": len(self.adaptive_iteration_history),
+            "final_residual": float(final_fnorm),
+            "snes_reason": snes_reason,
+            "fallback_to_full_newton": False,
+            **observables.as_dict(),
+        }
 
     def compute_stream_info(self, s, Pg, k_yy,
                             h, p_f, d_f, mu_g):

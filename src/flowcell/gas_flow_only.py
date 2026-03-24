@@ -1,4 +1,4 @@
-"""Gas-only flow model used for reduced convergence studies."""
+"""Legacy gas-only model retained for historical reference."""
 
 import numpy as np
 from petsc4py import PETSc

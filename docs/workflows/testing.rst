@@ -23,10 +23,12 @@ Test Layout
      - Mesh-refinement checks for interpolation- and norm-based error helpers.
    * - ``tests/unit/test_hand_Gateau.py``
      - Gateaux derivative and Jacobian consistency checks.
-   * - ``tests/integration/test_flow_cell_petsc.py``
-     - PETSc-backed regression tests for the lightweight 1D solver path.
-   * - ``tests/integration/test_flow_cell_stabilized.py``
-     - Slow smoke tests for the full stabilized flow-cell solve.
+   * - ``tests/unit/test_memo_flow_cell.py``
+     - Public memo-solver API checks.
+   * - ``tests/integration/test_memo_flow_cell_integration.py``
+     - Active memo-solver integration coverage.
+   * - ``tests/integration/test_flow_cell_2d_petsc_integration.py``
+     - Cross-checks against the internal memo reference backend.
 
 Running Tests
 -------------
@@ -35,8 +37,8 @@ Running Tests
 
    pytest --collect-only -q
    pytest tests/unit -q
-   pytest tests/integration/test_flow_cell_petsc.py -q
-   pytest -m slow tests/integration/test_flow_cell_stabilized.py -q
+   pytest tests/unit/test_memo_flow_cell.py -q
+   pytest tests/integration/test_memo_flow_cell_integration.py -q
 
 Markers
 -------

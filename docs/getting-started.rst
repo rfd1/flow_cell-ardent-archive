@@ -8,14 +8,14 @@ routine outputs land under ``artifacts/``. The quickest way to get oriented is:
 
    .. code-block:: bash
 
-      python -m pip install -e ".[dev,docs]"
+      python -m pip install -e ".[dev]"
 
 2. Run the fast checks:
 
    .. code-block:: bash
 
       pytest tests/unit -q
-      pytest tests/integration/test_flow_cell_petsc.py -q
+      pytest tests/integration/test_memo_flow_cell_integration.py -q
 
 3. Build the paper or slides:
 
@@ -31,7 +31,9 @@ routine outputs land under ``artifacts/``. The quickest way to get oriented is:
 
       make docs
 
-The HTML site is written to ``artifacts/docs/html``.
+The HTML site is written to ``artifacts/docs/html``. The first docs build also
+bootstraps a local Sphinx environment under ``artifacts/docs/.venv`` so it does
+not need write access to the shared Python installation.
 
 What Lives Where
 ----------------
@@ -65,13 +67,13 @@ Common Commands
    * - Task
      - Command
    * - Install editable package
-     - ``python -m pip install -e ".[dev,docs]"``
+     - ``python -m pip install -e ".[dev]"``
    * - Collect pytest suite
      - ``pytest --collect-only -q``
    * - Run fast unit tests
      - ``pytest tests/unit -q``
-   * - Run a representative PETSc integration test
-     - ``pytest tests/integration/test_flow_cell_petsc.py -q``
+   * - Run the active memo integration test
+     - ``pytest tests/integration/test_memo_flow_cell_integration.py -q``
    * - Build the default manuscript
      - ``make latex``
    * - Force a clean rebuild of the default manuscript

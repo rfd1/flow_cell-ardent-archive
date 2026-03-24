@@ -1,9 +1,10 @@
+"""Fit the memo-solver two-phase scales against tracked experiment data."""
+
 from pathlib import Path
 import sys
 
 import pandas as pd
 import numpy as np
-from scipy.optimize import minimize_scalar
 from petsc4py import PETSc
 
 # better error handling
@@ -18,13 +19,8 @@ DATA_DIR = PROJECT_ROOT / "research" / "data" / "compare_to_flow_cell"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from flowcell.units import R_SI_UNITS
 from flowcell.units import psig_to_Pa
-from flowcell.flow_cell import (
-    DEFAULT_BOUNDARY_STABILIZATION_DELTA,
-    FlowCell,
-    Parameters,
-)
+from flowcell.memo_flow_cell import MemoFlowCell, MemoIterationControls, MemoParameters
 
 
 def objective(x, k=3, varphi=0.1, num_refinements=4):
@@ -50,27 +46,29 @@ def objective(x, k=3, varphi=0.1, num_refinements=4):
         u_g = np.mean(u_gas[i*3:(i+1)*3])
         u_w = np.mean(u_water[i*3:(i+1)*3])
 
-        params = Parameters(p_f__psig=Pfin, p_w__psig=Pw)
+        params = MemoParameters(p_f__psig=Pfin, p_w__psig=Pw)
         params.scale()
-        params.K_yy *= K_yy_scale
-        kwargs = dict(k=k, varphi=varphi, **params.make_kwargs())
-        kls = FlowCell(
+        params.K_G *= K_yy_scale
+        params.K_L *= K_yy_scale
+        controls = MemoIterationControls(parameter_update="fixed", theta_fixed=1.0, mu_fixed=0.0, nu_fixed=1.0e-3)
+        kls = MemoFlowCell(
+            d=max(int(k) - 1, 0),
+            varphi=varphi,
             num_refinements=num_refinements,
-            structured=False,
-            boundary_stabilization_delta=DEFAULT_BOUNDARY_STABILIZATION_DELTA,
-            **kwargs,
+            controls=controls,
+            **params.make_kwargs(),
         )
         kls.assemble()
 
-        P, Vg, Ug, s, Vs, Ul, L = kls.solve_iteratively()
+        solution = kls.solve()
 
         pi = params.pi * pi_scale
         characteristic_flux_through_membrane = pi * params.p_f * params.l_x * params.l_y
         Uwater_dimensionless = u_w / characteristic_flux_through_membrane
         Ugas_dimensionless = u_g / characteristic_flux_through_membrane
-        kls.compute_dimensionless_outlet_velocities(Ug, Ul)
-        err_gas = Ugas_dimensionless - kls.Ug_out
-        err_water = Uwater_dimensionless - kls.Ul_out
+        observables = kls.outlet_observables(solution)
+        err_gas = Ugas_dimensionless - observables.ug_out
+        err_water = Uwater_dimensionless - observables.ul_out
         max_err_gas = max(max_err_gas, np.abs(err_gas))
         max_err_water = max(max_err_water, np.abs(err_water))
         # objective += 10.*np.abs(Ugas_dimensionless - kls.Ug_out)
@@ -89,4 +87,3 @@ if __name__ == "__main__":
     print(res)
     print("Optimal kappa:", res.x)
     print("Objective function value:", res.fun)
-"""Fit selected two-phase model scales against tracked experiment data."""

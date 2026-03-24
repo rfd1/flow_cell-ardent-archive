@@ -1,193 +1,250 @@
-"""Run the legacy unstructured convergence study for the full model."""
+"""Run the active memo-only unstructured convergence study."""
 
-from flowcell.flow_cell import (
-    DEFAULT_BOUNDARY_STABILIZATION_DELTA,
-    FlowCell,
-    Parameters,
-)
-import flowcell.plot_solution as plot_solution
-import matplotlib.pyplot as plt
-import numpy as np
-from dolfinx import default_scalar_type
-from flowcell.error import (error_L2_refined, error_H1_refined,
-                       E_HQQ2_refined, E_flux_refined,
-                       E_fluxonly, error_L2nodal_refined_coarse,
-                       E_fluxonly_not_mixed_space,
-                       error_L2nodal_refined)
-from flowcell.plot_convergence import compute_rate_and_plot
-from flowcell.paths import FIGURE_ARTIFACTS_DIR, SIMULATION_ARTIFACTS_DIR, ensure_dir
-from dolfinx.fem import Function
-from petsc4py import PETSc
+from __future__ import annotations
+
+import argparse
+import csv
 import os
-params = Parameters()
-params.scale()
+from pathlib import Path
+import sys
+from dataclasses import dataclass
 
-os.environ.setdefault("HDF5_USE_FILE_LOCKING", "FALSE")
+import numpy as np
 
+BASE_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = BASE_DIR.parent
+SRC_DIR = PROJECT_ROOT / "src"
 
-# better error handling
-PETSc.Sys.pushErrorHandler('python')
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
 
-
-BASE_DIR = os.path.dirname(__file__)
-PROJECT_ROOT = os.path.dirname(BASE_DIR)
-SIMULATION_DIR = ensure_dir(SIMULATION_ARTIFACTS_DIR)
-FIGURE_DIR = ensure_dir(FIGURE_ARTIFACTS_DIR)
-BOUNDARY_STABILIZATION_DELTA = float(
-    os.environ.get(
-        "FLOW_CELL_BOUNDARY_STABILIZATION_DELTA",
-        str(DEFAULT_BOUNDARY_STABILIZATION_DELTA),
-    )
+from flowcell.memo_flow_cell import (
+    MemoFlowCell,
+    MemoIterationControls,
+    MemoParameters,
+    MemoState,
 )
+from flowcell.paths import FIGURE_ARTIFACTS_DIR, SIMULATION_ARTIFACTS_DIR, ensure_dir
+
+
+SIMULATION_DIR = ensure_dir(SIMULATION_ARTIFACTS_DIR)
+ensure_dir(FIGURE_ARTIFACTS_DIR)
+DEFAULT_NU_FIXED = float(os.environ.get("FLOW_CELL_MEMO_NU_FIXED", "1.0e-3"))
+
+
+@dataclass
+class SolvedLevel:
+    refinement: int
+    solver: MemoFlowCell
+    state: MemoState
 
 
 def convergence_refinement_window(k: int) -> tuple[int, int]:
-    # Higher-order solutions hit the fine-mesh reference floor much sooner,
-    # so use a coarser window where the asymptotic slope is still visible.
+    if k >= 4:
+        return 1, 4
     if k >= 3:
         return 1, 5
-    return 3, 10
+    return 0, 4
 
 
-def make_errors_unstructured(
+def _make_solver(
     *,
-    num_refinements_min: int,
-    num_refinements_max: int,
-    **kwargs,
-):
-    solved_levels = []
-    previous_solution = None
-    for refinement in range(num_refinements_min, num_refinements_max + 1):
-        print(f"Solving refinement {refinement}")
-        kls = FlowCell(num_refinements=refinement, **kwargs)
-        if refinement == num_refinements_min:
-            kls.print_dimensionless_parameters()
-        kls.assemble()
-        solution = kls.solve_iteratively(initial_guess=previous_solution)
-        solved_levels.append((refinement, kls, solution))
-        previous_solution = solution
-
-    _, kls_refined, refined_solution = solved_levels[-1]
-    P_r, Vg_r, Ug_r, s_r, Vs_r, Ul_r, Lr = refined_solution
-    plot_solution.main(P_r, Vg_r, Ug_r, s_r, Vs_r, Ul_r)
-    zero_r = Function(kls_refined.V_Ug)
-    zero_r.x.array[:] = 0.0
-
-    # kls = FlowCell(N=N_0, num_refinements=0, **kwargs)
-    # kls.assemble()
-    # s_coarse, Pg_coarse = kls.solve_iteratively()
-    E_P = np.zeros(num_refinements_max-num_refinements_min,
-                   dtype=default_scalar_type)
-    E_Ug = E_P.copy()
-    E_Ul = E_P.copy()
-    Ul_norm = E_P.copy()
-    E_Vg = E_P.copy()
-    E_Vs = E_P.copy()
-    E_dUg = E_P.copy()
-    E_dUl = E_P.copy()
-    E_s = E_P.copy()
-    E_MBG = E_P.copy()
-    E_MBL = E_P.copy()
-    E_Ugbot = E_P.copy()
-    hs = E_P.copy()
-    num_nodes = E_P.copy()
-    refinements = np.zeros_like(E_P, dtype=np.int32)
-    for index, (refinement, kls, solution) in enumerate(solved_levels[:-1]):
-        P, Vg, Ug, s, Vs, Ul, Lr = solution
-        result = kls.assess_wp_t2k(s, P, Vs, Vg)
-        print("Refinement %i: Well-posedness result: %s" % (refinement, result))
-        result = kls.assess_wp_t1k(s, P, Vs, Vg)
-        print("Refinement %i: Well-posedness2 result: %s" % (refinement, result))
-
-        # kls.get_mass_balance_error(s, Pg)
-        # E_N[i] = kls.E_N
-        # E_W[i] = kls.E_W
-        # Ug, Ul = kls.solve_mixed_iteratively(s, Pg)
-        kls.get_mass_balance_error_mixed(Ul, Ug, s, P)
-        E_MBG[index] = kls.Eg_mixed
-        E_MBL[index] = kls.El_mixed
-        E_Ugbot[index] = kls.Eg_mixed_bot
-        E_P[index] = error_L2_refined(P, P_r)
-        E_Vg[index] = error_L2_refined(Vg, Vg_r)
-        E_Ug[index] = error_L2_refined(Ug, Ug_r)
-        E_dUg[index] = error_H1_refined(Ug, Ug_r)
-        E_s[index] = error_L2_refined(s, s_r)
-        E_Vs[index] = error_L2_refined(Vs, Vs_r)
-        E_Ul[index] = error_L2_refined(Ul, Ul_r)
-        E_dUl[index] = error_H1_refined(Ul, Ul_r)
-        hs[index] = kls.h
-        imap = Ul.function_space.dofmap.index_map  # Index map
-        num_nodes[index] = imap.size_global  # Number of global nodes
-        Ul_norm[index] = error_H1_refined(Ul, zero_r)
-        refinements[index] = refinement
-
-    return (E_P, E_Vg, E_Ug, E_dUg, E_s, E_Vs, E_Ul, E_dUl, hs, num_nodes,
-            E_MBG, E_MBL, E_Ugbot, Ul_norm, refinements)
-
-
-def test_unstructured(varphi=0.1, k=1):
-    params = Parameters()
-    params.scale()
-    num_refinements_min, num_refinements_max = convergence_refinement_window(k)
-    kwargs = dict(
-        k=k,
+    N: int,
+    k: int,
+    refinement: int,
+    varphi: float,
+    params: MemoParameters,
+) -> MemoFlowCell:
+    controls = MemoIterationControls(
+        parameter_update="fixed",
+        theta_fixed=1.0,
+        mu_fixed=0.0,
+        nu_fixed=DEFAULT_NU_FIXED,
+        residual_tol=1.0e-3,
+        step_tol=1.0e-2,
+        max_it=40,
+    )
+    return MemoFlowCell(
+        N=N,
+        d=max(k - 1, 0),
         varphi=varphi,
-        structured=False,
-        boundary_stabilization_delta=BOUNDARY_STABILIZATION_DELTA,
+        num_refinements=refinement,
+        controls=controls,
         **params.make_kwargs(),
     )
-    (E_P, E_Vg, E_Ug, E_dUg, E_s, E_Vs, E_Ul, E_dUl, hs, num_nodes,
-     E_MBG, E_MBL, E_Ugbot, Ul_norm, refinements) = make_errors_unstructured(
-         N=8,
-         num_refinements_min=num_refinements_min,
-         num_refinements_max=num_refinements_max,
-         **kwargs,
-     )
-
-    file = SIMULATION_DIR / ("output-flowcell-phi=%3.2f-k=%i-unstructured.csv" % (varphi, k))
-    with open(file, "w") as f:
-        f.write("refinement,h-min,P,Vg,Ug,dUg,s,Vs,Ul,dUl,Nv,E_MBG,E_MBL,E_Ugbot,Ul_norm\n")
-        for i in range(len(hs)):
-            f.write(
-                "%i,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e,%e\n" % (
-                    int(refinements[i]),
-                    hs[i], E_P[i], E_Vg[i], E_Ug[i], E_dUg[i],
-                    E_s[i], E_Vs[i], E_Ul[i], E_dUl[i],
-                    num_nodes[i], E_MBG[i], E_MBL[i], E_Ugbot[i], Ul_norm[i]
-                )
-            )
-
-    for (err, name) in [
-        (E_P, "P"),
-        (E_Vg, "Vg"),
-        (E_Ug, "Ug"),
-        (E_dUg, "dUg"),
-        (E_s, "s"),
-        (E_Vs, "Vs"),
-        (E_Ul, "Ul"),
-        (E_dUl, "dUl"),
-    ]:
-        fig, ax = plt.subplots()
-        slope, error = compute_rate_and_plot(hs, err, x_plot=refinements, ax=ax)
-        print(f"Slope of {name} with respect to h is {slope}, error is {error}")
-
-        ax.set_yscale('log', base=2)
-        ax.grid()
-        ax.set_xlabel("Refinement level, $r$")
-        ax.set_ylabel("Error")
-        fig.subplots_adjust(left=0.18)
-        name = "convergence-flow-cell-varphi%3.2f-%s.png" % (varphi, name)
-        file_name = FIGURE_DIR / name
-        fig.savefig(file_name, dpi=300, transparent=True)
-        plt.close(fig)
 
 
-if __name__ == '__main__':
-    # test_init_gas_pressure()
-    print("Testing iterative...............")
-    print(f"boundary_stabilization_delta = {BOUNDARY_STABILIZATION_DELTA:.5e}")
-    # test_iterative()
-    test_unstructured(k=1)
-    test_unstructured(k=2)
-    test_unstructured(k=3)
-    test_unstructured(k=4)
+def _transfer_to_reference(
+    coarse_solver: MemoFlowCell,
+    coarse_state: MemoState,
+    fine_solver: MemoFlowCell,
+) -> MemoState:
+    return fine_solver.transfer_state_from(coarse_solver, coarse_state)
+
+
+def _q_block_norm(ref_solver, field_name: str, diff: np.ndarray) -> float:
+    q_layout = ref_solver.q_layout
+    layout = {
+        "P": q_layout.P,
+        "S": q_layout.S,
+        "V_G": q_layout.V_G,
+        "V_S": q_layout.V_S,
+        "T": q_layout.T,
+    }[field_name]
+    mass = ref_solver.M_q[layout, layout]
+    return float(np.sqrt(max(diff @ mass @ diff, 0.0)))
+
+
+def _w_block_norm(ref_solver, field_name: str, diff: np.ndarray) -> float:
+    w_layout = ref_solver.w_layout
+    layout = {
+        "U_G": w_layout.U_G,
+        "U_L": w_layout.U_L,
+    }[field_name]
+    mass = ref_solver.M_w[layout, layout]
+    return float(np.sqrt(max(diff @ mass @ diff, 0.0)))
+
+
+def _field_errors(
+    coarse_solver: MemoFlowCell,
+    coarse_state: MemoState,
+    fine_solver: MemoFlowCell,
+    fine_state: MemoState,
+) -> dict[str, float]:
+    transferred = _transfer_to_reference(coarse_solver, coarse_state, fine_solver)
+    ref_solver = fine_solver.validation_backend
+    errors = {}
+    for field_name in ("P", "S", "V_G", "V_S", "T"):
+        diff = getattr(transferred, field_name) - getattr(fine_state, field_name)
+        errors[field_name] = _q_block_norm(ref_solver, field_name, diff)
+    for field_name in ("U_G", "U_L"):
+        diff = getattr(transferred, field_name) - getattr(fine_state, field_name)
+        errors[field_name] = _w_block_norm(ref_solver, field_name, diff)
+    return errors
+
+
+def solve_levels(
+    *,
+    N: int,
+    k: int,
+    varphi: float,
+    num_refinements_min: int,
+    num_refinements_max: int,
+) -> list[SolvedLevel]:
+    params = MemoParameters()
+    params.scale()
+    solved_levels: list[SolvedLevel] = []
+
+    for refinement in range(num_refinements_min, num_refinements_max + 1):
+        print(f"Solving memo convergence level k={k}, refinement={refinement}")
+        solver = _make_solver(
+            N=N,
+            k=k,
+            refinement=refinement,
+            varphi=varphi,
+            params=params,
+        )
+        solver.assemble()
+        if refinement == num_refinements_min:
+            solver.print_dimensionless_parameters()
+        state = solver.solve()
+        solved_levels.append(SolvedLevel(refinement=refinement, solver=solver, state=state))
+
+    return solved_levels
+
+
+def write_convergence_csv(
+    *,
+    N: int,
+    k: int,
+    varphi: float,
+    num_refinements_min: int | None = None,
+    num_refinements_max: int | None = None,
+) -> str:
+    if num_refinements_min is None or num_refinements_max is None:
+        num_refinements_min, num_refinements_max = convergence_refinement_window(k)
+    solved_levels = solve_levels(
+        N=N,
+        k=k,
+        varphi=varphi,
+        num_refinements_min=num_refinements_min,
+        num_refinements_max=num_refinements_max,
+    )
+    reference = solved_levels[-1]
+    rows: list[dict[str, float | int]] = []
+
+    for solved in solved_levels[:-1]:
+        observables = solved.solver.outlet_observables(solved.state)
+        errors = _field_errors(solved.solver, solved.state, reference.solver, reference.state)
+        rows.append(
+            {
+                "refinement": solved.refinement,
+                "h-min": solved.solver.h,
+                "P": errors["P"],
+                "s": errors["S"],
+                "Vg": errors["V_G"],
+                "Vs": errors["V_S"],
+                "Ug": errors["U_G"],
+                "Ul": errors["U_L"],
+                "T": errors["T"],
+                "Nv": solved.solver.num_dofs,
+                "E_MBG": observables.eg_mixed,
+                "E_MBL": observables.el_mixed,
+                "E_Ugbot": observables.eg_mixed_bot,
+            }
+        )
+
+    file_name = SIMULATION_DIR / f"output-flowcell-phi={varphi:0.2f}-k={k}-unstructured.csv"
+    header = ["refinement", "h-min", "P", "Vg", "Ug", "s", "Vs", "Ul", "T", "Nv", "E_MBG", "E_MBL", "E_Ugbot"]
+    with file_name.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=header)
+        writer.writeheader()
+        writer.writerows(rows)
+    return str(file_name)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--N", type=int, default=4, help="Base unstructured mesh resolution.")
+    parser.add_argument("--varphi", type=float, default=0.1, help="Active-width fraction.")
+    parser.add_argument("--ks", default="1,2,3,4", help="Comma-separated manuscript k-values; memo degree is d=k-1.")
+    parser.add_argument(
+        "--refinement-min",
+        type=int,
+        default=None,
+        help="Optional lower bound for the refinement window.",
+    )
+    parser.add_argument(
+        "--refinement-max",
+        type=int,
+        default=None,
+        help="Optional upper bound for the refinement window.",
+    )
+    parser.add_argument(
+        "--skip-plots",
+        action="store_true",
+        help="Only write the convergence CSVs.",
+    )
+    args = parser.parse_args()
+
+    ks = tuple(int(value.strip()) for value in args.ks.split(",") if value.strip())
+    for k in ks:
+        csv_file = write_convergence_csv(
+            N=args.N,
+            k=k,
+            varphi=args.varphi,
+            num_refinements_min=args.refinement_min,
+            num_refinements_max=args.refinement_max,
+        )
+        print(f"Wrote {csv_file}")
+    if not args.skip_plots:
+        from plot_flowcell import build_manuscript_plots
+
+        build_manuscript_plots(
+            file_template=f"output-flowcell-phi={args.varphi:0.2f}-k={{k}}-unstructured.csv",
+            ks=ks,
+        )
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,633 @@
+"""Iteration control, admissibility, transfer, and outer solves."""
+
+from __future__ import annotations
+
+import numpy as np
+
+from flowcell.memo_backend.assembly import (
+    assemble_gateaux_matrix,
+    assemble_gateaux_matrix_fd,
+    assemble_nonlinear_q_vector,
+    assemble_saddle_system,
+    local_coeffs,
+    reconstruct_w,
+    solve_linear_system,
+    split_q,
+)
+from flowcell.memo_backend.constitutive import F_g, F_l, compute_parameter_estimates, lambda_l_and_s
+from flowcell.memo_backend.model import IterationParameters, MemoState
+from flowcell.solver_diagnostics import IterationControls, OutletObservables
+
+
+def _barycentric_coordinates(vertices: np.ndarray, point: np.ndarray) -> np.ndarray:
+    A = np.column_stack((vertices[1] - vertices[0], vertices[2] - vertices[0]))
+    rhs = point - vertices[0]
+    xi_eta = np.linalg.solve(A, rhs)
+    return np.array([1.0 - xi_eta[0] - xi_eta[1], xi_eta[0], xi_eta[1]], dtype=float)
+
+
+def vector_from_state(solver, state: MemoState) -> np.ndarray:
+    q = np.zeros(solver.num_q_dofs, dtype=float)
+    q[solver.q_layout.P] = state.P
+    q[solver.q_layout.S] = state.S
+    q[solver.q_layout.V_G] = state.V_G
+    q[solver.q_layout.V_S] = state.V_S
+    q[solver.q_layout.T] = state.T
+    return q
+
+
+def state_from_q_vector(
+    solver,
+    q: np.ndarray,
+    *,
+    U_G: np.ndarray | None = None,
+    U_L: np.ndarray | None = None,
+) -> MemoState:
+    P, S, V_G, V_S, T = split_q(solver, q)
+    if U_G is None or U_L is None:
+        reconstructed = reconstruct_w(solver, q)
+        U_G = reconstructed[solver.w_layout.U_G]
+        U_L = reconstructed[solver.w_layout.U_L]
+    return MemoState(
+        P=P.copy(),
+        S=S.copy(),
+        V_G=V_G.copy(),
+        V_S=V_S.copy(),
+        T=T.copy(),
+        U_G=np.asarray(U_G, dtype=float).copy(),
+        U_L=np.asarray(U_L, dtype=float).copy(),
+    )
+
+
+def residual_array(solver, q: np.ndarray | None = None) -> np.ndarray:
+    if q is None:
+        if solver.current_q is None:
+            raise RuntimeError("No current solution available")
+        q = solver.current_q
+    nonlinear_q = assemble_nonlinear_q_vector(solver, q)
+    w = reconstruct_w(solver, q)
+    reduced_q = nonlinear_q + solver.B.T @ w
+    reduced_w = solver.ell - solver.B @ q
+    return np.concatenate([reduced_q, reduced_w])
+
+
+def solution_array(solver) -> np.ndarray:
+    if solver.current_q is None:
+        raise RuntimeError("Call solve() first")
+    return solver.current_q.copy()
+
+
+def q_norm(solver, q: np.ndarray) -> float:
+    return float(np.sqrt(max(q @ solver.M_q @ q, 0.0)))
+
+
+def fraction_to_boundary_scale(solver, q: np.ndarray, dq: np.ndarray) -> float:
+    alpha = 1.0
+    for slc, lower, upper in (
+        (solver.q_layout.P, solver.P_gw + solver.pressure_floor, None),
+        (solver.q_layout.S, solver.saturation_floor, 1.0 - solver.saturation_floor),
+        (solver.q_layout.T, solver.saturation_floor, 1.0 - solver.saturation_floor),
+    ):
+        current = q[slc]
+        step = dq[slc]
+        if lower is not None:
+            mask = step < 0.0
+            if np.any(mask):
+                alpha = min(alpha, float(np.min(0.99 * (current[mask] - lower) / (-step[mask]))))
+        if upper is not None:
+            mask = step > 0.0
+            if np.any(mask):
+                alpha = min(alpha, float(np.min(0.99 * (upper - current[mask]) / step[mask])))
+    return max(0.0, min(1.0, alpha))
+
+
+def outlet_coupling_min(solver, q: np.ndarray) -> float:
+    _, _, V_G, _, T = split_q(solver, q)
+    min_value = np.inf
+    for cell, data in enumerate(solver.cell_data):
+        V_G_loc = local_coeffs(solver, V_G, solver.rt_full_dofs[cell], transform=data.rt_transform)
+        for global_edge in solver.mesh.cell_edges[cell]:
+            if solver.mesh.edge_boundary_labels[int(global_edge)] != "outlet":
+                continue
+            rt_trace = data.outlet_rt_traces[int(global_edge)]
+            trace_basis = data.outlet_trace_basis[int(global_edge)]
+            T_loc = T[solver.trace_local_dofs(int(global_edge))]
+            for q_idx in range(len(trace_basis)):
+                T_q = float(trace_basis[q_idx] @ T_loc)
+                lambda_l_q = float(lambda_l_and_s(solver, T_q)[0])
+                value = solver.K_L[1, 1] * lambda_l_q * float(rt_trace[q_idx] @ V_G_loc)
+                min_value = min(min_value, value)
+    return float(min_value)
+
+
+def state_margins(solver, q: np.ndarray) -> dict[str, float]:
+    return {
+        "pressure_gap_min": float(np.min(q[solver.q_layout.P] - solver.P_gw)),
+        "saturation_min": float(np.min(q[solver.q_layout.S])),
+        "saturation_max_margin": float(np.min(1.0 - q[solver.q_layout.S])),
+        "trace_min": float(np.min(q[solver.q_layout.T])) if solver.space_dimensions["T"] else np.inf,
+        "trace_max_margin": float(np.min(1.0 - q[solver.q_layout.T])) if solver.space_dimensions["T"] else np.inf,
+        "outlet_coupling_min": outlet_coupling_min(solver, q) if solver.space_dimensions["T"] else np.inf,
+    }
+
+
+def state_is_admissible(solver, q: np.ndarray) -> bool:
+    margins = state_margins(solver, q)
+    return (
+        margins["pressure_gap_min"] > solver.pressure_floor
+        and margins["saturation_min"] > solver.saturation_floor
+        and margins["saturation_max_margin"] > solver.saturation_floor
+        and margins["trace_min"] > solver.saturation_floor
+        and margins["trace_max_margin"] > solver.saturation_floor
+        and margins["outlet_coupling_min"] >= -1.0e-10
+    )
+
+
+def select_iteration_parameters(
+    solver,
+    q: np.ndarray,
+    *,
+    theta_previous: float,
+) -> IterationParameters:
+    estimates = compute_parameter_estimates(solver, q)
+    solver.latest_estimates = estimates
+    if callable(solver.parameter_update):
+        payload = solver.parameter_update(solver, q, estimates, theta_previous)
+        params = IterationParameters(
+            theta=float(payload["theta"]),
+            mu=float(payload["mu"]),
+            nu=float(payload["nu"]),
+        )
+        solver.latest_parameters = params
+        return params
+
+    if solver.parameter_update == "fixed":
+        params = IterationParameters(
+            theta=solver.theta_fixed if solver.theta_fixed is not None else theta_previous,
+            mu=solver.mu_fixed if solver.mu_fixed is not None else solver.mu_min,
+            nu=solver.nu_fixed if solver.nu_fixed is not None else solver.nu_min,
+        )
+        solver.latest_parameters = params
+        return params
+
+    theta_candidates = [1.0]
+    if estimates.B_G > 0.0:
+        theta_candidates.append(solver.sigma_theta * estimates.gamma_G / estimates.B_G)
+    if estimates.B_S > 0.0:
+        theta_candidates.append(solver.sigma_theta * estimates.gamma_S / estimates.B_S)
+    theta_bar = max(0.0, min(theta_candidates))
+    theta = min(theta_bar, theta_previous + solver.theta_increment, 1.0)
+    if solver.theta_fixed is not None:
+        theta = solver.theta_fixed
+    m_S = max(estimates.gamma_S - theta * estimates.B_S, 1.0e-12)
+    mu = max(solver.mu_min, estimates.eta_T - solver.rho * m_S / (solver.C_LGamma * solver.C_LGamma))
+    nu = max(
+        solver.nu_min,
+        (theta * estimates.M_Gamma) ** 2 * solver.C_LGamma * solver.C_LGamma / (4.0 * (1.0 - solver.rho) * m_S),
+    )
+    if solver.mu_fixed is not None:
+        mu = solver.mu_fixed
+    if solver.nu_fixed is not None:
+        nu = solver.nu_fixed
+    params = IterationParameters(theta=float(theta), mu=float(mu), nu=float(nu))
+    solver.latest_parameters = params
+    return params
+
+
+def fit_initial_flux(solver, rhs: np.ndarray, matrix: np.ndarray) -> np.ndarray:
+    return np.linalg.lstsq(matrix, rhs, rcond=None)[0]
+
+
+def make_initial_state(solver) -> MemoState:
+    q = np.zeros(solver.num_q_dofs, dtype=float)
+    for cell, data in enumerate(solver.cell_data):
+        nodal_points = solver.scalar_element.points
+        physical_points = np.array(
+            [
+                data.vertices[0] * (1.0 - xi - eta) + data.vertices[1] * xi + data.vertices[2] * eta
+                for xi, eta in nodal_points
+            ],
+            dtype=float,
+        )
+        P_values = solver.P_in - physical_points[:, 1] * (solver.P_in - solver.P_out)
+        S_values = np.clip(
+            1.0 - solver.delta_s - 0.3 * physical_points[:, 1],
+            solver.saturation_floor,
+            1.0 - solver.saturation_floor,
+        )
+        q[solver.q_layout.P.start + solver.scalar_cell_dofs[cell]] = P_values
+        q[solver.q_layout.S.start + solver.s_cell_dofs[cell]] = S_values
+        q[solver.q_layout.V_S.start + solver.vector_cell_dofs[cell][: solver.scalar_dim]] = 0.0
+        q[solver.q_layout.V_S.start + solver.vector_cell_dofs[cell][solver.scalar_dim :]] = 0.3
+
+    for edge_index, edge in enumerate(solver.mesh.outlet_edges):
+        edge_vertices = solver.mesh.coordinates[solver.mesh.edges[edge]]
+        y = edge_vertices[0, 1]
+        T_values = np.clip(
+            1.0 - solver.delta_s - 0.3 * y,
+            solver.saturation_floor,
+            1.0 - solver.saturation_floor,
+        )
+        q[solver.q_layout.T.start + solver.trace_edge_dofs[edge_index]] = T_values
+
+    rhs_g = solver.ell[solver.w_layout.U_G] - solver.B[solver.w_layout.U_G, solver.q_layout.P] @ q[solver.q_layout.P]
+    block_g = solver.B[solver.w_layout.U_G, solver.q_layout.V_G]
+    q[solver.q_layout.V_G] = fit_initial_flux(solver, rhs_g, block_g)
+
+    rhs_l = (
+        solver.ell[solver.w_layout.U_L]
+        - solver.B[solver.w_layout.U_L, solver.q_layout.S] @ q[solver.q_layout.S]
+        - solver.B[solver.w_layout.U_L, solver.q_layout.T] @ q[solver.q_layout.T]
+    )
+    block_l = solver.B[solver.w_layout.U_L, solver.q_layout.V_S]
+    q[solver.q_layout.V_S] = fit_initial_flux(solver, rhs_l, block_l)
+    return state_from_q_vector(solver, q)
+
+
+def find_cell(solver, point: np.ndarray) -> int:
+    tol = 1.0e-10
+    for cell, vertices in enumerate(solver.mesh.cells):
+        bary = _barycentric_coordinates(solver.mesh.coordinates[vertices], point)
+        if np.all(bary >= -tol):
+            return cell
+    raise ValueError(f"Point {point} is not inside the mesh")
+
+
+def evaluate_scalar_field(solver, coeffs: np.ndarray, point: np.ndarray) -> float:
+    cell = find_cell(solver, point)
+    vertices = solver.mesh.coordinates[solver.mesh.cells[cell]]
+    bary = _barycentric_coordinates(vertices, point)
+    xi = np.array([bary[1], bary[2]], dtype=float)
+    tab = solver.scalar_element.tabulate(0, xi.reshape(1, 2))[0, 0, :, 0]
+    return float(tab @ coeffs[solver.scalar_cell_dofs[cell]])
+
+
+def evaluate_vector_dg_field(solver, coeffs: np.ndarray, point: np.ndarray) -> np.ndarray:
+    cell = find_cell(solver, point)
+    vertices = solver.mesh.coordinates[solver.mesh.cells[cell]]
+    bary = _barycentric_coordinates(vertices, point)
+    xi = np.array([bary[1], bary[2]], dtype=float)
+    tab = solver.scalar_element.tabulate(0, xi.reshape(1, 2))[0, 0, :, 0]
+    local = coeffs[solver.vector_cell_dofs[cell]]
+    return np.array(
+        [
+            float(tab @ local[: solver.scalar_dim]),
+            float(tab @ local[solver.scalar_dim :]),
+        ],
+        dtype=float,
+    )
+
+
+def evaluate_rt_field(solver, coeffs: np.ndarray, point: np.ndarray) -> np.ndarray:
+    cell = find_cell(solver, point)
+    vertices = solver.mesh.coordinates[solver.mesh.cells[cell]]
+    bary = _barycentric_coordinates(vertices, point)
+    xi = np.array([bary[1], bary[2]], dtype=float)
+    ref_val = solver.rt_element.tabulate(0, xi.reshape(1, 2))[0, 0]
+    data = solver.cell_data[cell]
+    coeff_loc = local_coeffs(solver, coeffs, solver.rt_full_dofs[cell], transform=data.rt_transform)
+    phys_basis = np.einsum(
+        "ab,ib->ia",
+        np.column_stack([vertices[1] - vertices[0], vertices[2] - vertices[0]]) / data.detJ,
+        ref_val,
+    )
+    return phys_basis.T @ coeff_loc
+
+
+def evaluate_trace_field(solver, coeffs: np.ndarray, x_coord: float) -> float:
+    for edge_index, edge in enumerate(solver.mesh.outlet_edges):
+        v0, v1 = solver.mesh.coordinates[solver.mesh.edges[edge]]
+        xmin = min(v0[0], v1[0]) - 1.0e-10
+        xmax = max(v0[0], v1[0]) + 1.0e-10
+        if xmin <= x_coord <= xmax:
+            t = (x_coord - v0[0]) / (v1[0] - v0[0]) if abs(v1[0] - v0[0]) > 1.0e-14 else 0.0
+            basis = solver.trace_element.tabulate(0, np.array([[t]], dtype=float))[0, 0, :, 0]
+            return float(basis @ coeffs[solver.trace_edge_dofs[edge_index]])
+    raise ValueError(f"x={x_coord} is not on the outlet")
+
+
+def transfer_state_from(solver, source_solver, source_state: MemoState) -> MemoState:
+    q = np.zeros(solver.num_q_dofs, dtype=float)
+    for cell, data in enumerate(solver.cell_data):
+        physical_points = np.array(
+            [
+                data.vertices[0] * (1.0 - xi - eta) + data.vertices[1] * xi + data.vertices[2] * eta
+                for xi, eta in solver.scalar_element.points
+            ],
+            dtype=float,
+        )
+        P_vals = np.array([source_solver.evaluate_scalar_field(source_state.P, pt) for pt in physical_points])
+        S_vals = np.array([source_solver.evaluate_scalar_field(source_state.S, pt) for pt in physical_points])
+        V_S_vals = np.array([source_solver.evaluate_vector_dg_field(source_state.V_S, pt) for pt in physical_points])
+        q[solver.q_layout.P.start + solver.scalar_cell_dofs[cell]] = P_vals
+        q[solver.q_layout.S.start + solver.s_cell_dofs[cell]] = S_vals
+        q[solver.q_layout.V_S.start + solver.vector_cell_dofs[cell][: solver.scalar_dim]] = V_S_vals[:, 0]
+        q[solver.q_layout.V_S.start + solver.vector_cell_dofs[cell][solver.scalar_dim :]] = V_S_vals[:, 1]
+
+        rt_points = np.array(
+            [
+                data.vertices[0] * (1.0 - xi - eta) + data.vertices[1] * xi + data.vertices[2] * eta
+                for xi, eta in solver.rt_element.points
+            ],
+            dtype=float,
+        )
+        values_ref = []
+        J = np.column_stack([data.vertices[1] - data.vertices[0], data.vertices[2] - data.vertices[0]])
+        for pt in rt_points:
+            value_phys = source_solver.evaluate_rt_field(source_state.V_G, pt)
+            values_ref.append(data.detJ * np.linalg.inv(J) @ value_phys)
+        values_ref = np.asarray(values_ref, dtype=float).reshape(-1)
+        local_rt = solver.rt_interp @ values_ref
+        global_dofs = solver.q_layout.V_G.start + solver.rt_full_dofs[cell]
+        transformed = np.linalg.solve(data.rt_transform, local_rt)
+        for local_idx, global_idx in enumerate(global_dofs):
+            q[global_idx] = transformed[local_idx]
+
+    for edge_index, edge in enumerate(solver.mesh.outlet_edges):
+        v0, v1 = solver.mesh.coordinates[solver.mesh.edges[edge]]
+        x_points = v0[0] + (v1[0] - v0[0]) * solver.trace_element.points[:, 0]
+        T_vals = np.array([source_solver.evaluate_trace_field(source_state.T, x) for x in x_points], dtype=float)
+        q[solver.q_layout.T.start + solver.trace_edge_dofs[edge_index]] = T_vals
+    return state_from_q_vector(solver, q)
+
+
+def compute_dimensionless_outlet_velocities(solver, U_G: np.ndarray, U_L: np.ndarray) -> None:
+    solver.Ug_out = float(solver.outlet_flux_vector @ U_G)
+    solver.Ul_out = float(solver.outlet_flux_vector_l @ U_L)
+
+
+def compute_s_out(solver, T: np.ndarray) -> None:
+    solver.s_out = float(solver.outlet_trace_integral @ T)
+
+
+def current_iteration_controls(solver) -> IterationControls:
+    if solver.latest_parameters is not None:
+        return IterationControls(
+            theta=float(solver.latest_parameters.theta),
+            mu=float(solver.latest_parameters.mu),
+            nu=float(solver.latest_parameters.nu),
+        )
+    return IterationControls(theta=1.0, mu=float(solver.mu_min), nu=float(solver.nu_min))
+
+
+def get_mass_balance_error_mixed(solver, state: MemoState) -> None:
+    gas_entering = 0.0
+    liquid_source = 0.0
+    for cell, data in enumerate(solver.cell_data):
+        P_loc = state.P[solver.scalar_cell_dofs[cell]]
+        if not solver.mesh.active_cells[cell]:
+            continue
+        for q_idx, weight in enumerate(data.volume_weights):
+            P_q = float(data.scalar_values[q_idx] @ P_loc)
+            F_g_q, _ = F_g(solver, P_q)
+            F_l_q, _ = F_l(solver, P_q)
+            gas_entering += weight * F_g_q
+            liquid_source += weight * F_l_q
+    bottom_flux = float(solver.bottom_flux_vector @ state.U_L)
+    gas_bottom_flux = float(solver.bottom_flux_vector @ state.U_G)
+    solver.Eg_mixed = (solver.Ug_out - gas_entering) / gas_entering if abs(gas_entering) > 0.0 else np.nan
+    solver.El_mixed = (
+        (solver.Ul_out - bottom_flux + liquid_source) / solver.Ul_out if abs(solver.Ul_out) > 0.0 else np.nan
+    )
+    solver.Eg_mixed_bot = gas_bottom_flux / gas_entering if abs(gas_entering) > 0.0 else np.nan
+
+
+def outlet_observables(solver, state: MemoState | None = None) -> OutletObservables:
+    if state is None:
+        if solver.current_q is None:
+            raise RuntimeError("Call solve() before requesting outlet observables")
+        state = state_from_q_vector(solver, solver.current_q)
+    compute_dimensionless_outlet_velocities(solver, state.U_G, state.U_L)
+    compute_s_out(solver, state.T)
+    get_mass_balance_error_mixed(solver, state)
+    return OutletObservables(
+        ug_out=float(solver.Ug_out),
+        ul_out=float(solver.Ul_out),
+        s_out=float(solver.s_out),
+        eg_mixed=float(solver.Eg_mixed),
+        el_mixed=float(solver.El_mixed),
+        eg_mixed_bot=float(solver.Eg_mixed_bot),
+    )
+
+
+def solver_diagnostics(solver, state: MemoState | None = None) -> dict[str, float | int | str | bool | None]:
+    observables = outlet_observables(solver, state=state)
+    controls = current_iteration_controls(solver)
+    theta_requested = controls.theta
+    if solver.iteration_history:
+        theta_requested = float(solver.iteration_history[-1].get("theta_requested", theta_requested))
+    final_residual = np.nan
+    if solver.current_q is not None:
+        final_residual = float(np.linalg.norm(residual_array(solver)))
+    return {
+        "backend": "memo_reference_petsc2d",
+        "theta": controls.theta,
+        "theta_requested": theta_requested,
+        "mu": controls.mu,
+        "nu": controls.nu,
+        "iteration_count": len(solver.iteration_history),
+        "adaptive_iteration_count": len(solver.adaptive_iteration_history),
+        "final_residual": final_residual,
+        "snes_reason": None,
+        "fallback_to_full_newton": any(
+            entry.get("linearization") == "gateaux_fallback"
+            for entry in solver.iteration_history
+        ),
+        **observables.as_dict(),
+    }
+
+
+def backtracking_search(
+    solver,
+    q: np.ndarray,
+    delta_q: np.ndarray,
+    residual_norm: float,
+    *,
+    iteration: int,
+    params: IterationParameters,
+    linearization: str,
+) -> tuple[bool, np.ndarray | None, float | None, float | None, int, bool]:
+    alpha = fraction_to_boundary_scale(solver, q, delta_q)
+    rejection = 0
+    best_q: np.ndarray | None = None
+    best_alpha: float | None = None
+    best_residual = residual_norm
+    best_rejection = 0
+
+    while alpha >= solver.min_alpha:
+        q_trial = q + alpha * delta_q
+        trial_residual = float(np.linalg.norm(residual_array(solver, q_trial)))
+        admissible = state_is_admissible(solver, q_trial)
+        decreased = admissible and trial_residual < best_residual - 1.0e-14 * max(1.0, residual_norm)
+        armijo_ok = admissible and trial_residual <= (1.0 - solver.armijo * alpha) * residual_norm
+        if decreased:
+            best_q = q_trial
+            best_alpha = alpha
+            best_residual = trial_residual
+            best_rejection = rejection
+        if armijo_ok:
+            return True, q_trial, alpha, trial_residual, rejection, True
+        solver.adaptive_iteration_history.append(
+            {
+                "iteration": iteration,
+                "rejection": rejection,
+                "alpha": alpha,
+                "accepted": False,
+                "admissible": admissible,
+                "residual": trial_residual,
+                "theta": params.theta,
+                "mu": params.mu,
+                "nu": params.nu,
+                "linearization": linearization,
+                "armijo_satisfied": False,
+            }
+        )
+        alpha *= solver.line_search_beta
+        rejection += 1
+
+    if best_q is not None and best_alpha is not None:
+        return True, best_q, best_alpha, best_residual, best_rejection, False
+    return False, None, None, None, rejection, False
+
+
+def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
+    solver.assemble()
+    q = vector_from_state(solver, initial_guess) if initial_guess is not None else vector_from_state(solver, make_initial_state(solver))
+    if not state_is_admissible(solver, q):
+        raise RuntimeError("Initial guess is not admissible for the memo iteration")
+
+    solver.iteration_history = []
+    solver.adaptive_iteration_history = []
+    theta_previous = solver.theta_initial
+    residual_norm = float(np.linalg.norm(residual_array(solver, q)))
+    if residual_norm < solver.residual_tol:
+        state = state_from_q_vector(solver, q)
+        solver.current_q = q.copy()
+        solver.current_w = np.concatenate([state.U_G, state.U_L])
+        compute_dimensionless_outlet_velocities(solver, state.U_G, state.U_L)
+        compute_s_out(solver, state.T)
+        get_mass_balance_error_mixed(solver, state)
+        return state
+
+    for iteration in range(solver.max_it):
+        params = select_iteration_parameters(solver, q, theta_previous=theta_previous)
+        saddle, rhs = assemble_saddle_system(solver, q, params)
+        solution = solve_linear_system(solver, saddle, rhs)
+        delta_q = solution[: solver.num_q_dofs]
+        linear_w = solution[solver.num_q_dofs :]
+        accepted, q_new, alpha, new_residual, rejection, armijo_satisfied = backtracking_search(
+            solver,
+            q,
+            delta_q,
+            residual_norm,
+            iteration=iteration,
+            params=params,
+            linearization="memo",
+        )
+        used_params = params
+        used_solution = solution
+        used_linear_w = linear_w
+        linearization_used = "memo"
+        if not accepted and params.theta < 1.0:
+            fallback_params = IterationParameters(theta=1.0, mu=params.mu, nu=params.nu)
+            fallback_saddle, fallback_rhs = assemble_saddle_system(solver, q, fallback_params)
+            fallback_solution = solve_linear_system(solver, fallback_saddle, fallback_rhs)
+            fallback_delta_q = fallback_solution[: solver.num_q_dofs]
+            fallback_linear_w = fallback_solution[solver.num_q_dofs :]
+            accepted, q_new, alpha, new_residual, rejection, armijo_satisfied = backtracking_search(
+                solver,
+                q,
+                fallback_delta_q,
+                residual_norm,
+                iteration=iteration,
+                params=fallback_params,
+                linearization="gateaux_fallback",
+            )
+            if accepted:
+                delta_q = fallback_delta_q
+                used_params = fallback_params
+                used_solution = fallback_solution
+                used_linear_w = fallback_linear_w
+                linearization_used = "gateaux_fallback"
+        if not accepted:
+            raise RuntimeError("Backtracking line search failed to find an admissible decreasing step")
+
+        assert q_new is not None
+        assert alpha is not None
+        assert new_residual is not None
+        step_norm = q_norm(solver, alpha * delta_q)
+        state_norm = max(q_norm(solver, q), 1.0)
+        margins = state_margins(solver, q_new)
+        solver.iteration_history.append(
+            {
+                "iteration": iteration,
+                "theta": used_params.theta,
+                "theta_requested": params.theta,
+                "mu": used_params.mu,
+                "nu": used_params.nu,
+                "alpha": alpha,
+                "fnorm_before": residual_norm,
+                "fnorm_after": new_residual,
+                "step_norm": step_norm,
+                "rejections": rejection,
+                "linear_step_norm": float(np.linalg.norm(used_solution)),
+                "linear_w_norm": float(np.linalg.norm(used_linear_w)),
+                "armijo_satisfied": armijo_satisfied,
+                "linearization": linearization_used,
+                **margins,
+            }
+        )
+        solver.adaptive_iteration_history.append(
+            {
+                "iteration": iteration,
+                "rejection": rejection,
+                "alpha": alpha,
+                "accepted": True,
+                "admissible": True,
+                "residual": new_residual,
+                "theta": used_params.theta,
+                "mu": used_params.mu,
+                "nu": used_params.nu,
+                "linearization": linearization_used,
+                "armijo_satisfied": armijo_satisfied,
+            }
+        )
+        q = q_new
+        residual_norm = new_residual
+        theta_previous = used_params.theta
+        if residual_norm < solver.residual_tol or step_norm <= solver.step_tol * state_norm:
+            break
+    else:
+        raise RuntimeError("Memo outer iteration did not converge within the iteration limit")
+
+    state = state_from_q_vector(solver, q)
+    solver.current_q = q.copy()
+    solver.current_w = np.concatenate([state.U_G, state.U_L])
+    compute_dimensionless_outlet_velocities(solver, state.U_G, state.U_L)
+    compute_s_out(solver, state.T)
+    get_mass_balance_error_mixed(solver, state)
+    return state
+
+
+__all__ = [
+    "assemble_gateaux_matrix",
+    "assemble_gateaux_matrix_fd",
+    "backtracking_search",
+    "current_iteration_controls",
+    "evaluate_rt_field",
+    "evaluate_scalar_field",
+    "evaluate_trace_field",
+    "evaluate_vector_dg_field",
+    "make_initial_state",
+    "outlet_observables",
+    "residual_array",
+    "select_iteration_parameters",
+    "solution_array",
+    "solve",
+    "solver_diagnostics",
+    "state_from_q_vector",
+    "state_is_admissible",
+    "state_margins",
+    "transfer_state_from",
+    "vector_from_state",
+]

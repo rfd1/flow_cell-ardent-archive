@@ -5,6 +5,7 @@ Package Overview
    :members:
    :undoc-members:
    :show-inheritance:
+   :exclude-members: MemoParameters, MemoState
 
 .. automodule:: flowcell.paths
    :members:

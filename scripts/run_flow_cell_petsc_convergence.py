@@ -325,10 +325,11 @@ def make_errors_unstructured(
         )
         P, Vg, Ug, s, Vs, Ul, T = solver.solve_iteratively()
         row = i - num_refinements_min
+        observables = solver.outlet_observables()
 
-        E_MBG[row] = solver.Eg_mixed
-        E_MBL[row] = solver.El_mixed
-        E_Ugbot[row] = solver.Eg_mixed_bot
+        E_MBG[row] = observables.eg_mixed
+        E_MBL[row] = observables.el_mixed
+        E_Ugbot[row] = observables.eg_mixed_bot
 
         E_P[row] = error_l2_refined_petsc(solver, P, refined_solver, P_r, continuous=False)
         E_Vg[row] = error_l2_refined_petsc(solver, Vg, refined_solver, Vg_r, continuous=True)

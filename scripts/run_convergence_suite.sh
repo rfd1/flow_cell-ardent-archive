@@ -12,6 +12,6 @@ mkdir -p "$OUTPUT_DIR"
 for i in 1 2 3 4
 do
     PYTHONPATH="$SCRIPT_DIR:$PROJECT_ROOT/src${PYTHONPATH:+:$PYTHONPATH}" \
-      python3 -u -c "import run_flow_cell_unstructured_convergence as m; m.test_unstructured(k=${i})" \
+      python3 -u "$SCRIPT_DIR/run_flow_cell_unstructured_convergence.py" --ks "${i}" \
       > "$OUTPUT_DIR/test-results-k${i}.txt" 2>&1
 done

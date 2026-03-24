@@ -1,4 +1,4 @@
-"""Lightweight PETSc-based 1D flow-cell solver and supporting utilities."""
+"""Legacy 1D PETSc solver retained for historical reference."""
 
 from __future__ import annotations
 

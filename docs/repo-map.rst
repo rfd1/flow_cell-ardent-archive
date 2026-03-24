@@ -59,13 +59,14 @@ The repo is designed around a few stable commands:
    Build a ``latexdiff`` PDF for the selected manuscript against ``HEAD``.
 
 ``make docs``
-   Build the Sphinx site into ``artifacts/docs/html``.
+   Bootstrap the local docs toolchain under ``artifacts/docs/.venv`` if needed
+   and build the Sphinx site into ``artifacts/docs/html``.
 
 ``pytest tests/unit -q``
    Run the fast correctness checks.
 
-``pytest tests/integration/test_flow_cell_petsc.py -q``
+``pytest tests/integration/test_memo_flow_cell_integration.py -q``
    Run a representative solver-backed regression test.
 
-``./scripts/run_flow_cell_petsc_convergence.py``
-   Generate convergence data and figures for the 1D PETSc solver path.
+``./scripts/run_flow_cell_unstructured_convergence.py``
+   Generate convergence data and figures for the active memo solver path.

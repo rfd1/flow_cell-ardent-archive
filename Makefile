@@ -1,7 +1,7 @@
 DOC ?= flow-cell.tex
 LATEXDIFF_BASE ?= HEAD
-SPHINX_BUILD ?= python -m sphinx.cmd.build
 DOCS_BUILD_DIR ?= artifacts/docs
+DOCS_SCRIPT ?= ./scripts/build_docs.sh
 
 .PHONY: latex latex-force latexdiff latex-flow-cell latex-wellposedness latex-new-linearization docs docs-clean
 
@@ -24,9 +24,7 @@ latex-new-linearization:
 	./scripts/build_paper.sh memo-new-linearization.tex
 
 docs:
-	mkdir -p "$(DOCS_BUILD_DIR)/doctrees" "$(DOCS_BUILD_DIR)/html"
-	export PYTHONPATH="src$${PYTHONPATH:+:$${PYTHONPATH}}"; \
-	$(SPHINX_BUILD) -b html -d "$(DOCS_BUILD_DIR)/doctrees" docs "$(DOCS_BUILD_DIR)/html" -W --keep-going
+	DOCS_BUILD_DIR="$(DOCS_BUILD_DIR)" "$(DOCS_SCRIPT)"
 
 docs-clean:
 	rm -rf "$(DOCS_BUILD_DIR)"

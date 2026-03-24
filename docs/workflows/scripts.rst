@@ -37,25 +37,11 @@ Convergence and Solver Runs
      - Role
      - Output
    * - ``scripts/run_convergence_suite.sh``
-     - Runs the unstructured flow-cell convergence study for several polynomial
-       orders and stores text logs.
+     - Legacy suite wrapper for older convergence runs.
      - ``artifacts/simulations/test-results-k*.txt``
-   * - ``scripts/run_flow_cell_petsc_convergence.py``
-     - PETSc-backed 1D convergence study, including solver diagnostics and
-       optional plots.
-     - Simulation CSVs and figures under ``artifacts/``
    * - ``scripts/run_flow_cell_unstructured_convergence.py``
-     - Legacy unstructured full-model convergence workflow.
+     - Active memo-solver convergence workflow for the paper.
      - Simulation tables and figures under ``artifacts/``
-   * - ``scripts/run_flow_cell_structured_convergence.py``
-     - Structured-mesh analogue of the full-model convergence workflow.
-     - Simulation tables and figures under ``artifacts/``
-   * - ``scripts/run_gas_flow_convergence.py``
-     - Gas-only convergence study against a refined reference solution.
-     - Simulation tables under ``artifacts/simulations``
-   * - ``scripts/run_liquid_water_convergence.py``
-     - Liquid-water convergence study against a refined reference solution.
-     - Simulation tables under ``artifacts/simulations``
 
 Plotting and Utility Scripts
 ----------------------------
@@ -67,20 +53,20 @@ Plotting and Utility Scripts
      - Role
      - Output
    * - ``scripts/plot_flowcell.py``
-     - Reads convergence CSVs and produces publication-oriented convergence
-       figures.
-     - ``artifacts/figures``
-   * - ``scripts/plot_test_results.py``
-     - Parses convergence-suite logs and plots solver timing/behavior trends.
-     - ``artifacts/figures``
-   * - ``scripts/visualize_theta.py``
-     - Solves a representative case and plots the saturation source term
-       ``g(s)``.
+     - Reads the active memo convergence CSVs and produces publication-oriented
+       convergence and bottom-velocity figures.
      - ``artifacts/figures``
    * - ``scripts/format_latex_equations.py``
      - Rewrites equation labels in a LaTeX document to a consistent numbering
        scheme.
      - A rewritten ``.tex`` file specified by the caller
+
+Legacy Solver Scripts
+---------------------
+
+Structured-mesh convergence, 1D PETSc runs, gas-only/liquid-only studies, and
+older visualization helpers are still present in the repository, but they are
+no longer part of the active memo workflow documented here.
 
 Windows Helpers
 ---------------

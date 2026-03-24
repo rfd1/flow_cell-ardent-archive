@@ -1,4 +1,4 @@
-"""Older 2D mixed flow-cell implementation retained for experiments."""
+"""Legacy 2D DOLFINx solver retained for historical reference."""
 
 from pathlib import Path
 

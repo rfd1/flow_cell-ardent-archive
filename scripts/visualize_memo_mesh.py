@@ -29,7 +29,12 @@ def _parser() -> argparse.ArgumentParser:
             "an X11-forwarded shell."
         )
     )
-    parser.add_argument("--N", type=int, default=4, help="Base mesh resolution.")
+    parser.add_argument(
+        "--N",
+        type=int,
+        default=4,
+        help="Shared 1D Y-mesh parameter: N active-layer intervals before uniform refinement.",
+    )
     parser.add_argument("--varphi", type=float, default=0.10, help="Active-region height fraction.")
     parser.add_argument(
         "--num-refinements",

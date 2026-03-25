@@ -185,16 +185,13 @@ def _build_scalar_value_plan(
     return scalar_source_dofs, vector_source_dofs, scalar_basis
 
 
-def _build_rt_value_plan(
-    target_data,
-    target_solver,
+def _build_rt_physical_value_plan(
     source_solver,
     points: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray]:
     source_cells, _, xi_eta = _locate_points_in_source_mesh(source_solver, points)
     rt_source_dofs = np.empty((len(points), source_solver.rt_dim), dtype=np.int32)
     rt_eval_matrices = np.empty((len(points), 2, source_solver.rt_dim), dtype=float)
-    target_pullback = target_data.detJ * target_data.invJT.T
     for source_cell in np.unique(source_cells):
         mask = source_cells == source_cell
         source_data = source_solver.cell_data[source_cell]
@@ -205,8 +202,12 @@ def _build_rt_value_plan(
             ref_val,
             optimize=True,
         )
-        ref_basis = np.einsum("ab,pbi->pai", target_pullback, np.swapaxes(phys_basis, 1, 2), optimize=True)
-        rt_eval_matrices[mask] = np.einsum("pai,ij->paj", ref_basis, source_data.rt_transform, optimize=True)
+        rt_eval_matrices[mask] = np.einsum(
+            "pai,ij->paj",
+            np.swapaxes(phys_basis, 1, 2),
+            source_data.rt_transform,
+            optimize=True,
+        )
         rt_source_dofs[mask] = source_solver.rt_full_dofs[source_cell]
     return rt_source_dofs, rt_eval_matrices
 
@@ -220,13 +221,10 @@ def _build_transfer_plan(target_solver, source_solver) -> dict[str, list[dict[st
             physical_points,
         )
 
-        rt_points = _triangle_reference_points(data.vertices, target_solver.rt_element.points)
-        target_rt_projection = np.linalg.solve(data.rt_transform, target_solver.rt_interp)
-        rt_source_dofs, rt_eval_matrices = _build_rt_value_plan(
-            data,
-            target_solver,
+        rt_projection_points = _triangle_reference_points(data.vertices, target_solver.volume_points)
+        rt_projection_source_dofs, rt_projection_eval_matrices = _build_rt_physical_value_plan(
             source_solver,
-            rt_points,
+            rt_projection_points,
         )
 
         cell_plans.append(
@@ -234,9 +232,8 @@ def _build_transfer_plan(target_solver, source_solver) -> dict[str, list[dict[st
                 "scalar_source_dofs": scalar_source_dofs,
                 "vector_source_dofs": vector_source_dofs,
                 "scalar_basis": scalar_basis,
-                "rt_source_dofs": rt_source_dofs,
-                "rt_eval_matrices": rt_eval_matrices,
-                "rt_projection": target_rt_projection,
+                "rt_projection_source_dofs": rt_projection_source_dofs,
+                "rt_projection_eval_matrices": rt_projection_eval_matrices,
             }
         )
 
@@ -305,6 +302,33 @@ def _evaluate_rt_transfer_values(
     eval_matrices: np.ndarray,
 ) -> np.ndarray:
     return np.einsum("pij,pj->pi", eval_matrices, coeffs[source_dofs], optimize=True)
+
+
+def _project_rt_transfer_from_values(
+    solver,
+    q: np.ndarray,
+    source_coeffs: np.ndarray,
+    projection_source_dofs: list[np.ndarray],
+    projection_eval_matrices: list[np.ndarray],
+) -> None:
+    load = np.zeros(solver.q_layout.V_G.stop - solver.q_layout.V_G.start, dtype=float)
+    for cell, data in enumerate(solver.cell_data):
+        values_phys = _evaluate_rt_transfer_values(
+            source_coeffs,
+            projection_source_dofs[cell],
+            projection_eval_matrices[cell],
+        )
+        local_load = np.zeros(solver.rt_dim, dtype=float)
+        for q_idx, weight in enumerate(data.volume_weights):
+            local_load += weight * (data.rt_values[q_idx] @ values_phys[q_idx])
+        scatter_vector(
+            load,
+            solver.rt_full_dofs[cell],
+            local_load,
+            transform=data.rt_transform,
+        )
+    mass = solver.M_q[solver.q_layout.V_G, solver.q_layout.V_G]
+    q[solver.q_layout.V_G] = np.linalg.solve(mass, load)
 
 
 def w_vector_from_state(solver, state: MemoState) -> np.ndarray:
@@ -813,6 +837,8 @@ def transfer_wall_rt_field(target_solver, source_solver, coeffs: np.ndarray) -> 
 
 def _transfer_state_from_pointwise(solver, source_solver, source_state: MemoState) -> MemoState:
     q = np.zeros(solver.num_q_dofs, dtype=float)
+    projection_source_dofs: list[np.ndarray] = []
+    projection_eval_matrices: list[np.ndarray] = []
     for cell, data in enumerate(solver.cell_data):
         physical_points = np.array(
             [
@@ -829,24 +855,24 @@ def _transfer_state_from_pointwise(solver, source_solver, source_state: MemoStat
         q[solver.q_layout.V_S.start + solver.vector_cell_dofs[cell][: solver.scalar_dim]] = V_S_vals[:, 0]
         q[solver.q_layout.V_S.start + solver.vector_cell_dofs[cell][solver.scalar_dim :]] = V_S_vals[:, 1]
 
-        rt_points = np.array(
-            [
-                data.vertices[0] * (1.0 - xi - eta) + data.vertices[1] * xi + data.vertices[2] * eta
-                for xi, eta in solver.rt_element.points
-            ],
-            dtype=float,
+        rt_projection_points = _triangle_reference_points(
+            data.vertices,
+            solver.volume_points,
         )
-        values_ref = []
-        J = np.column_stack([data.vertices[1] - data.vertices[0], data.vertices[2] - data.vertices[0]])
-        for pt in rt_points:
-            value_phys = source_solver.evaluate_rt_field(source_state.V_G, pt)
-            values_ref.append(data.detJ * np.linalg.inv(J) @ value_phys)
-        values_ref = np.asarray(values_ref, dtype=float).reshape(-1)
-        local_rt = solver.rt_interp @ values_ref
-        global_dofs = solver.q_layout.V_G.start + solver.rt_full_dofs[cell]
-        transformed = np.linalg.solve(data.rt_transform, local_rt)
-        for local_idx, global_idx in enumerate(global_dofs):
-            q[global_idx] = transformed[local_idx]
+        source_dofs, eval_matrices = _build_rt_physical_value_plan(
+            source_solver,
+            rt_projection_points,
+        )
+        projection_source_dofs.append(source_dofs)
+        projection_eval_matrices.append(eval_matrices)
+
+    _project_rt_transfer_from_values(
+        solver,
+        q,
+        source_state.V_G,
+        projection_source_dofs,
+        projection_eval_matrices,
+    )
 
     for edge_index, edge in enumerate(solver.mesh.outlet_edges):
         v0, v1 = solver.mesh.coordinates[solver.mesh.edges[edge]]
@@ -885,14 +911,13 @@ def transfer_state_exact_from(solver, source_solver, source_state: MemoState) ->
         q[solver.q_layout.V_S.start + solver.vector_cell_dofs[cell][: solver.scalar_dim]] = V_S_vals[:, 0]
         q[solver.q_layout.V_S.start + solver.vector_cell_dofs[cell][solver.scalar_dim :]] = V_S_vals[:, 1]
 
-        values_ref = _evaluate_rt_transfer_values(
-            source_state.V_G,
-            cell_plan["rt_source_dofs"],
-            cell_plan["rt_eval_matrices"],
-        )
-        transformed = cell_plan["rt_projection"] @ values_ref.reshape(-1)
-        global_dofs = solver.q_layout.V_G.start + solver.rt_full_dofs[cell]
-        q[global_dofs] = transformed
+    _project_rt_transfer_from_values(
+        solver,
+        q,
+        source_state.V_G,
+        [cell_plan["rt_projection_source_dofs"] for cell_plan in plan["cell_plans"]],
+        [cell_plan["rt_projection_eval_matrices"] for cell_plan in plan["cell_plans"]],
+    )
 
     for edge_index, edge_plan in enumerate(plan["edge_plans"]):
         T_vals = _evaluate_scalar_transfer_values(

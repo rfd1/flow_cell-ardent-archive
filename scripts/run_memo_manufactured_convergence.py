@@ -251,7 +251,12 @@ def main() -> None:
         default="frozen",
         help="Which manufactured benchmark to run.",
     )
-    parser.add_argument("--N", type=int, default=1, help="Base unstructured mesh resolution.")
+    parser.add_argument(
+        "--N",
+        type=int,
+        default=1,
+        help="Shared 1D Y-mesh parameter: N active-layer intervals before uniform refinement.",
+    )
     parser.add_argument("--k", type=int, default=1, help="Manuscript polynomial index; backend degree is d=k-1.")
     parser.add_argument("--varphi", type=float, default=0.1, help="Active-width fraction.")
     parser.add_argument("--refinement-min", type=int, default=0, help="Minimum refinement level.")

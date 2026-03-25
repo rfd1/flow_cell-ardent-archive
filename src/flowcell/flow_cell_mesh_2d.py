@@ -8,6 +8,7 @@ from pathlib import Path
 import gmsh
 import numpy as np
 
+from flowcell.mesh_vertices import make_structured_vertices, make_unstructured_vertices
 from flowcell.paths import MESH_ARTIFACTS_DIR, ensure_dir
 
 
@@ -47,15 +48,32 @@ def _mesh_output_path(
     return target_dir / f"{prefix}-{flavor}-{num_refinements}.msh"
 
 
-def _default_counts(N: int, phi: float) -> tuple[int, int, int]:
+def _tensor_product_axes(
+    *,
+    N: int,
+    phi: float,
+    num_refinements: int,
+    structured: bool,
+    N2: int | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     if N < 1:
         raise ValueError("N must be at least 1")
-    if not (0.0 < phi < 1.0):
-        raise ValueError("phi must be in (0, 1)")
-    n_x = int(N)
-    n_active = max(1, int(round(N * phi)))
-    n_inactive = max(1, n_x - n_active)
-    return n_active, n_inactive, n_x
+    y_vertices = (
+        make_structured_vertices(
+            N=N,
+            phi=phi,
+            num_refinements=num_refinements,
+            N2=N2,
+        )
+        if structured
+        else make_unstructured_vertices(
+            N=N,
+            phi=phi,
+            num_refinements=num_refinements,
+        )
+    )
+    x_vertices = np.linspace(0.0, 1.0, y_vertices.size, dtype=float)
+    return x_vertices, np.asarray(y_vertices, dtype=float)
 
 
 def _ordered_edge(vertices: np.ndarray, i: int, j: int) -> tuple[int, int]:
@@ -180,39 +198,49 @@ def _extract_triangle_mesh(*, phi: float, structured: bool) -> TriangleFlowCellM
     )
 
 
-def _add_split_square_geometry(phi: float) -> dict[str, int]:
+def _add_lattice_geometry(
+    x_vertices: np.ndarray,
+    y_vertices: np.ndarray,
+    *,
+    structured: bool,
+) -> None:
     factory = gmsh.model.geo
-    p1 = factory.addPoint(0.0, 0.0, 0.0)
-    p2 = factory.addPoint(1.0, 0.0, 0.0)
-    p3 = factory.addPoint(1.0, phi, 0.0)
-    p4 = factory.addPoint(0.0, phi, 0.0)
-    p5 = factory.addPoint(0.0, 1.0, 0.0)
-    p6 = factory.addPoint(1.0, 1.0, 0.0)
+    num_x = x_vertices.size
+    num_y = y_vertices.size
+    points = np.empty((num_x, num_y), dtype=np.int32)
+    for i, x in enumerate(x_vertices):
+        for j, y in enumerate(y_vertices):
+            points[i, j] = factory.addPoint(float(x), float(y), 0.0, 1.0)
 
-    bottom = factory.addLine(p1, p2)
-    right_bottom = factory.addLine(p2, p3)
-    interface = factory.addLine(p3, p4)
-    left_bottom = factory.addLine(p4, p1)
-    left_top = factory.addLine(p5, p4)
-    top = factory.addLine(p6, p5)
-    right_top = factory.addLine(p3, p6)
+    horizontal = np.empty((num_x - 1, num_y), dtype=np.int32)
+    for i in range(num_x - 1):
+        for j in range(num_y):
+            horizontal[i, j] = factory.addLine(int(points[i, j]), int(points[i + 1, j]))
 
-    loop_bottom = factory.addCurveLoop([bottom, right_bottom, interface, left_bottom])
-    loop_top = factory.addCurveLoop([right_top, top, left_top, -interface])
-    bottom_surface = factory.addPlaneSurface([loop_bottom])
-    top_surface = factory.addPlaneSurface([loop_top])
+    vertical = np.empty((num_x, num_y - 1), dtype=np.int32)
+    for i in range(num_x):
+        for j in range(num_y - 1):
+            vertical[i, j] = factory.addLine(int(points[i, j]), int(points[i, j + 1]))
+
+    surfaces: list[tuple[int, int, int]] = []
+    for i in range(num_x - 1):
+        for j in range(num_y - 1):
+            loop = factory.addCurveLoop(
+                [
+                    int(horizontal[i, j]),
+                    int(vertical[i + 1, j]),
+                    -int(horizontal[i, j + 1]),
+                    -int(vertical[i, j]),
+                ]
+            )
+            surfaces.append((factory.addPlaneSurface([loop]), i, j))
+
     factory.synchronize()
-    return {
-        "bottom": bottom,
-        "top": top,
-        "left_bottom": left_bottom,
-        "left_top": left_top,
-        "right_bottom": right_bottom,
-        "right_top": right_top,
-        "interface": interface,
-        "bottom_surface": bottom_surface,
-        "top_surface": top_surface,
-    }
+
+    for line in np.concatenate([horizontal.ravel(), vertical.ravel()]):
+        gmsh.model.mesh.setTransfiniteCurve(int(line), 2)
+    for surface, _, _ in surfaces:
+        gmsh.model.mesh.setTransfiniteSurface(int(surface), "Left")
 
 
 def make_structured_tri_mesh(
@@ -222,37 +250,28 @@ def make_structured_tri_mesh(
     N2: int | None = None,
     output_dir: str | Path | None = None,
 ) -> TriangleFlowCellMesh:
-    """Create a structured triangle mesh on the split unit square."""
+    """Create a structured triangle mesh using the shared 1D structured y-grid."""
 
-    n_active, n_inactive, n_x = _default_counts(N, phi)
-    if N2 is not None:
-        n_inactive = int(N2)
-        n_x = n_active + n_inactive
+    x_vertices, y_vertices = _tensor_product_axes(
+        N=N,
+        phi=phi,
+        num_refinements=num_refinements,
+        structured=True,
+        N2=N2,
+    )
 
     gmsh.initialize()
-    gmsh.option.setNumber("General.Terminal", 0)
-    gmsh.model.add("flow-cell-2d-structured")
-    geom = _add_split_square_geometry(phi)
+    try:
+        gmsh.option.setNumber("General.Terminal", 0)
+        gmsh.model.add("flow-cell-2d-structured")
+        _add_lattice_geometry(x_vertices, y_vertices, structured=True)
+        gmsh.model.mesh.generate(2)
 
-    gmsh.model.mesh.setTransfiniteCurve(geom["bottom"], n_x + 1)
-    gmsh.model.mesh.setTransfiniteCurve(geom["interface"], n_x + 1)
-    gmsh.model.mesh.setTransfiniteCurve(geom["top"], n_x + 1)
-    gmsh.model.mesh.setTransfiniteCurve(geom["left_bottom"], n_active + 1)
-    gmsh.model.mesh.setTransfiniteCurve(geom["right_bottom"], n_active + 1)
-    gmsh.model.mesh.setTransfiniteCurve(geom["left_top"], n_inactive + 1)
-    gmsh.model.mesh.setTransfiniteCurve(geom["right_top"], n_inactive + 1)
-    gmsh.model.mesh.setTransfiniteSurface(geom["bottom_surface"])
-    gmsh.model.mesh.setTransfiniteSurface(geom["top_surface"])
-    gmsh.model.mesh.generate(2)
-
-    for _ in range(num_refinements):
-        gmsh.model.mesh.refine()
-
-    mesh_path = _mesh_output_path("flow-cell-2d", True, num_refinements, output_dir)
-    gmsh.write(str(mesh_path))
-    mesh = _extract_triangle_mesh(phi=phi, structured=True)
-    gmsh.finalize()
-    return mesh
+        mesh_path = _mesh_output_path("flow-cell-2d", True, num_refinements, output_dir)
+        gmsh.write(str(mesh_path))
+        return _extract_triangle_mesh(phi=phi, structured=True)
+    finally:
+        gmsh.finalize()
 
 
 def make_unstructured_tri_mesh(
@@ -261,30 +280,24 @@ def make_unstructured_tri_mesh(
     num_refinements: int = 0,
     output_dir: str | Path | None = None,
 ) -> TriangleFlowCellMesh:
-    """Create an unstructured triangle mesh on the split unit square."""
+    """Create an unstructured triangle mesh using the shared 1D unstructured y-grid."""
 
-    n_active, n_inactive, n_x = _default_counts(N, phi)
+    x_vertices, y_vertices = _tensor_product_axes(
+        N=N,
+        phi=phi,
+        num_refinements=num_refinements,
+        structured=False,
+    )
 
     gmsh.initialize()
-    gmsh.option.setNumber("General.Terminal", 0)
-    gmsh.model.add("flow-cell-2d-unstructured")
-    geom = _add_split_square_geometry(phi)
+    try:
+        gmsh.option.setNumber("General.Terminal", 0)
+        gmsh.model.add("flow-cell-2d-unstructured")
+        _add_lattice_geometry(x_vertices, y_vertices, structured=False)
+        gmsh.model.mesh.generate(2)
 
-    # Keep the interface aligned while letting the interior triangulation stay free.
-    gmsh.model.mesh.setTransfiniteCurve(geom["bottom"], n_x + 1)
-    gmsh.model.mesh.setTransfiniteCurve(geom["interface"], n_x + 1)
-    gmsh.model.mesh.setTransfiniteCurve(geom["top"], n_x + 1)
-    gmsh.model.mesh.setTransfiniteCurve(geom["left_bottom"], n_active + 1)
-    gmsh.model.mesh.setTransfiniteCurve(geom["right_bottom"], n_active + 1)
-    gmsh.model.mesh.setTransfiniteCurve(geom["left_top"], n_inactive + 1)
-    gmsh.model.mesh.setTransfiniteCurve(geom["right_top"], n_inactive + 1)
-    gmsh.model.mesh.generate(2)
-
-    for _ in range(num_refinements):
-        gmsh.model.mesh.refine()
-
-    mesh_path = _mesh_output_path("flow-cell-2d", False, num_refinements, output_dir)
-    gmsh.write(str(mesh_path))
-    mesh = _extract_triangle_mesh(phi=phi, structured=False)
-    gmsh.finalize()
-    return mesh
+        mesh_path = _mesh_output_path("flow-cell-2d", False, num_refinements, output_dir)
+        gmsh.write(str(mesh_path))
+        return _extract_triangle_mesh(phi=phi, structured=False)
+    finally:
+        gmsh.finalize()

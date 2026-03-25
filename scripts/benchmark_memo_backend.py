@@ -25,7 +25,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--backend", choices=("auto", "python", "native"), default="native")
     parser.add_argument("--linear-backend", choices=("auto", "dense", "sparse"), default="sparse")
-    parser.add_argument("--N", type=int, default=4)
+    parser.add_argument(
+        "--N",
+        type=int,
+        default=4,
+        help="Shared 1D Y-mesh parameter: N active-layer intervals before uniform refinement.",
+    )
     parser.add_argument("--k", type=int, default=1)
     parser.add_argument("--varphi", type=float, default=0.1)
     parser.add_argument("--refinement-min", type=int, default=0)

@@ -6,6 +6,7 @@ import csv
 import importlib.util
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -291,3 +292,142 @@ def test_convergence_script_writes_field_error_sidecar(tmp_path) -> None:
     assert rows[0]["q_total_abs"] == "15.0"
     assert rows[0]["P_rel"] == "0.5"
     assert float(rows[0]["U_L_rel"]) == pytest.approx(13.0 / 14.0)
+
+
+def _fake_convergence_backend():
+    class FakeBackend:
+        def __init__(self) -> None:
+            self.volume_points = np.array([[1.0 / 3.0, 1.0 / 3.0]], dtype=float)
+            self.trace_points = np.array([[0.5]], dtype=float)
+            self.trace_weights_ref = np.array([1.0], dtype=float)
+            vertices = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]], dtype=float)
+            self.cell_data = [
+                SimpleNamespace(
+                    vertices=vertices,
+                    volume_weights=np.array([0.5], dtype=float),
+                )
+            ]
+            self.mesh = SimpleNamespace(
+                coordinates=vertices,
+                edges=np.array([[0, 1]], dtype=np.int32),
+                outlet_edges=np.array([0], dtype=np.int32),
+            )
+
+        @staticmethod
+        def evaluate_scalar_field(coeffs: np.ndarray, point: np.ndarray) -> float:
+            return float(coeffs[0] + coeffs[1] * point[0] + coeffs[2] * point[1])
+
+        @staticmethod
+        def evaluate_vector_dg_field(coeffs: np.ndarray, point: np.ndarray) -> np.ndarray:
+            return np.array(
+                [
+                    coeffs[0] + coeffs[1] * point[0],
+                    coeffs[2] + coeffs[3] * point[1],
+                ],
+                dtype=float,
+            )
+
+        @staticmethod
+        def evaluate_rt_field(coeffs: np.ndarray, point: np.ndarray) -> np.ndarray:
+            return np.array(
+                [
+                    coeffs[0] + coeffs[1] * point[0],
+                    coeffs[2] + coeffs[3] * point[1],
+                ],
+                dtype=float,
+            )
+
+        @staticmethod
+        def evaluate_wall_rt_field(coeffs: np.ndarray, point: np.ndarray) -> np.ndarray:
+            return np.array(
+                [
+                    coeffs[0] + coeffs[1] * point[0],
+                    coeffs[2] + coeffs[3] * point[1],
+                ],
+                dtype=float,
+            )
+
+        @staticmethod
+        def evaluate_trace_field(coeffs: np.ndarray, x_coord: float) -> float:
+            return float(coeffs[0] + coeffs[1] * x_coord)
+
+    return FakeBackend()
+
+
+def test_convergence_scalar_quadrature_helper_measures_volume_l2() -> None:
+    convergence = _load_module("test_convergence_scalar_helper_script", "scripts/run_flow_cell_unstructured_convergence.py")
+    backend = _fake_convergence_backend()
+
+    metric = convergence._volume_field_metric(
+        backend,
+        np.array([1.0, 0.0, 0.0], dtype=float),
+        backend,
+        np.array([2.0, 0.0, 0.0], dtype=float),
+        convergence._sample_scalar_field,
+    )
+
+    assert metric.absolute == pytest.approx(np.sqrt(0.5))
+    assert metric.reference == pytest.approx(np.sqrt(2.0))
+
+
+def test_convergence_vector_dg_quadrature_helper_measures_volume_l2() -> None:
+    convergence = _load_module("test_convergence_vector_helper_script", "scripts/run_flow_cell_unstructured_convergence.py")
+    backend = _fake_convergence_backend()
+
+    metric = convergence._volume_field_metric(
+        backend,
+        np.array([1.0, 0.0, 1.0, 0.0], dtype=float),
+        backend,
+        np.array([2.0, 0.0, 3.0, 0.0], dtype=float),
+        convergence._sample_vector_dg_field,
+    )
+
+    assert metric.absolute == pytest.approx(np.sqrt(2.5))
+    assert metric.reference == pytest.approx(np.sqrt(6.5))
+
+
+def test_convergence_rt_quadrature_helper_measures_volume_l2() -> None:
+    convergence = _load_module("test_convergence_rt_helper_script", "scripts/run_flow_cell_unstructured_convergence.py")
+    backend = _fake_convergence_backend()
+
+    metric = convergence._volume_field_metric(
+        backend,
+        np.array([1.0, 0.0, 0.5, 0.0], dtype=float),
+        backend,
+        np.array([3.0, 0.0, 1.5, 0.0], dtype=float),
+        convergence._sample_rt_field,
+    )
+
+    assert metric.absolute == pytest.approx(np.sqrt(2.5))
+    assert metric.reference == pytest.approx(np.sqrt(5.625))
+
+
+def test_convergence_wall_rt_quadrature_helper_measures_volume_l2() -> None:
+    convergence = _load_module("test_convergence_wall_helper_script", "scripts/run_flow_cell_unstructured_convergence.py")
+    backend = _fake_convergence_backend()
+
+    metric = convergence._volume_field_metric(
+        backend,
+        np.array([2.0, 0.0, 1.0, 0.0], dtype=float),
+        backend,
+        np.array([5.0, 0.0, 5.0, 0.0], dtype=float),
+        convergence._sample_wall_rt_field,
+    )
+
+    assert metric.absolute == pytest.approx(np.sqrt(12.5))
+    assert metric.reference == pytest.approx(5.0)
+
+
+def test_convergence_trace_quadrature_helper_measures_edge_l2() -> None:
+    convergence = _load_module("test_convergence_trace_helper_script", "scripts/run_flow_cell_unstructured_convergence.py")
+    backend = _fake_convergence_backend()
+
+    metric = convergence._trace_field_metric(
+        backend,
+        np.array([1.0, 0.0], dtype=float),
+        backend,
+        np.array([3.0, 0.0], dtype=float),
+    )
+
+    assert metric.absolute == pytest.approx(2.0)
+    assert metric.reference == pytest.approx(3.0)

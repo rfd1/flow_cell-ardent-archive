@@ -359,6 +359,21 @@ def assemble_nonlinear_q_vector(solver, q: np.ndarray) -> np.ndarray:
     return _assemble_nonlinear_q_vector_native(solver, q, native)
 
 
+def nonlinear_q_source_vector(solver) -> np.ndarray | None:
+    source = getattr(solver, "memo_q_source_vector", None)
+    if source is None:
+        return None
+    return np.asarray(source, dtype=float)
+
+
+def assemble_forced_nonlinear_q_residual(solver, q: np.ndarray) -> np.ndarray:
+    residual = assemble_nonlinear_q_vector(solver, q)
+    source = nonlinear_q_source_vector(solver)
+    if source is None:
+        return residual
+    return residual - source
+
+
 def _assemble_a_L_matrix_into_python(solver, q: np.ndarray, target, *, scale: float = 1.0) -> None:
     P, S, V_G, _, T = split_q(solver, q)
     for cell, data in enumerate(solver.cell_data):
@@ -897,7 +912,7 @@ def _assemble_saddle_system_sparse(solver, q: np.ndarray, params) -> tuple[PETSc
     solver.assemble()
     assert solver.linear_mat is not None
 
-    rhs_q = -assemble_nonlinear_q_vector(solver, q)
+    rhs_q = -assemble_forced_nonlinear_q_residual(solver, q)
     rhs_w = solver.ell - solver.B @ q
 
     solver.linear_mat.zeroEntries()
@@ -911,7 +926,7 @@ def _assemble_saddle_system_sparse(solver, q: np.ndarray, params) -> tuple[PETSc
 
 def assemble_saddle_system_dense(solver, q: np.ndarray, params) -> tuple[np.ndarray, np.ndarray]:
     Aqq = assemble_linearized_q_matrix(solver, q, params)
-    rhs_q = -assemble_nonlinear_q_vector(solver, q)
+    rhs_q = -assemble_forced_nonlinear_q_residual(solver, q)
     rhs_w = solver.ell - solver.B @ q
     saddle = np.zeros((solver.num_dofs, solver.num_dofs), dtype=float)
     saddle[: solver.num_q_dofs, : solver.num_q_dofs] = Aqq
@@ -1172,7 +1187,7 @@ def reconstruct_w_from_nonlinear_q(solver, nonlinear_q: np.ndarray) -> np.ndarra
 
 
 def reconstruct_w(solver, q: np.ndarray) -> np.ndarray:
-    return reconstruct_w_from_nonlinear_q(solver, assemble_nonlinear_q_vector(solver, q))
+    return reconstruct_w_from_nonlinear_q(solver, assemble_forced_nonlinear_q_residual(solver, q))
 
 
 def initialize_linear_solver(solver) -> None:

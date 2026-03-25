@@ -49,8 +49,7 @@ if str(BASE_DIR) not in sys.path:
 
 import run_flow_cell_unstructured_convergence as convergence
 
-from flowcell.memo_backend.assembly import assemble_nonlinear_q_vector, local_coeffs, scatter_vector
-from flowcell.memo_backend.solve import _barycentric_coordinates, find_cell
+from flowcell.memo_backend.assembly import assemble_nonlinear_q_vector
 from flowcell.memo_flow_cell import MemoParameters, MemoState
 
 
@@ -127,45 +126,11 @@ def _w_vector(state: MemoState) -> np.ndarray:
 
 
 def _evaluate_rt_wall_field(solver, coeffs: np.ndarray, point: np.ndarray) -> np.ndarray:
-    cell = find_cell(solver, point)
-    vertices = solver.mesh.coordinates[solver.mesh.cells[cell]]
-    bary = _barycentric_coordinates(vertices, point)
-    xi = np.array([bary[1], bary[2]], dtype=float)
-    ref_val = solver.rt_element.tabulate(0, xi.reshape(1, 2))[0, 0]
-    data = solver.cell_data[cell]
-    coeff_loc = local_coeffs(solver, coeffs, solver.rt_wall_dofs[cell], transform=data.rt_transform)
-    phys_basis = np.einsum(
-        "ab,ib->ia",
-        np.column_stack([vertices[1] - vertices[0], vertices[2] - vertices[0]]) / data.detJ,
-        ref_val,
-    )
-    return phys_basis.T @ coeff_loc
+    return solver.evaluate_wall_rt_field(coeffs, point)
 
 
 def _transfer_wall_rt_field(target_solver, source_solver, coeffs: np.ndarray) -> np.ndarray:
-    transferred = np.zeros(target_solver.num_rt_wall_dofs, dtype=float)
-    for cell, data in enumerate(target_solver.cell_data):
-        rt_points = np.array(
-            [
-                data.vertices[0] * (1.0 - xi - eta) + data.vertices[1] * xi + data.vertices[2] * eta
-                for xi, eta in target_solver.rt_element.points
-            ],
-            dtype=float,
-        )
-        values_ref = []
-        J = np.column_stack([data.vertices[1] - data.vertices[0], data.vertices[2] - data.vertices[0]])
-        for pt in rt_points:
-            value_phys = _evaluate_rt_wall_field(source_solver, coeffs, pt)
-            values_ref.append(data.detJ * np.linalg.inv(J) @ value_phys)
-        values_ref = np.asarray(values_ref, dtype=float).reshape(-1)
-        local_rt = target_solver.rt_interp @ values_ref
-        transformed = np.linalg.solve(data.rt_transform, local_rt)
-        scatter_vector(
-            transferred,
-            target_solver.rt_wall_dofs[cell],
-            transformed,
-        )
-    return transferred
+    return target_solver.transfer_wall_rt_field(source_solver, coeffs)
 
 
 def _mixed_residual_report(fine_solver, state: MemoState) -> MixedResidualReport:
@@ -358,7 +323,12 @@ def _default_output_path(*, k: int, varphi: float, coarse_refinement: int, fine_
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--N", type=int, default=4, help="Base unstructured mesh resolution.")
+    parser.add_argument(
+        "--N",
+        type=int,
+        default=4,
+        help="Shared 1D Y-mesh parameter: N active-layer intervals before uniform refinement.",
+    )
     parser.add_argument("--k", type=int, default=1, help="Manuscript k-value; memo degree is d=k-1.")
     parser.add_argument("--varphi", type=float, default=0.1, help="Active-width fraction.")
     parser.add_argument("--coarse-refinement", type=int, default=1, help="Coarse refinement level.")

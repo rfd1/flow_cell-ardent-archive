@@ -13,7 +13,17 @@ from flowcell.van_genuchten_m import (
 )
 
 
+def _constitutive_override(solver, name: str):
+    overrides = getattr(solver, "memo_constitutive_overrides", None)
+    if overrides is None:
+        return None
+    return overrides.get(name)
+
+
 def lambda_g(solver, S: np.ndarray | float) -> np.ndarray:
+    override = _constitutive_override(solver, "lambda_g")
+    if override is not None:
+        return override(S)
     if np.isscalar(S):
         value = float(S)
         one_minus_s = 1.0 - value
@@ -26,6 +36,9 @@ def lambda_g(solver, S: np.ndarray | float) -> np.ndarray:
 
 
 def lambda_g_prime(solver, S: np.ndarray | float) -> np.ndarray:
+    override = _constitutive_override(solver, "lambda_g_prime")
+    if override is not None:
+        return override(S)
     if np.isscalar(S):
         value = float(S)
         one_minus_s = 1.0 - value
@@ -38,6 +51,9 @@ def lambda_g_prime(solver, S: np.ndarray | float) -> np.ndarray:
 
 
 def lambda_l_and_s(solver, S: np.ndarray | float) -> tuple[np.ndarray, np.ndarray]:
+    override = _constitutive_override(solver, "lambda_l_and_s")
+    if override is not None:
+        return override(S)
     native = getattr(solver, "memo_native_kernels", None)
     if np.isscalar(S):
         value = float(S)
@@ -75,6 +91,9 @@ def lambda_l_and_s(solver, S: np.ndarray | float) -> tuple[np.ndarray, np.ndarra
 
 
 def lambda_l_and_s_prime(solver, S: np.ndarray | float) -> tuple[np.ndarray, np.ndarray]:
+    override = _constitutive_override(solver, "lambda_l_and_s_prime")
+    if override is not None:
+        return override(S)
     native = getattr(solver, "memo_native_kernels", None)
     if np.isscalar(S):
         value = float(S)
@@ -113,6 +132,9 @@ def lambda_l_and_s_prime(solver, S: np.ndarray | float) -> tuple[np.ndarray, np.
 
 
 def F_g(solver, P: np.ndarray | float) -> tuple[np.ndarray, np.ndarray]:
+    override = _constitutive_override(solver, "F_g")
+    if override is not None:
+        return override(P)
     if np.isscalar(P):
         value = float(P)
         denom = max(value - solver.P_gw, solver.pressure_floor)
@@ -127,6 +149,9 @@ def F_g(solver, P: np.ndarray | float) -> tuple[np.ndarray, np.ndarray]:
 
 
 def F_l(solver, P: np.ndarray | float) -> tuple[np.ndarray, np.ndarray]:
+    override = _constitutive_override(solver, "F_l")
+    if override is not None:
+        return override(P)
     if np.isscalar(P):
         value = float(P)
         denom = max(value - solver.P_gw, solver.pressure_floor)

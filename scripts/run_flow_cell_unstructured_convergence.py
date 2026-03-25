@@ -52,10 +52,10 @@ class FieldErrorMetric:
     not a manufactured exact solution. Every reported value therefore needs two
     pieces of context:
 
-    - ``absolute``: the coarse-to-fine difference measured in the appropriate
-      block mass norm;
-    - ``reference``: the norm of the finest-level reference field in that same
-      metric.
+    - ``absolute``: the coarse-to-fine difference measured by direct physical
+      quadrature on the fine mesh;
+    - ``reference``: the physical quadrature norm of the finest-level field in
+      that same metric.
 
     The relative value is derived from those two numbers. We keep the absolute
     norm as the primary quantity because it is the one used in the manuscript
@@ -85,24 +85,24 @@ class FieldErrorReport:
 
     - Let ``q_h`` denote the primary memo unknowns
       ``(P_h, S_h, V_{G,h}, V_{S,h}, T_h)``.
-    - Let ``w_h`` denote the reconstructed secondary unknowns
-      ``(U_{G,h}, U_{L,h})``.
-    - Let ``q_H -> q_h`` mean exact transfer of the coarse state onto the fine
-      mesh using the backend's transfer operator.
-    - Let ``||.||_{M_X}`` be the block mass norm for the corresponding field.
+    - Let ``w_h`` denote the wall-flux unknowns ``(U_{G,h}, U_{L,h})`` stored
+      explicitly on the memo state.
+    - Let the coarse field be evaluated pointwise on the fine quadrature mesh.
+    - Let ``||.||_{L^2_h}`` denote the quadrature-based physical norm induced by
+      the fine mesh for the corresponding field.
 
     Then every field error is of the form
 
-    ``|| X_H->h - X_h ||_{M_X}``
+    ``|| X_H - X_h ||_{L^2_h}``
 
     where ``X`` is one field of either ``q_h`` or ``w_h``.
 
     Important interpretation notes:
 
     - These are *reference-level* errors, not exact-solution errors.
-    - ``U_G`` and ``U_L`` are reconstructed quantities, so poor rates there can
-      come from the transfer, the primary-field error, or the reconstruction
-      map itself.
+    - ``U_G`` and ``U_L`` are measured with the same fine-quadrature workflow as
+      the other fields, rather than through a separate transferred-coefficient
+      norm.
     - This report is the canonical implementation of the convergence-study
       error definition and should be treated as a first-class analysis object.
     """
@@ -186,6 +186,8 @@ def _controls(*, residual_tol: float, step_tol: float, max_it: int) -> MemoItera
         step_tol=step_tol,
         termination_criterion="residual_and_step",
         max_it=max_it,
+        line_search_beta=0.25,
+        armijo=0.0,
     )
 
 
@@ -231,6 +233,111 @@ def _w_block_reference_norm(ref_solver, field_name: str, values: np.ndarray) -> 
     return _w_block_norm(ref_solver, field_name, values)
 
 
+def _reference_triangle_points(vertices: np.ndarray, reference_points: np.ndarray) -> np.ndarray:
+    xi = reference_points[:, 0]
+    eta = reference_points[:, 1]
+    return (
+        (1.0 - xi - eta)[:, None] * vertices[0]
+        + xi[:, None] * vertices[1]
+        + eta[:, None] * vertices[2]
+    )
+
+
+def _solver_backend(solver: MemoFlowCell):
+    return solver.validation_backend if hasattr(solver, "validation_backend") else solver
+
+
+def _sample_scalar_field(backend, coeffs: np.ndarray, points: np.ndarray) -> np.ndarray:
+    return np.asarray([backend.evaluate_scalar_field(coeffs, point) for point in points], dtype=float)
+
+
+def _sample_vector_dg_field(backend, coeffs: np.ndarray, points: np.ndarray) -> np.ndarray:
+    return np.asarray([backend.evaluate_vector_dg_field(coeffs, point) for point in points], dtype=float)
+
+
+def _sample_rt_field(backend, coeffs: np.ndarray, points: np.ndarray) -> np.ndarray:
+    return np.asarray([backend.evaluate_rt_field(coeffs, point) for point in points], dtype=float)
+
+
+def _sample_wall_rt_field(backend, coeffs: np.ndarray, points: np.ndarray) -> np.ndarray:
+    return np.asarray([backend.evaluate_wall_rt_field(coeffs, point) for point in points], dtype=float)
+
+
+def _sample_trace_field(backend, coeffs: np.ndarray, x_coords: np.ndarray) -> np.ndarray:
+    return np.asarray([backend.evaluate_trace_field(coeffs, float(x_coord)) for x_coord in x_coords], dtype=float)
+
+
+def _quadrature_l2_squares(
+    weights: np.ndarray,
+    coarse_values: np.ndarray,
+    fine_values: np.ndarray,
+) -> tuple[float, float]:
+    diff = np.asarray(coarse_values, dtype=float) - np.asarray(fine_values, dtype=float)
+    reference = np.asarray(fine_values, dtype=float)
+    if diff.ndim == 1:
+        absolute_sq = float(np.sum(weights * diff**2))
+        reference_sq = float(np.sum(weights * reference**2))
+    else:
+        absolute_sq = float(np.sum(weights * np.sum(diff**2, axis=1)))
+        reference_sq = float(np.sum(weights * np.sum(reference**2, axis=1)))
+    return absolute_sq, reference_sq
+
+
+def _metric_from_squares(absolute_sq: float, reference_sq: float) -> FieldErrorMetric:
+    return FieldErrorMetric(
+        absolute=float(np.sqrt(max(absolute_sq, 0.0))),
+        reference=float(np.sqrt(max(reference_sq, 0.0))),
+    )
+
+
+def _volume_field_metric(
+    coarse_backend,
+    coarse_values: np.ndarray,
+    fine_backend,
+    fine_values: np.ndarray,
+    sampler,
+) -> FieldErrorMetric:
+    absolute_sq = 0.0
+    reference_sq = 0.0
+    for data in fine_backend.cell_data:
+        points = _reference_triangle_points(data.vertices, fine_backend.volume_points)
+        coarse_samples = sampler(coarse_backend, coarse_values, points)
+        fine_samples = sampler(fine_backend, fine_values, points)
+        field_absolute_sq, field_reference_sq = _quadrature_l2_squares(
+            data.volume_weights,
+            coarse_samples,
+            fine_samples,
+        )
+        absolute_sq += field_absolute_sq
+        reference_sq += field_reference_sq
+    return _metric_from_squares(absolute_sq, reference_sq)
+
+
+def _trace_field_metric(
+    coarse_backend,
+    coarse_values: np.ndarray,
+    fine_backend,
+    fine_values: np.ndarray,
+) -> FieldErrorMetric:
+    absolute_sq = 0.0
+    reference_sq = 0.0
+    for edge in fine_backend.mesh.outlet_edges:
+        v0, v1 = fine_backend.mesh.coordinates[fine_backend.mesh.edges[edge]]
+        x_coords = v0[0] + (v1[0] - v0[0]) * fine_backend.trace_points[:, 0]
+        edge_length = float(np.linalg.norm(v1 - v0))
+        weights = edge_length * fine_backend.trace_weights_ref
+        coarse_samples = _sample_trace_field(coarse_backend, coarse_values, x_coords)
+        fine_samples = _sample_trace_field(fine_backend, fine_values, x_coords)
+        field_absolute_sq, field_reference_sq = _quadrature_l2_squares(
+            weights,
+            coarse_samples,
+            fine_samples,
+        )
+        absolute_sq += field_absolute_sq
+        reference_sq += field_reference_sq
+    return _metric_from_squares(absolute_sq, reference_sq)
+
+
 def _field_errors(
     coarse_solver: MemoFlowCell,
     coarse_state: MemoState,
@@ -241,69 +348,69 @@ def _field_errors(
 
     The convergence study does *not* compare against a manufactured exact
     solution. Instead, it solves a sequence of meshes and uses the finest
-    available level as a proxy reference. This helper performs three steps:
-
-    1. Transfer the coarse state onto the fine mesh using the backend's exact
-       transfer operator.
-    2. Measure blockwise differences in the primary ``q`` fields
-       ``(P, S, V_G, V_S, T)`` using the corresponding block of ``M_q``.
-    3. Measure blockwise differences in the reconstructed ``w`` fields
-       ``(U_G, U_L)`` using the corresponding block of ``M_w``.
-
-    Because the velocity-like fields ``U_G`` and ``U_L`` are reconstructed from
-    ``q`` rather than solved as primary unknowns, they deserve special scrutiny
-    when rates look suspicious. This helper intentionally reports their errors
-    separately from the primary-field errors so we can distinguish:
-
-    - primary-field transfer / discretization issues in ``q``; from
-    - postprocessing / reconstruction issues in ``w``.
+    available level as a proxy reference. This helper mirrors the legacy 1D
+    workflow: evaluate the coarse and fine discrete fields directly on the fine
+    quadrature mesh and integrate the physical ``L^2`` error field by field.
 
     Returns:
         ``FieldErrorReport`` with absolute and relative metrics for each field,
         plus aggregate ``q`` and ``w`` norms.
     """
 
-    transferred = _transfer_to_reference(coarse_solver, coarse_state, fine_solver)
-    ref_solver = fine_solver.validation_backend
-    q_fields: dict[str, FieldErrorMetric] = {}
-    for field_name in ("P", "S", "V_G", "V_S", "T"):
-        transferred_values = getattr(transferred, field_name)
-        fine_values = getattr(fine_state, field_name)
-        diff = transferred_values - fine_values
-        q_fields[field_name] = FieldErrorMetric(
-            absolute=_q_block_norm(ref_solver, field_name, diff),
-            reference=_q_block_reference_norm(ref_solver, field_name, fine_values),
-        )
-
-    w_fields: dict[str, FieldErrorMetric] = {}
-    for field_name in ("U_G", "U_L"):
-        transferred_values = getattr(transferred, field_name)
-        fine_values = getattr(fine_state, field_name)
-        diff = transferred_values - fine_values
-        w_fields[field_name] = FieldErrorMetric(
-            absolute=_w_block_norm(ref_solver, field_name, diff),
-            reference=_w_block_reference_norm(ref_solver, field_name, fine_values),
-        )
-
-    q_diff = ref_solver.vector_from_state(transferred)[ref_solver.q_layout.P.start : ref_solver.q_layout.T.stop] - ref_solver.vector_from_state(fine_state)[ref_solver.q_layout.P.start : ref_solver.q_layout.T.stop]
-    q_ref = ref_solver.vector_from_state(fine_state)[ref_solver.q_layout.P.start : ref_solver.q_layout.T.stop]
-    w_diff = np.concatenate([transferred.U_G, transferred.U_L]) - np.concatenate([fine_state.U_G, fine_state.U_L])
-    w_ref = np.concatenate([fine_state.U_G, fine_state.U_L])
-    q_mass = ref_solver.M_q
-    w_mass = ref_solver.M_w
+    coarse_backend = _solver_backend(coarse_solver)
+    fine_backend = _solver_backend(fine_solver)
+    q_fields = {
+        "P": _volume_field_metric(coarse_backend, coarse_state.P, fine_backend, fine_state.P, _sample_scalar_field),
+        "S": _volume_field_metric(coarse_backend, coarse_state.S, fine_backend, fine_state.S, _sample_scalar_field),
+        "V_G": _volume_field_metric(coarse_backend, coarse_state.V_G, fine_backend, fine_state.V_G, _sample_rt_field),
+        "V_S": _volume_field_metric(coarse_backend, coarse_state.V_S, fine_backend, fine_state.V_S, _sample_vector_dg_field),
+        "T": _trace_field_metric(coarse_backend, coarse_state.T, fine_backend, fine_state.T),
+    }
+    w_fields = {
+        "U_G": _volume_field_metric(coarse_backend, coarse_state.U_G, fine_backend, fine_state.U_G, _sample_wall_rt_field),
+        "U_L": _volume_field_metric(coarse_backend, coarse_state.U_L, fine_backend, fine_state.U_L, _sample_wall_rt_field),
+    }
+    q_absolute_sq = sum(metric.absolute**2 for metric in q_fields.values())
+    q_reference_sq = sum(metric.reference**2 for metric in q_fields.values())
+    w_absolute_sq = sum(metric.absolute**2 for metric in w_fields.values())
+    w_reference_sq = sum(metric.reference**2 for metric in w_fields.values())
 
     return FieldErrorReport(
         q_fields=q_fields,
         w_fields=w_fields,
-        q_total=FieldErrorMetric(
-            absolute=float(np.sqrt(max(q_diff @ q_mass @ q_diff, 0.0))),
-            reference=float(np.sqrt(max(q_ref @ q_mass @ q_ref, 0.0))),
-        ),
-        w_total=FieldErrorMetric(
-            absolute=float(np.sqrt(max(w_diff @ w_mass @ w_diff, 0.0))),
-            reference=float(np.sqrt(max(w_ref @ w_mass @ w_ref, 0.0))),
-        ),
+        q_total=_metric_from_squares(q_absolute_sq, q_reference_sq),
+        w_total=_metric_from_squares(w_absolute_sq, w_reference_sq),
     )
+
+
+def _blended_initial_states(solver: MemoFlowCell, transferred_state: MemoState | None) -> list[tuple[str, MemoState]]:
+    backend = solver.validation_backend
+    default_state = solver.make_initial_state()
+    candidates = [("default", default_state)]
+    if transferred_state is None:
+        return candidates
+
+    transferred_q = backend.vector_from_state(transferred_state)
+    default_q = backend.vector_from_state(default_state)
+    candidates.insert(0, ("transferred", transferred_state))
+    for alpha in (0.5, 0.25, 0.125):
+        blended_q = default_q + alpha * (transferred_q - default_q)
+        candidates.append((f"transferred_blend_{alpha:0.3f}", backend.state_from_q_vector(blended_q)))
+    return candidates
+
+
+def _solve_level_state(solver: MemoFlowCell, transferred_state: MemoState | None) -> MemoState:
+    last_error: RuntimeError | None = None
+    for label, initial_state in _blended_initial_states(solver, transferred_state):
+        try:
+            if label != "default":
+                print(f"  trying initial state: {label}")
+            return solver.solve(initial_state=initial_state)
+        except RuntimeError as exc:
+            last_error = exc
+            print(f"  initial state {label} failed: {exc}")
+    assert last_error is not None
+    raise last_error
 
 
 def solve_levels(
@@ -317,6 +424,7 @@ def solve_levels(
     params = MemoParameters()
     params.scale()
     solved_levels: list[SolvedLevel] = []
+    previous_level: SolvedLevel | None = None
 
     for refinement in range(num_refinements_min, num_refinements_max + 1):
         print(f"Solving memo convergence level k={k}, refinement={refinement}")
@@ -330,8 +438,12 @@ def solve_levels(
         solver.assemble()
         if refinement == num_refinements_min:
             solver.print_dimensionless_parameters()
-        state = solver.solve()
-        solved_levels.append(SolvedLevel(refinement=refinement, solver=solver, state=state))
+        transferred_state = None
+        if previous_level is not None:
+            transferred_state = solver.transfer_state_from(previous_level.solver, previous_level.state)
+        state = _solve_level_state(solver, transferred_state)
+        previous_level = SolvedLevel(refinement=refinement, solver=solver, state=state)
+        solved_levels.append(previous_level)
 
     return solved_levels
 
@@ -633,7 +745,12 @@ def write_convergence_csv(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--N", type=int, default=4, help="Base unstructured mesh resolution.")
+    parser.add_argument(
+        "--N",
+        type=int,
+        default=4,
+        help="Shared 1D Y-mesh parameter: N active-layer intervals before uniform refinement.",
+    )
     parser.add_argument("--varphi", type=float, default=0.1, help="Active-width fraction.")
     parser.add_argument("--ks", default="1,2,3,4", help="Comma-separated manuscript k-values; memo degree is d=k-1.")
     parser.add_argument(

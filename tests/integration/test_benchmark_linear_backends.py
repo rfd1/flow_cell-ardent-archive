@@ -122,8 +122,8 @@ def test_benchmark_linear_backends_d0(tmp_path) -> None:
             print("\nSpeedup vs dense at refinement=2:")
             for r in ref2:
                 if r["backend"] != "dense":
-                    speedup = dense_row["time_s"] / r["time_s"] if r["time_s"] > 0 else float("inf")
-                    print(f"  {r['backend']:>10s}: {speedup:.2f}x")
+                    speedup = dense_row["time_s"] / r["time_s"] if r["time_s"] > 0 else "N/A"
+                    print(f"  {r['backend']:>10s}: {speedup if isinstance(speedup, str) else f'{speedup:.2f}x'}")
         print()
 
     # Validate: all backends should produce finite errors with comparable accuracy

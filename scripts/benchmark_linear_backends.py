@@ -18,7 +18,6 @@ from __future__ import annotations
 import argparse
 import csv
 import os
-import resource
 import sys
 import time
 from pathlib import Path
@@ -38,10 +37,16 @@ _BACKENDS = ("dense", "sparse", "iterative")
 _FIELDS = ("P", "S", "V_G", "V_S", "T", "U_G", "U_L")
 
 
-def _peak_rss_mb() -> float:
-    """Return peak resident set size in MiB (Linux)."""
-    usage = resource.getrusage(resource.RUSAGE_SELF)
-    return usage.ru_maxrss / 1024.0  # Linux reports in KiB
+def _rss_mb() -> float:
+    """Return current resident set size in MiB (Linux only)."""
+    try:
+        with open("/proc/self/status") as f:
+            for line in f:
+                if line.startswith("VmRSS:"):
+                    return int(line.split()[1]) / 1024.0  # KiB -> MiB
+    except (OSError, ValueError):
+        pass
+    return 0.0
 
 
 def _run_level(
@@ -53,7 +58,7 @@ def _run_level(
     refinement: int,
     mesh_output_dir: Path,
 ) -> dict[str, object]:
-    rss_before = _peak_rss_mb()
+    rss_before = _rss_mb()
     t0 = time.perf_counter()
     level = solve_manufactured_level(
         N=N,
@@ -65,7 +70,7 @@ def _run_level(
         mesh_output_dir=mesh_output_dir,
     )
     elapsed = time.perf_counter() - t0
-    rss_after = _peak_rss_mb()
+    rss_after = _rss_mb()
 
     diag = level.linear_solve_diagnostics
     return {
@@ -76,8 +81,8 @@ def _run_level(
         "num_w_dofs": level.solver.num_w_dofs,
         "h": level.h,
         "elapsed_s": round(elapsed, 4),
-        "peak_rss_mb": round(rss_after, 1),
-        "rss_delta_mb": round(rss_after - rss_before, 1),
+        "rss_mb": round(rss_after, 1),
+        "rss_delta_mb": round(max(0.0, rss_after - rss_before), 1),
         "residual_norm": f"{level.residual_norm:.3e}",
         "backend_used": diag.get("linear_backend_used"),
         "ksp_reason": diag.get("linear_ksp_reason_name"),
@@ -101,7 +106,7 @@ def _print_table(rows: list[dict[str, object]]) -> None:
         its_str = f"{its:4d}" if its is not None else "   -"
         print(
             f"{r['backend']:>10s}  {r['refinement']:3d}  {r['num_dofs']:7d}  "
-            f"{r['h']:10.6f}  {r['elapsed_s']:8.4f}  {r['peak_rss_mb']:8.1f}  "
+            f"{r['h']:10.6f}  {r['elapsed_s']:8.4f}  {r['rss_mb']:8.1f}  "
             f"{r['rss_delta_mb']:8.1f}  {r['residual_norm']:>10s}  "
             f"{str(r['backend_used']):>10s}  {str(r['ksp_reason']):>14s}  "
             f"{its_str}  {r['err_P']:>10s}  {r['err_S']:>10s}"
@@ -176,7 +181,7 @@ def main() -> None:
                     "num_w_dofs": "?",
                     "h": "?",
                     "elapsed_s": "?",
-                    "peak_rss_mb": _peak_rss_mb(),
+                    "rss_mb": _rss_mb(),
                     "rss_delta_mb": "?",
                     "residual_norm": "FAILED",
                     "backend_used": backend,

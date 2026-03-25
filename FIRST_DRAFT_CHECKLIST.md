@@ -22,11 +22,11 @@ Create a phased submission tracker for turning `research/papers/manuscripts/flow
 - [x] Route the active public API through the memo-style iteration structure (`theta`, `mu`, `nu`) and keep the implementation focused on the memo algorithm rather than the older solver variants.
 - [x] Keep `flow_cell_2d_petsc.py` as the internal reference implementation for verifying algebra, admissibility logic, and small-mesh behavior.
 - [x] Standardize the outlet-flow calculation used by solver, experiments, and manuscript-facing scripts so parameter fitting and reported velocities use one definition.
-- [ ] Decide whether a benchmark comparing the memo public API and the internal reference backend is still worth keeping once the simplified solver path is stable.
+- [x] Keep parity tests plus the reduced memo-backend benchmark; do not add a separate public-API-versus-reference benchmark for the submission path.
 
 - [ ] Phase 3: Diagnostics and numerical experiments.
 - [x] Retire the old main-text emphasis on `t_1^k`, `t_2^k`, `t_3^k`, and `t_4^k`; keep them only if they remain useful as development diagnostics.
-- [ ] Track memo-native diagnostics during development: residual norm, accepted step length, line-search rejections, chosen `theta/mu/nu`, admissibility margins, outlet-coupling margin, mass-balance errors, and fallback-to-full-Newton usage.
+- [x] Track memo-native diagnostics during development: residual norm, accepted step length, line-search rejections, chosen `theta/mu/nu`, admissibility margins, outlet-coupling margin, mass-balance errors, and fallback-to-full-Newton usage.
 - [ ] Regenerate the convergence-study figures corresponding to current Figures 3 to 6 using the new solver path.
 - [ ] Regenerate the gas-velocity figures corresponding to current Figures 7 to 10 with the new outlet-flow and velocity calculation.
 - [ ] Decide whether the bottom-gas-velocity plots remain the best submission figures in 2D, or whether one of the new solver diagnostics deserves a main-text figure instead.
@@ -44,7 +44,8 @@ Create a phased submission tracker for turning `research/papers/manuscripts/flow
 - [x] Add unit coverage for memo parameter selection and update logic, plus outlet-flow computation.
 - [x] Add cross-checks on tiny meshes between `MemoFlowCell` and the memo-reference 2D PETSc solver.
 - [x] Keep or extend integration tests that require converged admissible states, finite outlet quantities, and reasonable residual reduction.
-- [ ] Add regression coverage for the new convergence-study and parameter-fit entry points.
+- [x] Add regression coverage for the convergence-study entry point.
+- [ ] Add regression coverage for the parameter-fit entry point.
 - [x] Rebuild the manuscript with `make latex-flow-cell` after each major paper rewrite stage.
 
 ## Assumptions

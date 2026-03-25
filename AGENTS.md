@@ -3,12 +3,12 @@
 - The main goal of this repository is to support publication of `research/papers/manuscripts/flow-cell.tex`, which is the primary manuscript.
 - The external goal of the project is to demonstrate expertise in finite element methods (FEM) and two-phase flow.
 - The internal research goal is to make a robust nonlinear solver.
-- Manuscript status: Phase 1 (restructuring) complete; Phase 2 (solver migration) in progress; Phase 3 (diagnostics/figures) not started — see `FIRST_DRAFT_CHECKLIST.md` for details.
+- Manuscript status: Phase 1 (restructuring) complete; Phase 2 (solver migration) nearly complete; Phase 3 (diagnostics/figures) in progress — see `FIRST_DRAFT_CHECKLIST.md` for details.
 
 ## Active Solver Surface
 
 - `flowcell.memo_flow_cell` (`MemoFlowCell`, `MemoParameters`, `MemoIterationControls`, `MemoState`, `MemoDiagnostics`) is the **primary public API**.
-- `flowcell.flow_cell_2d_petsc` is the internal reference backend used for cross-validation; it is deliberately serial and dense for memo-faithfulness.
+- `flowcell.flow_cell_2d_petsc` is the internal memo-faithful reference backend used for cross-validation; it is not the recommended public entry point.
 - Legacy modules (`flow_cell.py`, `flow_cell_2d.py`, `flow_cell_petsc.py`) are retained for historical reference only — do not treat them as the recommended starting point.
 - `scripts/run_flow_cell_unstructured_convergence.py` is the active convergence script; structured and petsc-1D scripts are legacy.
 

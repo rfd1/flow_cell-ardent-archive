@@ -36,4 +36,5 @@ where = ["src"]
 testpaths = ["tests/unit", "tests/integration"]
 markers = [
     "slow: solver-heavy integration coverage",
+    "overnight: long-running sparse/full-ladder integration coverage",
 ]

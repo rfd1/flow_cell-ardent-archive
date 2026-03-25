@@ -2478,6 +2478,157 @@ explicit small-defect criterion for safeguarded local descent. Convergence
 rates for companion continuous problems and the fully nonlinear iteration are
 deferred to later analytic and numerical work.
 
+\subsection{Manufactured benchmark for the frozen linearized problem}
+For code-level validation of the frozen operator, we use a manufactured
+solution on the same unit-square geometry, with the same inlet, outlet, wall,
+and active-region decomposition as the memo discretization. We freeze the
+linearized coefficients at the constant admissible state
+\[
+    \overline{q}
+    =
+    \left(\overline{P},\overline{S},0,0,\overline{S}\right),
+    \qquad
+    \overline{P}=0.30,
+    \qquad
+    \overline{S}=0.60,
+    \qquad
+    \theta=1,
+    \qquad
+    \mu=\nu=0,
+\]
+and choose boundary data
+\(
+P_\mathrm{in}=P_\mathrm{out}=\overline{P}
+\)
+and
+\(
+1-\delta_S=\overline{S}.
+\)
+The manufactured total fields are
+\[
+    P\left(x,y\right)
+    =
+    \overline{P}
+    + x^2\left(1-x\right)^2 y\left(1-y\right),
+    \qquad
+    S\left(x,y\right)
+    =
+    \overline{S}
+    + x^2\left(1-x\right)^2 y^2\left(3-2y\right),
+\]
+\[
+    T\left(x\right)
+    =
+    S\left(x,1\right)
+    =
+    \overline{S}
+    + x^2\left(1-x\right)^2,
+    \qquad
+    \vect{V}_\mathrm{G}
+    =
+    -\nabla P,
+    \qquad
+    \vect{V}_\mathrm{S}
+    =
+    -\nabla S,
+\]
+\[
+    \vect{U}_\mathrm{G}
+    =
+    \Lambda_\mathrm{G}\left(\overline{P},\overline{S}\right)
+    \mat{K}_\mathrm{G}\vect{V}_\mathrm{G},
+    \qquad
+    \vect{U}_\mathrm{L}
+    =
+    \mat{K}_\mathrm{L}
+    \left[
+        \Lambda_\mathrm{L}\left(\overline{S}\right)\vect{V}_\mathrm{G}
+        +
+        \Lambda_\mathrm{S}\left(\overline{S}\right)\vect{V}_\mathrm{S}
+    \right].
+\]
+These polynomials enforce
+\(
+P=\overline{P}
+\)
+on
+\(
+\Gamma_\mathrm{in}\cup\Gamma_\mathrm{out},
+\)
+\(
+S=\overline{S}
+\)
+on
+\(
+\Gamma_\mathrm{in},
+\)
+\(
+T=S|_{\Gamma_\mathrm{out}},
+\)
+vanishing wall-normal components on
+\(
+\Gamma_\mathrm{wall},
+\)
+and
+\(
+\partial_n S=0
+\)
+on
+\(
+\Gamma_\mathrm{out}.
+\)
+
+The implementation solves the equivalent fluctuation problem for
+\(
+\delta P=P-\overline{P},
+\)
+\(
+\delta S=S-\overline{S},
+\)
+and
+\(
+\delta T=T-\overline{S},
+\)
+then adds the constant lift back when reporting errors. The manufactured volume
+loads are therefore
+\[
+    f_\mathrm{G}
+    :=
+    \nabla\cdot\vect{U}_\mathrm{G}
+    -
+    \mathbf{1}_A
+    \left(
+        F_\mathrm{G}\left(\overline{P}\right)
+        +
+        F_\mathrm{G}^\prime\left(\overline{P}\right)\delta P
+    \right),
+    \qquad
+    f_\mathrm{L}
+    :=
+    \nabla\cdot\vect{U}_\mathrm{L}
+    +
+    \mathbf{1}_A
+    \left(
+        F_\mathrm{L}\left(\overline{P}\right)
+        +
+        F_\mathrm{L}^\prime\left(\overline{P}\right)\delta P
+    \right),
+\]
+There is no additional forcing in the
+\(
+\vect{V}_\mathrm{G},
+\)
+\(
+\vect{V}_\mathrm{S},
+\)
+or
+\(
+T
+\)
+rows. This benchmark validates the mixed RT/DG/trace discretization and the
+frozen linearized operator used in the memo backend; it does not test the full
+safeguarded nonlinear outer iteration.
+
 \clearpage
 \appendix
 

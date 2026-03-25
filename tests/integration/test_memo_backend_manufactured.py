@@ -1,0 +1,118 @@
+"""Manufactured convergence checks for the frozen memo linearization."""
+
+from __future__ import annotations
+
+import os
+
+import numpy as np
+import pytest
+
+pytest.importorskip("basix")
+pytest.importorskip("gmsh")
+pytest.importorskip("petsc4py")
+
+from flowcell.memo_backend.manufactured import run_manufactured_convergence_study, solve_manufactured_level
+from flowcell.memo_backend.runtime import available_sparse_factor_solvers
+
+
+_PRIMARY_FIELDS = ("P", "S", "V_G", "V_S", "T")
+_ALL_FIELDS = ("P", "S", "V_G", "V_S", "T", "U_G", "U_L")
+_OVERNIGHT_ENABLED = os.environ.get("FLOWCELL_RUN_OVERNIGHT", "").strip().lower() in {"1", "true", "yes"}
+_RATE_LOWER_BOUNDS = {
+    0: {
+        "P": 1.5,
+        "S": 1.0,
+        "V_G": 0.8,
+        "V_S": 0.4,
+        "T": 1.0,
+        "U_G": 0.4,
+        "U_L": 0.8,
+    },
+    1: {
+        "P": 2.0,
+        "S": 2.0,
+        "V_G": 1.5,
+        "V_S": 1.5,
+        "T": 2.0,
+        "U_G": 1.2,
+        "U_L": 1.6,
+    },
+}
+
+
+def test_manufactured_frozen_linearized_refinement_reduces_primary_errors(tmp_path) -> None:
+    coarse = solve_manufactured_level(
+        N=1,
+        d=0,
+        varphi=0.1,
+        refinement=0,
+        mesh_output_dir=tmp_path / "coarse",
+    )
+    fine = solve_manufactured_level(
+        N=1,
+        d=0,
+        varphi=0.1,
+        refinement=1,
+        mesh_output_dir=tmp_path / "fine",
+    )
+
+    assert coarse.residual_norm < 1.0e-10
+    assert fine.residual_norm < 1.0e-10
+    for field_name in _PRIMARY_FIELDS:
+        assert fine.errors[field_name] < coarse.errors[field_name]
+    for field_name in _ALL_FIELDS:
+        assert np.isfinite(coarse.errors[field_name])
+        assert np.isfinite(fine.errors[field_name])
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("d", [0, 1])
+def test_manufactured_frozen_linearized_convergence_rates_are_positive(tmp_path, d: int) -> None:
+    # Keep the benchmark deterministic by using the dense manufactured path on a
+    # small refinement ladder that still shows the asymptotic trend.
+    study = run_manufactured_convergence_study(
+        N=1,
+        d=d,
+        varphi=0.1,
+        refinements=range(0, 3),
+        mesh_output_dir=tmp_path / f"d{d}",
+    )
+
+    assert len(study.levels) == 3
+    for field_name in _ALL_FIELDS:
+        assert np.all(np.isfinite(study.errors[field_name]))
+        assert np.isfinite(study.slopes[field_name])
+        assert np.isfinite(study.slope_errors[field_name])
+        assert study.slopes[field_name] > _RATE_LOWER_BOUNDS[d][field_name]
+
+
+@pytest.mark.overnight
+@pytest.mark.skipif(
+    not _OVERNIGHT_ENABLED,
+    reason="set FLOWCELL_RUN_OVERNIGHT=1 to run the sparse full-ladder manufactured benchmark",
+)
+@pytest.mark.parametrize("d", [0, 1])
+def test_manufactured_frozen_linearized_sparse_full_ladder_rates(tmp_path, d: int) -> None:
+    if not available_sparse_factor_solvers():
+        pytest.skip("No supported PETSc sparse factor solver is available")
+
+    study = run_manufactured_convergence_study(
+        N=2,
+        d=d,
+        varphi=0.1,
+        refinements=range(0, 4),
+        linear_solver_backend="sparse",
+        allow_dense_fallback=False,
+        mesh_output_dir=tmp_path / f"sparse-d{d}",
+    )
+
+    assert len(study.levels) == 4
+    for level in study.levels:
+        assert level.residual_norm < 1.0e-8
+        assert level.linear_solve_diagnostics.get("linear_backend_used") == "sparse"
+    for field_name in _ALL_FIELDS:
+        assert np.all(np.isfinite(study.errors[field_name]))
+        assert np.isfinite(study.slopes[field_name])
+        assert np.isfinite(study.slope_errors[field_name])
+        assert study.errors[field_name][-1] < study.errors[field_name][0]
+        assert study.slopes[field_name] > 0.0

@@ -24,7 +24,7 @@ if str(BASE_DIR) not in sys.path:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--backend", choices=("auto", "python", "native"), default="native")
-    parser.add_argument("--linear-backend", choices=("auto", "dense", "sparse"), default="sparse")
+    parser.add_argument("--linear-backend", choices=("auto", "dense", "sparse", "iterative"), default="sparse")
     parser.add_argument(
         "--N",
         type=int,

@@ -17,8 +17,10 @@ from flowcell.memo_backend.assembly import (
     split_q,
 )
 from flowcell.memo_backend.constitutive import F_g, F_l, compute_parameter_estimates, lambda_l_and_s
-from flowcell.memo_backend.model import IterationParameters, MemoState
+from flowcell.memo_backend.model import IterationParameters, MemoState, ParameterEstimates
 from flowcell.solver_diagnostics import IterationControls, OutletObservables
+
+_MU_MARGIN_EPS = 1.0e-12
 
 
 def _barycentric_coordinates(vertices: np.ndarray, point: np.ndarray) -> np.ndarray:
@@ -420,6 +422,109 @@ def state_is_admissible(solver, q: np.ndarray) -> bool:
     )
 
 
+def _parameter_update_diagnostics(
+    estimates: ParameterEstimates,
+    *,
+    theta: float,
+    mu: float,
+    sigma_theta: float,
+    theta_previous: float,
+    theta_increment: float,
+    mu_margin_eps: float = _MU_MARGIN_EPS,
+) -> dict[str, float | bool]:
+    c_lgamma_sq = float(estimates.C_LGamma * estimates.C_LGamma)
+    default_liquid_margin = float(estimates.gamma_S - estimates.eta_T * c_lgamma_sq)
+    effective_eta_t = max(float(estimates.eta_T) - float(mu), 0.0)
+    effective_liquid_margin = float(estimates.gamma_S - effective_eta_t * c_lgamma_sq)
+    theta_bound_g = np.inf
+    theta_bound_s = np.inf
+    if estimates.B_G > 0.0:
+        theta_bound_g = float(sigma_theta * estimates.gamma_G / estimates.B_G)
+    if estimates.B_S > 0.0:
+        theta_bound_s = float(sigma_theta * effective_liquid_margin / estimates.B_S)
+    theta_bar = float(max(0.0, min(1.0, theta_bound_g, theta_bound_s)))
+    theta_increment_cap = float(min(theta_previous + theta_increment, 1.0))
+    m_s_theta = float(effective_liquid_margin - theta * estimates.B_S)
+    mu_activated = bool(mu > mu_margin_eps)
+    mu_saturated = bool(estimates.eta_T > 0.0 and mu >= float(estimates.eta_T) - mu_margin_eps)
+    return {
+        "default_liquid_margin": default_liquid_margin,
+        "effective_liquid_margin": effective_liquid_margin,
+        "effective_eta_T": effective_eta_t,
+        "theta_bound_g": float(theta_bound_g),
+        "theta_bound_s": float(theta_bound_s),
+        "theta_bar": theta_bar,
+        "theta_increment_cap": theta_increment_cap,
+        "m_S_theta": m_s_theta,
+        "m_S_theta_safe": float(max(m_s_theta, mu_margin_eps)),
+        "mu_activated": mu_activated,
+        "mu_saturated": mu_saturated,
+    }
+
+
+def _theory_guided_parameter_update(
+    estimates: ParameterEstimates,
+    *,
+    sigma_theta: float,
+    rho: float,
+    theta_previous: float,
+    theta_increment: float,
+    mu_min: float,
+    nu_min: float,
+    theta_fixed: float | None = None,
+    mu_fixed: float | None = None,
+    nu_fixed: float | None = None,
+    mu_margin_eps: float = _MU_MARGIN_EPS,
+) -> tuple[IterationParameters, dict[str, float | bool]]:
+    c_lgamma_sq = float(estimates.C_LGamma * estimates.C_LGamma)
+    default_liquid_margin = float(estimates.gamma_S - estimates.eta_T * c_lgamma_sq)
+    auto_mu = 0.0
+    if default_liquid_margin <= 0.0 and c_lgamma_sq > 0.0:
+        auto_mu = min(
+            float(estimates.eta_T),
+            max(
+                0.0,
+                float(estimates.eta_T) - (float(estimates.gamma_S) - mu_margin_eps) / c_lgamma_sq,
+            ),
+        )
+    mu = max(float(mu_min), auto_mu)
+    if mu_fixed is not None:
+        mu = float(mu_fixed)
+    diagnostics = _parameter_update_diagnostics(
+        estimates,
+        theta=0.0,
+        mu=mu,
+        sigma_theta=sigma_theta,
+        theta_previous=theta_previous,
+        theta_increment=theta_increment,
+        mu_margin_eps=mu_margin_eps,
+    )
+    theta_bar = float(diagnostics["theta_bar"])
+    theta = min(theta_bar, float(diagnostics["theta_increment_cap"]))
+    if theta_fixed is not None:
+        theta = float(theta_fixed)
+    effective_liquid_margin = float(diagnostics["effective_liquid_margin"])
+    m_s = max(effective_liquid_margin - theta * estimates.B_S, mu_margin_eps)
+    rho_safe = max(float(rho), mu_margin_eps)
+    nu = max(
+        float(nu_min),
+        (theta * estimates.M_Gamma) ** 2 * c_lgamma_sq / (4.0 * rho_safe * m_s),
+    )
+    if nu_fixed is not None:
+        nu = float(nu_fixed)
+    params = IterationParameters(theta=float(theta), mu=float(mu), nu=float(nu))
+    diagnostics = _parameter_update_diagnostics(
+        estimates,
+        theta=params.theta,
+        mu=params.mu,
+        sigma_theta=sigma_theta,
+        theta_previous=theta_previous,
+        theta_increment=theta_increment,
+        mu_margin_eps=mu_margin_eps,
+    )
+    return params, diagnostics
+
+
 def select_iteration_parameters(
     solver,
     q: np.ndarray,
@@ -435,6 +540,14 @@ def select_iteration_parameters(
             mu=float(payload["mu"]),
             nu=float(payload["nu"]),
         )
+        solver.latest_parameter_diagnostics = _parameter_update_diagnostics(
+            estimates,
+            theta=params.theta,
+            mu=params.mu,
+            sigma_theta=solver.sigma_theta,
+            theta_previous=theta_previous,
+            theta_increment=solver.theta_increment,
+        )
         solver.latest_parameters = params
         return params
 
@@ -444,29 +557,30 @@ def select_iteration_parameters(
             mu=solver.mu_fixed if solver.mu_fixed is not None else solver.mu_min,
             nu=solver.nu_fixed if solver.nu_fixed is not None else solver.nu_min,
         )
+        solver.latest_parameter_diagnostics = _parameter_update_diagnostics(
+            estimates,
+            theta=params.theta,
+            mu=params.mu,
+            sigma_theta=solver.sigma_theta,
+            theta_previous=theta_previous,
+            theta_increment=solver.theta_increment,
+        )
         solver.latest_parameters = params
         return params
 
-    theta_candidates = [1.0]
-    if estimates.B_G > 0.0:
-        theta_candidates.append(solver.sigma_theta * estimates.gamma_G / estimates.B_G)
-    if estimates.B_S > 0.0:
-        theta_candidates.append(solver.sigma_theta * estimates.gamma_S / estimates.B_S)
-    theta_bar = max(0.0, min(theta_candidates))
-    theta = min(theta_bar, theta_previous + solver.theta_increment, 1.0)
-    if solver.theta_fixed is not None:
-        theta = solver.theta_fixed
-    m_S = max(estimates.gamma_S - theta * estimates.B_S, 1.0e-12)
-    mu = max(solver.mu_min, estimates.eta_T - solver.rho * m_S / (solver.C_LGamma * solver.C_LGamma))
-    nu = max(
-        solver.nu_min,
-        (theta * estimates.M_Gamma) ** 2 * solver.C_LGamma * solver.C_LGamma / (4.0 * (1.0 - solver.rho) * m_S),
+    params, diagnostics = _theory_guided_parameter_update(
+        estimates,
+        sigma_theta=solver.sigma_theta,
+        rho=solver.rho,
+        theta_previous=theta_previous,
+        theta_increment=solver.theta_increment,
+        mu_min=solver.mu_min,
+        nu_min=solver.nu_min,
+        theta_fixed=solver.theta_fixed,
+        mu_fixed=solver.mu_fixed,
+        nu_fixed=solver.nu_fixed,
     )
-    if solver.mu_fixed is not None:
-        mu = solver.mu_fixed
-    if solver.nu_fixed is not None:
-        nu = solver.nu_fixed
-    params = IterationParameters(theta=float(theta), mu=float(mu), nu=float(nu))
+    solver.latest_parameter_diagnostics = diagnostics
     solver.latest_parameters = params
     return params
 
@@ -757,7 +871,7 @@ def solver_diagnostics(solver, state: MemoState | None = None) -> dict[str, floa
     final_residual = np.nan
     if solver.current_q is not None:
         final_residual = float(np.linalg.norm(residual_array(solver)))
-    return {
+    diagnostics = {
         "backend": "memo_reference_petsc2d",
         "theta": controls.theta,
         "theta_requested": theta_requested,
@@ -773,6 +887,9 @@ def solver_diagnostics(solver, state: MemoState | None = None) -> dict[str, floa
         ),
         **observables.as_dict(),
     }
+    if solver.latest_parameter_diagnostics:
+        diagnostics.update(solver.latest_parameter_diagnostics)
+    return diagnostics
 
 
 def backtracking_search(
@@ -784,6 +901,7 @@ def backtracking_search(
     iteration: int,
     params: IterationParameters,
     linearization: str,
+    parameter_diagnostics: dict[str, float | bool] | None = None,
 ) -> tuple[bool, np.ndarray | None, float | None, float | None, int, bool]:
     alpha = fraction_to_boundary_scale(solver, q, delta_q)
     rejection = 0
@@ -818,6 +936,7 @@ def backtracking_search(
                 "nu": params.nu,
                 "linearization": linearization,
                 "armijo_satisfied": False,
+                **(parameter_diagnostics or {}),
             }
         )
         alpha *= solver.line_search_beta
@@ -836,6 +955,7 @@ def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
 
     solver.iteration_history = []
     solver.adaptive_iteration_history = []
+    solver.latest_parameter_diagnostics = None
     theta_previous = solver.theta_initial
     residual_norm = float(np.linalg.norm(residual_array(solver, q)))
     if residual_norm < solver.residual_tol:
@@ -849,6 +969,7 @@ def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
 
     for iteration in range(solver.max_it):
         params = select_iteration_parameters(solver, q, theta_previous=theta_previous)
+        parameter_diagnostics = dict(solver.latest_parameter_diagnostics or {})
         saddle, rhs = assemble_saddle_system(solver, q, params)
         solution = solve_linear_system(solver, saddle, rhs)
         delta_q = solution[: solver.num_q_dofs]
@@ -861,13 +982,23 @@ def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
             iteration=iteration,
             params=params,
             linearization="memo",
+            parameter_diagnostics=parameter_diagnostics,
         )
         used_params = params
         used_solution = solution
         used_linear_w = linear_w
         linearization_used = "memo"
+        used_parameter_diagnostics = dict(parameter_diagnostics)
         if not accepted and params.theta < 1.0:
             fallback_params = IterationParameters(theta=1.0, mu=params.mu, nu=params.nu)
+            fallback_parameter_diagnostics = _parameter_update_diagnostics(
+                solver.latest_estimates,
+                theta=fallback_params.theta,
+                mu=fallback_params.mu,
+                sigma_theta=solver.sigma_theta,
+                theta_previous=theta_previous,
+                theta_increment=solver.theta_increment,
+            )
             fallback_saddle, fallback_rhs = assemble_saddle_system(solver, q, fallback_params)
             fallback_solution = solve_linear_system(solver, fallback_saddle, fallback_rhs)
             fallback_delta_q = fallback_solution[: solver.num_q_dofs]
@@ -880,6 +1011,7 @@ def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
                 iteration=iteration,
                 params=fallback_params,
                 linearization="gateaux_fallback",
+                parameter_diagnostics=fallback_parameter_diagnostics,
             )
             if accepted:
                 delta_q = fallback_delta_q
@@ -887,6 +1019,7 @@ def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
                 used_solution = fallback_solution
                 used_linear_w = fallback_linear_w
                 linearization_used = "gateaux_fallback"
+                used_parameter_diagnostics = fallback_parameter_diagnostics
         if not accepted:
             raise RuntimeError("Backtracking line search failed to find an admissible decreasing step")
 
@@ -912,6 +1045,7 @@ def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
                 "linear_w_norm": float(np.linalg.norm(used_linear_w)),
                 "armijo_satisfied": armijo_satisfied,
                 "linearization": linearization_used,
+                **used_parameter_diagnostics,
                 **margins,
             }
         )
@@ -928,6 +1062,7 @@ def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
                 "nu": used_params.nu,
                 "linearization": linearization_used,
                 "armijo_satisfied": armijo_satisfied,
+                **used_parameter_diagnostics,
             }
         )
         q = q_new
@@ -966,6 +1101,7 @@ __all__ = [
     "state_from_q_vector",
     "state_is_admissible",
     "state_margins",
+    "_theory_guided_parameter_update",
     "transfer_state_exact_from",
     "transfer_state_from",
     "vector_from_state",

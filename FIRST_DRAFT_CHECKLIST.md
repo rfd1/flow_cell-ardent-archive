@@ -17,12 +17,15 @@ Create a phased submission tracker for turning `research/papers/manuscripts/flow
 - [x] Replace the current Section 5 with a shorter memo-based section containing only the essentials: RT/DG spaces, nonlinear saddle formulation, admissible iterate concept, memo linearization, and practical solver algorithm.
 - [x] Move proof-heavy well-posedness details out of the main body unless a short theorem statement is needed for narrative support.
 
-- [ ] Phase 2: Solver migration and code alignment.
+- [x] Phase 2: Solver migration and code alignment.
 - [x] Make `MemoFlowCell` in `src/flowcell/memo_flow_cell.py` the primary documented implementation path for the submission.
 - [x] Route the active public API through the memo-style iteration structure (`theta`, `mu`, `nu`) and keep the implementation focused on the memo algorithm rather than the older solver variants.
 - [x] Keep `flow_cell_2d_petsc.py` as the internal reference implementation for verifying algebra, admissibility logic, and small-mesh behavior.
 - [x] Standardize the outlet-flow calculation used by solver, experiments, and manuscript-facing scripts so parameter fitting and reported velocities use one definition.
 - [x] Keep parity tests plus the reduced memo-backend benchmark; do not add a separate public-API-versus-reference benchmark for the submission path.
+- [x] Align the manuscript solver narrative with the active production scripts used for convergence and parameter fitting, including the theory-guided adaptive rule for `\theta^n`, `\nu_h^n`, and optional `\mu_h^n`.
+- [x] Decide explicitly to document and run the adaptive-control workflow for the submission path, and keep the manuscript, scripts, and checklist aligned with that choice.
+- [x] Clean up notation in the practical solver discussion so scalar solver controls and iterate-dependent symbols such as `\mu_h^n` and `\nu_h^n` are documented as algorithmic controls rather than implicit constitutive data.
 
 - [ ] Phase 3: Diagnostics and numerical experiments.
 - [x] Retire the old main-text emphasis on `t_1^k`, `t_2^k`, `t_3^k`, and `t_4^k`; keep them only if they remain useful as development diagnostics.
@@ -37,7 +40,7 @@ Create a phased submission tracker for turning `research/papers/manuscripts/flow
 
 - [x] `MemoFlowCell` and its scripts should expose the memo iteration controls and record iteration history in a form suitable for plots and tables.
 - [x] Convergence and parameter-fit scripts should target the memo-based 2D production solver rather than the legacy 1D-centered workflow.
-- [ ] Manuscript references to spaces, unknown ordering, and solver steps should match the implementation actually used for figures and fitting.
+- [x] Manuscript references to spaces, unknown ordering, solver steps, and control updates should match the implementation actually used for figures and fitting.
 
 ## Test Plan
 

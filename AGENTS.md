@@ -3,7 +3,7 @@
 - The main goal of this repository is to support publication of `research/papers/manuscripts/flow-cell.tex`, which is the primary manuscript.
 - The external goal of the project is to demonstrate expertise in finite element methods (FEM) and two-phase flow.
 - The internal research goal is to make a robust nonlinear solver.
-- Manuscript status: Phase 1 (restructuring) complete; Phase 2 (solver migration) nearly complete; Phase 3 (diagnostics/figures) in progress — see `FIRST_DRAFT_CHECKLIST.md` for details.
+- Manuscript status: Phase 1 (restructuring) complete; Phase 2 (solver migration) complete; Phase 3 (diagnostics/figures) in progress — see `FIRST_DRAFT_CHECKLIST.md` for details.
 
 ## Active Solver Surface
 

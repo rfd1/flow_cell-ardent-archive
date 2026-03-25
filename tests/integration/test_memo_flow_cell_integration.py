@@ -21,10 +21,14 @@ def _scaled_kwargs() -> dict:
 
 def _controls() -> MemoIterationControls:
     return MemoIterationControls(
-        parameter_update="fixed",
-        theta_fixed=1.0,
-        mu_fixed=0.0,
-        nu_fixed=1.0e-3,
+        parameter_update="auto",
+        sigma_theta=0.9,
+        rho=0.5,
+        theta_initial=0.0,
+        theta_increment=0.2,
+        mu_min=0.0,
+        nu_min=1.0e-10,
+        min_alpha=2.0 ** -16,
         residual_tol=1.0e-3,
         step_tol=1.0e-2,
         max_it=40,
@@ -47,6 +51,9 @@ def test_public_memo_solver_converges_and_reports_diagnostics(tmp_path, d: int) 
     assert diagnostics.final_residual >= 0.0
     assert len(diagnostics.residual_history) == len(solver.iteration_history)
     assert len(diagnostics.accepted_step_lengths) == len(solver.iteration_history)
+    assert "default_liquid_margin" in solver.iteration_history[-1]
+    assert "effective_liquid_margin" in solver.iteration_history[-1]
+    assert "mu_activated" in solver.iteration_history[-1]
 
 
 @pytest.mark.slow
@@ -56,10 +63,14 @@ def test_public_solver_matches_internal_reference_on_small_case(tmp_path) -> Non
     reference_solver = FlowCellPETSc2D(
         N=1,
         d=0,
-        parameter_update="fixed",
-        theta_fixed=1.0,
-        mu_fixed=0.0,
-        nu_fixed=1.0e-3,
+        parameter_update="auto",
+        sigma_theta=0.9,
+        rho=0.5,
+        theta_initial=0.0,
+        theta_increment=0.2,
+        mu_min=0.0,
+        nu_min=1.0e-10,
+        min_alpha=2.0 ** -16,
         residual_tol=1.0e-3,
         step_tol=1.0e-2,
         max_it=40,

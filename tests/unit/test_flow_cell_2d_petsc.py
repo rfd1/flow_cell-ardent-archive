@@ -8,9 +8,11 @@ pytest.importorskip("gmsh")
 pytest.importorskip("petsc4py")
 
 from flowcell.flow_cell_2d_petsc import FlowCellPETSc2D, IterationParameters, MemoParameters
+from flowcell.memo_backend.model import ParameterEstimates
 from flowcell.memo_backend.solve import (
     _barycentric_coordinates,
     _locate_points_in_source_mesh,
+    _theory_guided_parameter_update,
     _transfer_state_from_pointwise,
     _triangle_reference_points,
     find_cell,
@@ -25,6 +27,28 @@ def _scaled_kwargs() -> dict:
     params = MemoParameters()
     params.scale()
     return params.make_kwargs()
+
+
+def _sample_estimates(**overrides) -> ParameterEstimates:
+    defaults = {
+        "gamma_G": 6.0,
+        "gamma_S": 5.0,
+        "B_G": 1.0,
+        "B_S": 1.0,
+        "eta_T": 1.0,
+        "M_GP": 0.0,
+        "M_GS": 0.0,
+        "M_LS": 0.0,
+        "M_LG": 0.0,
+        "M_F": 0.0,
+        "M_Gamma": 2.0,
+        "C_Gdiv": 1.0,
+        "C_Ldiv": 1.0,
+        "C_LGamma": 2.0,
+        "C_Z0": 1.0,
+    }
+    defaults.update(overrides)
+    return ParameterEstimates(**defaults)
 
 
 @pytest.mark.parametrize(
@@ -73,6 +97,11 @@ def test_parameter_update_modes_cover_auto_and_fixed(tmp_path):
     assert auto_params.mu >= auto_solver.mu_min
     assert auto_params.nu >= auto_solver.nu_min
     assert auto_solver.latest_estimates is not None
+    assert auto_solver.latest_parameter_diagnostics is not None
+    assert "default_liquid_margin" in auto_solver.latest_parameter_diagnostics
+    assert "effective_liquid_margin" in auto_solver.latest_parameter_diagnostics
+    assert "mu_activated" in auto_solver.latest_parameter_diagnostics
+    assert "mu_saturated" in auto_solver.latest_parameter_diagnostics
     assert auto_controls.theta == pytest.approx(auto_params.theta)
     assert auto_controls.mu == pytest.approx(auto_params.mu)
     assert auto_controls.nu == pytest.approx(auto_params.nu)
@@ -92,6 +121,86 @@ def test_parameter_update_modes_cover_auto_and_fixed(tmp_path):
     fixed_params = fixed_solver.select_iteration_parameters(fixed_q, theta_previous=0.0)
 
     assert fixed_params == IterationParameters(theta=0.7, mu=1.0e-3, nu=2.0e-2)
+
+
+def test_theory_guided_update_keeps_mu_zero_when_default_margin_is_positive():
+    estimates = _sample_estimates(gamma_G=10.0, gamma_S=5.0, B_G=1.0, B_S=1.0, eta_T=1.0, M_Gamma=2.0, C_LGamma=2.0)
+
+    params, diagnostics = _theory_guided_parameter_update(
+        estimates,
+        sigma_theta=0.9,
+        rho=0.5,
+        theta_previous=0.0,
+        theta_increment=0.2,
+        mu_min=0.0,
+        nu_min=1.0e-10,
+    )
+
+    assert diagnostics["default_liquid_margin"] == pytest.approx(1.0)
+    assert diagnostics["effective_liquid_margin"] == pytest.approx(1.0)
+    assert diagnostics["mu_activated"] is False
+    assert params.mu == pytest.approx(0.0)
+    assert params.theta == pytest.approx(0.2)
+    assert params.nu == pytest.approx(0.4)
+
+
+def test_theory_guided_update_activates_minimal_mu_when_default_margin_fails():
+    estimates = _sample_estimates(gamma_G=10.0, gamma_S=0.3, B_G=1.0, B_S=1.0, eta_T=1.0, M_Gamma=2.0, C_LGamma=1.0)
+
+    params, diagnostics = _theory_guided_parameter_update(
+        estimates,
+        sigma_theta=0.9,
+        rho=0.5,
+        theta_previous=0.0,
+        theta_increment=1.0,
+        mu_min=0.0,
+        nu_min=1.0e-10,
+    )
+
+    assert diagnostics["default_liquid_margin"] == pytest.approx(-0.7)
+    assert diagnostics["effective_liquid_margin"] == pytest.approx(1.0e-12, abs=1.0e-15)
+    assert diagnostics["mu_activated"] is True
+    assert diagnostics["mu_saturated"] is False
+    assert params.mu == pytest.approx(0.7, rel=1.0e-10, abs=1.0e-12)
+
+
+def test_theory_guided_update_uses_effective_liquid_margin_for_theta_cap():
+    estimates = _sample_estimates(gamma_G=10.0, gamma_S=3.0, B_G=1.0, B_S=2.0, eta_T=1.0, M_Gamma=2.0, C_LGamma=2.0)
+
+    params, diagnostics = _theory_guided_parameter_update(
+        estimates,
+        sigma_theta=0.9,
+        rho=0.5,
+        theta_previous=0.0,
+        theta_increment=1.0,
+        mu_min=0.0,
+        nu_min=1.0e-10,
+        mu_fixed=0.5,
+    )
+
+    assert diagnostics["effective_liquid_margin"] == pytest.approx(1.0)
+    assert diagnostics["theta_bound_s"] == pytest.approx(0.45)
+    assert params.theta == pytest.approx(0.45)
+
+
+def test_theory_guided_update_respects_fixed_overrides():
+    estimates = _sample_estimates()
+
+    params, diagnostics = _theory_guided_parameter_update(
+        estimates,
+        sigma_theta=0.9,
+        rho=0.5,
+        theta_previous=0.0,
+        theta_increment=0.2,
+        mu_min=0.0,
+        nu_min=1.0e-10,
+        theta_fixed=0.7,
+        mu_fixed=1.0e-3,
+        nu_fixed=2.0e-2,
+    )
+
+    assert params == IterationParameters(theta=0.7, mu=1.0e-3, nu=2.0e-2)
+    assert diagnostics["mu_activated"] is True
 
 
 @pytest.mark.parametrize("d", [0, 1])

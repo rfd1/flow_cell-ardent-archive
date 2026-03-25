@@ -25,11 +25,31 @@ from flowcell.paths import SIMULATION_ARTIFACTS_DIR, ensure_dir
 
 
 OUTPUT_DIR = ensure_dir(SIMULATION_ARTIFACTS_DIR / "compare_to_flow_cell")
+THEORY_GUIDED_SIGMA_THETA = 0.9
+THEORY_GUIDED_RHO = 0.5
+THEORY_GUIDED_THETA_INITIAL = 0.0
+THEORY_GUIDED_THETA_INCREMENT = 0.2
+THEORY_GUIDED_MU_MIN = 0.0
+THEORY_GUIDED_NU_MIN = 1.0e-10
+THEORY_GUIDED_MIN_ALPHA = 2.0 ** -16
 
 
 # Best-fit scales from compare_to_flow_cell/fit_two_phase_results.py.
 FITTED_K_YY_SCALE = 0.76256173
 FITTED_PI_SCALE = 0.76635462
+
+
+def _controls() -> MemoIterationControls:
+    return MemoIterationControls(
+        parameter_update="auto",
+        sigma_theta=THEORY_GUIDED_SIGMA_THETA,
+        rho=THEORY_GUIDED_RHO,
+        theta_initial=THEORY_GUIDED_THETA_INITIAL,
+        theta_increment=THEORY_GUIDED_THETA_INCREMENT,
+        mu_min=THEORY_GUIDED_MU_MIN,
+        nu_min=THEORY_GUIDED_NU_MIN,
+        min_alpha=THEORY_GUIDED_MIN_ALPHA,
+    )
 
 
 def main(file, num_points=10, k=3,
@@ -62,7 +82,7 @@ def main(file, num_points=10, k=3,
         characteristic_flux_through_membrane = pi * params.p_f * params.l_x * params.l_y
 
         d = max(int(k) - 1, 0)
-        controls = MemoIterationControls(parameter_update="fixed", theta_fixed=1.0, mu_fixed=0.0, nu_fixed=1.0e-3)
+        controls = _controls()
         kls = MemoFlowCell(
             d=d,
             varphi=varphi,

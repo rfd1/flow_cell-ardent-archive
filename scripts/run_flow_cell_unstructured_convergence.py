@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import os
 from pathlib import Path
 import sys
 from dataclasses import dataclass
@@ -29,7 +28,13 @@ from flowcell.paths import FIGURE_ARTIFACTS_DIR, SIMULATION_ARTIFACTS_DIR, ensur
 
 SIMULATION_DIR = ensure_dir(SIMULATION_ARTIFACTS_DIR)
 ensure_dir(FIGURE_ARTIFACTS_DIR)
-DEFAULT_NU_FIXED = float(os.environ.get("FLOW_CELL_MEMO_NU_FIXED", "1.0e-3"))
+THEORY_GUIDED_SIGMA_THETA = 0.9
+THEORY_GUIDED_RHO = 0.5
+THEORY_GUIDED_THETA_INITIAL = 0.0
+THEORY_GUIDED_THETA_INCREMENT = 0.2
+THEORY_GUIDED_MU_MIN = 0.0
+THEORY_GUIDED_NU_MIN = 1.0e-10
+THEORY_GUIDED_MIN_ALPHA = 2.0 ** -16
 
 
 @dataclass
@@ -55,11 +60,7 @@ def _make_solver(
     varphi: float,
     params: MemoParameters,
 ) -> MemoFlowCell:
-    controls = MemoIterationControls(
-        parameter_update="fixed",
-        theta_fixed=1.0,
-        mu_fixed=0.0,
-        nu_fixed=DEFAULT_NU_FIXED,
+    controls = _controls(
         residual_tol=1.0e-3,
         step_tol=1.0e-2,
         max_it=40,
@@ -71,6 +72,22 @@ def _make_solver(
         num_refinements=refinement,
         controls=controls,
         **params.make_kwargs(),
+    )
+
+
+def _controls(*, residual_tol: float, step_tol: float, max_it: int) -> MemoIterationControls:
+    return MemoIterationControls(
+        parameter_update="auto",
+        sigma_theta=THEORY_GUIDED_SIGMA_THETA,
+        rho=THEORY_GUIDED_RHO,
+        theta_initial=THEORY_GUIDED_THETA_INITIAL,
+        theta_increment=THEORY_GUIDED_THETA_INCREMENT,
+        mu_min=THEORY_GUIDED_MU_MIN,
+        nu_min=THEORY_GUIDED_NU_MIN,
+        min_alpha=THEORY_GUIDED_MIN_ALPHA,
+        residual_tol=residual_tol,
+        step_tol=step_tol,
+        max_it=max_it,
     )
 
 

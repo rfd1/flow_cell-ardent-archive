@@ -784,20 +784,22 @@ Appendix~\ref{app:admissible-backtracking} contains the proof.
 
 \paragraph{Practical parameter updates.}
 Proposition~\ref{prop:solver-consequence} addresses admissibility only.
-In computations we additionally require decrease of the nonlinear
-residual. We therefore start from a Picard-like value $\theta^0=0$ and
-increase $\theta^n$ toward $1$ only after accepted iterates remain
-comfortably inside $\widetilde{Q}_h^\mathrm{int}$. Likewise, we reduce
-$\nu_h^n$ only while the outlet-coupling margin remains positive. The
-optional outlet-$T$ safeguard with coefficient $\mu_h^n$ is activated
-only when the frozen outlet derivative becomes too weak.
+In computations we combine admissibility-preserving backtracking with a
+theory-guided update rule for the solver controls
+$\theta^n$, $\nu_h^n$, and, when needed, the optional outlet-$T$
+safeguard coefficient $\mu_h^n$. The exact formulas are collected in
+Appendix~\ref{app:theory-guided-update-rule}. Operationally, the
+iteration starts from a Picard-like value $\theta^0=0$, keeps
+$\mu_h^n=0$ whenever the default liquid trace margin is already
+positive, and otherwise activates the outlet-$T$ safeguard only by the
+smallest amount needed to restore a positive effective liquid margin.
 
 The resulting algorithm is:
 \begin{enumerate}
-    \item Choose an admissible initial state $q^0\in\widetilde{Q}_h^\mathrm{int}$, initialize $\theta^0=0$, and select an initial outlet regularization $\nu_h^0>0$.
-    \item At iterate $q^n$, assemble the frozen forms $a_L^n$, $a_N^n$, and $a_{\theta,\nu_h}^n$, then solve~\eqref{eqs:linearized-subproblem-augmented} for the correction $\delta q$.
+    \item Choose an admissible initial state $q^0\in\widetilde{Q}_h^\mathrm{int}$ and initialize $\theta^0=0$.
+    \item At iterate $q^n$, estimate the quantities $\gamma_\mathrm{G}^n$, $\gamma_\mathrm{S}^n$, $B_\mathrm{G}^n$, $B_\mathrm{S}^n$, $\eta_T^n$, and $M_\Gamma^n$, then choose $\theta^n$, $\mu_h^n$, and $\nu_h^n$ by the theory-guided rule in Appendix~\ref{app:theory-guided-update-rule}.
+    \item Assemble the frozen forms $a_L^n$, $a_N^n$, and $a_{\theta,\nu_h}^n$, then solve~\eqref{eqs:linearized-subproblem-augmented} for the correction $\delta q$.
     \item Perform a backtracking line search on the nonlinear residual of~\eqref{eqs:star}, using Proposition~\ref{prop:solver-consequence} to guarantee admissibility for sufficiently small trial steps and accepting the largest step that also satisfies the residual acceptance test.
-    \item Update $\theta^n$ upward and $\nu_h^n$ downward only when the accepted iterate remains comfortably inside the admissible set and the outlet coupling remains stable.
     \item Stop when both the nonlinear residual and the accepted correction are below the prescribed tolerances.
 \end{enumerate}
 
@@ -807,10 +809,12 @@ The resulting algorithm is:
     safeguarded nonlinear solver described in
     Section~\ref{sec:fem}. Throughout this section, each nonlinear solve
     is driven by the frozen linearized subproblem
-    \eqref{eqs:linearized-subproblem-augmented}, with continuation in
-    $\theta^n$, admissibility-preserving backtracking, and outlet
-    regularization $\nu_h^n$ adjusted only when the iterate remains
-    safely inside the admissible regime. The physical parameters used in
+    \eqref{eqs:linearized-subproblem-augmented}, together with the
+    theory-guided adaptive control rule from
+    Appendix~\ref{app:theory-guided-update-rule} and the
+    admissibility-preserving backtracking described above. The optional
+    outlet-$T$ safeguard $\mu_h^n$ is activated only when needed. The
+    physical parameters used in
     the numerical experiments are listed in Table~\ref{tbl:1}; the
     continuation and safeguarding parameters are solver controls rather
     than constitutive data and are therefore not included in the table.
@@ -2099,6 +2103,108 @@ The resulting algorithm is:
                 $q^n+\alpha\delta q\in\widetilde{Q}_h^\mathrm{int}$ on that
                 interval. This proves the claim.
             \end{proof}
+
+            \subsubsection{Theory-guided update rule for \texorpdfstring{$\theta^n$, $\nu_h^n$, and $\mu_h^n$}{theta, nu, and mu}}
+            \label{app:theory-guided-update-rule}
+
+            At iterate $q^n$, estimate
+            \[
+                \gamma_\mathrm{G}^n,\quad
+                \gamma_\mathrm{S}^n,\quad
+                B_\mathrm{G}^n,\quad
+                B_\mathrm{S}^n,\quad
+                \eta_T^n,\quad
+                M_\Gamma^n
+            \]
+            from the current admissible state exactly as in the
+            trace-strengthened continuity and coercivity bounds above.
+            The default liquid trace margin is
+            \[
+                \widehat{\gamma}_{\mathrm{S},0}^n
+                \coloneqq
+                \gamma_\mathrm{S}^n-\eta_T^n C_{\mathrm{L,\Gamma}}^2.
+            \]
+            If $\widehat{\gamma}_{\mathrm{S},0}^n>0$, we keep the optional
+            outlet-$T$ safeguard inactive and set $\mu_h^n\coloneqq 0$.
+            Otherwise we activate the safeguard only by the smallest amount
+            needed to restore a positive effective liquid trace margin:
+            choose a tiny safety constant $\varepsilon_\mu>0$ and set
+            \[
+                \mu_h^n
+                \coloneqq
+                \min\!\left\{
+                    \eta_T^n,\,
+                    \max\!\left(
+                        0,\,
+                        \eta_T^n
+                        - \frac{\gamma_\mathrm{S}^n-\varepsilon_\mu}
+                        {C_{\mathrm{L,\Gamma}}^2}
+                    \right)
+                \right\}.
+            \]
+            Then define
+            \[
+                \rho_T^n\coloneqq\max\!\left\{\eta_T^n-\mu_h^n,0\right\},
+                \qquad
+                \widehat{\gamma}_{\mathrm{S},\mu}^n
+                \coloneqq
+                \gamma_\mathrm{S}^n-\rho_T^n C_{\mathrm{L,\Gamma}}^2,
+            \]
+            and use $\widehat{\gamma}_{\mathrm{S},\mu}^n$ in place of the
+            default liquid trace margin in the continuation rule below.
+
+            Fix safety factors $\sigma_\theta,\rho\in(0,1)$. With the
+            convention that $\gamma/B=+\infty$ when $B=0$, define
+            \[
+                \overline{\theta}^{\,n}
+                \coloneqq
+                \min\!\left\{
+                    1,\,
+                    \sigma_\theta\frac{\gamma_\mathrm{G}^n}{B_\mathrm{G}^n},\,
+                    \sigma_\theta\frac{\widehat{\gamma}_{\mathrm{S},\mu}^n}{B_\mathrm{S}^n}
+                \right\}.
+            \]
+            The theory-guided continuation parameter is chosen subject to the
+            practical gradual-increment cap
+            \[
+                \theta^n
+                \le
+                \min\!\left\{
+                    \overline{\theta}^{\,n},\,
+                    \theta^{n-1}+\Delta\theta_{\max}
+                \right\}.
+            \]
+            Writing
+            \[
+                m_{\mathrm{S},\mu}^n
+                \coloneqq
+                \widehat{\gamma}_{\mathrm{S},\mu}^n-\theta^n B_\mathrm{S}^n,
+            \]
+            choose the outlet-flux regularization by
+            \[
+                \nu_h^n
+                \coloneqq
+                \max\!\left\{
+                    \nu_{\min},\,
+                    \frac{
+                        (\theta^n M_\Gamma^n)^2 C_{\mathrm{L,\Gamma}}^2
+                    }{
+                        4\rho\,m_{\mathrm{S},\mu}^n
+                    }
+                \right\}.
+            \]
+
+            The constants $\Delta\theta_{\max}>0$, $\nu_{\min}>0$, and
+            $\varepsilon_\mu>0$ are solver controls rather than constitutive
+            parameters. The formulas above are used to retain the
+            trace-strengthened stability margins, while residual decrease is
+            enforced separately by the Armijo backtracking line search after the
+            parameter choice, together with the usual line-search controls such
+            as the step-reduction factor and minimum admissible trial step. The
+            coefficient $\mu_h^n$ is therefore an
+            algorithmic safeguard, not constitutive data, and it is typically
+            inactive unless the default liquid trace margin becomes
+            nonpositive.
 
             \subsection{Measurement-specific scaling and specialization}
             \label{app:scaled-derivation}

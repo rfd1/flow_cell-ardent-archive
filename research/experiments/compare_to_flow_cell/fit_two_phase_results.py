@@ -22,6 +22,27 @@ if str(SRC_DIR) not in sys.path:
 from flowcell.units import psig_to_Pa
 from flowcell.memo_flow_cell import MemoFlowCell, MemoIterationControls, MemoParameters
 
+THEORY_GUIDED_SIGMA_THETA = 0.9
+THEORY_GUIDED_RHO = 0.5
+THEORY_GUIDED_THETA_INITIAL = 0.0
+THEORY_GUIDED_THETA_INCREMENT = 0.2
+THEORY_GUIDED_MU_MIN = 0.0
+THEORY_GUIDED_NU_MIN = 1.0e-10
+THEORY_GUIDED_MIN_ALPHA = 2.0 ** -16
+
+
+def _controls() -> MemoIterationControls:
+    return MemoIterationControls(
+        parameter_update="auto",
+        sigma_theta=THEORY_GUIDED_SIGMA_THETA,
+        rho=THEORY_GUIDED_RHO,
+        theta_initial=THEORY_GUIDED_THETA_INITIAL,
+        theta_increment=THEORY_GUIDED_THETA_INCREMENT,
+        mu_min=THEORY_GUIDED_MU_MIN,
+        nu_min=THEORY_GUIDED_NU_MIN,
+        min_alpha=THEORY_GUIDED_MIN_ALPHA,
+    )
+
 
 def objective(x, k=3, varphi=0.1, num_refinements=4):
     K_yy_scale = x[0]
@@ -50,7 +71,7 @@ def objective(x, k=3, varphi=0.1, num_refinements=4):
         params.scale()
         params.K_G *= K_yy_scale
         params.K_L *= K_yy_scale
-        controls = MemoIterationControls(parameter_update="fixed", theta_fixed=1.0, mu_fixed=0.0, nu_fixed=1.0e-3)
+        controls = _controls()
         kls = MemoFlowCell(
             d=max(int(k) - 1, 0),
             varphi=varphi,

@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import importlib.util
+from pathlib import Path
+import sys
+
 import numpy as np
 import pytest
 
@@ -22,6 +26,17 @@ def _scaled_kwargs() -> dict:
     params = MemoParameters()
     params.scale()
     return params.make_kwargs()
+
+
+def _load_module(module_name: str, relative_path: str):
+    path = Path(__file__).resolve().parents[2] / relative_path
+    spec = importlib.util.spec_from_file_location(module_name, path)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = module
+    spec.loader.exec_module(module)
+    return module
 
 
 def test_memo_parameters_expose_scaled_2d_coefficients() -> None:
@@ -80,3 +95,23 @@ def test_public_wrapper_matches_internal_reference_initial_state(tmp_path) -> No
     np.testing.assert_allclose(public_state.S, reference_state.S)
     np.testing.assert_allclose(public_state.V_G, reference_state.V_G)
     np.testing.assert_allclose(public_state.V_S, reference_state.V_S)
+
+
+def test_active_paper_scripts_use_theory_guided_auto_controls() -> None:
+    convergence = _load_module("test_convergence_script", "scripts/run_flow_cell_unstructured_convergence.py")
+    compare = _load_module("test_compare_run_script", "research/experiments/compare_to_flow_cell/run.py")
+    fit = _load_module("test_fit_script", "research/experiments/compare_to_flow_cell/fit_two_phase_results.py")
+
+    convergence_controls = convergence._controls(residual_tol=1.0e-3, step_tol=1.0e-2, max_it=40)
+    compare_controls = compare._controls()
+    fit_controls = fit._controls()
+
+    for controls in (convergence_controls, compare_controls, fit_controls):
+        assert controls.parameter_update == "auto"
+        assert controls.sigma_theta == pytest.approx(0.9)
+        assert controls.rho == pytest.approx(0.5)
+        assert controls.theta_initial == pytest.approx(0.0)
+        assert controls.theta_increment == pytest.approx(0.2)
+        assert controls.mu_min == pytest.approx(0.0)
+        assert controls.nu_min == pytest.approx(1.0e-10)
+        assert controls.min_alpha == pytest.approx(2.0 ** -16)

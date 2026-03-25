@@ -308,6 +308,7 @@ class FlowCellPETSc2D:
         self.current_q: np.ndarray | None = None
         self.current_w: np.ndarray | None = None
         self.latest_parameters: IterationParameters | None = None
+        self.latest_parameter_diagnostics: dict[str, float | bool] | None = None
         self.latest_estimates: ParameterEstimates | None = None
         self.bt_pinv = getattr(self, "bt_pinv", None)
         self._triangulation = None

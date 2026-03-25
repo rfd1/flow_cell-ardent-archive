@@ -99,6 +99,11 @@ The active solver follows the memo iteration structure.
 7. Accept the step, update the state, and record diagnostics.
 8. Stop when the residual or step size satisfies the memo tolerances.
 
+The default ``parameter_update="auto"`` path implements the theory-guided
+adaptive rule documented in the paper appendix. In that rule, ``mu`` is an
+optional outlet-``T`` safeguard that is usually zero and is activated only when
+the default liquid trace margin becomes nonpositive.
+
 Where ``theta``, ``mu``, and ``nu`` Enter
 -----------------------------------------
 
@@ -137,16 +142,18 @@ Paper Workflow
 The active paper-facing scripts are:
 
 ``scripts/run_flow_cell_unstructured_convergence.py``
-   Runs the memo convergence study and writes CSVs.
+   Runs the memo convergence study and writes CSVs using the theory-guided
+   adaptive controls.
 
 ``scripts/plot_flowcell.py``
    Builds convergence and bottom-velocity figures from those CSVs.
 
 ``research/experiments/compare_to_flow_cell/run.py``
-   Runs the compare-to-measurement sweep.
+   Runs the compare-to-measurement sweep with the same adaptive controls.
 
 ``research/experiments/compare_to_flow_cell/fit_two_phase_results.py``
-   Fits the selected two-phase parameters against the measurement data.
+   Fits the selected two-phase parameters against the measurement data with the
+   same adaptive controls.
 
 Internal Reference Solver
 -------------------------

@@ -55,6 +55,8 @@ def test_small_d0_problem_converges_to_a_low_residual_state(tmp_path):
     assert np.isfinite(solver.Eg_mixed_bot)
     assert diagnostics["backend"] == "memo_reference_petsc2d"
     assert diagnostics["iteration_count"] == len(solver.iteration_history)
+    assert "default_liquid_margin" in diagnostics
+    assert "effective_liquid_margin" in diagnostics
 
 
 @pytest.mark.slow

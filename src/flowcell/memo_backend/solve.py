@@ -28,6 +28,281 @@ def _barycentric_coordinates(vertices: np.ndarray, point: np.ndarray) -> np.ndar
     return np.array([1.0 - xi_eta[0] - xi_eta[1], xi_eta[0], xi_eta[1]], dtype=float)
 
 
+def _barycentric_coordinates_from_affine_maps(
+    origins: np.ndarray,
+    invJ: np.ndarray,
+    points: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    xi_eta = np.einsum("pab,pb->pa", invJ, points - origins, optimize=True)
+    bary = np.empty((len(points), 3), dtype=float)
+    bary[:, 1:] = xi_eta
+    bary[:, 0] = 1.0 - xi_eta[:, 0] - xi_eta[:, 1]
+    return bary, xi_eta
+
+
+def _triangle_reference_points(vertices: np.ndarray, reference_points: np.ndarray) -> np.ndarray:
+    xi = reference_points[:, 0]
+    eta = reference_points[:, 1]
+    return (
+        (1.0 - xi - eta)[:, None] * vertices[0]
+        + xi[:, None] * vertices[1]
+        + eta[:, None] * vertices[2]
+    )
+
+
+def _transfer_plan_key(target_solver, source_solver) -> tuple[int, int, int]:
+    return id(source_solver), source_solver.num_dofs, target_solver.num_dofs
+
+
+def _ensure_trifinder(solver) -> None:
+    if solver._trifinder is not None:
+        return
+    solver._triangulation = mtri.Triangulation(
+        solver.mesh.coordinates[:, 0],
+        solver.mesh.coordinates[:, 1],
+        solver.mesh.cells,
+    )
+    solver._trifinder = solver._triangulation.get_trifinder()
+
+
+def _locate_outlet_edge(source_solver, x_coord: float) -> tuple[int, float]:
+    for edge_index, edge in enumerate(source_solver.mesh.outlet_edges):
+        v0, v1 = source_solver.mesh.coordinates[source_solver.mesh.edges[edge]]
+        xmin = min(v0[0], v1[0]) - 1.0e-10
+        xmax = max(v0[0], v1[0]) + 1.0e-10
+        if xmin <= x_coord <= xmax:
+            t = (x_coord - v0[0]) / (v1[0] - v0[0]) if abs(v1[0] - v0[0]) > 1.0e-14 else 0.0
+            return edge_index, float(t)
+    raise ValueError(f"x={x_coord} is not on the outlet")
+
+
+def _locate_points_in_source_mesh(source_solver, points: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    tol = 1.0e-10
+    points = np.asarray(points, dtype=float)
+    if len(points) == 0:
+        return (
+            np.empty(0, dtype=np.int32),
+            np.empty((0, 3), dtype=float),
+            np.empty((0, 2), dtype=float),
+        )
+
+    _ensure_trifinder(source_solver)
+    source_cells = np.asarray(source_solver._trifinder(points[:, 0], points[:, 1]), dtype=np.int32)
+    bary = np.empty((len(points), 3), dtype=float)
+    xi_eta = np.empty((len(points), 2), dtype=float)
+
+    resolved_mask = source_cells >= 0
+    fallback_mask = ~resolved_mask
+    if np.any(resolved_mask):
+        direct_cells = source_cells[resolved_mask]
+        direct_bary, direct_xi_eta = _barycentric_coordinates_from_affine_maps(
+            source_solver._cell_origins[direct_cells],
+            source_solver._cell_invJ[direct_cells],
+            points[resolved_mask],
+        )
+        bary[resolved_mask] = direct_bary
+        xi_eta[resolved_mask] = direct_xi_eta
+        accepted_mask = np.all(direct_bary > tol, axis=1)
+        resolved_indices = np.flatnonzero(resolved_mask)
+        fallback_mask[resolved_indices[~accepted_mask]] = True
+
+    for point_index in np.flatnonzero(fallback_mask):
+        resolved = None
+        if source_cells[point_index] >= 0:
+            resolved = _resolve_point_via_local_adjacency(
+                source_solver,
+                points[point_index],
+                int(source_cells[point_index]),
+                bary[point_index],
+                tol,
+            )
+        if resolved is None:
+            source_cell = find_cell(source_solver, points[point_index])
+            source_vertices = source_solver.mesh.coordinates[source_solver.mesh.cells[source_cell]]
+            point_bary = _barycentric_coordinates(source_vertices, points[point_index])
+        else:
+            source_cell, point_bary = resolved
+        source_cells[point_index] = source_cell
+        bary[point_index] = point_bary
+        xi_eta[point_index] = point_bary[1:]
+
+    return source_cells, bary, xi_eta
+
+
+def _boundary_candidate_cells(
+    solver,
+    point: np.ndarray,
+    source_cell: int,
+    bary: np.ndarray,
+    tol: float,
+) -> np.ndarray:
+    candidate_cells: set[int] = {int(source_cell)}
+    near_zero = np.abs(bary) <= tol
+    zero_count = int(np.count_nonzero(near_zero))
+    if zero_count >= 2:
+        vertex_local = int(np.argmax(bary))
+        vertex_id = int(solver.mesh.cells[source_cell][vertex_local])
+        candidate_cells.update(int(cell) for cell in solver._vertex_to_cells[vertex_id])
+    elif zero_count == 1:
+        local_edge = int(np.flatnonzero(near_zero)[0])
+        edge_id = int(solver.mesh.cell_edges[source_cell, local_edge])
+        candidate_cells.update(int(cell) for cell in solver._edge_to_cells[edge_id])
+    return np.asarray(sorted(candidate_cells), dtype=np.int32)
+
+
+def _resolve_point_via_local_adjacency(
+    solver,
+    point: np.ndarray,
+    source_cell: int,
+    bary: np.ndarray,
+    tol: float,
+) -> tuple[int, np.ndarray] | None:
+    for candidate_cell in _boundary_candidate_cells(solver, point, source_cell, bary, tol):
+        candidate_vertices = solver.mesh.coordinates[solver.mesh.cells[candidate_cell]]
+        candidate_bary = _barycentric_coordinates(candidate_vertices, point)
+        if np.all(candidate_bary >= -tol):
+            return int(candidate_cell), candidate_bary
+    return None
+
+
+def _build_scalar_value_plan(
+    source_solver,
+    points: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    source_cells, _, xi_eta = _locate_points_in_source_mesh(source_solver, points)
+    scalar_source_dofs = np.empty((len(points), source_solver.scalar_dim), dtype=np.int32)
+    vector_source_dofs = np.empty((len(points), source_solver.vector_dim), dtype=np.int32)
+    scalar_basis = np.empty((len(points), source_solver.scalar_dim), dtype=float)
+    for source_cell in np.unique(source_cells):
+        mask = source_cells == source_cell
+        scalar_basis[mask] = source_solver.scalar_element.tabulate(0, xi_eta[mask])[0, :, :, 0]
+        scalar_source_dofs[mask] = source_solver.scalar_cell_dofs[source_cell]
+        vector_source_dofs[mask] = source_solver.vector_cell_dofs[source_cell]
+    return scalar_source_dofs, vector_source_dofs, scalar_basis
+
+
+def _build_rt_value_plan(
+    target_data,
+    target_solver,
+    source_solver,
+    points: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    source_cells, _, xi_eta = _locate_points_in_source_mesh(source_solver, points)
+    rt_source_dofs = np.empty((len(points), source_solver.rt_dim), dtype=np.int32)
+    rt_eval_matrices = np.empty((len(points), 2, source_solver.rt_dim), dtype=float)
+    target_pullback = target_data.detJ * target_data.invJT.T
+    for source_cell in np.unique(source_cells):
+        mask = source_cells == source_cell
+        source_data = source_solver.cell_data[source_cell]
+        ref_val = source_solver.rt_element.tabulate(0, xi_eta[mask])[0]
+        phys_basis = np.einsum(
+            "ab,pib->pia",
+            source_solver._cell_rt_pullbacks[source_cell],
+            ref_val,
+            optimize=True,
+        )
+        ref_basis = np.einsum("ab,pbi->pai", target_pullback, np.swapaxes(phys_basis, 1, 2), optimize=True)
+        rt_eval_matrices[mask] = np.einsum("pai,ij->paj", ref_basis, source_data.rt_transform, optimize=True)
+        rt_source_dofs[mask] = source_solver.rt_full_dofs[source_cell]
+    return rt_source_dofs, rt_eval_matrices
+
+
+def _build_transfer_plan(target_solver, source_solver) -> dict[str, list[dict[str, np.ndarray]]]:
+    cell_plans: list[dict[str, np.ndarray]] = []
+    for data in target_solver.cell_data:
+        physical_points = _triangle_reference_points(data.vertices, target_solver.scalar_element.points)
+        scalar_source_dofs, vector_source_dofs, scalar_basis = _build_scalar_value_plan(
+            source_solver,
+            physical_points,
+        )
+
+        rt_points = _triangle_reference_points(data.vertices, target_solver.rt_element.points)
+        target_rt_projection = np.linalg.solve(data.rt_transform, target_solver.rt_interp)
+        rt_source_dofs, rt_eval_matrices = _build_rt_value_plan(
+            data,
+            target_solver,
+            source_solver,
+            rt_points,
+        )
+
+        cell_plans.append(
+            {
+                "scalar_source_dofs": scalar_source_dofs,
+                "vector_source_dofs": vector_source_dofs,
+                "scalar_basis": scalar_basis,
+                "rt_source_dofs": rt_source_dofs,
+                "rt_eval_matrices": rt_eval_matrices,
+                "rt_projection": target_rt_projection,
+            }
+        )
+
+    edge_plans: list[dict[str, np.ndarray]] = []
+    for edge in target_solver.mesh.outlet_edges:
+        v0, v1 = target_solver.mesh.coordinates[target_solver.mesh.edges[edge]]
+        x_points = v0[0] + (v1[0] - v0[0]) * target_solver.trace_element.points[:, 0]
+        source_trace_dofs = np.empty((len(x_points), source_solver.trace_dim), dtype=np.int32)
+        trace_basis = np.empty((len(x_points), source_solver.trace_dim), dtype=float)
+        for point_index, x_coord in enumerate(x_points):
+            source_edge_index, t = _locate_outlet_edge(source_solver, float(x_coord))
+            source_trace_dofs[point_index] = source_solver.trace_edge_dofs[source_edge_index]
+            trace_basis[point_index] = source_solver.trace_element.tabulate(
+                0,
+                np.array([[t]], dtype=float),
+            )[0, 0, :, 0]
+        edge_plans.append(
+            {
+                "source_trace_dofs": source_trace_dofs,
+                "trace_basis": trace_basis,
+            }
+        )
+
+    return {"cell_plans": cell_plans, "edge_plans": edge_plans}
+
+
+def _get_transfer_plan(target_solver, source_solver) -> dict[str, list[dict[str, np.ndarray]]]:
+    cache = getattr(target_solver, "_transfer_plan_cache", None)
+    if cache is None:
+        cache = {}
+        target_solver._transfer_plan_cache = cache
+    key = _transfer_plan_key(target_solver, source_solver)
+    plan = cache.get(key)
+    if plan is None:
+        plan = _build_transfer_plan(target_solver, source_solver)
+        cache[key] = plan
+    return plan
+
+
+def _evaluate_scalar_transfer_values(
+    coeffs: np.ndarray,
+    source_dofs: np.ndarray,
+    basis: np.ndarray,
+) -> np.ndarray:
+    return np.sum(coeffs[source_dofs] * basis, axis=1)
+
+
+def _evaluate_vector_dg_transfer_values(
+    coeffs: np.ndarray,
+    source_dofs: np.ndarray,
+    basis: np.ndarray,
+    source_scalar_dim: int,
+) -> np.ndarray:
+    gathered = coeffs[source_dofs]
+    return np.column_stack(
+        [
+            np.sum(gathered[:, :source_scalar_dim] * basis, axis=1),
+            np.sum(gathered[:, source_scalar_dim:] * basis, axis=1),
+        ]
+    )
+
+
+def _evaluate_rt_transfer_values(
+    coeffs: np.ndarray,
+    source_dofs: np.ndarray,
+    eval_matrices: np.ndarray,
+) -> np.ndarray:
+    return np.einsum("pij,pj->pi", eval_matrices, coeffs[source_dofs], optimize=True)
+
+
 def vector_from_state(solver, state: MemoState) -> np.ndarray:
     q = np.zeros(solver.num_q_dofs, dtype=float)
     q[solver.q_layout.P] = state.P
@@ -248,18 +523,15 @@ def make_initial_state(solver) -> MemoState:
 
 def find_cell(solver, point: np.ndarray) -> int:
     tol = 1.0e-10
-    if solver._trifinder is None:
-        solver._triangulation = mtri.Triangulation(
-            solver.mesh.coordinates[:, 0],
-            solver.mesh.coordinates[:, 1],
-            solver.mesh.cells,
-        )
-        solver._trifinder = solver._triangulation.get_trifinder()
+    _ensure_trifinder(solver)
     cell = int(solver._trifinder(float(point[0]), float(point[1])))
     if cell >= 0:
         bary = _barycentric_coordinates(solver.mesh.coordinates[solver.mesh.cells[cell]], point)
         if np.all(bary > tol):
             return cell
+        resolved = _resolve_point_via_local_adjacency(solver, point, cell, bary, tol)
+        if resolved is not None:
+            return resolved[0]
 
     for cell, vertices in enumerate(solver.mesh.cells):
         bary = _barycentric_coordinates(solver.mesh.coordinates[vertices], point)
@@ -321,7 +593,7 @@ def evaluate_trace_field(solver, coeffs: np.ndarray, x_coord: float) -> float:
     raise ValueError(f"x={x_coord} is not on the outlet")
 
 
-def transfer_state_from(solver, source_solver, source_state: MemoState) -> MemoState:
+def _transfer_state_from_pointwise(solver, source_solver, source_state: MemoState) -> MemoState:
     q = np.zeros(solver.num_q_dofs, dtype=float)
     for cell, data in enumerate(solver.cell_data):
         physical_points = np.array(
@@ -364,6 +636,57 @@ def transfer_state_from(solver, source_solver, source_state: MemoState) -> MemoS
         T_vals = np.array([source_solver.evaluate_trace_field(source_state.T, x) for x in x_points], dtype=float)
         q[solver.q_layout.T.start + solver.trace_edge_dofs[edge_index]] = T_vals
     return state_from_q_vector(solver, q)
+
+
+def transfer_state_exact_from(solver, source_solver, source_state: MemoState) -> MemoState:
+    plan = _get_transfer_plan(solver, source_solver)
+    q = np.zeros(solver.num_q_dofs, dtype=float)
+
+    for cell, cell_plan in enumerate(plan["cell_plans"]):
+        P_vals = _evaluate_scalar_transfer_values(
+            source_state.P,
+            cell_plan["scalar_source_dofs"],
+            cell_plan["scalar_basis"],
+        )
+        S_vals = _evaluate_scalar_transfer_values(
+            source_state.S,
+            cell_plan["scalar_source_dofs"],
+            cell_plan["scalar_basis"],
+        )
+        V_S_vals = _evaluate_vector_dg_transfer_values(
+            source_state.V_S,
+            cell_plan["vector_source_dofs"],
+            cell_plan["scalar_basis"],
+            source_solver.scalar_dim,
+        )
+
+        q[solver.q_layout.P.start + solver.scalar_cell_dofs[cell]] = P_vals
+        q[solver.q_layout.S.start + solver.s_cell_dofs[cell]] = S_vals
+        q[solver.q_layout.V_S.start + solver.vector_cell_dofs[cell][: solver.scalar_dim]] = V_S_vals[:, 0]
+        q[solver.q_layout.V_S.start + solver.vector_cell_dofs[cell][solver.scalar_dim :]] = V_S_vals[:, 1]
+
+        values_ref = _evaluate_rt_transfer_values(
+            source_state.V_G,
+            cell_plan["rt_source_dofs"],
+            cell_plan["rt_eval_matrices"],
+        )
+        transformed = cell_plan["rt_projection"] @ values_ref.reshape(-1)
+        global_dofs = solver.q_layout.V_G.start + solver.rt_full_dofs[cell]
+        q[global_dofs] = transformed
+
+    for edge_index, edge_plan in enumerate(plan["edge_plans"]):
+        T_vals = _evaluate_scalar_transfer_values(
+            source_state.T,
+            edge_plan["source_trace_dofs"],
+            edge_plan["trace_basis"],
+        )
+        q[solver.q_layout.T.start + solver.trace_edge_dofs[edge_index]] = T_vals
+
+    return state_from_q_vector(solver, q)
+
+
+def transfer_state_from(solver, source_solver, source_state: MemoState) -> MemoState:
+    return transfer_state_exact_from(solver, source_solver, source_state)
 
 
 def compute_dimensionless_outlet_velocities(solver, U_G: np.ndarray, U_L: np.ndarray) -> None:
@@ -643,6 +966,7 @@ __all__ = [
     "state_from_q_vector",
     "state_is_admissible",
     "state_margins",
+    "transfer_state_exact_from",
     "transfer_state_from",
     "vector_from_state",
 ]

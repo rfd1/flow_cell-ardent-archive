@@ -8,6 +8,17 @@ pytest.importorskip("gmsh")
 pytest.importorskip("petsc4py")
 
 from flowcell.flow_cell_2d_petsc import FlowCellPETSc2D, IterationParameters, MemoParameters
+from flowcell.memo_backend.solve import (
+    _barycentric_coordinates,
+    _locate_points_in_source_mesh,
+    _transfer_state_from_pointwise,
+    _triangle_reference_points,
+    find_cell,
+)
+from flowcell.memo_backend.spaces import (
+    _estimate_discrete_constants_batched_values,
+    _estimate_discrete_constants_reference_values,
+)
 
 
 def _scaled_kwargs() -> dict:
@@ -83,6 +94,18 @@ def test_parameter_update_modes_cover_auto_and_fixed(tmp_path):
     assert fixed_params == IterationParameters(theta=0.7, mu=1.0e-3, nu=2.0e-2)
 
 
+@pytest.mark.parametrize("d", [0, 1])
+def test_batched_discrete_constants_match_reference_implementation(d, tmp_path):
+    solver = FlowCellPETSc2D(N=1, d=d, structured=False, mesh_output_dir=tmp_path, **_scaled_kwargs())
+
+    reference = np.array(_estimate_discrete_constants_reference_values(solver))
+    batched = np.array(_estimate_discrete_constants_batched_values(solver))
+    current = np.array([solver.C_Gdiv, solver.C_Ldiv, solver.C_LGamma, solver.C_Z0])
+
+    np.testing.assert_allclose(batched, reference, rtol=1.0e-10, atol=1.0e-12)
+    np.testing.assert_allclose(current, batched, rtol=1.0e-10, atol=1.0e-12)
+
+
 def test_outlet_observables_can_be_evaluated_on_an_explicit_state(tmp_path):
     solver = FlowCellPETSc2D(N=1, d=0, structured=False, mesh_output_dir=tmp_path, **_scaled_kwargs())
     state = solver.make_initial_state()
@@ -106,3 +129,44 @@ def test_state_transfer_from_coarse_to_fine_preserves_admissibility(tmp_path):
     assert abs(
         fine.evaluate_scalar_field(transferred.P, point) - coarse.evaluate_scalar_field(source_state.P, point)
     ) < 5.0e-2
+
+
+@pytest.mark.parametrize("d", [0, 1])
+def test_cached_exact_state_transfer_matches_pointwise_reference(tmp_path, d: int):
+    coarse = FlowCellPETSc2D(N=1, d=d, structured=False, mesh_output_dir=tmp_path / "coarse", **_scaled_kwargs())
+    fine = FlowCellPETSc2D(N=2, d=d, structured=False, mesh_output_dir=tmp_path / "fine", **_scaled_kwargs())
+
+    source_state = coarse.make_initial_state()
+    pointwise = _transfer_state_from_pointwise(fine, coarse, source_state)
+    cached = fine.transfer_state_exact_from(coarse, source_state)
+
+    assert len(fine._transfer_plan_cache) == 1
+    for field_name in ("P", "S", "V_G", "V_S", "T", "U_G", "U_L"):
+        np.testing.assert_allclose(
+            getattr(cached, field_name),
+            getattr(pointwise, field_name),
+            rtol=1.0e-12,
+            atol=1.0e-12,
+        )
+
+
+@pytest.mark.parametrize("d", [0, 1])
+def test_batched_locator_matches_scalar_reference_path(tmp_path, d: int):
+    coarse = FlowCellPETSc2D(N=1, d=d, structured=False, mesh_output_dir=tmp_path / "coarse", **_scaled_kwargs())
+    fine = FlowCellPETSc2D(N=2, d=d, structured=False, mesh_output_dir=tmp_path / "fine", **_scaled_kwargs())
+
+    points = []
+    for data in fine.cell_data:
+        points.append(_triangle_reference_points(data.vertices, fine.scalar_element.points))
+        points.append(_triangle_reference_points(data.vertices, fine.rt_element.points))
+    stacked_points = np.vstack(points)
+
+    cells, bary, xi_eta = _locate_points_in_source_mesh(coarse, stacked_points)
+    for point_index, point in enumerate(stacked_points):
+        expected_cell = find_cell(coarse, point)
+        expected_vertices = coarse.mesh.coordinates[coarse.mesh.cells[expected_cell]]
+        expected_bary = _barycentric_coordinates(expected_vertices, point)
+
+        assert cells[point_index] == expected_cell
+        np.testing.assert_allclose(bary[point_index], expected_bary, rtol=1.0e-12, atol=1.0e-12)
+        np.testing.assert_allclose(xi_eta[point_index], expected_bary[1:], rtol=1.0e-12, atol=1.0e-12)

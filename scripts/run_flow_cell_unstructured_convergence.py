@@ -79,7 +79,10 @@ def _transfer_to_reference(
     coarse_state: MemoState,
     fine_solver: MemoFlowCell,
 ) -> MemoState:
-    return fine_solver.transfer_state_from(coarse_solver, coarse_state)
+    return fine_solver.validation_backend.transfer_state_exact_from(
+        coarse_solver.validation_backend,
+        coarse_state,
+    )
 
 
 def _q_block_norm(ref_solver, field_name: str, diff: np.ndarray) -> float:

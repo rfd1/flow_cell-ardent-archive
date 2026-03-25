@@ -70,6 +70,7 @@ from flowcell.memo_backend.solve import (
     state_from_q_vector as backend_state_from_q_vector,
     state_is_admissible as backend_state_is_admissible,
     state_margins as backend_state_margins,
+    transfer_state_exact_from as backend_transfer_state_exact_from,
     transfer_state_from as backend_transfer_state_from,
     vector_from_state as backend_vector_from_state,
 )
@@ -298,6 +299,9 @@ class FlowCellPETSc2D:
         self.linear_mat: PETSc.Mat | None = None
         self.linear_rhs: PETSc.Vec | None = None
         self.linear_sol: PETSc.Vec | None = None
+        self.linear_mat_nnz: np.ndarray | None = None
+        self.linear_fixed_bottom_left_rows: list[tuple[int, np.ndarray, np.ndarray]] | None = None
+        self.linear_fixed_top_right_rows: list[tuple[int, np.ndarray, np.ndarray]] | None = None
 
         self.iteration_history: list[dict] = []
         self.adaptive_iteration_history: list[dict] = []
@@ -308,6 +312,7 @@ class FlowCellPETSc2D:
         self.bt_pinv = getattr(self, "bt_pinv", None)
         self._triangulation = None
         self._trifinder = None
+        self._transfer_plan_cache: dict[tuple[int, int, int], dict] = {}
 
         self.Eg_mixed: float | None = None
         self.El_mixed: float | None = None
@@ -434,6 +439,9 @@ class FlowCellPETSc2D:
 
     def evaluate_trace_field(self, coeffs: np.ndarray, x_coord: float) -> float:
         return backend_evaluate_trace_field(self, coeffs, x_coord)
+
+    def transfer_state_exact_from(self, source_solver: "FlowCellPETSc2D", source_state: MemoState) -> MemoState:
+        return backend_transfer_state_exact_from(self, source_solver, source_state)
 
     def transfer_state_from(self, source_solver: "FlowCellPETSc2D", source_state: MemoState) -> MemoState:
         return backend_transfer_state_from(self, source_solver, source_state)

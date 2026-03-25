@@ -11,6 +11,10 @@ def _safe_qr_solve(A: np.ndarray, b: np.ndarray) -> np.ndarray:
     return np.linalg.lstsq(A, b, rcond=None)[0]
 
 
+def _safe_qr_solve_many(A: np.ndarray, rhs: np.ndarray) -> np.ndarray:
+    return np.linalg.lstsq(A, rhs, rcond=None)[0]
+
+
 def build_space_layouts(solver) -> None:
     r"""Create the global coefficient layout for
     :math:`q_h=(P_h,S_h,V_{G,h},V_{S,h},T_h)` and
@@ -168,17 +172,35 @@ def precompute_cell_data(solver) -> None:
         edge: solver.rt_element.tabulate(0, points)[0]
         for edge, points in solver.local_edge_reference_points.items()
     }
+    num_cells = len(solver.mesh.cells)
+    num_edges = len(solver.mesh.edges)
+    num_vertices = len(solver.mesh.coordinates)
+    solver._cell_origins = np.empty((num_cells, 2), dtype=float)
+    solver._cell_invJ = np.empty((num_cells, 2, 2), dtype=float)
+    solver._cell_rt_pullbacks = np.empty((num_cells, 2, 2), dtype=float)
+    edge_to_cells: list[list[int]] = [[] for _ in range(num_edges)]
+    vertex_to_cells: list[set[int]] = [set() for _ in range(num_vertices)]
     solver.cell_data = []
     for cell, vertices_idx in enumerate(solver.mesh.cells):
         vertices = solver.mesh.coordinates[vertices_idx]
         J = np.column_stack([vertices[1] - vertices[0], vertices[2] - vertices[0]])
         detJ = float(np.linalg.det(J))
-        invJT = np.linalg.inv(J).T
+        invJ = np.linalg.inv(J)
+        invJT = invJ.T
+        rt_pullback = J / detJ
         area = 0.5 * abs(detJ)
         scalar_gradients = np.einsum("ab,qib->qia", invJT, solver.scalar_grads_ref)
-        rt_values = np.einsum("ab,qib->qia", J / detJ, solver.rt_values_ref)
+        rt_values = np.einsum("ab,qib->qia", rt_pullback, solver.rt_values_ref)
         rt_divergence = solver.rt_div_ref / detJ
         volume_weights = abs(detJ) * solver.volume_weights_ref
+
+        solver._cell_origins[cell] = vertices[0]
+        solver._cell_invJ[cell] = invJ
+        solver._cell_rt_pullbacks[cell] = rt_pullback
+        for global_edge in solver.mesh.cell_edges[cell]:
+            edge_to_cells[int(global_edge)].append(cell)
+        for vertex in vertices_idx:
+            vertex_to_cells[int(vertex)].add(cell)
 
         outlet_rt_traces: dict[int, np.ndarray] = {}
         inlet_rt_traces: dict[int, np.ndarray] = {}
@@ -192,7 +214,7 @@ def precompute_cell_data(solver) -> None:
             if edge_length <= 0.0:
                 continue
 
-            rt_values_edge = np.einsum("ab,qib->qia", J / detJ, rt_edge_tabs[local_edge])
+            rt_values_edge = np.einsum("ab,qib->qia", rt_pullback, rt_edge_tabs[local_edge])
             label = solver.mesh.edge_boundary_labels[int(global_edge)]
             if label == "outlet":
                 traces = rt_values_edge[:, :, 1]
@@ -226,6 +248,8 @@ def precompute_cell_data(solver) -> None:
                 trace_weights=trace_weights,
             )
         )
+    solver._edge_to_cells = tuple(np.asarray(cells, dtype=np.int32) for cells in edge_to_cells)
+    solver._vertex_to_cells = tuple(np.asarray(sorted(cells), dtype=np.int32) for cells in vertex_to_cells)
 
 
 def assemble_constant_operators(solver) -> None:
@@ -445,7 +469,7 @@ def assemble_constant_operators(solver) -> None:
     solver.bt_pinv = np.linalg.pinv(solver.B.T)
 
 
-def estimate_discrete_constants(solver) -> None:
+def _estimate_discrete_constants_reference_values(solver) -> tuple[float, float, float, float]:
     rhs_mass_P = solver.M_q[solver.q_layout.P, solver.q_layout.P]
     rhs_mass_S = solver.M_q[solver.q_layout.S, solver.q_layout.S]
     mass_T = solver.M_q[solver.q_layout.T, solver.q_layout.T]
@@ -472,12 +496,53 @@ def estimate_discrete_constants(solver) -> None:
             sol_j = _safe_qr_solve(KKT, rhs_j)
             operator[j, i] = sol_j[: solver.num_rt_wall_dofs] @ solver.M_rt_wall @ u
     c_gamma_sq = np.real(np.linalg.eigvals(np.linalg.solve(mass_T, operator))).max()
-    solver.C_Gdiv = float(np.sqrt(max(c_g_sq, 0.0)))
-    solver.C_Ldiv = float(np.sqrt(max(c_l_sq, 0.0)))
-    solver.C_LGamma = float(np.sqrt(max(c_gamma_sq, 0.0)))
-    solver.C_Z0 = float(
+    C_Gdiv = float(np.sqrt(max(c_g_sq, 0.0)))
+    C_Ldiv = float(np.sqrt(max(c_l_sq, 0.0)))
+    C_LGamma = float(np.sqrt(max(c_gamma_sq, 0.0)))
+    C_Z0 = float(
         max(
-            1.0 + solver.C_Gdiv * solver.C_Gdiv,
-            1.0 + solver.C_Ldiv * solver.C_Ldiv + solver.C_LGamma * solver.C_LGamma,
+            1.0 + C_Gdiv * C_Gdiv,
+            1.0 + C_Ldiv * C_Ldiv + C_LGamma * C_LGamma,
         )
     )
+    return C_Gdiv, C_Ldiv, C_LGamma, C_Z0
+
+
+def _estimate_discrete_constants_batched_values(solver) -> tuple[float, float, float, float]:
+    rhs_mass_P = solver.M_q[solver.q_layout.P, solver.q_layout.P]
+    rhs_mass_S = solver.M_q[solver.q_layout.S, solver.q_layout.S]
+    mass_T = solver.M_q[solver.q_layout.T, solver.q_layout.T]
+    S_g = solver.D_g @ np.linalg.solve(solver.M_rt_wall, solver.D_g.T)
+    S_l = solver.D_l_zero @ np.linalg.solve(solver.M_rt_outletzero, solver.D_l_zero.T)
+    c_g_sq = np.real(np.linalg.eigvals(rhs_mass_P @ np.linalg.inv(S_g))).max()
+    c_l_sq = np.real(np.linalg.eigvals(rhs_mass_S @ np.linalg.inv(S_l))).max()
+
+    rows = solver.D_l.shape[0] + solver.N_l.shape[0]
+    kkt_dim = solver.num_rt_wall_dofs + rows
+    KKT = np.zeros((kkt_dim, kkt_dim), dtype=float)
+    constraints = np.vstack([solver.D_l, solver.N_l])
+    KKT[: solver.num_rt_wall_dofs, : solver.num_rt_wall_dofs] = solver.M_rt_wall
+    KKT[: solver.num_rt_wall_dofs, solver.num_rt_wall_dofs :] = constraints.T
+    KKT[solver.num_rt_wall_dofs :, : solver.num_rt_wall_dofs] = constraints
+
+    rhs = np.zeros((kkt_dim, solver.space_dimensions["T"]), dtype=float)
+    rhs[solver.num_rt_wall_dofs + solver.D_l.shape[0] :, :] = mass_T
+    solutions = _safe_qr_solve_many(KKT, rhs)
+    velocity_block = solutions[: solver.num_rt_wall_dofs, :]
+    operator = velocity_block.T @ solver.M_rt_wall @ velocity_block
+    c_gamma_sq = np.real(np.linalg.eigvals(np.linalg.solve(mass_T, operator))).max()
+
+    C_Gdiv = float(np.sqrt(max(c_g_sq, 0.0)))
+    C_Ldiv = float(np.sqrt(max(c_l_sq, 0.0)))
+    C_LGamma = float(np.sqrt(max(c_gamma_sq, 0.0)))
+    C_Z0 = float(
+        max(
+            1.0 + C_Gdiv * C_Gdiv,
+            1.0 + C_Ldiv * C_Ldiv + C_LGamma * C_LGamma,
+        )
+    )
+    return C_Gdiv, C_Ldiv, C_LGamma, C_Z0
+
+
+def estimate_discrete_constants(solver) -> None:
+    solver.C_Gdiv, solver.C_Ldiv, solver.C_LGamma, solver.C_Z0 = _estimate_discrete_constants_batched_values(solver)

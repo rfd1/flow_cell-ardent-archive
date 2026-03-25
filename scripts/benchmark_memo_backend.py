@@ -23,7 +23,8 @@ if str(BASE_DIR) not in sys.path:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--backend", choices=("auto", "python", "native"), default="auto")
+    parser.add_argument("--backend", choices=("auto", "python", "native"), default="native")
+    parser.add_argument("--linear-backend", choices=("auto", "dense", "sparse"), default="sparse")
     parser.add_argument("--N", type=int, default=4)
     parser.add_argument("--k", type=int, default=1)
     parser.add_argument("--varphi", type=float, default=0.1)
@@ -32,6 +33,7 @@ def main() -> None:
     args = parser.parse_args()
 
     os.environ["FLOWCELL_MEMO_KERNEL_BACKEND"] = args.backend
+    os.environ["FLOWCELL_MEMO_LINEAR_SOLVER_BACKEND"] = args.linear_backend
 
     from run_flow_cell_unstructured_convergence import write_convergence_csv
 
@@ -47,6 +49,7 @@ def main() -> None:
     print(
         {
             "backend": args.backend,
+            "linear_backend": args.linear_backend,
             "N": args.N,
             "k": args.k,
             "refinements": (args.refinement_min, args.refinement_max),

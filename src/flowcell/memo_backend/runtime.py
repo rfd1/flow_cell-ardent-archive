@@ -1,20 +1,26 @@
-"""Runtime selection for memo backend acceleration kernels."""
+"""Runtime selection for memo backend acceleration kernels and linear solves."""
 
 from __future__ import annotations
 
 import importlib
 import os
+from functools import lru_cache
 
 
-_VALID_BACKENDS = {"auto", "python", "native"}
+_VALID_KERNEL_BACKENDS = {"auto", "python", "native"}
+_VALID_LINEAR_SOLVER_BACKENDS = {"auto", "dense", "sparse"}
+_SPARSE_FACTOR_SOLVER_CANDIDATES = ("mumps", "superlu_dist")
+_DEFAULT_KERNEL_BACKEND = "native"
+_DEFAULT_LINEAR_SOLVER_BACKEND = "sparse"
 
 
 def resolve_kernel_backend() -> tuple[str, object | None]:
-    requested = os.environ.get("FLOWCELL_MEMO_KERNEL_BACKEND", "auto").strip().lower()
-    if requested not in _VALID_BACKENDS:
+    env_requested = os.environ.get("FLOWCELL_MEMO_KERNEL_BACKEND")
+    requested = (env_requested or _DEFAULT_KERNEL_BACKEND).strip().lower()
+    if requested not in _VALID_KERNEL_BACKENDS:
         raise ValueError(
             "FLOWCELL_MEMO_KERNEL_BACKEND must be one of "
-            f"{sorted(_VALID_BACKENDS)}, got {requested!r}"
+            f"{sorted(_VALID_KERNEL_BACKENDS)}, got {requested!r}"
         )
 
     if requested == "python":
@@ -23,14 +29,69 @@ def resolve_kernel_backend() -> tuple[str, object | None]:
     try:
         native_module = importlib.import_module("flowcell._memo_kernels")
     except Exception as exc:
-        if requested == "native":
-            raise RuntimeError("Requested native memo kernels, but flowcell._memo_kernels is unavailable") from exc
+        if requested == "native" and env_requested is not None:
+            raise RuntimeError(
+                "Requested native memo kernels, but flowcell._memo_kernels is unavailable. "
+                "Build the extension or set FLOWCELL_MEMO_KERNEL_BACKEND=python."
+            ) from exc
         return "python", None
 
     return "native", native_module
 
 
+@lru_cache(maxsize=None)
+def _factor_solver_available(name: str) -> bool:
+    from petsc4py import PETSc
+
+    A = PETSc.Mat().createAIJ([1, 1], nnz=1, comm=PETSc.COMM_SELF)
+    A.setUp()
+    A[0, 0] = 1.0
+    A.assemble()
+
+    ksp = PETSc.KSP().create(PETSc.COMM_SELF)
+    ksp.setOperators(A)
+    ksp.setType("preonly")
+    pc = ksp.getPC()
+    pc.setType("lu")
+    try:
+        pc.setFactorSolverType(name)
+        ksp.setUp()
+    except Exception:
+        return False
+    return True
+
+
+def resolve_linear_solver_backend() -> tuple[str, str | None]:
+    env_requested = os.environ.get("FLOWCELL_MEMO_LINEAR_SOLVER_BACKEND")
+    requested = (env_requested or _DEFAULT_LINEAR_SOLVER_BACKEND).strip().lower()
+    if requested not in _VALID_LINEAR_SOLVER_BACKENDS:
+        raise ValueError(
+            "FLOWCELL_MEMO_LINEAR_SOLVER_BACKEND must be one of "
+            f"{sorted(_VALID_LINEAR_SOLVER_BACKENDS)}, got {requested!r}"
+        )
+
+    if requested == "dense":
+        return "dense", None
+
+    for factor_solver in _SPARSE_FACTOR_SOLVER_CANDIDATES:
+        if _factor_solver_available(factor_solver):
+            return "sparse", factor_solver
+
+    if requested == "sparse" and env_requested is not None:
+        raise RuntimeError(
+            "Requested sparse memo linear solver backend, but no supported PETSc "
+            "factor solver is available. Tried: "
+            f"{', '.join(_SPARSE_FACTOR_SOLVER_CANDIDATES)}. "
+            "Set FLOWCELL_MEMO_LINEAR_SOLVER_BACKEND=dense to force the legacy path."
+        )
+    return "dense", None
+
+
 def configure_solver_runtime(solver) -> None:
-    backend_name, native_module = resolve_kernel_backend()
-    solver.memo_kernel_backend = backend_name
+    kernel_backend_name, native_module = resolve_kernel_backend()
+    solver.memo_kernel_backend = kernel_backend_name
     solver.memo_native_kernels = native_module
+
+    linear_backend_name, factor_solver = resolve_linear_solver_backend()
+    solver.memo_linear_solver_backend = linear_backend_name
+    solver.memo_factor_solver_type = factor_solver

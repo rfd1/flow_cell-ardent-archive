@@ -268,7 +268,7 @@ class MemoFlowCell:
         modest safety margin is recovered.
         """
 
-        transferred = self._solver.transfer_state_from(
+        transferred = self._solver.transfer_state_exact_from(
             previous_solver.validation_backend,
             previous_state,
         )

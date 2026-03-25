@@ -4,7 +4,7 @@ Submission target: Computational Geosciences
 
 ## Summary
 
-Create a phased submission tracker for turning `research/papers/manuscripts/flow-cell.tex` into a paper whose primary numerical method is the 2D memo formulation from `research/papers/manuscripts/memo-new-linearization.tex`, with the production solver centered on `src/flowcell/memo_flow_cell.py`.
+Create a phased submission tracker for turning `research/papers/manuscripts/flow-cell.tex` into a paper whose primary numerical method is the 2D memo formulation from `research/papers/manuscripts/memo-new-linearization.tex`, with the production solver centered on `src/flowcell/memo_flow_cell.py`. The submission should treat numerical validation and local nonlinear solver theory as separate tracks: 2D manufactured validation is the primary convergence story, while the solver theory should emphasize exact-Newton descent, admissible damping, and a local Newton/Kantorovich result. The current mesh-uniform well-posedness theorem remains useful as a conditional sufficient regime for the regularized frozen subproblem, not as the main explanation of the active computed states.
 
 ## Checklist Content
 
@@ -26,13 +26,34 @@ Create a phased submission tracker for turning `research/papers/manuscripts/flow
 - [x] Align the manuscript solver narrative with the active production scripts used for convergence and parameter fitting, including the theory-guided adaptive rule for `\theta^n`, `\nu_h^n`, and optional `\mu_h^n`.
 - [x] Decide explicitly to document and run the adaptive-control workflow for the submission path, and keep the manuscript, scripts, and checklist aligned with that choice.
 - [x] Clean up notation in the practical solver discussion so scalar solver controls and iterate-dependent symbols such as `\mu_h^n` and `\nu_h^n` are documented as algorithmic controls rather than implicit constitutive data.
+- [ ] Revise the manuscript solver narrative, diagnostics table, and surrounding prose so the checked-in unstructured study is described as a full-Newton-first workflow with optional memo fallback, not as an exact-Jacobian fallback regime.
 
-- [ ] Phase 3: Diagnostics and numerical experiments.
+- [ ] Phase 3: Numerical validation and evidence.
 - [x] Retire the old main-text emphasis on `t_1^k`, `t_2^k`, `t_3^k`, and `t_4^k`; keep them only if they remain useful as development diagnostics.
 - [x] Track memo-native diagnostics during development: residual norm, accepted step length, line-search rejections, chosen `theta/mu/nu`, admissibility margins, outlet-coupling margin, mass-balance errors, and fallback-to-full-Newton usage.
-- [ ] Regenerate the convergence-study figures corresponding to current Figures 3 to 6 using the new solver path.
-- [ ] Regenerate the gas-velocity figures corresponding to current Figures 7 to 10 with the new outlet-flow and velocity calculation.
-- [ ] Decide whether the bottom-gas-velocity plots remain the best submission figures in 2D, or whether one of the new solver diagnostics deserves a main-text figure instead.
+- [ ] Rewrite the abstract, introduction, numerical-experiments overview, and parameter-identification transition so the paper no longer relies on near-optimal full nonlinear refinement claims as the main accuracy story.
+- [ ] Replace the main manuscript convergence story with the 2D manufactured frozen-linearization benchmark on the memo discretization.
+- [ ] Decide whether the reduced smooth nonlinear manufactured benchmark should appear as a companion solver-path validation result alongside the frozen manufactured discretization benchmark.
+- [ ] If the reduced nonlinear manufactured benchmark remains in the paper, frame it explicitly as validation of the exact residual/Jacobian/backtracking path under smooth admissible data rather than as production-constitutive convergence evidence.
+- [ ] Decide which full nonlinear refinement plots, if any, remain in the paper after the manufactured-validation reframe.
+- [ ] If any full nonlinear refinement plots remain, relabel them as mesh-sensitivity or empirical consistency checks rather than asymptotic-rate evidence.
+- [ ] Regenerate only the figure set that matches the chosen validation story, rather than automatically carrying forward the full nonlinear refinement panels.
+- [ ] Build the manuscript-facing manufactured-benchmark plotting path rather than relying only on the legacy proxy-reference full nonlinear convergence plot builder.
+- [ ] Decide whether the retained main-text figures should emphasize manufactured validation, solver diagnostics, or a reduced nonlinear mesh-sensitivity panel instead of the current bottom-gas-velocity emphasis.
+- [ ] Refresh convergence-section prose, captions, and cited refinement windows so the manuscript only refers to ranges and artifacts that match the checked-in active outputs.
+
+- [ ] Phase 4: Local nonlinear solver theory.
+- [ ] Keep the current mesh-uniform well-posedness theorem as a conditional sufficient regime for the regularized frozen mixed Newton subproblem, not as the headline explanation of active computed states.
+- [ ] If the current Brezzi-style theorem is sharpened rather than retargeted, replace global `L^\infty` worst-case coupling bounds by cellwise or weighted bounds.
+- [ ] If the current Brezzi-style theorem is sharpened rather than retargeted, use coefficient-dependent norms centered on the current iterate instead of fixed diagonal margins.
+- [ ] If the current Brezzi-style theorem is sharpened rather than retargeted, aim for an a posteriori Jacobian nonsingularity criterion on the assembled discrete matrix rather than global `\gamma > B` inequalities.
+- [ ] Revise the manuscript framing so it no longer implies that the mesh-uniform small-coupling theorem explains the checked-in active flow-cell runs.
+- [ ] Integrate the exact full-Newton descent and admissible backtracking results into the main solver-theory narrative.
+- [ ] Develop and integrate a local Newton/Kantorovich theorem as the main useful nonlinear solver theorem for the submission path.
+- [ ] Align theorem statements, remarks, and surrounding prose so the paper clearly separates frozen-subproblem well-posedness from nonlinear iteration convergence claims.
+- [ ] Rewrite the memo note roadmap and introduction so the local solver-theory track is no longer presented as subordinate to a headline mesh-uniform frozen-subproblem theorem.
+
+- [ ] Phase 5: Parameter identification and experiment comparison.
 - [ ] Rerun the parameter-identification workflow with the new outlet calculation and record the updated optimal parameters.
 - [ ] Regenerate the parameter-identification comparison figure and note any shift in fitted parameters or fit quality.
 
@@ -40,12 +61,19 @@ Create a phased submission tracker for turning `research/papers/manuscripts/flow
 
 - [x] `MemoFlowCell` and its scripts should expose the memo iteration controls and record iteration history in a form suitable for plots and tables.
 - [x] Convergence and parameter-fit scripts should target the memo-based 2D production solver rather than the legacy 1D-centered workflow.
+- [ ] Manuscript front matter, experiment-overview text, and the bridge into parameter identification should match the manufactured-validation plus local-theory split.
+- [ ] The manuscript and figure workflow should distinguish manufactured 2D validation from optional full nonlinear mesh-sensitivity plots.
+- [ ] The figure pipeline should include manufactured-benchmark outputs rather than only the proxy-reference nonlinear convergence plots.
+- [ ] Manuscript references to theorem scope should distinguish conditional frozen-subproblem well-posedness from local nonlinear solver convergence theory.
 - [x] Manuscript references to spaces, unknown ordering, solver steps, and control updates should match the implementation actually used for figures and fitting.
+- [ ] Solver notes retained in `research/papers/manuscripts/` should either match the active memo solver story or be clearly marked as archival.
 
 ## Test Plan
 
 - [x] Add unit coverage for memo parameter selection and update logic, plus outlet-flow computation.
 - [x] Add cross-checks on tiny meshes between `MemoFlowCell` and the memo-reference 2D PETSc solver.
+- [ ] Keep the manufactured frozen-linearization benchmark under regression coverage and use it as the primary numerical validation gate for discretization claims.
+- [ ] Decide whether the reduced smooth nonlinear manufactured benchmark should remain smoke-only solver-path validation or gain its own stronger regression gate.
 - [x] Keep or extend integration tests that require converged admissible states, finite outlet quantities, and reasonable residual reduction.
 - [x] Add regression coverage for the convergence-study entry point.
 - [ ] Add regression coverage for the parameter-fit entry point.

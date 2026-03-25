@@ -10,6 +10,7 @@ pytest.importorskip("petsc4py")
 from flowcell.flow_cell_2d_petsc import FlowCellPETSc2D, IterationParameters, MemoParameters
 from flowcell.memo_backend.model import ParameterEstimates
 from flowcell.memo_backend.solve import (
+    _assemble_gateaux_fallback_system,
     _barycentric_coordinates,
     _locate_points_in_source_mesh,
     _theory_guided_parameter_update,
@@ -85,6 +86,19 @@ def test_exact_gateaux_matches_finite_difference(d, tmp_path):
 
     relative_error = np.linalg.norm(analytic - finite_difference) / max(np.linalg.norm(finite_difference), 1.0)
     assert relative_error < 1.0e-6
+
+
+def test_gateaux_fallback_system_uses_exact_newton_jacobian_without_regularization(tmp_path):
+    solver = FlowCellPETSc2D(N=1, d=0, structured=False, mesh_output_dir=tmp_path, **_scaled_kwargs())
+    q = solver.vector_from_state(solver.make_initial_state())
+
+    saddle, rhs = _assemble_gateaux_fallback_system(solver, q)
+    gateaux = solver.assemble_gateaux_matrix(q)
+
+    np.testing.assert_allclose(saddle[: solver.num_q_dofs, : solver.num_q_dofs], gateaux)
+    np.testing.assert_allclose(saddle[: solver.num_q_dofs, solver.num_q_dofs :], solver.B.T)
+    np.testing.assert_allclose(saddle[solver.num_q_dofs :, : solver.num_q_dofs], solver.B)
+    assert rhs.shape == (solver.num_dofs,)
 
 
 def test_parameter_update_modes_cover_auto_and_fixed(tmp_path):
@@ -223,6 +237,19 @@ def test_outlet_observables_can_be_evaluated_on_an_explicit_state(tmp_path):
     assert np.isfinite(observables.ug_out)
     assert np.isfinite(observables.ul_out)
     assert np.isfinite(observables.s_out)
+
+
+def test_initial_flux_guesses_follow_legacy_1d_profile(tmp_path):
+    solver = FlowCellPETSc2D(N=1, d=0, structured=False, mesh_output_dir=tmp_path, **_scaled_kwargs())
+    state = solver.make_initial_state()
+    first_cell_vertices = solver.mesh.coordinates[solver.mesh.cells[0]]
+    point = first_cell_vertices.mean(axis=0)
+
+    vg_value = solver.evaluate_rt_field(state.V_G, point)
+    vs_value = solver.evaluate_vector_dg_field(state.V_S, point)
+
+    np.testing.assert_allclose(vg_value, np.array([0.0, solver.P_in - solver.P_out]), rtol=1.0e-8, atol=1.0e-10)
+    np.testing.assert_allclose(vs_value, np.array([0.0, 0.3]), rtol=1.0e-12, atol=1.0e-12)
 
 
 def test_state_transfer_from_coarse_to_fine_preserves_admissibility(tmp_path):

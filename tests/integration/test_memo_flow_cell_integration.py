@@ -54,6 +54,11 @@ def test_public_memo_solver_converges_and_reports_diagnostics(tmp_path, d: int) 
     assert "default_liquid_margin" in solver.iteration_history[-1]
     assert "effective_liquid_margin" in solver.iteration_history[-1]
     assert "mu_activated" in solver.iteration_history[-1]
+    assert "linear_backend_used" in solver.iteration_history[-1]
+    assert "linear_ksp_reason_name" in solver.iteration_history[-1]
+    assert "termination_criterion" in solver.iteration_history[-1]
+    assert "residual_converged" in solver.iteration_history[-1]
+    assert "step_converged" in solver.iteration_history[-1]
 
 
 @pytest.mark.slow

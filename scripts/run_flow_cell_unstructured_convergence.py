@@ -44,6 +44,10 @@ class SolvedLevel:
     state: MemoState
 
 
+def _convergence_output_base(*, varphi: float, k: int) -> Path:
+    return SIMULATION_DIR / f"output-flowcell-phi={varphi:0.2f}-k={k}-unstructured"
+
+
 def convergence_refinement_window(k: int) -> tuple[int, int]:
     if k >= 4:
         return 1, 4
@@ -87,6 +91,7 @@ def _controls(*, residual_tol: float, step_tol: float, max_it: int) -> MemoItera
         min_alpha=THEORY_GUIDED_MIN_ALPHA,
         residual_tol=residual_tol,
         step_tol=step_tol,
+        termination_criterion="residual_and_step",
         max_it=max_it,
     )
 
@@ -173,6 +178,171 @@ def solve_levels(
     return solved_levels
 
 
+def _diagnostic_summary_rows(solved_levels: list[SolvedLevel]) -> list[dict[str, float | int | str | bool | None]]:
+    rows: list[dict[str, float | int | str | bool | None]] = []
+    for solved in solved_levels:
+        diagnostics = solved.solver.solver_diagnostics(solved.state)
+        final = solved.solver.iteration_history[-1] if solved.solver.iteration_history else {}
+        if isinstance(diagnostics, dict):
+            controls = diagnostics["controls"]
+            observables = diagnostics["outlet_observables"]
+            final_residual = diagnostics["final_residual"]
+            fallback_to_full_newton = diagnostics["fallback_to_full_newton"]
+            termination_reason = diagnostics.get("termination_reason")
+        else:
+            controls = diagnostics.controls
+            observables = diagnostics.outlet_observables
+            final_residual = diagnostics.final_residual
+            fallback_to_full_newton = diagnostics.fallback_to_full_newton
+            termination_reason = final.get("stop_reason")
+        rows.append(
+            {
+                "refinement": solved.refinement,
+                "h-min": solved.solver.h,
+                "Nv": solved.solver.num_dofs,
+                "iteration_count": len(solved.solver.iteration_history),
+                "adaptive_iteration_count": len(solved.solver.adaptive_iteration_history),
+                "final_residual": final_residual,
+                "termination_criterion": final.get("termination_criterion"),
+                "termination_reason": termination_reason,
+                "fallback_to_full_newton": fallback_to_full_newton,
+                "theta": controls.theta,
+                "theta_requested": final.get("theta_requested", controls.theta),
+                "mu": controls.mu,
+                "nu": controls.nu,
+                "final_linearization": final.get("linearization"),
+                "final_linear_backend_used": final.get("linear_backend_used"),
+                "final_linear_factor_solver_used": final.get("linear_factor_solver_used"),
+                "final_linear_ksp_reason_name": final.get("linear_ksp_reason_name"),
+                "final_linear_solve_retry_used": final.get("linear_solve_retry_used"),
+                "final_alpha": final.get("alpha"),
+                "final_rejections": final.get("rejections"),
+                "final_step_norm": final.get("step_norm"),
+                "residual_converged": final.get("residual_converged"),
+                "step_converged": final.get("step_converged"),
+                "ug_out": observables.ug_out,
+                "ul_out": observables.ul_out,
+                "s_out": observables.s_out,
+                "eg_mixed": observables.eg_mixed,
+                "el_mixed": observables.el_mixed,
+                "eg_mixed_bot": observables.eg_mixed_bot,
+            }
+        )
+    return rows
+
+
+def _diagnostic_iteration_rows(solved_levels: list[SolvedLevel]) -> list[dict[str, float | int | str | bool | None]]:
+    rows: list[dict[str, float | int | str | bool | None]] = []
+    for solved in solved_levels:
+        for entry in solved.solver.iteration_history:
+            rows.append(
+                {
+                    "refinement": solved.refinement,
+                    "h-min": solved.solver.h,
+                    "Nv": solved.solver.num_dofs,
+                    "iteration": entry.get("iteration"),
+                    "linearization": entry.get("linearization"),
+                    "theta": entry.get("theta"),
+                    "theta_requested": entry.get("theta_requested"),
+                    "mu": entry.get("mu"),
+                    "nu": entry.get("nu"),
+                    "alpha": entry.get("alpha"),
+                    "fnorm_before": entry.get("fnorm_before"),
+                    "fnorm_after": entry.get("fnorm_after"),
+                    "step_norm": entry.get("step_norm"),
+                    "rejections": entry.get("rejections"),
+                    "armijo_satisfied": entry.get("armijo_satisfied"),
+                    "residual_converged": entry.get("residual_converged"),
+                    "step_converged": entry.get("step_converged"),
+                    "stop_reason": entry.get("stop_reason"),
+                    "linear_backend_used": entry.get("linear_backend_used"),
+                    "linear_factor_solver_used": entry.get("linear_factor_solver_used"),
+                    "linear_ksp_reason_name": entry.get("linear_ksp_reason_name"),
+                    "linear_solve_retry_used": entry.get("linear_solve_retry_used"),
+                }
+            )
+    return rows
+
+
+def _write_diagnostics_sidecars(
+    *,
+    base_path: Path,
+    solved_levels: list[SolvedLevel],
+) -> tuple[str, str]:
+    summary_file = base_path.with_name(f"{base_path.name}-diagnostics.csv")
+    iteration_file = base_path.with_name(f"{base_path.name}-iterations.csv")
+
+    summary_rows = _diagnostic_summary_rows(solved_levels)
+    iteration_rows = _diagnostic_iteration_rows(solved_levels)
+
+    summary_header = [
+        "refinement",
+        "h-min",
+        "Nv",
+        "iteration_count",
+        "adaptive_iteration_count",
+        "final_residual",
+        "termination_criterion",
+        "termination_reason",
+        "fallback_to_full_newton",
+        "theta",
+        "theta_requested",
+        "mu",
+        "nu",
+        "final_linearization",
+        "final_linear_backend_used",
+        "final_linear_factor_solver_used",
+        "final_linear_ksp_reason_name",
+        "final_linear_solve_retry_used",
+        "final_alpha",
+        "final_rejections",
+        "final_step_norm",
+        "residual_converged",
+        "step_converged",
+        "ug_out",
+        "ul_out",
+        "s_out",
+        "eg_mixed",
+        "el_mixed",
+        "eg_mixed_bot",
+    ]
+    with summary_file.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=summary_header)
+        writer.writeheader()
+        writer.writerows(summary_rows)
+
+    iteration_header = [
+        "refinement",
+        "h-min",
+        "Nv",
+        "iteration",
+        "linearization",
+        "theta",
+        "theta_requested",
+        "mu",
+        "nu",
+        "alpha",
+        "fnorm_before",
+        "fnorm_after",
+        "step_norm",
+        "rejections",
+        "armijo_satisfied",
+        "residual_converged",
+        "step_converged",
+        "stop_reason",
+        "linear_backend_used",
+        "linear_factor_solver_used",
+        "linear_ksp_reason_name",
+        "linear_solve_retry_used",
+    ]
+    with iteration_file.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=iteration_header)
+        writer.writeheader()
+        writer.writerows(iteration_rows)
+
+    return str(summary_file), str(iteration_file)
+
+
 def write_convergence_csv(
     *,
     N: int,
@@ -214,12 +384,14 @@ def write_convergence_csv(
             }
         )
 
-    file_name = SIMULATION_DIR / f"output-flowcell-phi={varphi:0.2f}-k={k}-unstructured.csv"
+    base_path = _convergence_output_base(varphi=varphi, k=k)
+    file_name = base_path.with_name(f"{base_path.name}.csv")
     header = ["refinement", "h-min", "P", "Vg", "Ug", "s", "Vs", "Ul", "T", "Nv", "E_MBG", "E_MBL", "E_Ugbot"]
     with file_name.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=header)
         writer.writeheader()
         writer.writerows(rows)
+    _write_diagnostics_sidecars(base_path=base_path, solved_levels=solved_levels)
     return str(file_name)
 
 
@@ -257,6 +429,8 @@ def main() -> None:
             num_refinements_max=args.refinement_max,
         )
         print(f"Wrote {csv_file}")
+        print(f"Wrote {Path(csv_file).with_name(Path(csv_file).stem + '-diagnostics.csv')}")
+        print(f"Wrote {Path(csv_file).with_name(Path(csv_file).stem + '-iterations.csv')}")
     if not args.skip_plots:
         from plot_flowcell import build_manuscript_plots
 

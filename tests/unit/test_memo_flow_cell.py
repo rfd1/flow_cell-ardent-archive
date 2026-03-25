@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import importlib.util
 from pathlib import Path
 import sys
@@ -14,6 +15,7 @@ pytest.importorskip("gmsh")
 pytest.importorskip("petsc4py")
 
 from flowcell.flow_cell_2d_petsc import FlowCellPETSc2D
+from flowcell.memo_backend.solve import _termination_status
 from flowcell.memo_flow_cell import (
     MemoFlowCell,
     MemoIterationControls,
@@ -51,12 +53,45 @@ def test_memo_parameters_expose_scaled_2d_coefficients() -> None:
 
 
 def test_memo_iteration_controls_export_solver_kwargs() -> None:
-    controls = MemoIterationControls(theta_fixed=1.0, mu_fixed=0.0, nu_fixed=1.0e-3)
+    controls = MemoIterationControls(
+        theta_fixed=1.0,
+        mu_fixed=0.0,
+        nu_fixed=1.0e-3,
+        termination_criterion="residual_and_step",
+    )
     kwargs = controls.solver_kwargs()
 
     assert kwargs["theta_fixed"] == 1.0
     assert kwargs["mu_fixed"] == 0.0
     assert kwargs["nu_fixed"] == 1.0e-3
+    assert kwargs["termination_criterion"] == "residual_and_step"
+
+
+def test_termination_status_supports_study_quality_modes() -> None:
+    class DummySolver:
+        def __init__(self, termination_criterion: str) -> None:
+            self.termination_criterion = termination_criterion
+            self.residual_tol = 1.0e-3
+            self.step_tol = 1.0e-2
+
+    assert _termination_status(
+        DummySolver("residual_or_step"),
+        residual_norm=1.0,
+        step_norm=1.0e-4,
+        state_norm=1.0,
+    ) == (True, "step", False, True)
+    assert _termination_status(
+        DummySolver("residual_and_step"),
+        residual_norm=1.0,
+        step_norm=1.0e-4,
+        state_norm=1.0,
+    ) == (False, None, False, True)
+    assert _termination_status(
+        DummySolver("residual_only"),
+        residual_norm=1.0e-4,
+        step_norm=1.0,
+        state_norm=1.0,
+    ) == (True, "residual", True, False)
 
 
 def test_make_initial_state_matches_reference_layout(tmp_path) -> None:
@@ -115,3 +150,102 @@ def test_active_paper_scripts_use_theory_guided_auto_controls() -> None:
         assert controls.mu_min == pytest.approx(0.0)
         assert controls.nu_min == pytest.approx(1.0e-10)
         assert controls.min_alpha == pytest.approx(2.0 ** -16)
+
+    assert convergence_controls.termination_criterion == "residual_and_step"
+
+
+def test_convergence_script_writes_diagnostics_sidecars(tmp_path) -> None:
+    convergence = _load_module("test_convergence_diag_script", "scripts/run_flow_cell_unstructured_convergence.py")
+
+    class FakeSolver:
+        def __init__(self) -> None:
+            self.h = 0.125
+            self.num_dofs = 42
+            self.adaptive_iteration_history = [{}, {}, {}, {}, {}]
+            self.iteration_history = [
+                {
+                    "iteration": 0,
+                    "linearization": "memo",
+                    "theta": 0.2,
+                    "theta_requested": 0.2,
+                    "mu": 0.0,
+                    "nu": 1.0e-3,
+                    "alpha": 0.5,
+                    "fnorm_before": 10.0,
+                    "fnorm_after": 5.0,
+                    "step_norm": 1.0,
+                    "rejections": 2,
+                    "armijo_satisfied": True,
+                    "residual_converged": False,
+                    "step_converged": False,
+                    "stop_reason": None,
+                    "linear_backend_used": "sparse",
+                    "linear_factor_solver_used": "mumps",
+                    "linear_ksp_reason_name": "CONVERGED_ITS",
+                    "linear_solve_retry_used": False,
+                },
+                {
+                    "iteration": 1,
+                    "linearization": "gateaux_fallback",
+                    "theta": 1.0,
+                    "theta_requested": 0.1,
+                    "mu": 0.0,
+                    "nu": 0.0,
+                    "alpha": 0.25,
+                    "fnorm_before": 5.0,
+                    "fnorm_after": 1.0e-6,
+                    "step_norm": 1.0e-4,
+                    "rejections": 1,
+                    "armijo_satisfied": True,
+                    "residual_converged": True,
+                    "step_converged": True,
+                    "stop_reason": "residual_and_step",
+                    "linear_backend_used": "dense",
+                    "linear_factor_solver_used": "",
+                    "linear_ksp_reason_name": "CONVERGED_ITS",
+                    "linear_solve_retry_used": True,
+                },
+            ]
+
+        def solver_diagnostics(self, _state):
+            class Controls:
+                theta = 1.0
+                mu = 0.0
+                nu = 0.0
+
+            class Outlet:
+                ug_out = 1.0
+                ul_out = 2.0
+                s_out = 0.7
+                eg_mixed = 0.01
+                el_mixed = 0.02
+                eg_mixed_bot = 0.03
+
+            return {
+                "controls": Controls(),
+                "outlet_observables": Outlet(),
+                "final_residual": 1.0e-6,
+                "fallback_to_full_newton": True,
+                "termination_reason": "residual_and_step",
+            }
+
+    solved_levels = [convergence.SolvedLevel(refinement=0, solver=FakeSolver(), state=None)]
+    base_path = tmp_path / "output-flowcell-phi=0.10-k=1-unstructured"
+    summary_file, iteration_file = convergence._write_diagnostics_sidecars(
+        base_path=base_path,
+        solved_levels=solved_levels,
+    )
+
+    with Path(summary_file).open(newline="", encoding="utf-8") as handle:
+        summary_rows = list(csv.DictReader(handle))
+    with Path(iteration_file).open(newline="", encoding="utf-8") as handle:
+        iteration_rows = list(csv.DictReader(handle))
+
+    assert len(summary_rows) == 1
+    assert summary_rows[0]["final_linearization"] == "gateaux_fallback"
+    assert summary_rows[0]["final_linear_backend_used"] == "dense"
+    assert summary_rows[0]["final_linear_solve_retry_used"] == "True"
+    assert len(iteration_rows) == 2
+    assert iteration_rows[0]["linearization"] == "memo"
+    assert iteration_rows[1]["linearization"] == "gateaux_fallback"
+    assert iteration_rows[1]["linear_ksp_reason_name"] == "CONVERGED_ITS"

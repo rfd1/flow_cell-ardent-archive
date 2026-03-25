@@ -36,6 +36,7 @@ from flowcell.flow_cell_2d_petsc import (
     DEFAULT_RHO,
     DEFAULT_SIGMA_THETA,
     DEFAULT_STEP_TOL,
+    DEFAULT_TERMINATION_CRITERION,
     DEFAULT_THETA_INCREMENT,
     DEFAULT_THETA_INITIAL,
     FlowCellPETSc2D,
@@ -64,6 +65,7 @@ class MemoIterationControls:
     nu_fixed: float | None = None
     residual_tol: float = DEFAULT_RESIDUAL_TOL
     step_tol: float = DEFAULT_STEP_TOL
+    termination_criterion: str = DEFAULT_TERMINATION_CRITERION
     max_it: int = DEFAULT_MAX_IT
     line_search_beta: float = DEFAULT_LINE_SEARCH_BETA
     armijo: float = DEFAULT_ARMIJO
@@ -85,6 +87,7 @@ class MemoIterationControls:
             "nu_fixed": self.nu_fixed,
             "residual_tol": self.residual_tol,
             "step_tol": self.step_tol,
+            "termination_criterion": self.termination_criterion,
             "max_it": self.max_it,
             "line_search_beta": self.line_search_beta,
             "armijo": self.armijo,

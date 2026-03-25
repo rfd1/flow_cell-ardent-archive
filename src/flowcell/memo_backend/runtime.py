@@ -61,6 +61,14 @@ def _factor_solver_available(name: str) -> bool:
     return True
 
 
+def available_sparse_factor_solvers() -> tuple[str, ...]:
+    return tuple(
+        factor_solver
+        for factor_solver in _SPARSE_FACTOR_SOLVER_CANDIDATES
+        if _factor_solver_available(factor_solver)
+    )
+
+
 def resolve_linear_solver_backend() -> tuple[str, str | None]:
     env_requested = os.environ.get("FLOWCELL_MEMO_LINEAR_SOLVER_BACKEND")
     requested = (env_requested or _DEFAULT_LINEAR_SOLVER_BACKEND).strip().lower()
@@ -73,9 +81,9 @@ def resolve_linear_solver_backend() -> tuple[str, str | None]:
     if requested == "dense":
         return "dense", None
 
-    for factor_solver in _SPARSE_FACTOR_SOLVER_CANDIDATES:
-        if _factor_solver_available(factor_solver):
-            return "sparse", factor_solver
+    available = available_sparse_factor_solvers()
+    if available:
+        return "sparse", available[0]
 
     if requested == "sparse" and env_requested is not None:
         raise RuntimeError(
@@ -95,3 +103,6 @@ def configure_solver_runtime(solver) -> None:
     linear_backend_name, factor_solver = resolve_linear_solver_backend()
     solver.memo_linear_solver_backend = linear_backend_name
     solver.memo_factor_solver_type = factor_solver
+    solver.memo_sparse_factor_solver_candidates = (
+        available_sparse_factor_solvers() if linear_backend_name == "sparse" else ()
+    )

@@ -10,9 +10,11 @@ from flowcell.memo_backend.assembly import (
     assemble_gateaux_matrix_fd,
     assemble_nonlinear_q_vector,
     assemble_saddle_system,
+    assemble_saddle_system_dense,
     local_coeffs,
     reconstruct_w,
     reconstruct_w_from_nonlinear_q,
+    scatter_vector,
     solve_linear_system,
     split_q,
 )
@@ -360,6 +362,51 @@ def q_norm(solver, q: np.ndarray) -> float:
     return float(np.sqrt(max(q @ solver.M_q @ q, 0.0)))
 
 
+def _termination_flags(
+    solver,
+    *,
+    residual_norm: float,
+    step_norm: float,
+    state_norm: float,
+) -> tuple[bool, bool]:
+    residual_converged = residual_norm < solver.residual_tol
+    step_converged = step_norm <= solver.step_tol * state_norm
+    return residual_converged, step_converged
+
+
+def _termination_status(
+    solver,
+    *,
+    residual_norm: float,
+    step_norm: float,
+    state_norm: float,
+) -> tuple[bool, str | None, bool, bool]:
+    residual_converged, step_converged = _termination_flags(
+        solver,
+        residual_norm=residual_norm,
+        step_norm=step_norm,
+        state_norm=state_norm,
+    )
+    criterion = solver.termination_criterion
+    if criterion == "residual_only":
+        should_stop = residual_converged
+        reason = "residual" if residual_converged else None
+    elif criterion == "residual_and_step":
+        should_stop = residual_converged and step_converged
+        reason = "residual_and_step" if should_stop else None
+    else:
+        should_stop = residual_converged or step_converged
+        if residual_converged and step_converged:
+            reason = "residual_and_step"
+        elif residual_converged:
+            reason = "residual"
+        elif step_converged:
+            reason = "step"
+        else:
+            reason = None
+    return should_stop, reason, residual_converged, step_converged
+
+
 def fraction_to_boundary_scale(solver, q: np.ndarray, dq: np.ndarray) -> float:
     alpha = 1.0
     for slc, lower, upper in (
@@ -584,9 +631,25 @@ def select_iteration_parameters(
     solver.latest_parameters = params
     return params
 
-
-def fit_initial_flux(solver, rhs: np.ndarray, matrix: np.ndarray) -> np.ndarray:
-    return np.linalg.lstsq(matrix, rhs, rcond=None)[0]
+def _project_rt_field_from_constant_physical_vector(
+    solver,
+    q: np.ndarray,
+    vector: np.ndarray,
+) -> None:
+    vector = np.asarray(vector, dtype=float)
+    load = np.zeros(solver.q_layout.V_G.stop - solver.q_layout.V_G.start, dtype=float)
+    for cell, data in enumerate(solver.cell_data):
+        local_load = np.zeros(solver.rt_dim, dtype=float)
+        for q_idx, weight in enumerate(data.volume_weights):
+            local_load += weight * (data.rt_values[q_idx] @ vector)
+        scatter_vector(
+            load,
+            solver.rt_full_dofs[cell],
+            local_load,
+            transform=data.rt_transform,
+        )
+    mass = solver.M_q[solver.q_layout.V_G, solver.q_layout.V_G]
+    q[solver.q_layout.V_G] = np.linalg.solve(mass, load)
 
 
 def make_initial_state(solver) -> MemoState:
@@ -621,17 +684,11 @@ def make_initial_state(solver) -> MemoState:
         )
         q[solver.q_layout.T.start + solver.trace_edge_dofs[edge_index]] = T_values
 
-    rhs_g = solver.ell[solver.w_layout.U_G] - solver.B[solver.w_layout.U_G, solver.q_layout.P] @ q[solver.q_layout.P]
-    block_g = solver.B[solver.w_layout.U_G, solver.q_layout.V_G]
-    q[solver.q_layout.V_G] = fit_initial_flux(solver, rhs_g, block_g)
-
-    rhs_l = (
-        solver.ell[solver.w_layout.U_L]
-        - solver.B[solver.w_layout.U_L, solver.q_layout.S] @ q[solver.q_layout.S]
-        - solver.B[solver.w_layout.U_L, solver.q_layout.T] @ q[solver.q_layout.T]
+    _project_rt_field_from_constant_physical_vector(
+        solver,
+        q,
+        np.array([0.0, solver.P_in - solver.P_out], dtype=float),
     )
-    block_l = solver.B[solver.w_layout.U_L, solver.q_layout.V_S]
-    q[solver.q_layout.V_S] = fit_initial_flux(solver, rhs_l, block_l)
     return state_from_q_vector(solver, q)
 
 
@@ -866,8 +923,10 @@ def solver_diagnostics(solver, state: MemoState | None = None) -> dict[str, floa
     observables = outlet_observables(solver, state=state)
     controls = current_iteration_controls(solver)
     theta_requested = controls.theta
+    termination_reason = None
     if solver.iteration_history:
         theta_requested = float(solver.iteration_history[-1].get("theta_requested", theta_requested))
+        termination_reason = solver.iteration_history[-1].get("stop_reason")
     final_residual = np.nan
     if solver.current_q is not None:
         final_residual = float(np.linalg.norm(residual_array(solver)))
@@ -880,6 +939,8 @@ def solver_diagnostics(solver, state: MemoState | None = None) -> dict[str, floa
         "iteration_count": len(solver.iteration_history),
         "adaptive_iteration_count": len(solver.adaptive_iteration_history),
         "final_residual": final_residual,
+        "termination_criterion": solver.termination_criterion,
+        "termination_reason": termination_reason,
         "snes_reason": None,
         "fallback_to_full_newton": any(
             entry.get("linearization") == "gateaux_fallback"
@@ -889,6 +950,8 @@ def solver_diagnostics(solver, state: MemoState | None = None) -> dict[str, floa
     }
     if solver.latest_parameter_diagnostics:
         diagnostics.update(solver.latest_parameter_diagnostics)
+    if solver.latest_linear_solve_diagnostics:
+        diagnostics.update(solver.latest_linear_solve_diagnostics)
     return diagnostics
 
 
@@ -947,6 +1010,18 @@ def backtracking_search(
     return False, None, None, None, rejection, False
 
 
+def _assemble_gateaux_fallback_system(solver, q: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    gateaux_q = assemble_gateaux_matrix(solver, q)
+    rhs_q = -assemble_nonlinear_q_vector(solver, q)
+    rhs_w = solver.ell - solver.B @ q
+    saddle = np.zeros((solver.num_dofs, solver.num_dofs), dtype=float)
+    saddle[: solver.num_q_dofs, : solver.num_q_dofs] = gateaux_q
+    saddle[: solver.num_q_dofs, solver.num_q_dofs :] = solver.B.T
+    saddle[solver.num_q_dofs :, : solver.num_q_dofs] = solver.B
+    rhs = np.concatenate([rhs_q, rhs_w])
+    return saddle, rhs
+
+
 def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
     solver.assemble()
     q = vector_from_state(solver, initial_guess) if initial_guess is not None else vector_from_state(solver, make_initial_state(solver))
@@ -956,6 +1031,7 @@ def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
     solver.iteration_history = []
     solver.adaptive_iteration_history = []
     solver.latest_parameter_diagnostics = None
+    solver.latest_linear_solve_diagnostics = None
     theta_previous = solver.theta_initial
     residual_norm = float(np.linalg.norm(residual_array(solver, q)))
     if residual_norm < solver.residual_tol:
@@ -971,7 +1047,19 @@ def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
         params = select_iteration_parameters(solver, q, theta_previous=theta_previous)
         parameter_diagnostics = dict(solver.latest_parameter_diagnostics or {})
         saddle, rhs = assemble_saddle_system(solver, q, params)
-        solution = solve_linear_system(solver, saddle, rhs)
+        solution = solve_linear_system(
+            solver,
+            saddle,
+            rhs,
+            dense_fallback_factory=(
+                lambda q_current=q.copy(), params_current=params: assemble_saddle_system_dense(
+                    solver, q_current, params_current
+                )[0]
+                if isinstance(saddle, type(solver.linear_mat))
+                else None
+            ),
+        )
+        linear_solve_diagnostics = dict(solver.latest_linear_solve_diagnostics or {})
         delta_q = solution[: solver.num_q_dofs]
         linear_w = solution[solver.num_q_dofs :]
         accepted, q_new, alpha, new_residual, rejection, armijo_satisfied = backtracking_search(
@@ -989,8 +1077,9 @@ def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
         used_linear_w = linear_w
         linearization_used = "memo"
         used_parameter_diagnostics = dict(parameter_diagnostics)
+        used_linear_solve_diagnostics = dict(linear_solve_diagnostics)
         if not accepted and params.theta < 1.0:
-            fallback_params = IterationParameters(theta=1.0, mu=params.mu, nu=params.nu)
+            fallback_params = IterationParameters(theta=1.0, mu=0.0, nu=0.0)
             fallback_parameter_diagnostics = _parameter_update_diagnostics(
                 solver.latest_estimates,
                 theta=fallback_params.theta,
@@ -999,8 +1088,13 @@ def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
                 theta_previous=theta_previous,
                 theta_increment=solver.theta_increment,
             )
-            fallback_saddle, fallback_rhs = assemble_saddle_system(solver, q, fallback_params)
-            fallback_solution = solve_linear_system(solver, fallback_saddle, fallback_rhs)
+            fallback_saddle, fallback_rhs = _assemble_gateaux_fallback_system(solver, q)
+            fallback_solution = solve_linear_system(
+                solver,
+                fallback_saddle,
+                fallback_rhs,
+            )
+            fallback_linear_solve_diagnostics = dict(solver.latest_linear_solve_diagnostics or {})
             fallback_delta_q = fallback_solution[: solver.num_q_dofs]
             fallback_linear_w = fallback_solution[solver.num_q_dofs :]
             accepted, q_new, alpha, new_residual, rejection, armijo_satisfied = backtracking_search(
@@ -1020,6 +1114,7 @@ def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
                 used_linear_w = fallback_linear_w
                 linearization_used = "gateaux_fallback"
                 used_parameter_diagnostics = fallback_parameter_diagnostics
+                used_linear_solve_diagnostics = fallback_linear_solve_diagnostics
         if not accepted:
             raise RuntimeError("Backtracking line search failed to find an admissible decreasing step")
 
@@ -1028,6 +1123,15 @@ def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
         assert new_residual is not None
         step_norm = q_norm(solver, alpha * delta_q)
         state_norm = max(q_norm(solver, q), 1.0)
+        step_threshold = solver.step_tol * state_norm
+        should_stop, stop_reason, residual_converged, step_converged = _termination_status(
+            solver,
+            residual_norm=new_residual,
+            step_norm=step_norm,
+            state_norm=state_norm,
+        )
+        solver.latest_parameters = used_params
+        solver.latest_parameter_diagnostics = dict(used_parameter_diagnostics)
         margins = state_margins(solver, q_new)
         solver.iteration_history.append(
             {
@@ -1040,12 +1144,19 @@ def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
                 "fnorm_before": residual_norm,
                 "fnorm_after": new_residual,
                 "step_norm": step_norm,
+                "state_norm": state_norm,
+                "step_threshold": step_threshold,
+                "residual_converged": residual_converged,
+                "step_converged": step_converged,
+                "termination_criterion": solver.termination_criterion,
+                "stop_reason": stop_reason,
                 "rejections": rejection,
                 "linear_step_norm": float(np.linalg.norm(used_solution)),
                 "linear_w_norm": float(np.linalg.norm(used_linear_w)),
                 "armijo_satisfied": armijo_satisfied,
                 "linearization": linearization_used,
                 **used_parameter_diagnostics,
+                **used_linear_solve_diagnostics,
                 **margins,
             }
         )
@@ -1063,12 +1174,13 @@ def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
                 "linearization": linearization_used,
                 "armijo_satisfied": armijo_satisfied,
                 **used_parameter_diagnostics,
+                **used_linear_solve_diagnostics,
             }
         )
         q = q_new
         residual_norm = new_residual
         theta_previous = used_params.theta
-        if residual_norm < solver.residual_tol or step_norm <= solver.step_tol * state_norm:
+        if should_stop:
             break
     else:
         raise RuntimeError("Memo outer iteration did not converge within the iteration limit")

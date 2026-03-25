@@ -103,6 +103,7 @@ DEFAULT_DELTA_S = 1.0e-2
 DEFAULT_MAX_IT = 40
 DEFAULT_RESIDUAL_TOL = 1.0e-8
 DEFAULT_STEP_TOL = 1.0e-10
+DEFAULT_TERMINATION_CRITERION = "residual_or_step"
 DEFAULT_LINE_SEARCH_BETA = 0.5
 DEFAULT_ARMIJO = 1.0e-4
 DEFAULT_MIN_ALPHA = 2.0 ** -14
@@ -148,6 +149,7 @@ class FlowCellPETSc2D:
         saturation_floor: float = DEFAULT_SATURATION_FLOOR,
         residual_tol: float = DEFAULT_RESIDUAL_TOL,
         step_tol: float = DEFAULT_STEP_TOL,
+        termination_criterion: str = DEFAULT_TERMINATION_CRITERION,
         max_it: int = DEFAULT_MAX_IT,
         line_search_beta: float = DEFAULT_LINE_SEARCH_BETA,
         armijo: float = DEFAULT_ARMIJO,
@@ -179,6 +181,12 @@ class FlowCellPETSc2D:
         self.saturation_floor = float(saturation_floor)
         self.residual_tol = float(residual_tol)
         self.step_tol = float(step_tol)
+        if termination_criterion not in {"residual_or_step", "residual_and_step", "residual_only"}:
+            raise ValueError(
+                "termination_criterion must be one of "
+                "{'residual_or_step', 'residual_and_step', 'residual_only'}"
+            )
+        self.termination_criterion = str(termination_criterion)
         self.max_it = int(max_it)
         self.line_search_beta = float(line_search_beta)
         self.armijo = float(armijo)
@@ -309,6 +317,7 @@ class FlowCellPETSc2D:
         self.current_w: np.ndarray | None = None
         self.latest_parameters: IterationParameters | None = None
         self.latest_parameter_diagnostics: dict[str, float | bool] | None = None
+        self.latest_linear_solve_diagnostics: dict[str, float | int | str | bool | None] | None = None
         self.latest_estimates: ParameterEstimates | None = None
         self.bt_pinv = getattr(self, "bt_pinv", None)
         self._triangulation = None

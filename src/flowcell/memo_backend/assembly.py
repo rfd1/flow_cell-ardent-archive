@@ -909,10 +909,7 @@ def _assemble_saddle_system_sparse(solver, q: np.ndarray, params) -> tuple[PETSc
     return solver.linear_mat, rhs
 
 
-def assemble_saddle_system(solver, q: np.ndarray, params) -> tuple[np.ndarray | PETSc.Mat, np.ndarray]:
-    if getattr(solver, "memo_linear_solver_backend", "dense") == "sparse":
-        return _assemble_saddle_system_sparse(solver, q, params)
-
+def assemble_saddle_system_dense(solver, q: np.ndarray, params) -> tuple[np.ndarray, np.ndarray]:
     Aqq = assemble_linearized_q_matrix(solver, q, params)
     rhs_q = -assemble_nonlinear_q_vector(solver, q)
     rhs_w = solver.ell - solver.B @ q
@@ -924,26 +921,245 @@ def assemble_saddle_system(solver, q: np.ndarray, params) -> tuple[np.ndarray | 
     return saddle, rhs
 
 
-def solve_linear_system(solver, matrix: np.ndarray, rhs: np.ndarray) -> np.ndarray:
-    solver.assemble()
-    assert solver.linear_mat is not None
-    assert solver.linear_rhs is not None
-    assert solver.linear_sol is not None
-    assert solver.linear_ksp is not None
-    if isinstance(matrix, PETSc.Mat):
-        if matrix is not solver.linear_mat:
-            solver.linear_ksp.setOperators(matrix)
-        rhs_arr = solver.linear_rhs.getArray(readonly=False)
-        rhs_arr[:] = rhs
-        solver.linear_ksp.solve(solver.linear_rhs, solver.linear_sol)
-        return solver.linear_sol.getArray(readonly=True).copy()
-    mat_arr = solver.linear_mat.getDenseArray()
-    mat_arr[:, :] = matrix
-    solver.linear_mat.assemble()
-    rhs_arr = solver.linear_rhs.getArray(readonly=False)
+def assemble_saddle_system(solver, q: np.ndarray, params) -> tuple[np.ndarray | PETSc.Mat, np.ndarray]:
+    if getattr(solver, "memo_linear_solver_backend", "dense") == "sparse":
+        return _assemble_saddle_system_sparse(solver, q, params)
+    return assemble_saddle_system_dense(solver, q, params)
+
+
+def _ksp_reason_name(reason: int | None) -> str | None:
+    if reason is None:
+        return None
+    for name in dir(PETSc.KSP.ConvergedReason):
+        if not name.isupper():
+            continue
+        if int(getattr(PETSc.KSP.ConvergedReason, name)) == int(reason):
+            return name
+    return None
+
+
+def _apply_prefixed_petsc_options(prefix: str, options: dict[str, object]) -> tuple[str, ...]:
+    if not options:
+        return ()
+    petsc_options = PETSc.Options()
+    petsc_options.prefixPush(prefix)
+    try:
+        for key, value in options.items():
+            petsc_options[key] = value
+    finally:
+        petsc_options.prefixPop()
+    return tuple(options.keys())
+
+
+def _clear_prefixed_petsc_options(prefix: str, keys: tuple[str, ...]) -> None:
+    if not keys:
+        return
+    petsc_options = PETSc.Options()
+    petsc_options.prefixPush(prefix)
+    try:
+        for key in keys:
+            petsc_options.delValue(key)
+    finally:
+        petsc_options.prefixPop()
+
+
+def _destroy_petsc_object(obj) -> None:
+    if obj is None:
+        return
+    try:
+        obj.destroy()
+    except Exception:
+        pass
+
+
+def _solve_with_petsc_ksp(
+    solver,
+    matrix,
+    rhs: np.ndarray,
+    *,
+    backend: str,
+    factor_solver: str | None,
+    retry_used: bool,
+    use_solver_storage: bool,
+    ignore_user_factor_override: bool,
+    attempt_index: int,
+) -> tuple[bool, np.ndarray, dict[str, float | int | str | bool | None]]:
+    if use_solver_storage:
+        assert solver.linear_rhs is not None
+        assert solver.linear_sol is not None
+        rhs_vec = solver.linear_rhs
+        sol_vec = solver.linear_sol
+    else:
+        rhs_vec = PETSc.Vec().createSeq(solver.num_dofs, comm=PETSc.COMM_SELF)
+        sol_vec = PETSc.Vec().createSeq(solver.num_dofs, comm=PETSc.COMM_SELF)
+
+    prefix = f"{solver.options_prefix}linear_attempt_{attempt_index}_"
+    ksp = PETSc.KSP().create(PETSc.COMM_SELF)
+    ksp.setOperators(matrix)
+    ksp.setOptionsPrefix(prefix)
+    ksp.setType("preonly")
+    pc = ksp.getPC()
+    if backend == "sparse":
+        pc.setType("lu")
+        if factor_solver is not None:
+            pc.setFactorSolverType(factor_solver)
+    else:
+        pc.setType("qr")
+
+    user_options = dict(solver.petsc_options)
+    if ignore_user_factor_override:
+        user_options.pop("pc_factor_mat_solver_type", None)
+    option_keys = _apply_prefixed_petsc_options(prefix, user_options)
+
+    rhs_arr = rhs_vec.getArray(readonly=False)
     rhs_arr[:] = rhs
-    solver.linear_ksp.solve(solver.linear_rhs, solver.linear_sol)
-    return solver.linear_sol.getArray(readonly=True).copy()
+    sol_vec.set(0.0)
+
+    reason: int | None = None
+    exception: str | None = None
+    try:
+        ksp.setFromOptions()
+        ksp.solve(rhs_vec, sol_vec)
+        reason = int(ksp.getConvergedReason())
+        solution = sol_vec.getArray(readonly=True).copy()
+    except PETSc.Error as exc:
+        reason = int(ksp.getConvergedReason()) if ksp.getConvergedReason() is not None else None
+        solution = sol_vec.getArray(readonly=True).copy()
+        exception = str(exc)
+    finally:
+        _clear_prefixed_petsc_options(prefix, option_keys)
+
+    success = reason is not None and reason >= 0 and bool(np.isfinite(solution).all())
+    diagnostics: dict[str, float | int | str | bool | None] = {
+        "linear_backend_used": backend,
+        "linear_factor_solver_used": factor_solver,
+        "linear_solve_retry_used": retry_used,
+        "linear_ksp_reason": reason,
+        "linear_ksp_reason_name": _ksp_reason_name(reason),
+    }
+    if exception is not None:
+        diagnostics["linear_ksp_exception"] = exception
+
+    _destroy_petsc_object(ksp)
+    if not use_solver_storage:
+        _destroy_petsc_object(rhs_vec)
+        _destroy_petsc_object(sol_vec)
+    return success, solution, diagnostics
+
+
+def _sparse_factor_candidates(solver) -> tuple[str, ...]:
+    explicit_factor = solver.petsc_options.get("pc_factor_mat_solver_type")
+    candidates: list[str] = []
+    if explicit_factor is not None:
+        candidates.append(str(explicit_factor))
+    for factor_solver in getattr(solver, "memo_sparse_factor_solver_candidates", ()):
+        if factor_solver not in candidates:
+            candidates.append(factor_solver)
+    return tuple(candidates)
+
+
+def _solve_dense_linear_system(
+    solver,
+    matrix: np.ndarray,
+    rhs: np.ndarray,
+    *,
+    retry_used: bool,
+    attempt_index: int,
+    use_solver_storage: bool,
+) -> tuple[np.ndarray, dict[str, float | int | str | bool | None]]:
+    if use_solver_storage:
+        assert solver.linear_mat is not None
+        dense_mat = solver.linear_mat
+        mat_arr = dense_mat.getDenseArray()
+        mat_arr[:, :] = matrix
+        dense_mat.assemble()
+    else:
+        dense_mat = PETSc.Mat().createDense([solver.num_dofs, solver.num_dofs], comm=PETSc.COMM_SELF)
+        dense_mat.setUp()
+        dense_mat.getDenseArray()[:, :] = matrix
+        dense_mat.assemble()
+    success, solution, diagnostics = _solve_with_petsc_ksp(
+        solver,
+        dense_mat,
+        rhs,
+        backend="dense",
+        factor_solver=None,
+        retry_used=retry_used,
+        use_solver_storage=use_solver_storage,
+        ignore_user_factor_override=True,
+        attempt_index=attempt_index,
+    )
+    if not success:
+        raise RuntimeError(
+            "Dense QR linear solve failed with "
+            f"{diagnostics.get('linear_ksp_reason_name', diagnostics.get('linear_ksp_reason'))}"
+        )
+    if not use_solver_storage:
+        _destroy_petsc_object(dense_mat)
+    return solution, diagnostics
+
+
+def solve_linear_system(
+    solver,
+    matrix: np.ndarray | PETSc.Mat,
+    rhs: np.ndarray,
+    *,
+    dense_fallback_factory=None,
+) -> np.ndarray:
+    solver.assemble()
+    solver.latest_linear_solve_diagnostics = None
+
+    if not isinstance(matrix, PETSc.Mat):
+        use_solver_storage = getattr(solver, "memo_linear_solver_backend", "dense") != "sparse"
+        solution, diagnostics = _solve_dense_linear_system(
+            solver,
+            matrix,
+            rhs,
+            retry_used=False,
+            attempt_index=0,
+            use_solver_storage=use_solver_storage,
+        )
+        solver.latest_linear_solve_diagnostics = diagnostics
+        return solution
+
+    last_diagnostics: dict[str, float | int | str | bool | None] | None = None
+    for attempt_index, factor_solver in enumerate(_sparse_factor_candidates(solver)):
+        explicit_factor = solver.petsc_options.get("pc_factor_mat_solver_type")
+        ignore_user_factor_override = explicit_factor is not None and str(explicit_factor) != factor_solver
+        success, solution, diagnostics = _solve_with_petsc_ksp(
+            solver,
+            matrix,
+            rhs,
+            backend="sparse",
+            factor_solver=factor_solver,
+            retry_used=attempt_index > 0,
+            use_solver_storage=True,
+            ignore_user_factor_override=ignore_user_factor_override,
+            attempt_index=attempt_index,
+        )
+        last_diagnostics = diagnostics
+        if success:
+            solver.latest_linear_solve_diagnostics = diagnostics
+            return solution
+
+    if dense_fallback_factory is not None:
+        dense_matrix = dense_fallback_factory()
+        solution, diagnostics = _solve_dense_linear_system(
+            solver,
+            dense_matrix,
+            rhs,
+            retry_used=True,
+            attempt_index=len(_sparse_factor_candidates(solver)),
+            use_solver_storage=False,
+        )
+        solver.latest_linear_solve_diagnostics = diagnostics
+        return solution
+
+    solver.latest_linear_solve_diagnostics = last_diagnostics
+    raise RuntimeError(
+        "Sparse linear solve failed for all factor solvers; "
+        f"last reason was {last_diagnostics.get('linear_ksp_reason_name') if last_diagnostics else None}"
+    )
 
 
 def reconstruct_w_from_nonlinear_q(solver, nonlinear_q: np.ndarray) -> np.ndarray:
@@ -960,7 +1176,7 @@ def reconstruct_w(solver, q: np.ndarray) -> np.ndarray:
 
 
 def initialize_linear_solver(solver) -> None:
-    if solver.linear_ksp is not None:
+    if solver.linear_mat is not None and solver.linear_rhs is not None and solver.linear_sol is not None:
         return
 
     if getattr(solver, "memo_linear_solver_backend", "dense") == "sparse":
@@ -977,18 +1193,4 @@ def initialize_linear_solver(solver) -> None:
 
     solver.linear_rhs = PETSc.Vec().createSeq(solver.num_dofs, comm=PETSc.COMM_SELF)
     solver.linear_sol = PETSc.Vec().createSeq(solver.num_dofs, comm=PETSc.COMM_SELF)
-    solver.linear_ksp = PETSc.KSP().create(PETSc.COMM_SELF)
-    solver.linear_ksp.setOperators(solver.linear_mat)
-    solver.linear_ksp.setOptionsPrefix(solver.options_prefix)
-    if getattr(solver, "memo_linear_solver_backend", "dense") == "sparse":
-        defaults = {"ksp_type": "preonly", "pc_type": "lu"}
-        if getattr(solver, "memo_factor_solver_type", None) is not None:
-            defaults["pc_factor_mat_solver_type"] = solver.memo_factor_solver_type
-    else:
-        defaults = {"ksp_type": "preonly", "pc_type": "qr"}
-    opts = PETSc.Options()
-    opts.prefixPush(solver.options_prefix)
-    for key, value in {**defaults, **solver.petsc_options}.items():
-        opts[key] = value
-    opts.prefixPop()
-    solver.linear_ksp.setFromOptions()
+    solver.linear_ksp = None

@@ -13,6 +13,7 @@ import pytest
 pytest.importorskip("basix")
 pytest.importorskip("gmsh")
 pytest.importorskip("petsc4py")
+from petsc4py import PETSc
 
 from flowcell.memo_backend.assembly import (
     assemble_a_L_matrix,
@@ -20,10 +21,13 @@ from flowcell.memo_backend.assembly import (
     assemble_linearized_q_matrix,
     assemble_nonlinear_q_vector,
     assemble_saddle_system,
+    assemble_saddle_system_dense,
     assemble_trace_regularization,
+    solve_linear_system,
 )
 from flowcell.memo_backend.constitutive import compute_parameter_estimates
 from flowcell.memo_backend.model import IterationParameters
+from flowcell.memo_backend.solve import fraction_to_boundary_scale
 from flowcell.memo_backend.runtime import resolve_kernel_backend, resolve_linear_solver_backend
 from flowcell.memo_flow_cell import MemoFlowCell, MemoIterationControls, MemoParameters
 
@@ -69,6 +73,36 @@ def _build_solver(
 def _assert_estimates_close(lhs, rhs) -> None:
     for field in lhs.__dataclass_fields__:
         assert getattr(lhs, field) == pytest.approx(getattr(rhs, field), rel=1.0e-7, abs=1.0e-10)
+
+
+def _auto_controls() -> MemoIterationControls:
+    return MemoIterationControls(
+        parameter_update="auto",
+        sigma_theta=0.9,
+        rho=0.5,
+        theta_initial=0.0,
+        theta_increment=0.2,
+        mu_min=0.0,
+        nu_min=1.0e-10,
+        min_alpha=2.0 ** -16,
+        residual_tol=1.0e-3,
+        step_tol=1.0e-2,
+        max_it=40,
+    )
+
+
+def _first_linear_step(backend) -> tuple[np.ndarray, float, dict[str, float | int | str | bool | None]]:
+    backend.assemble()
+    q = backend.vector_from_state(backend.make_initial_state())
+    params = backend.select_iteration_parameters(q, theta_previous=backend.theta_initial)
+    saddle, rhs = assemble_saddle_system(backend, q, params)
+    dense_fallback_factory = None
+    if isinstance(saddle, PETSc.Mat):
+        dense_fallback_factory = lambda: assemble_saddle_system_dense(backend, q, params)[0]
+    solution = solve_linear_system(backend, saddle, rhs, dense_fallback_factory=dense_fallback_factory)
+    delta_q = solution[: backend.num_q_dofs]
+    alpha = fraction_to_boundary_scale(backend, q, delta_q)
+    return delta_q, alpha, dict(backend.latest_linear_solve_diagnostics or {})
 
 
 @pytest.mark.slow
@@ -207,7 +241,75 @@ def test_runtime_defaults_prefer_native_and_sparse(monkeypatch) -> None:
     assert kernel_backend == "native"
     assert native_module is not None
     assert linear_backend == "sparse"
-    assert factor_solver in {"mumps", "superlu_dist"}
+    assert factor_solver == "mumps"
+
+
+@pytest.mark.slow
+def test_default_sparse_runtime_returns_finite_first_step_on_higher_order_refined_case(tmp_path, monkeypatch) -> None:
+    pytest.importorskip("flowcell._memo_kernels")
+
+    monkeypatch.delenv("FLOWCELL_MEMO_KERNEL_BACKEND", raising=False)
+    monkeypatch.delenv("FLOWCELL_MEMO_LINEAR_SOLVER_BACKEND", raising=False)
+
+    solver = MemoFlowCell(
+        N=4,
+        d=1,
+        num_refinements=1,
+        controls=_auto_controls(),
+        mesh_output_dir=tmp_path / "default-higher-order",
+        **_scaled_kwargs(),
+    )
+    delta_q, alpha, diagnostics = _first_linear_step(solver.validation_backend)
+
+    assert np.isfinite(delta_q).all()
+    assert alpha > 0.0
+    assert diagnostics["linear_backend_used"] == "sparse"
+    assert diagnostics["linear_factor_solver_used"] == "superlu_dist"
+    assert diagnostics["linear_solve_retry_used"] is True
+
+
+@pytest.mark.slow
+def test_sparse_runtime_retries_from_mumps_to_superlu_dist_on_reproducer(tmp_path) -> None:
+    solver = MemoFlowCell(
+        N=4,
+        d=1,
+        num_refinements=1,
+        controls=_auto_controls(),
+        mesh_output_dir=tmp_path / "mumps-retry",
+        **_scaled_kwargs(),
+    )
+    backend = solver.validation_backend
+    backend.memo_sparse_factor_solver_candidates = ("mumps", "superlu_dist")
+
+    delta_q, alpha, diagnostics = _first_linear_step(backend)
+
+    assert np.isfinite(delta_q).all()
+    assert alpha > 0.0
+    assert diagnostics["linear_backend_used"] == "sparse"
+    assert diagnostics["linear_factor_solver_used"] == "superlu_dist"
+    assert diagnostics["linear_solve_retry_used"] is True
+
+
+@pytest.mark.slow
+def test_dense_qr_fallback_is_used_when_sparse_factor_candidates_fail(tmp_path) -> None:
+    solver = MemoFlowCell(
+        N=4,
+        d=1,
+        num_refinements=1,
+        controls=_auto_controls(),
+        mesh_output_dir=tmp_path / "dense-fallback",
+        **_scaled_kwargs(),
+    )
+    backend = solver.validation_backend
+    backend.memo_sparse_factor_solver_candidates = ("mumps",)
+
+    delta_q, alpha, diagnostics = _first_linear_step(backend)
+
+    assert np.isfinite(delta_q).all()
+    assert alpha > 0.0
+    assert diagnostics["linear_backend_used"] == "dense"
+    assert diagnostics["linear_factor_solver_used"] is None
+    assert diagnostics["linear_solve_retry_used"] is True
 
 
 @pytest.mark.slow
@@ -325,3 +427,32 @@ def test_native_backend_matches_python_reduced_convergence_csv(tmp_path, monkeyp
     assert python_data.dtype.names == native_data.dtype.names
     for name in python_data.dtype.names:
         np.testing.assert_allclose(native_data[name], python_data[name], rtol=1.0e-6, atol=1.0e-8)
+
+
+@pytest.mark.slow
+def test_default_runtime_reduced_k2_convergence_csv_completes(tmp_path, monkeypatch) -> None:
+    pytest.importorskip("flowcell._memo_kernels")
+
+    scripts_dir = Path(__file__).resolve().parents[2] / "scripts"
+    if str(scripts_dir) not in sys.path:
+        sys.path.insert(0, str(scripts_dir))
+    module = importlib.import_module("run_flow_cell_unstructured_convergence")
+
+    monkeypatch.delenv("FLOWCELL_MEMO_KERNEL_BACKEND", raising=False)
+    monkeypatch.delenv("FLOWCELL_MEMO_LINEAR_SOLVER_BACKEND", raising=False)
+    monkeypatch.setattr(module, "SIMULATION_DIR", tmp_path)
+
+    csv_path = Path(
+        module.write_convergence_csv(
+            N=4,
+            k=2,
+            varphi=0.1,
+            num_refinements_min=0,
+            num_refinements_max=1,
+        )
+    )
+    data = np.genfromtxt(csv_path, delimiter=",", names=True)
+
+    assert csv_path.exists()
+    assert np.isfinite(np.atleast_1d(data["P"])).all()
+    assert np.isfinite(np.atleast_1d(data["Vg"])).all()

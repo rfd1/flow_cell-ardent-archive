@@ -180,7 +180,7 @@ def test_manufactured_frozen_linearized_iterative_single_level(tmp_path) -> None
 
 
 @pytest.mark.slow
-def test_manufactured_frozen_linearized_iterative_refinement_reduces_errors(tmp_path) -> None:
+def test_manufactured_iterative_refinement_reduces_errors(tmp_path) -> None:
     """Verify that mesh refinement under the iterative backend reduces errors,
     confirming convergence behaviour matches the direct-solver path."""
 

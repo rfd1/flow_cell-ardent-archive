@@ -1071,7 +1071,7 @@ def _create_saddle_field_ises(solver) -> tuple[PETSc.IS, PETSc.IS]:
     return q_is, w_is
 
 
-_ITERATIVE_KSP_DEFAULTS: dict[str, object] = {
+_ITERATIVE_KSP_DEFAULTS: dict[str, str | float | int] = {
     "ksp_type": "gmres",
     "ksp_rtol": 1.0e-10,
     "ksp_atol": 1.0e-12,
@@ -1128,7 +1128,7 @@ def _solve_with_iterative_ksp(
         solution = sol_vec.getArray(readonly=True).copy()
     except PETSc.Error as exc:
         reason = int(ksp.getConvergedReason()) if ksp.getConvergedReason() is not None else None
-        iterations = int(ksp.getIterationNumber()) if hasattr(ksp, "getIterationNumber") else None
+        iterations = int(ksp.getIterationNumber()) if ksp.getIterationNumber() is not None else None
         solution = sol_vec.getArray(readonly=True).copy()
         exception = str(exc)
     finally:

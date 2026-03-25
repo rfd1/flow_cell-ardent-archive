@@ -1064,7 +1064,10 @@ def _solve_with_petsc_ksp(
 
 
 def _create_saddle_field_ises(solver) -> tuple[PETSc.IS, PETSc.IS]:
-    """Create PETSc Index Sets for the q-block and w-block of the saddle system."""
+    """Create PETSc Index Sets for the q-block and w-block of the saddle system.
+
+    The caller is responsible for destroying the returned IS objects.
+    """
 
     q_is = PETSc.IS().createStride(solver.num_q_dofs, first=0, step=1, comm=PETSc.COMM_SELF)
     w_is = PETSc.IS().createStride(solver.num_w_dofs, first=solver.num_q_dofs, step=1, comm=PETSc.COMM_SELF)

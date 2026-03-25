@@ -1,0 +1,253 @@
+#!/usr/bin/env python3
+"""Plot memo manufactured-solution convergence data from CSV outputs."""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+import sys
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+
+BASE_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = BASE_DIR.parent
+SRC_DIR = PROJECT_ROOT / "src"
+
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from flowcell.paths import FIGURE_ARTIFACTS_DIR, SIMULATION_ARTIFACTS_DIR, ensure_dir
+from flowcell.plot_convergence import compute_rate_and_plot
+
+
+SIMULATION_DIR = ensure_dir(SIMULATION_ARTIFACTS_DIR)
+FIGURE_DIR = ensure_dir(FIGURE_ARTIFACTS_DIR)
+_FIELD_GROUPS = (
+    ("P", "S", "T"),
+    ("V_G", "V_S"),
+    ("U_G", "U_L"),
+)
+_FIELD_LABELS = {
+    "P": "$P$",
+    "S": "$S$",
+    "T": "$T$",
+    "V_G": "$V_G$",
+    "V_S": "$V_S$",
+    "U_G": "$U_G$",
+    "U_L": "$U_L$",
+}
+_FIELD_COLORS = {
+    "P": "C0",
+    "S": "C1",
+    "T": "C2",
+    "V_G": "C0",
+    "V_S": "C1",
+    "U_G": "C0",
+    "U_L": "C1",
+}
+
+
+def _output_base(*, kind: str, varphi: float, k: int, linear_backend: str, allow_dense_fallback: bool) -> Path:
+    fallback_tag = "allow-dense-fallback" if allow_dense_fallback else "no-dense-fallback"
+    return SIMULATION_DIR / (
+        f"output-memo-manufactured-{kind}-phi={varphi:0.2f}"
+        f"-k={k}-linear={linear_backend}-{fallback_tag}"
+    )
+
+
+def _default_level_csv(*, kind: str, varphi: float, k: int, linear_backend: str, allow_dense_fallback: bool) -> Path:
+    base = _output_base(
+        kind=kind,
+        varphi=varphi,
+        k=k,
+        linear_backend=linear_backend,
+        allow_dense_fallback=allow_dense_fallback,
+    )
+    return base.with_name(f"{base.name}.csv")
+
+
+def _default_rates_csv(*, kind: str, varphi: float, k: int, linear_backend: str, allow_dense_fallback: bool) -> Path:
+    base = _output_base(
+        kind=kind,
+        varphi=varphi,
+        k=k,
+        linear_backend=linear_backend,
+        allow_dense_fallback=allow_dense_fallback,
+    )
+    return base.with_name(f"{base.name}-rates.csv")
+
+
+def _default_output_path(*, kind: str, varphi: float, k: int, linear_backend: str, allow_dense_fallback: bool) -> Path:
+    fallback_tag = "allow-dense-fallback" if allow_dense_fallback else "no-dense-fallback"
+    return FIGURE_DIR / (
+        f"convergence-memo-manufactured-{kind}-phi={varphi:0.2f}"
+        f"-k={k}-linear={linear_backend}-{fallback_tag}.png"
+    )
+
+
+def _load_rates(rate_csv: Path, level_df: pd.DataFrame) -> dict[str, tuple[float, float]]:
+    if rate_csv.exists():
+        rate_df = pd.read_csv(rate_csv)
+        return {
+            str(row["field"]): (float(row["slope"]), float(row["slope_error"]))
+            for _, row in rate_df.iterrows()
+        }
+
+    h = level_df["h"].to_numpy(dtype=float)
+    result: dict[str, tuple[float, float]] = {}
+    for field in _FIELD_LABELS:
+        result[field] = compute_rate_and_plot(h, level_df[field].to_numpy(dtype=float))
+    return result
+
+
+def _formatted_label(field: str, rates: dict[str, tuple[float, float]]) -> str:
+    slope, error = rates.get(field, (np.nan, np.inf))
+    if np.isfinite(slope):
+        return f"{_FIELD_LABELS[field]} ({slope:0.2f})"
+    return _FIELD_LABELS[field]
+
+
+def _plot_group(ax, level_df: pd.DataFrame, rates: dict[str, tuple[float, float]], fields: tuple[str, ...], title: str) -> None:
+    x = level_df["refinement"].to_numpy(dtype=float)
+    h = level_df["h"].to_numpy(dtype=float)
+    for field in fields:
+        values = np.abs(level_df[field].to_numpy(dtype=float))
+        compute_rate_and_plot(
+            h,
+            values,
+            x_plot=x,
+            symbol="o",
+            color=_FIELD_COLORS[field],
+            label=_formatted_label(field, rates),
+            f_plot=ax.plot,
+        )
+    ax.set_yscale("log", base=2)
+    ax.set_title(title)
+    ax.set_xlabel("Standard refinements, $r$")
+    ax.set_ylabel("$L^2$ or trace error")
+    ax.grid()
+    ax.legend(fontsize=9)
+
+
+def _plot_solver_panel(ax, level_df: pd.DataFrame, kind: str) -> None:
+    x = level_df["refinement"].to_numpy(dtype=float)
+    residual = np.abs(level_df["residual_norm"].to_numpy(dtype=float))
+    ax.plot(x, residual, "o-", color="C3", label="Residual norm")
+    ax.set_yscale("log", base=10)
+    ax.set_title("Solver Diagnostics")
+    ax.set_xlabel("Standard refinements, $r$")
+    ax.set_ylabel("Residual norm")
+    ax.grid()
+
+    iterations = level_df["num_iterations"].to_numpy(dtype=float)
+    if kind == "nonlinear" and np.any(iterations > 0.0):
+        twin = ax.twinx()
+        twin.plot(x, iterations, "s--", color="C7", label="Iterations")
+        twin.set_ylabel("Nonlinear iterations")
+        lines, labels = ax.get_legend_handles_labels()
+        twin_lines, twin_labels = twin.get_legend_handles_labels()
+        ax.legend(lines + twin_lines, labels + twin_labels, fontsize=9)
+    else:
+        ax.legend(fontsize=9)
+
+
+def plot_manufactured_convergence(
+    *,
+    kind: str,
+    level_csv: Path,
+    rate_csv: Path,
+    output: Path,
+    title: str | None = None,
+) -> Path:
+    level_df = pd.read_csv(level_csv)
+    rates = _load_rates(rate_csv, level_df)
+
+    fig, axs = plt.subplots(figsize=(10.0, 8.0), nrows=2, ncols=2, sharex=False)
+    _plot_group(axs[0, 0], level_df, rates, _FIELD_GROUPS[0], "Primary Variables")
+    _plot_group(axs[0, 1], level_df, rates, _FIELD_GROUPS[1], "Potential Variables")
+    _plot_group(axs[1, 0], level_df, rates, _FIELD_GROUPS[2], "Wall Flux Variables")
+    _plot_solver_panel(axs[1, 1], level_df, kind)
+
+    fig.suptitle(title or f"Memo manufactured convergence: {kind}", fontsize=14)
+    fig.subplots_adjust(left=0.08, right=0.96, bottom=0.10, top=0.90, wspace=0.26, hspace=0.28)
+    ensure_dir(output.parent)
+    fig.savefig(output, dpi=300, transparent=True)
+    plt.close(fig)
+    return output
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--kind", choices=("frozen", "nonlinear", "both"), default="frozen")
+    parser.add_argument("--k", type=int, default=1)
+    parser.add_argument("--varphi", type=float, default=0.1)
+    parser.add_argument("--linear-backend", choices=("dense", "sparse"), default="dense")
+    parser.add_argument("--no-dense-fallback", action="store_true")
+    parser.add_argument(
+        "--level-csv",
+        type=Path,
+        default=None,
+        help="Optional per-level CSV path. By default the script resolves the standard artifacts/simulations filename.",
+    )
+    parser.add_argument(
+        "--rates-csv",
+        type=Path,
+        default=None,
+        help="Optional per-field rates CSV path. By default the script resolves the standard artifacts/simulations filename.",
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=None,
+        help="Optional output figure path. By default the script writes under artifacts/figures/.",
+    )
+    parser.add_argument(
+        "--title",
+        default=None,
+        help="Optional figure title override.",
+    )
+    args = parser.parse_args()
+
+    allow_dense_fallback = not args.no_dense_fallback
+    kinds = ("frozen", "nonlinear") if args.kind == "both" else (args.kind,)
+    for kind in kinds:
+        level_csv = args.level_csv or _default_level_csv(
+            kind=kind,
+            varphi=args.varphi,
+            k=args.k,
+            linear_backend=args.linear_backend,
+            allow_dense_fallback=allow_dense_fallback,
+        )
+        rate_csv = args.rates_csv or _default_rates_csv(
+            kind=kind,
+            varphi=args.varphi,
+            k=args.k,
+            linear_backend=args.linear_backend,
+            allow_dense_fallback=allow_dense_fallback,
+        )
+        output = args.output
+        if output is None:
+            output = _default_output_path(
+                kind=kind,
+                varphi=args.varphi,
+                k=args.k,
+                linear_backend=args.linear_backend,
+                allow_dense_fallback=allow_dense_fallback,
+            )
+        elif args.kind == "both":
+            output = output.with_name(f"{output.stem}-{kind}{output.suffix or '.png'}")
+        figure = plot_manufactured_convergence(
+            kind=kind,
+            level_csv=level_csv,
+            rate_csv=rate_csv,
+            output=output,
+            title=args.title,
+        )
+        print(f"Wrote {figure}")
+
+
+if __name__ == "__main__":
+    main()

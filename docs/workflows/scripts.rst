@@ -42,6 +42,9 @@ Convergence and Solver Runs
    * - ``scripts/run_flow_cell_unstructured_convergence.py``
      - Active memo-solver convergence workflow for the paper.
      - Simulation tables and figures under ``artifacts/``
+   * - ``scripts/run_memo_manufactured_convergence.py``
+     - Internal manufactured-solution validation driver for the memo backend.
+     - Manufactured error and rate CSVs under ``artifacts/simulations``
 
 Plotting and Utility Scripts
 ----------------------------
@@ -55,6 +58,10 @@ Plotting and Utility Scripts
    * - ``scripts/plot_flowcell.py``
      - Reads the active memo convergence CSVs and produces publication-oriented
        convergence and bottom-velocity figures.
+     - ``artifacts/figures``
+   * - ``scripts/plot_memo_manufactured.py``
+     - Reads the manufactured benchmark CSVs and produces multi-panel error and
+       solver-diagnostic figures.
      - ``artifacts/figures``
    * - ``scripts/format_latex_equations.py``
      - Rewrites equation labels in a LaTeX document to a consistent numbering

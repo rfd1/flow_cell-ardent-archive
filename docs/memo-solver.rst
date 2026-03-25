@@ -148,6 +148,14 @@ The active paper-facing scripts are:
 ``scripts/plot_flowcell.py``
    Builds convergence and bottom-velocity figures from those CSVs.
 
+``scripts/run_memo_manufactured_convergence.py``
+   Runs the internal frozen or nonlinear manufactured benchmark and writes
+   per-level error tables plus fitted-rate CSVs.
+
+``scripts/plot_memo_manufactured.py``
+   Builds manufactured-benchmark error and solver-diagnostic figures from those
+   CSVs.
+
 ``research/experiments/compare_to_flow_cell/run.py``
    Runs the compare-to-measurement sweep with the same adaptive controls.
 

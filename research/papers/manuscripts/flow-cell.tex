@@ -980,15 +980,20 @@ The resulting algorithm is:
     % obtained on the mesh refined 8 times.
     To investigate the dependence of the numerical solution on the
     amount of refinement, we estimated the error in the $L^2$ norm as a
-    function of the number of refinements $r=3,\ldots,10$ via
+    function of the number of refinements $r=3,\ldots,10$ by evaluating
+    the coarse and finest-grid discrete fields directly on the
+    quadrature points of the finest mesh and integrating the resulting
+    squared difference. Thus, for the cell-based fields we estimate
     \[
         \|X_r - X_{10}\|_{L^2\left(\Omega\right)},
     \]
     for each field $X$ appearing in the convergence plots, where $X_r$
     is the numerical solution obtained on the mesh refined $r$ times and
     $X_{10}$ is the numerical solution obtained on the mesh refined 10
-    times. For vector-valued fields we use the componentwise
-    $L^2\left(\Omega\right)$ norm.
+    times. For the outlet trace field $T$ we use the corresponding
+    quadrature estimate of the $L^2\left(\Gamma_{\mathrm{out}}\right)$
+    norm. For vector-valued fields we use the componentwise
+    $L^2$ norm.
 
 
     \begin{figure}[h!]

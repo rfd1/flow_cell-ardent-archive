@@ -59,6 +59,7 @@ from flowcell.memo_backend.model import IterationParameters, MemoParameters, Mem
 from flowcell.memo_backend.solve import (
     current_iteration_controls as backend_current_iteration_controls,
     evaluate_rt_field as backend_evaluate_rt_field,
+    evaluate_wall_rt_field as backend_evaluate_wall_rt_field,
     evaluate_scalar_field as backend_evaluate_scalar_field,
     evaluate_trace_field as backend_evaluate_trace_field,
     evaluate_vector_dg_field as backend_evaluate_vector_dg_field,
@@ -74,6 +75,7 @@ from flowcell.memo_backend.solve import (
     state_margins as backend_state_margins,
     transfer_state_exact_from as backend_transfer_state_exact_from,
     transfer_state_from as backend_transfer_state_from,
+    transfer_wall_rt_field as backend_transfer_wall_rt_field,
     vector_from_state as backend_vector_from_state,
 )
 from flowcell.memo_backend.spaces import (
@@ -450,6 +452,9 @@ class FlowCellPETSc2D:
     def evaluate_rt_field(self, coeffs: np.ndarray, point: np.ndarray) -> np.ndarray:
         return backend_evaluate_rt_field(self, coeffs, point)
 
+    def evaluate_wall_rt_field(self, coeffs: np.ndarray, point: np.ndarray) -> np.ndarray:
+        return backend_evaluate_wall_rt_field(self, coeffs, point)
+
     def evaluate_trace_field(self, coeffs: np.ndarray, x_coord: float) -> float:
         return backend_evaluate_trace_field(self, coeffs, x_coord)
 
@@ -458,6 +463,9 @@ class FlowCellPETSc2D:
 
     def transfer_state_from(self, source_solver: "FlowCellPETSc2D", source_state: MemoState) -> MemoState:
         return backend_transfer_state_from(self, source_solver, source_state)
+
+    def transfer_wall_rt_field(self, source_solver: "FlowCellPETSc2D", coeffs: np.ndarray) -> np.ndarray:
+        return backend_transfer_wall_rt_field(self, source_solver, coeffs)
 
     def current_iteration_controls(self) -> IterationControls:
         return backend_current_iteration_controls(self)

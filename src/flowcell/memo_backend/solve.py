@@ -307,6 +307,13 @@ def _evaluate_rt_transfer_values(
     return np.einsum("pij,pj->pi", eval_matrices, coeffs[source_dofs], optimize=True)
 
 
+def w_vector_from_state(solver, state: MemoState) -> np.ndarray:
+    w = np.zeros(solver.num_w_dofs, dtype=float)
+    w[solver.w_layout.U_G] = state.U_G
+    w[solver.w_layout.U_L] = state.U_L
+    return w
+
+
 def vector_from_state(solver, state: MemoState) -> np.ndarray:
     q = np.zeros(solver.num_q_dofs, dtype=float)
     q[solver.q_layout.P] = state.P
@@ -759,6 +766,22 @@ def evaluate_rt_field(solver, coeffs: np.ndarray, point: np.ndarray) -> np.ndarr
     return phys_basis.T @ coeff_loc
 
 
+def evaluate_wall_rt_field(solver, coeffs: np.ndarray, point: np.ndarray) -> np.ndarray:
+    cell = find_cell(solver, point)
+    vertices = solver.mesh.coordinates[solver.mesh.cells[cell]]
+    bary = _barycentric_coordinates(vertices, point)
+    xi = np.array([bary[1], bary[2]], dtype=float)
+    ref_val = solver.rt_element.tabulate(0, xi.reshape(1, 2))[0, 0]
+    data = solver.cell_data[cell]
+    coeff_loc = local_coeffs(solver, coeffs, solver.rt_wall_dofs[cell], transform=data.rt_transform)
+    phys_basis = np.einsum(
+        "ab,ib->ia",
+        np.column_stack([vertices[1] - vertices[0], vertices[2] - vertices[0]]) / data.detJ,
+        ref_val,
+    )
+    return phys_basis.T @ coeff_loc
+
+
 def evaluate_trace_field(solver, coeffs: np.ndarray, x_coord: float) -> float:
     for edge_index, edge in enumerate(solver.mesh.outlet_edges):
         v0, v1 = solver.mesh.coordinates[solver.mesh.edges[edge]]
@@ -769,6 +792,23 @@ def evaluate_trace_field(solver, coeffs: np.ndarray, x_coord: float) -> float:
             basis = solver.trace_element.tabulate(0, np.array([[t]], dtype=float))[0, 0, :, 0]
             return float(basis @ coeffs[solver.trace_edge_dofs[edge_index]])
     raise ValueError(f"x={x_coord} is not on the outlet")
+
+
+def transfer_wall_rt_field(target_solver, source_solver, coeffs: np.ndarray) -> np.ndarray:
+    transferred = np.zeros(target_solver.num_rt_wall_dofs, dtype=float)
+    for cell, data in enumerate(target_solver.cell_data):
+        rt_points = _triangle_reference_points(data.vertices, target_solver.rt_element.points)
+        values_ref = []
+        J = np.column_stack([data.vertices[1] - data.vertices[0], data.vertices[2] - data.vertices[0]])
+        target_pullback = data.detJ * np.linalg.inv(J)
+        for point in rt_points:
+            value_phys = evaluate_wall_rt_field(source_solver, coeffs, point)
+            values_ref.append(target_pullback @ value_phys)
+        values_ref = np.asarray(values_ref, dtype=float).reshape(-1)
+        local_rt = target_solver.rt_interp @ values_ref
+        transformed = np.linalg.solve(data.rt_transform, local_rt)
+        scatter_vector(transferred, target_solver.rt_wall_dofs[cell], transformed)
+    return transferred
 
 
 def _transfer_state_from_pointwise(solver, source_solver, source_state: MemoState) -> MemoState:
@@ -813,7 +853,9 @@ def _transfer_state_from_pointwise(solver, source_solver, source_state: MemoStat
         x_points = v0[0] + (v1[0] - v0[0]) * solver.trace_element.points[:, 0]
         T_vals = np.array([source_solver.evaluate_trace_field(source_state.T, x) for x in x_points], dtype=float)
         q[solver.q_layout.T.start + solver.trace_edge_dofs[edge_index]] = T_vals
-    return state_from_q_vector(solver, q)
+    U_G = transfer_wall_rt_field(solver, source_solver, source_state.U_G)
+    U_L = transfer_wall_rt_field(solver, source_solver, source_state.U_L)
+    return state_from_q_vector(solver, q, U_G=U_G, U_L=U_L)
 
 
 def transfer_state_exact_from(solver, source_solver, source_state: MemoState) -> MemoState:
@@ -860,7 +902,9 @@ def transfer_state_exact_from(solver, source_solver, source_state: MemoState) ->
         )
         q[solver.q_layout.T.start + solver.trace_edge_dofs[edge_index]] = T_vals
 
-    return state_from_q_vector(solver, q)
+    U_G = transfer_wall_rt_field(solver, source_solver, source_state.U_G)
+    U_L = transfer_wall_rt_field(solver, source_solver, source_state.U_L)
+    return state_from_q_vector(solver, q, U_G=U_G, U_L=U_L)
 
 
 def transfer_state_from(solver, source_solver, source_state: MemoState) -> MemoState:
@@ -912,7 +956,15 @@ def outlet_observables(solver, state: MemoState | None = None) -> OutletObservab
     if state is None:
         if solver.current_q is None:
             raise RuntimeError("Call solve() before requesting outlet observables")
-        state = state_from_q_vector(solver, solver.current_q)
+        if solver.current_w is None:
+            state = state_from_q_vector(solver, solver.current_q)
+        else:
+            state = state_from_q_vector(
+                solver,
+                solver.current_q,
+                U_G=solver.current_w[solver.w_layout.U_G],
+                U_L=solver.current_w[solver.w_layout.U_L],
+            )
     compute_dimensionless_outlet_velocities(solver, state.U_G, state.U_L)
     compute_s_out(solver, state.T)
     get_mass_balance_error_mixed(solver, state)
@@ -1049,7 +1101,7 @@ def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
     if residual_norm < solver.residual_tol:
         state = state_from_q_vector(solver, q)
         solver.current_q = q.copy()
-        solver.current_w = np.concatenate([state.U_G, state.U_L])
+        solver.current_w = w_vector_from_state(solver, state)
         compute_dimensionless_outlet_velocities(solver, state.U_G, state.U_L)
         compute_s_out(solver, state.T)
         get_mass_balance_error_mixed(solver, state)
@@ -1207,7 +1259,7 @@ def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
 
     state = state_from_q_vector(solver, q)
     solver.current_q = q.copy()
-    solver.current_w = np.concatenate([state.U_G, state.U_L])
+    solver.current_w = w_vector_from_state(solver, state)
     compute_dimensionless_outlet_velocities(solver, state.U_G, state.U_L)
     compute_s_out(solver, state.T)
     get_mass_balance_error_mixed(solver, state)
@@ -1220,6 +1272,7 @@ __all__ = [
     "backtracking_search",
     "current_iteration_controls",
     "evaluate_rt_field",
+    "evaluate_wall_rt_field",
     "evaluate_scalar_field",
     "evaluate_trace_field",
     "evaluate_vector_dg_field",
@@ -1236,5 +1289,7 @@ __all__ = [
     "_theory_guided_parameter_update",
     "transfer_state_exact_from",
     "transfer_state_from",
+    "transfer_wall_rt_field",
     "vector_from_state",
+    "w_vector_from_state",
 ]

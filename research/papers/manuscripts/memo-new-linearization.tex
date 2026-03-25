@@ -2441,6 +2441,158 @@ rows. This benchmark validates the mixed RT/DG/trace discretization and the
 frozen linearized operator used in the memo backend; it does not test the full
 safeguarded nonlinear outer iteration.
 
+\subsection{Reduced smooth manufactured benchmark for the full Newton solve}
+To exercise the exact nonlinear residual, Jacobian, and safeguarded full-Newton
+path on theorem-compatible smooth data, we use the same polynomial fields
+\[
+    P\left(x,y\right)
+    =
+    \overline{P}
+    + x^2\left(1-x\right)^2 y\left(1-y\right),
+    \qquad
+    S\left(x,y\right)
+    =
+    \overline{S}
+    + x^2\left(1-x\right)^2 y^2\left(3-2y\right),
+\]
+\[
+    T\left(x\right)=S\left(x,1\right),
+    \qquad
+    \vect{V}_\mathrm{G}=-\nabla P,
+    \qquad
+    \vect{V}_\mathrm{S}=-\nabla S,
+\]
+but replace the production constitutive data by the reduced smooth laws
+\[
+    \lambda_\mathrm{g}^{\mathrm{ms}}\left(s\right)
+    =
+    \left(1-s\right)\left(1+\tfrac12 s\right),
+    \qquad
+    \lambda_\mathrm{L}^{\mathrm{ms}}\left(s\right)
+    =
+    s+\tfrac14 s\left(1-s\right),
+    \qquad
+    \lambda_\mathrm{S}^{\mathrm{ms}}\left(s\right)
+    =
+    \tfrac54-\tfrac14 s-\tfrac14 s^2,
+\]
+\[
+    F_\mathrm{G}^{\mathrm{ms}}\left(p\right)=1+e^{-p},
+    \qquad
+    F_\mathrm{L}^{\mathrm{ms}}\left(p\right)=\tfrac12+\tfrac12 e^{-p}.
+\]
+These satisfy the constitutive-data assumption stated above: each
+\(
+F_\alpha^{\mathrm{ms}}>0
+\)
+with
+\(
+\left(F_\alpha^{\mathrm{ms}}\right)'<0,
+\)
+\(
+\Lambda_\mathrm{G}^{\mathrm{ms}}\left(P,0\right)=P
+\)
+and
+\(
+\Lambda_\mathrm{G}^{\mathrm{ms}}\left(P,1\right)=0,
+\)
+\(
+\Lambda_\mathrm{L}^{\mathrm{ms}}\left(0\right)=0,
+\)
+\(
+\Lambda_\mathrm{L}^{\mathrm{ms}}\left(1\right)=1,
+\)
+\(
+\left(\Lambda_\mathrm{L}^{\mathrm{ms}}\right)'>0,
+\)
+and
+\(
+\Lambda_\mathrm{S}^{\mathrm{ms}}>0
+\)
+is strictly decreasing.
+
+For this nonlinear benchmark we set
+\(
+A=\Omega,
+\)
+so the manufactured forcing is globally smooth. The exact fluxes are
+\[
+    \vect{U}_\mathrm{G}
+    =
+    P\,\lambda_\mathrm{g}^{\mathrm{ms}}\left(S\right)\mat{K}_\mathrm{G}\vect{V}_\mathrm{G},
+    \qquad
+    \vect{U}_\mathrm{L}
+    =
+    \mat{K}_\mathrm{L}
+    \left[
+        \lambda_\mathrm{L}^{\mathrm{ms}}\left(S\right)\vect{V}_\mathrm{G}
+        +
+        \lambda_\mathrm{S}^{\mathrm{ms}}\left(S\right)\vect{V}_\mathrm{S}
+    \right],
+\]
+with outlet coupling through
+\(
+\lambda_\mathrm{L}^{\mathrm{ms}}\left(T\right).
+\)
+The volume source terms are
+\[
+    f_\mathrm{G}
+    :=
+    \nabla\cdot\vect{U}_\mathrm{G}
+    -
+    F_\mathrm{G}^{\mathrm{ms}}\left(P\right),
+    \qquad
+    f_\mathrm{L}
+    :=
+    \nabla\cdot\vect{U}_\mathrm{L}
+    +
+    F_\mathrm{L}^{\mathrm{ms}}\left(P\right).
+\]
+The same boundary compatibility holds as in the frozen benchmark:
+\(
+P=\overline{P}
+\)
+on
+\(
+\Gamma_\mathrm{in}\cup\Gamma_\mathrm{out},
+\)
+\(
+S=\overline{S}
+\)
+on
+\(
+\Gamma_\mathrm{in},
+\)
+\(
+T=S|_{\Gamma_\mathrm{out}},
+\)
+vanishing wall-normal components on
+\(
+\Gamma_\mathrm{wall},
+\)
+and
+\(
+\partial_n S=0
+\)
+on
+\(
+\Gamma_\mathrm{out}.
+\)
+
+In code, this problem is solved with the exact mixed Newton path using the
+fixed choices
+\(
+\theta=1
+\)
+and
+\(
+\mu=\nu=0.
+\)
+Unlike the frozen benchmark, this companion problem validates the nonlinear
+residual assembly, the exact Jacobian path, and the safeguarded full-Newton
+solve under smooth admissible constitutive data; it is benchmark-only and does
+not alter the production constitutive model.
+
 \clearpage
 \appendix
 

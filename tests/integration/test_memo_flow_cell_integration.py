@@ -123,10 +123,16 @@ def test_public_solver_supports_refinement_transfer(tmp_path) -> None:
 
     coarse_solver.assemble()
     coarse_state = coarse_solver.solve()
+    assert np.isfinite(coarse_state.U_G).all()
+    assert np.isfinite(coarse_state.U_L).all()
 
     fine_solver.assemble()
     transferred = fine_solver.transfer_state_from(coarse_solver, coarse_state)
+    assert np.isfinite(transferred.U_G).all()
+    assert np.isfinite(transferred.U_L).all()
     fine_state = fine_solver.solve(initial_state=transferred)
+    assert np.isfinite(fine_state.U_G).all()
+    assert np.isfinite(fine_state.U_L).all()
     observables = fine_solver.outlet_observables(fine_state)
 
     assert np.isfinite(observables.ug_out)

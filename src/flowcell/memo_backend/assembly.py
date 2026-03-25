@@ -937,7 +937,8 @@ def assemble_saddle_system_dense(solver, q: np.ndarray, params) -> tuple[np.ndar
 
 
 def assemble_saddle_system(solver, q: np.ndarray, params) -> tuple[np.ndarray | PETSc.Mat, np.ndarray]:
-    if getattr(solver, "memo_linear_solver_backend", "dense") == "sparse":
+    backend = getattr(solver, "memo_linear_solver_backend", "dense")
+    if backend in ("sparse", "iterative"):
         return _assemble_saddle_system_sparse(solver, q, params)
     return assemble_saddle_system_dense(solver, q, params)
 
@@ -1062,6 +1063,95 @@ def _solve_with_petsc_ksp(
     return success, solution, diagnostics
 
 
+def _create_saddle_field_ises(solver) -> tuple[PETSc.IS, PETSc.IS]:
+    """Create PETSc Index Sets for the q-block and w-block of the saddle system."""
+
+    q_is = PETSc.IS().createStride(solver.num_q_dofs, first=0, step=1, comm=PETSc.COMM_SELF)
+    w_is = PETSc.IS().createStride(solver.num_w_dofs, first=solver.num_q_dofs, step=1, comm=PETSc.COMM_SELF)
+    return q_is, w_is
+
+
+_ITERATIVE_KSP_DEFAULTS: dict[str, object] = {
+    "ksp_type": "gmres",
+    "ksp_rtol": 1.0e-10,
+    "ksp_atol": 1.0e-12,
+    "ksp_max_it": 1000,
+    "pc_type": "fieldsplit",
+    "pc_fieldsplit_type": "schur",
+    "pc_fieldsplit_schur_fact_type": "full",
+    "pc_fieldsplit_schur_precondition": "selfp",
+    "fieldsplit_0_ksp_type": "preonly",
+    "fieldsplit_0_pc_type": "ilu",
+    "fieldsplit_1_ksp_type": "preonly",
+    "fieldsplit_1_pc_type": "jacobi",
+}
+
+
+def _solve_with_iterative_ksp(
+    solver,
+    matrix: PETSc.Mat,
+    rhs: np.ndarray,
+) -> tuple[bool, np.ndarray, dict[str, float | int | str | bool | None]]:
+    """Solve the saddle-point system using an iterative Krylov method with
+    fieldsplit preconditioner exploiting the q/w block structure."""
+
+    assert solver.linear_rhs is not None
+    assert solver.linear_sol is not None
+    rhs_vec = solver.linear_rhs
+    sol_vec = solver.linear_sol
+
+    prefix = f"{solver.options_prefix}iterative_"
+    ksp = PETSc.KSP().create(PETSc.COMM_SELF)
+    ksp.setOperators(matrix)
+    ksp.setOptionsPrefix(prefix)
+
+    merged_options = dict(_ITERATIVE_KSP_DEFAULTS)
+    merged_options.update(solver.petsc_options)
+    option_keys = _apply_prefixed_petsc_options(prefix, merged_options)
+
+    q_is, w_is = _create_saddle_field_ises(solver)
+    pc = ksp.getPC()
+    pc.setFieldSplitIS(("0", q_is), ("1", w_is))
+
+    rhs_arr = rhs_vec.getArray(readonly=False)
+    rhs_arr[:] = rhs
+    sol_vec.set(0.0)
+
+    reason: int | None = None
+    exception: str | None = None
+    iterations: int | None = None
+    try:
+        ksp.setFromOptions()
+        ksp.solve(rhs_vec, sol_vec)
+        reason = int(ksp.getConvergedReason())
+        iterations = int(ksp.getIterationNumber())
+        solution = sol_vec.getArray(readonly=True).copy()
+    except PETSc.Error as exc:
+        reason = int(ksp.getConvergedReason()) if ksp.getConvergedReason() is not None else None
+        iterations = int(ksp.getIterationNumber()) if hasattr(ksp, "getIterationNumber") else None
+        solution = sol_vec.getArray(readonly=True).copy()
+        exception = str(exc)
+    finally:
+        _clear_prefixed_petsc_options(prefix, option_keys)
+
+    success = reason is not None and reason >= 0 and bool(np.isfinite(solution).all())
+    diagnostics: dict[str, float | int | str | bool | None] = {
+        "linear_backend_used": "iterative",
+        "linear_factor_solver_used": None,
+        "linear_solve_retry_used": False,
+        "linear_ksp_reason": reason,
+        "linear_ksp_reason_name": _ksp_reason_name(reason),
+        "linear_ksp_iterations": iterations,
+    }
+    if exception is not None:
+        diagnostics["linear_ksp_exception"] = exception
+
+    _destroy_petsc_object(ksp)
+    _destroy_petsc_object(q_is)
+    _destroy_petsc_object(w_is)
+    return success, solution, diagnostics
+
+
 def _sparse_factor_candidates(solver) -> tuple[str, ...]:
     explicit_factor = solver.petsc_options.get("pc_factor_mat_solver_type")
     candidates: list[str] = []
@@ -1125,7 +1215,8 @@ def solve_linear_system(
     solver.latest_linear_solve_diagnostics = None
 
     if not isinstance(matrix, PETSc.Mat):
-        use_solver_storage = getattr(solver, "memo_linear_solver_backend", "dense") != "sparse"
+        backend = getattr(solver, "memo_linear_solver_backend", "dense")
+        use_solver_storage = backend not in ("sparse", "iterative")
         solution, diagnostics = _solve_dense_linear_system(
             solver,
             matrix,
@@ -1136,6 +1227,28 @@ def solve_linear_system(
         )
         solver.latest_linear_solve_diagnostics = diagnostics
         return solution
+
+    if getattr(solver, "memo_linear_solver_backend", "dense") == "iterative":
+        success, solution, diagnostics = _solve_with_iterative_ksp(solver, matrix, rhs)
+        solver.latest_linear_solve_diagnostics = diagnostics
+        if success:
+            return solution
+        if dense_fallback_factory is not None:
+            dense_matrix = dense_fallback_factory()
+            solution, diagnostics = _solve_dense_linear_system(
+                solver,
+                dense_matrix,
+                rhs,
+                retry_used=True,
+                attempt_index=1,
+                use_solver_storage=False,
+            )
+            solver.latest_linear_solve_diagnostics = diagnostics
+            return solution
+        raise RuntimeError(
+            "Iterative linear solve failed; "
+            f"reason was {diagnostics.get('linear_ksp_reason_name')}"
+        )
 
     last_diagnostics: dict[str, float | int | str | bool | None] | None = None
     for attempt_index, factor_solver in enumerate(_sparse_factor_candidates(solver)):
@@ -1194,7 +1307,8 @@ def initialize_linear_solver(solver) -> None:
     if solver.linear_mat is not None and solver.linear_rhs is not None and solver.linear_sol is not None:
         return
 
-    if getattr(solver, "memo_linear_solver_backend", "dense") == "sparse":
+    backend = getattr(solver, "memo_linear_solver_backend", "dense")
+    if backend in ("sparse", "iterative"):
         _ensure_sparse_linear_structure(solver)
         solver.linear_mat = PETSc.Mat().createAIJ(
             [solver.num_dofs, solver.num_dofs],

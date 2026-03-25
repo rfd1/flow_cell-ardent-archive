@@ -157,3 +157,51 @@ def test_manufactured_frozen_linearized_sparse_full_ladder_rates(tmp_path, d: in
         assert np.isfinite(study.slope_errors[field_name])
         assert study.errors[field_name][-1] < study.errors[field_name][0]
         assert study.slopes[field_name] > 0.0
+
+
+@pytest.mark.slow
+def test_manufactured_frozen_linearized_iterative_single_level(tmp_path) -> None:
+    """Verify the iterative (GMRES + fieldsplit) backend produces a correct
+    manufactured solution on a single coarse mesh level."""
+
+    level = solve_manufactured_level(
+        N=1,
+        d=0,
+        varphi=0.1,
+        refinement=0,
+        linear_solver_backend="iterative",
+        mesh_output_dir=tmp_path / "iterative-d0-r0",
+    )
+
+    assert level.residual_norm < 1.0e-8
+    assert level.linear_solve_diagnostics.get("linear_backend_used") == "iterative"
+    for field_name in _ALL_FIELDS:
+        assert np.isfinite(level.errors[field_name])
+
+
+@pytest.mark.slow
+def test_manufactured_frozen_linearized_iterative_refinement_reduces_errors(tmp_path) -> None:
+    """Verify that mesh refinement under the iterative backend reduces errors,
+    confirming convergence behaviour matches the direct-solver path."""
+
+    coarse = solve_manufactured_level(
+        N=1,
+        d=0,
+        varphi=0.1,
+        refinement=0,
+        linear_solver_backend="iterative",
+        mesh_output_dir=tmp_path / "iterative-coarse",
+    )
+    fine = solve_manufactured_level(
+        N=1,
+        d=0,
+        varphi=0.1,
+        refinement=1,
+        linear_solver_backend="iterative",
+        mesh_output_dir=tmp_path / "iterative-fine",
+    )
+
+    assert coarse.residual_norm < 1.0e-8
+    assert fine.residual_norm < 1.0e-8
+    for field_name in _PRIMARY_FIELDS:
+        assert fine.errors[field_name] < coarse.errors[field_name]

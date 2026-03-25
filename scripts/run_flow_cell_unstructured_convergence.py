@@ -44,6 +44,99 @@ class SolvedLevel:
     state: MemoState
 
 
+@dataclass(frozen=True)
+class FieldErrorMetric:
+    """One normed error quantity and the matching reference norm.
+
+    The convergence study uses the finest computed level as a proxy reference,
+    not a manufactured exact solution. Every reported value therefore needs two
+    pieces of context:
+
+    - ``absolute``: the coarse-to-fine difference measured in the appropriate
+      block mass norm;
+    - ``reference``: the norm of the finest-level reference field in that same
+      metric.
+
+    The relative value is derived from those two numbers. We keep the absolute
+    norm as the primary quantity because it is the one used in the manuscript
+    plots, while the relative quantity helps diagnose whether a visually large
+    absolute error is simply tracking a very large reference field.
+    """
+
+    absolute: float
+    reference: float
+
+    @property
+    def relative(self) -> float:
+        if self.reference <= 0.0:
+            return 0.0 if self.absolute == 0.0 else np.inf
+        return self.absolute / self.reference
+
+
+@dataclass(frozen=True)
+class FieldErrorReport:
+    """Structured coarse-to-fine error report for one convergence pair.
+
+    This object is intentionally more explicit than the older ``dict[str, float]``
+    return value because the convergence study has become a debugging tool, not
+    just a plotting helper.
+
+    Definitions used here:
+
+    - Let ``q_h`` denote the primary memo unknowns
+      ``(P_h, S_h, V_{G,h}, V_{S,h}, T_h)``.
+    - Let ``w_h`` denote the reconstructed secondary unknowns
+      ``(U_{G,h}, U_{L,h})``.
+    - Let ``q_H -> q_h`` mean exact transfer of the coarse state onto the fine
+      mesh using the backend's transfer operator.
+    - Let ``||.||_{M_X}`` be the block mass norm for the corresponding field.
+
+    Then every field error is of the form
+
+    ``|| X_H->h - X_h ||_{M_X}``
+
+    where ``X`` is one field of either ``q_h`` or ``w_h``.
+
+    Important interpretation notes:
+
+    - These are *reference-level* errors, not exact-solution errors.
+    - ``U_G`` and ``U_L`` are reconstructed quantities, so poor rates there can
+      come from the transfer, the primary-field error, or the reconstruction
+      map itself.
+    - This report is the canonical implementation of the convergence-study
+      error definition and should be treated as a first-class analysis object.
+    """
+
+    q_fields: dict[str, FieldErrorMetric]
+    w_fields: dict[str, FieldErrorMetric]
+    q_total: FieldErrorMetric
+    w_total: FieldErrorMetric
+
+    def absolute_errors(self) -> dict[str, float]:
+        result = {name: metric.absolute for name, metric in self.q_fields.items()}
+        result.update({name: metric.absolute for name, metric in self.w_fields.items()})
+        return result
+
+    def flatten(self) -> dict[str, float]:
+        flat: dict[str, float] = {
+            "q_total_abs": self.q_total.absolute,
+            "q_total_ref": self.q_total.reference,
+            "q_total_rel": self.q_total.relative,
+            "w_total_abs": self.w_total.absolute,
+            "w_total_ref": self.w_total.reference,
+            "w_total_rel": self.w_total.relative,
+        }
+        for name, metric in self.q_fields.items():
+            flat[f"{name}_abs"] = metric.absolute
+            flat[f"{name}_ref"] = metric.reference
+            flat[f"{name}_rel"] = metric.relative
+        for name, metric in self.w_fields.items():
+            flat[f"{name}_abs"] = metric.absolute
+            flat[f"{name}_ref"] = metric.reference
+            flat[f"{name}_rel"] = metric.relative
+        return flat
+
+
 def _convergence_output_base(*, varphi: float, k: int) -> Path:
     return SIMULATION_DIR / f"output-flowcell-phi={varphi:0.2f}-k={k}-unstructured"
 
@@ -120,6 +213,10 @@ def _q_block_norm(ref_solver, field_name: str, diff: np.ndarray) -> float:
     return float(np.sqrt(max(diff @ mass @ diff, 0.0)))
 
 
+def _q_block_reference_norm(ref_solver, field_name: str, values: np.ndarray) -> float:
+    return _q_block_norm(ref_solver, field_name, values)
+
+
 def _w_block_norm(ref_solver, field_name: str, diff: np.ndarray) -> float:
     w_layout = ref_solver.w_layout
     layout = {
@@ -130,22 +227,83 @@ def _w_block_norm(ref_solver, field_name: str, diff: np.ndarray) -> float:
     return float(np.sqrt(max(diff @ mass @ diff, 0.0)))
 
 
+def _w_block_reference_norm(ref_solver, field_name: str, values: np.ndarray) -> float:
+    return _w_block_norm(ref_solver, field_name, values)
+
+
 def _field_errors(
     coarse_solver: MemoFlowCell,
     coarse_state: MemoState,
     fine_solver: MemoFlowCell,
     fine_state: MemoState,
-) -> dict[str, float]:
+) -> FieldErrorReport:
+    """Compute the canonical coarse-to-fine error report for one study pair.
+
+    The convergence study does *not* compare against a manufactured exact
+    solution. Instead, it solves a sequence of meshes and uses the finest
+    available level as a proxy reference. This helper performs three steps:
+
+    1. Transfer the coarse state onto the fine mesh using the backend's exact
+       transfer operator.
+    2. Measure blockwise differences in the primary ``q`` fields
+       ``(P, S, V_G, V_S, T)`` using the corresponding block of ``M_q``.
+    3. Measure blockwise differences in the reconstructed ``w`` fields
+       ``(U_G, U_L)`` using the corresponding block of ``M_w``.
+
+    Because the velocity-like fields ``U_G`` and ``U_L`` are reconstructed from
+    ``q`` rather than solved as primary unknowns, they deserve special scrutiny
+    when rates look suspicious. This helper intentionally reports their errors
+    separately from the primary-field errors so we can distinguish:
+
+    - primary-field transfer / discretization issues in ``q``; from
+    - postprocessing / reconstruction issues in ``w``.
+
+    Returns:
+        ``FieldErrorReport`` with absolute and relative metrics for each field,
+        plus aggregate ``q`` and ``w`` norms.
+    """
+
     transferred = _transfer_to_reference(coarse_solver, coarse_state, fine_solver)
     ref_solver = fine_solver.validation_backend
-    errors = {}
+    q_fields: dict[str, FieldErrorMetric] = {}
     for field_name in ("P", "S", "V_G", "V_S", "T"):
-        diff = getattr(transferred, field_name) - getattr(fine_state, field_name)
-        errors[field_name] = _q_block_norm(ref_solver, field_name, diff)
+        transferred_values = getattr(transferred, field_name)
+        fine_values = getattr(fine_state, field_name)
+        diff = transferred_values - fine_values
+        q_fields[field_name] = FieldErrorMetric(
+            absolute=_q_block_norm(ref_solver, field_name, diff),
+            reference=_q_block_reference_norm(ref_solver, field_name, fine_values),
+        )
+
+    w_fields: dict[str, FieldErrorMetric] = {}
     for field_name in ("U_G", "U_L"):
-        diff = getattr(transferred, field_name) - getattr(fine_state, field_name)
-        errors[field_name] = _w_block_norm(ref_solver, field_name, diff)
-    return errors
+        transferred_values = getattr(transferred, field_name)
+        fine_values = getattr(fine_state, field_name)
+        diff = transferred_values - fine_values
+        w_fields[field_name] = FieldErrorMetric(
+            absolute=_w_block_norm(ref_solver, field_name, diff),
+            reference=_w_block_reference_norm(ref_solver, field_name, fine_values),
+        )
+
+    q_diff = ref_solver.vector_from_state(transferred)[ref_solver.q_layout.P.start : ref_solver.q_layout.T.stop] - ref_solver.vector_from_state(fine_state)[ref_solver.q_layout.P.start : ref_solver.q_layout.T.stop]
+    q_ref = ref_solver.vector_from_state(fine_state)[ref_solver.q_layout.P.start : ref_solver.q_layout.T.stop]
+    w_diff = np.concatenate([transferred.U_G, transferred.U_L]) - np.concatenate([fine_state.U_G, fine_state.U_L])
+    w_ref = np.concatenate([fine_state.U_G, fine_state.U_L])
+    q_mass = ref_solver.M_q
+    w_mass = ref_solver.M_w
+
+    return FieldErrorReport(
+        q_fields=q_fields,
+        w_fields=w_fields,
+        q_total=FieldErrorMetric(
+            absolute=float(np.sqrt(max(q_diff @ q_mass @ q_diff, 0.0))),
+            reference=float(np.sqrt(max(q_ref @ q_mass @ q_ref, 0.0))),
+        ),
+        w_total=FieldErrorMetric(
+            absolute=float(np.sqrt(max(w_diff @ w_mass @ w_diff, 0.0))),
+            reference=float(np.sqrt(max(w_ref @ w_mass @ w_ref, 0.0))),
+        ),
+    )
 
 
 def solve_levels(
@@ -188,12 +346,14 @@ def _diagnostic_summary_rows(solved_levels: list[SolvedLevel]) -> list[dict[str,
             observables = diagnostics["outlet_observables"]
             final_residual = diagnostics["final_residual"]
             fallback_to_full_newton = diagnostics["fallback_to_full_newton"]
+            fallback_to_memo = diagnostics.get("fallback_to_memo", False)
             termination_reason = diagnostics.get("termination_reason")
         else:
             controls = diagnostics.controls
             observables = diagnostics.outlet_observables
             final_residual = diagnostics.final_residual
             fallback_to_full_newton = diagnostics.fallback_to_full_newton
+            fallback_to_memo = diagnostics.fallback_to_memo
             termination_reason = final.get("stop_reason")
         rows.append(
             {
@@ -206,6 +366,7 @@ def _diagnostic_summary_rows(solved_levels: list[SolvedLevel]) -> list[dict[str,
                 "termination_criterion": final.get("termination_criterion"),
                 "termination_reason": termination_reason,
                 "fallback_to_full_newton": fallback_to_full_newton,
+                "fallback_to_memo": fallback_to_memo,
                 "theta": controls.theta,
                 "theta_requested": final.get("theta_requested", controls.theta),
                 "mu": controls.mu,
@@ -264,6 +425,26 @@ def _diagnostic_iteration_rows(solved_levels: list[SolvedLevel]) -> list[dict[st
     return rows
 
 
+def _field_error_rows(
+    *,
+    reference: SolvedLevel,
+    reports: list[tuple[SolvedLevel, FieldErrorReport]],
+) -> list[dict[str, float | int]]:
+    rows: list[dict[str, float | int]] = []
+    for solved, report in reports:
+        row: dict[str, float | int] = {
+            "refinement": solved.refinement,
+            "h-min": solved.solver.h,
+            "Nv": solved.solver.num_dofs,
+            "reference_refinement": reference.refinement,
+            "reference_h-min": reference.solver.h,
+            "reference_Nv": reference.solver.num_dofs,
+        }
+        row.update(report.flatten())
+        rows.append(row)
+    return rows
+
+
 def _write_diagnostics_sidecars(
     *,
     base_path: Path,
@@ -285,6 +466,7 @@ def _write_diagnostics_sidecars(
         "termination_criterion",
         "termination_reason",
         "fallback_to_full_newton",
+        "fallback_to_memo",
         "theta",
         "theta_requested",
         "mu",
@@ -343,6 +525,56 @@ def _write_diagnostics_sidecars(
     return str(summary_file), str(iteration_file)
 
 
+def _write_field_error_sidecar(
+    *,
+    base_path: Path,
+    reference: SolvedLevel,
+    reports: list[tuple[SolvedLevel, FieldErrorReport]],
+) -> str:
+    file_name = base_path.with_name(f"{base_path.name}-field-errors.csv")
+    rows = _field_error_rows(reference=reference, reports=reports)
+    header = [
+        "refinement",
+        "h-min",
+        "Nv",
+        "reference_refinement",
+        "reference_h-min",
+        "reference_Nv",
+        "q_total_abs",
+        "q_total_ref",
+        "q_total_rel",
+        "w_total_abs",
+        "w_total_ref",
+        "w_total_rel",
+        "P_abs",
+        "P_ref",
+        "P_rel",
+        "S_abs",
+        "S_ref",
+        "S_rel",
+        "V_G_abs",
+        "V_G_ref",
+        "V_G_rel",
+        "V_S_abs",
+        "V_S_ref",
+        "V_S_rel",
+        "T_abs",
+        "T_ref",
+        "T_rel",
+        "U_G_abs",
+        "U_G_ref",
+        "U_G_rel",
+        "U_L_abs",
+        "U_L_ref",
+        "U_L_rel",
+    ]
+    with file_name.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=header)
+        writer.writeheader()
+        writer.writerows(rows)
+    return str(file_name)
+
+
 def write_convergence_csv(
     *,
     N: int,
@@ -362,10 +594,13 @@ def write_convergence_csv(
     )
     reference = solved_levels[-1]
     rows: list[dict[str, float | int]] = []
+    error_reports: list[tuple[SolvedLevel, FieldErrorReport]] = []
 
     for solved in solved_levels[:-1]:
         observables = solved.solver.outlet_observables(solved.state)
-        errors = _field_errors(solved.solver, solved.state, reference.solver, reference.state)
+        report = _field_errors(solved.solver, solved.state, reference.solver, reference.state)
+        error_reports.append((solved, report))
+        errors = report.absolute_errors()
         rows.append(
             {
                 "refinement": solved.refinement,
@@ -392,6 +627,7 @@ def write_convergence_csv(
         writer.writeheader()
         writer.writerows(rows)
     _write_diagnostics_sidecars(base_path=base_path, solved_levels=solved_levels)
+    _write_field_error_sidecar(base_path=base_path, reference=reference, reports=error_reports)
     return str(file_name)
 
 
@@ -431,6 +667,7 @@ def main() -> None:
         print(f"Wrote {csv_file}")
         print(f"Wrote {Path(csv_file).with_name(Path(csv_file).stem + '-diagnostics.csv')}")
         print(f"Wrote {Path(csv_file).with_name(Path(csv_file).stem + '-iterations.csv')}")
+        print(f"Wrote {Path(csv_file).with_name(Path(csv_file).stem + '-field-errors.csv')}")
     if not args.skip_plots:
         from plot_flowcell import build_manuscript_plots
 

@@ -68,9 +68,9 @@
     analysis of the linearized numerical scheme
     using Babuska{--}Brezzi theory
     \chg{identifies mesh-uniform well-posedness conditions for the
-    frozen linearized subproblems, while a safeguarded
-    Picard-to-Newton continuation with outlet regularization provides a
-    robust nonlinear solve.}
+    frozen linearized mixed Newton subproblems, with the main theorem
+    based on a positive outlet-flux regularization that preserves
+    coercivity in a trace-strengthened norm.}
     A mesh refinement analysis indicates
     convergence rates close to those of polynomial
     interpolation in certain parameter regimes of interest.
@@ -151,10 +151,11 @@
     studied here.
     We then present a mixed-expanded variational form
     of the problem and \chg{derive discrete stability conditions for the
-    frozen linearized problem together with the admissibility-based
-    continuation and outlet regularization used by the solver.}
+    frozen linearized mixed Newton problem together with the
+    admissibility-based Newton solver and outlet regularization used by
+    the solver.}
     \chg{After performing numerical experiments investigating
-    the safeguarded nonlinear iteration and evaluating the discrete}
+    the regularized full mixed Newton iteration and evaluating the discrete}
     well-posedness conditions
     \textit{a posteriori}, we perform a mesh-refinement analysis
     and observe convergence rates that are nearly optimal,
@@ -601,30 +602,43 @@ and set
     := \left\{q_h\in Q_h : m_{\mathrm{adm}}\left(q_h\right) > 0\right\}.
 \]
 Thus $\widetilde{Q}_h^\mathrm{int}$ is the strict-interior admissible set
-used by the safeguarded nonlinear iteration.
+used by the admissibility-preserving nonlinear iteration.
 
-Given $q^n\in \widetilde{Q}_h$, we linearize the nonlinear form
-$\mathcal{A}$ as
+Given an admissible iterate pair
+$(q^n,w^n)\in \widetilde{Q}_h\times W_h$, we linearize the mixed residual
 \[
-    \mathcal{A}\left(q^n + \delta q;\widehat{q}\right)
-    \approx \mathcal{A}\left(q^n; \widehat{q}\right)
-    + a_{\theta}^n\left(\delta q, \widehat{q}\right),
-    \qquad
-    a_{\theta}^n := a_L^n + \theta^n a_N^n,
+    \mathfrak{F}_h\left(q,w;\widehat{q},\widehat{w}\right)
+    :=
+    \mathcal{A}\left(q;\widehat{q}\right)
+    + b\left(\widehat{q},w\right)
+    + b\left(q,\widehat{w}\right)
+    - \ell\left(\widehat{w}\right)
 \]
-where $\theta^n\in[0,1]$ is a Picard-to-Newton continuation parameter.
-For outlet stabilization we also define
+by differentiating its $q$-block:
+\[
+    a^n\left(\delta q, \widehat{q}\right)
+    :=
+    D_q\mathcal{A}\left(q^n; \widehat{q}\right)\left[\delta q\right]
+    =
+    a_L^n\left(\delta q, \widehat{q}\right)
+    + a_N^n\left(\delta q, \widehat{q}\right).
+\]
+For outlet
+regularization we define
 \begin{equation}
-    \label{eq:memo-a-theta-nu}
-    a_{\theta,\nu_h}^n\left(\delta q,\widehat{q}\right)
-    := a_{\theta}^n\left(\delta q,\widehat{q}\right)
+    \label{eq:memo-a-nu}
+    a_{\nu_h}^n\left(\delta q,\widehat{q}\right)
+    := a^n\left(\delta q,\widehat{q}\right)
     + \nu_h^n
     \left\langle
         \delta \vect{V}_\mathrm{G}\cdot\vect{n},
         \widehat{\vect{V}}_\mathrm{G}\cdot\vect{n}
     \right\rangle_{\Gamma_\mathrm{out}},
 \end{equation}
-with $\nu_h^n\ge 0$. If the frozen outlet derivative becomes too weak,
+with $\nu_h^n\ge 0$. This term is not a continuation device; it is retained so
+that the outlet normal flux remains controlled in the
+trace-strengthened norm $\|\cdot\|_{Q_{h,\Gamma}}$. If the frozen outlet
+derivative becomes too weak after relaxing the outlet sign hypothesis,
 an additional safeguard term
 $\mu_h^n\langle \delta T,\widehat{T}\rangle_{\Gamma_\mathrm{out}}$ may be
 added, but this is treated as optional rather than constitutive.
@@ -658,14 +672,16 @@ The frozen bilinear forms are
     \delta \vect{V}_\mathrm{G}\right)\cdot\vect{n},
     \widehat{T}\right\rangle_{\Gamma_\mathrm{out}}. \notag
 \end{align}
-The augmented linearized subproblem is therefore: given
-$q^n\in \widetilde{Q}_h$, find $(\delta q,w)\in Q_h\times W_h$ such that
+The augmented full mixed Newton subproblem is therefore: given
+$(q^n,w^n)\in \widetilde{Q}_h\times W_h$, find
+$(\delta q,\delta w)\in Q_h\times W_h$ such that
 \begin{equation}
 \begin{aligned}
     \label{eqs:linearized-subproblem-augmented}
-    a_{\theta,\nu_h}^n\left(\delta q, \widehat{q}\right)
-    + b\left(\widehat{q}, w\right)
-    =& -\mathcal{A}\left(q^n; \widehat{q}\right), \\
+    a_{\nu_h}^n\left(\delta q, \widehat{q}\right)
+    + b\left(\widehat{q}, \delta w\right)
+    =& -\mathcal{A}\left(q^n; \widehat{q}\right)
+    - b\left(\widehat{q}, w^n\right), \\
     b\left(\delta q, \widehat{w}\right)
     =& \ell\left(\widehat{w}\right) - b\left(q^n, \widehat{w}\right),
 \end{aligned}
@@ -705,8 +721,8 @@ operators on shape-regular mesh families; we cite
     \label{ass:coefficient-regime}
     Consider a family of iterates $q^n\in\widetilde{Q}_h^\mathrm{int}$.
     Let $C_{L,0}^n$, $C_{N,\Gamma}^n$,
-    $\delta_{\mathrm{G},\theta}^n$, and
-    $\widetilde{\delta}_{\mathrm{S},\theta,\nu}^n$ denote the
+    $\delta_{\mathrm{G}}^n$, and
+    $\widetilde{\delta}_{\mathrm{S},\nu}^n$ denote the
     iterate-dependent continuity and coercivity quantities defined in
     Appendix~\ref{app:linearized-estimates} and
     Appendix~\ref{app:coercivity-linearized}. We assume that there
@@ -714,8 +730,8 @@ operators on shape-regular mesh families; we cite
     $\overline{C}_{L,0}$,
     $\overline{C}_{N,\Gamma}$,
     $\overline{\nu}$,
-    $\underline{\delta}_{\mathrm{G},\theta}$,
-    $\underline{\delta}_{\mathrm{S},\theta,\nu}$,
+    $\underline{\delta}_{\mathrm{G}}$,
+    $\underline{\delta}_{\mathrm{S},\nu}$,
     and $\underline{\delta}_{\Gamma}$, all independent of $h$, together
     with parameters $\kappa^n\in(0,1)$, such that
     \[
@@ -726,13 +742,13 @@ operators on shape-regular mesh families; we cite
         \nu_h^n \le \overline{\nu},
     \]
     \[
-        \delta_{\mathrm{G},\theta}^n
+        \delta_{\mathrm{G}}^n
         \ge
-        \underline{\delta}_{\mathrm{G},\theta},
+        \underline{\delta}_{\mathrm{G}},
         \qquad
-        \widetilde{\delta}_{\mathrm{S},\theta,\nu}^n
+        \widetilde{\delta}_{\mathrm{S},\nu}^n
         \ge
-        \underline{\delta}_{\mathrm{S},\theta,\nu},
+        \underline{\delta}_{\mathrm{S},\nu},
         \qquad
         (1-\kappa^n)\nu_h^n
         \ge
@@ -741,18 +757,30 @@ operators on shape-regular mesh families; we cite
     throughout the iterate family under consideration.
 \end{assumption}
 
-\begin{theorem}[Mesh-uniform well-posedness of the augmented linearized subproblem]
+\begin{theorem}[Mesh-uniform well-posedness of the regularized full mixed Newton subproblem]
     \label{thm:linearized-wellposed}
     Under Assumption~\ref{ass:coefficient-regime}, the augmented
     linearized subproblem~\eqref{eqs:linearized-subproblem-augmented}
+    provided the frozen outlet derivative satisfies
+    \[
+        \left(
+            \mat{K}_\mathrm{L}
+            \Lambda_\mathrm{L}^\prime(T^n)
+            \vect{V}_\mathrm{G}^n
+        \right)\cdot\vect{n}
+        \ge 0
+        \qquad\text{a.e. on }\Gamma_\mathrm{out}.
+    \]
+    Under that strengthened outlet sign regime, the optional
+    outlet-$T$ safeguard is inactive in the main theorem. The subproblem
     has a unique solution. Moreover, there exists a constant
     $C_{\mathrm{wp}}>0$, independent of $h$, such that
     \[
-        \|\delta q\|_{Q_{h,\Gamma}} + \|w\|_{W_h}
+        \|\delta q\|_{Q_{h,\Gamma}} + \|\delta w\|_{W_h}
         \le
         C_{\mathrm{wp}}
         \left(
-            \|\mathcal{A}(q^n;\cdot)\|_{Q_{h,\Gamma}^\ast}
+            \|\mathcal{A}(q^n;\cdot) + b(\cdot,w^n)\|_{Q_{h,\Gamma}^\ast}
             + \|\ell - b(q^n,\cdot)\|_{W_h^\ast}
         \right).
     \]
@@ -764,64 +792,119 @@ Proposition~\ref{prop:mixed-constraint-backbone},
 Appendix~\ref{app:linearized-estimates} proves continuity of the frozen
 forms together with a trace-strengthened kernel estimate on
 $Z_h=\ker b$, and Appendix~\ref{app:coercivity-linearized} proves
-coercivity of $a_{\theta,\nu_h}^n$ on $Z_h$ under
+coercivity of $a_{\nu_h}^n$ on $Z_h$ under
 Assumption~\ref{ass:coefficient-regime}. The theorem then follows from
 the Brezzi theory for mixed saddle-point problems; see, for example,
 \cite[Chapter~4]{BoffiBrezziFortin2013}.
 
-\subsection{Safeguarded Nonlinear Solver}
+\subsection{Admissibility-Preserving Newton Solver}
 \begin{proposition}[Local admissible backtracking]
     \label{prop:solver-consequence}
     Let $q^n\in \widetilde{Q}_h^\mathrm{int}$ and let $\delta q\in Q_h$.
     Then there exists $\alpha_{\max}^n>0$ such that
     $q^n+\alpha\delta q\in \widetilde{Q}_h^\mathrm{int}$ for every
     $\alpha\in [0,\alpha_{\max}^n]$. In particular, if
-    $(\delta q,w)$ solves \eqref{eqs:linearized-subproblem-augmented},
+    $(\delta q,\delta w)$ solves \eqref{eqs:linearized-subproblem-augmented},
     then any backtracking procedure that tests sufficiently small
-    positive step lengths eventually reaches an admissible trial state.
+    positive step lengths eventually reaches an admissible trial state
+    for the pair $(q^n+\alpha\delta q,\;w^n+\alpha\delta w)$.
 \end{proposition}
 Appendix~\ref{app:admissible-backtracking} contains the proof.
 
-\paragraph{Practical parameter updates.}
+\paragraph{Practical regularization and backtracking.}
 Proposition~\ref{prop:solver-consequence} addresses admissibility only.
-In computations we combine admissibility-preserving backtracking with a
-theory-guided update rule for the solver controls
-$\theta^n$, $\nu_h^n$, and, when needed, the optional outlet-$T$
-safeguard coefficient $\mu_h^n$. The exact formulas are collected in
-Appendix~\ref{app:theory-guided-update-rule}. Operationally, the
-iteration starts from a Picard-like value $\theta^0=0$, keeps
-$\mu_h^n=0$ whenever the default liquid trace margin is already
-positive, and otherwise activates the outlet-$T$ safeguard only by the
-smallest amount needed to restore a positive effective liquid margin.
+In computations we combine admissibility-preserving backtracking with
+the full mixed Newton step and a positive outlet-flux regularization
+weight $\nu_h^n$. Under the strengthened outlet sign regime of the main
+theorem, the optional outlet-$T$ safeguard stays inactive and one keeps
+$\mu_h^n=0$; if that sign condition is deliberately relaxed, the appendix
+records how $\mu_h^n$ may be reintroduced as a fallback safeguard.
 
 The resulting algorithm is:
 \begin{enumerate}
-    \item Choose an admissible initial state $q^0\in\widetilde{Q}_h^\mathrm{int}$ and initialize $\theta^0=0$.
-    \item At iterate $q^n$, estimate the quantities $\gamma_\mathrm{G}^n$, $\gamma_\mathrm{S}^n$, $B_\mathrm{G}^n$, $B_\mathrm{S}^n$, $\eta_T^n$, and $M_\Gamma^n$, then choose $\theta^n$, $\mu_h^n$, and $\nu_h^n$ by the theory-guided rule in Appendix~\ref{app:theory-guided-update-rule}.
-    \item Assemble the frozen forms $a_L^n$, $a_N^n$, and $a_{\theta,\nu_h}^n$, then solve~\eqref{eqs:linearized-subproblem-augmented} for the correction $\delta q$.
-    \item Perform a backtracking line search on the nonlinear residual of~\eqref{eqs:star}, using Proposition~\ref{prop:solver-consequence} to guarantee admissibility for sufficiently small trial steps and accepting the largest step that also satisfies the residual acceptance test.
+    \item Choose an admissible initial pair
+    $(q^0,w^0)\in\widetilde{Q}_h^\mathrm{int}\times W_h$.
+    \item At iterate $q^n$, estimate the quantities $\gamma_\mathrm{G}^n$, $\gamma_\mathrm{S}^n$, $B_\mathrm{G}^n$, $B_\mathrm{S}^n$, and $M_\Gamma^n$, then choose $\nu_h^n>0$ large enough that the Newton trace margin from Appendix~\ref{app:theory-guided-update-rule} is positive.
+    \item Assemble the frozen forms $a_L^n$, $a_N^n$, and $a_{\nu_h}^n$, then solve~\eqref{eqs:linearized-subproblem-augmented} for the correction pair $(\delta q,\delta w)$.
+    \item Perform a backtracking line search on the nonlinear residual of~\eqref{eqs:star}, updating
+    \[
+        q^{n+1}=q^n+\alpha^n\delta q,
+        \qquad
+        w^{n+1}=w^n+\alpha^n\delta w,
+    \]
+    and using Proposition~\ref{prop:solver-consequence} to guarantee admissibility of the $q$-component for sufficiently small trial steps.
     \item Stop when both the nonlinear residual and the accepted correction are below the prescribed tolerances.
 \end{enumerate}
 
     \section{Numerical Experiments}
     A variety of numerical experiments were performed to assess the
     accuracy and robustness of the mixed finite element method and
-    safeguarded nonlinear solver described in
+    admissibility-preserving nonlinear solver described in
     Section~\ref{sec:fem}. Throughout this section, each nonlinear solve
-    is driven by the frozen linearized subproblem
-    \eqref{eqs:linearized-subproblem-augmented}, together with the
-    theory-guided adaptive control rule from
-    Appendix~\ref{app:theory-guided-update-rule} and the
-    admissibility-preserving backtracking described above. The optional
-    outlet-$T$ safeguard $\mu_h^n$ is activated only when needed. The
+    is interpreted through the frozen linearized subproblem
+    \eqref{eqs:linearized-subproblem-augmented} together with the
+    admissibility-preserving backtracking described above. The checked-in
+    flow-cell diagnostics motivate emphasizing the full Newton regime:
+    on the $\varphi=0.10$, $k=1$ unstructured refinement study, all
+    three refinement levels activate exact-Jacobian fallback, and those
+    fallback steps account for most of the residual decrease. The
     physical parameters used in
     the numerical experiments are listed in Table~\ref{tbl:1}; the
-    continuation and safeguarding parameters are solver controls rather
+    solver regularization and line-search parameters are solver controls rather
     than constitutive data and are therefore not included in the table.
 
-	    \begin{table}
+    \begin{table}
         \centering
-	        \caption{Values of parameters used in the numerical experiments.}
+        \caption{
+            Motivation for the full-Newton theorem target on the
+            checked-in unstructured flow-cell study with
+            $\varphi=0.10$ and $k=1$. Residual-drop shares are computed
+            from the accepted-iteration diagnostics across refinement
+            levels $0$, $1$, and $2$.
+        }
+        \small
+        \begin{tabular}{lcccc}
+            Update type & Accepted & Residual share & Mean $\alpha$ & Full steps \\
+            \hline
+            Lagged solver step & 21 & 2.9\% & 0.058 & 0 \\
+            Exact-Jacobian fallback & 16 & 97.1\% & 0.720 & 9 \\
+        \end{tabular}
+        \label{tbl:newton-motivation}
+    \end{table}
+
+    \begin{table}
+        \centering
+        \caption{
+            Assumption audit for the active $\varphi=0.10$, $k=1$
+            unstructured study. The quantities are evaluated from the backend
+            \texttt{ParameterEstimates} on the converged final state for
+            refinements $0$ and $2$, and on the last accepted iterate of a
+            direct rerun for refinement $1$ after the line search stalled.
+        }
+        \small
+        \begin{tabular}{ccccc}
+            Refinement & $\eta_T^n$ & $\gamma_\mathrm{G}^n-B_\mathrm{G}^n$ & $\gamma_\mathrm{S}^n-B_\mathrm{S}^n$ & Regime \\
+            \hline
+            0 & 0 & $-8.75\times 10^3$ & $-9.80\times 10^3$ & fails \\
+            1 & 0 & $-9.28\times 10^3$ & $-1.06\times 10^4$ & fails \\
+            2 & 0 & $-9.45\times 10^3$ & $-1.08\times 10^4$ & fails \\
+        \end{tabular}
+        \label{tbl:newton-assumption-audit}
+    \end{table}
+
+    Table~\ref{tbl:newton-assumption-audit} shows that the strengthened outlet
+    sign proxy is favorable on this study, since $\eta_T^n=0$ throughout, but
+    the bulk small-coupling margins are violated by orders of magnitude on every
+    audited level. In particular,
+    $\gamma_\mathrm{S}^n-B_\mathrm{S}^n<0$ everywhere, so no positive choice of
+    the outlet regularization $\nu_h^n$ can restore the theorem regime. The
+    theorem therefore remains a sufficient analytic regime rather than an
+    \textit{a posteriori} explanation of the observed solver behavior on this
+    active flow-cell case.
+
+		    \begin{table}
+        \centering
+		        \caption{Values of parameters used in the numerical experiments.}
 	        \begin{tabular}{c|c}
 	            Parameter & Value \\
 	            \hline
@@ -962,11 +1045,11 @@ The resulting algorithm is:
         E_2\left(r\right) \approx C h_r^s,
     \]
     where $C$ is independent of the refinement level. Because the
-    problem is nonlinear, the accepted iterate is produced by a
-    safeguarded continuation method, and the reference state on the
-    finest mesh is itself numerical, we interpret these slopes as
-    empirical consistency checks rather than as theorem-derived
-    asymptotic rates.
+    problem is nonlinear, the accepted iterate is produced by an
+    admissibility-preserving, outlet-regularized exact-Jacobian solve,
+    and the reference state on the finest mesh is itself numerical, we
+    interpret these slopes as empirical consistency checks rather than
+    as theorem-derived asymptotic rates.
 
     Across Figures~\ref{fig:d1}--\ref{fig:d4}, the observed slopes
     improve as the polynomial degree increases. The primary pressure,
@@ -1642,16 +1725,16 @@ The resulting algorithm is:
                 each term and summing the resulting bounds.
             \end{proof}
 
-            \begin{lemma}[Continuity of the augmented linearized form]
-                \label{lem:a-theta-cont}
+            \begin{lemma}[Continuity of the regularized Newton $q$-block]
+                \label{lem:a-nu-cont}
                 For each fixed iterate $q^n\in\widetilde{Q}_h$ and each fixed
-                choice of parameters $\theta^n\in[0,1]$ and $\nu_h^n\ge 0$,
+                choice of parameter $\nu_h^n\ge 0$,
                 \[
                     \left|
-                        a_{\theta,\nu_h}^n\left(\delta q,\widehat{q}\right)
+                        a_{\nu_h}^n\left(\delta q,\widehat{q}\right)
                     \right|
                     \le
-                    C_{\theta,\nu,\Gamma}^n
+                    C_{\nu,\Gamma}^n
                     \|\delta q\|_{Q_{h,\Gamma}}
                     \|\widehat{q}\|_{Q_{h,\Gamma}}
                     \qquad
@@ -1659,7 +1742,7 @@ The resulting algorithm is:
                 \]
                 where
                 \[
-                    C_{\theta,\nu,\Gamma}^n
+                    C_{\nu,\Gamma}^n
                     :=
                     C_{L,0}^n
                     + C_{N,\Gamma}^n
@@ -1792,13 +1875,13 @@ The resulting algorithm is:
                 $\|\cdot\|_{Q_{h,\Gamma}}$ proves the claim.
             \end{proof}
 
-            \subsubsection{Coercivity of the augmented linearized form}
+            \subsubsection{Coercivity of the regularized exact-Newton form}
             \label{app:coercivity-linearized}
 
-            \begin{proposition}[Coercivity criterion for the augmented linearized form]
+            \begin{proposition}[Coercivity criterion for the regularized exact-Newton form]
                 \label{prop:trace-coercivity}
-                Fix an iterate $q^n\in\widetilde{Q}_h$, parameters
-                $\theta^n\in[0,1]$, $\nu_h^n>0$, and $\kappa^n\in(0,1)$.
+                Fix an iterate $q^n\in\widetilde{Q}_h$ and parameters
+                $\nu_h^n>0$ and $\kappa^n\in(0,1)$.
                 Let
                 \[
                     g_T^n
@@ -1810,24 +1893,8 @@ The resulting algorithm is:
                     \right)\cdot\vect{n}
                     \in L^\infty(\Gamma_\mathrm{out}),
                 \]
-                and choose $\eta_T^n\ge 0$ such that
-                \begin{equation}
-                    \label{eq:app-outlet-small-negative}
-                    \left\langle
-                        g_T^n\widehat{T},
-                        \widehat{T}
-                    \right\rangle_{\Gamma_\mathrm{out}}
-                    \ge
-                    -\eta_T^n\|\widehat{T}\|_{L^2(\Gamma_\mathrm{out})}^2
-                    \qquad
-                    \forall\,\widehat{T}\in
-                    \mathcal{M}_d\left(\mathcal{E}_h^\mathrm{out}\right).
-                \end{equation}
-                One admissible choice is
-                $\eta_T^n=\|(g_T^n)_-\|_{L^\infty(\Gamma_\mathrm{out})}$;
-                in particular, $\eta_T^n=0$ whenever $g_T^n\ge 0$ a.e. on
+                and assume that $g_T^n\ge 0$ a.e. on
                 $\Gamma_\mathrm{out}$.
-
                 Define
                 \[
                     \gamma_\mathrm{S}^n
@@ -1868,42 +1935,40 @@ The resulting algorithm is:
                 \]
                 and the margin quantities
                 \[
-                    \delta_{\mathrm{G},\theta}^n
+                    \delta_{\mathrm{G}}^n
                     :=
-                    \gamma_\mathrm{G}^n - \theta^n B_\mathrm{G}^n,
+                    \gamma_\mathrm{G}^n - B_\mathrm{G}^n,
                 \]
                 \[
-                    \widetilde{\delta}_{\mathrm{S},\theta,\nu}^n
+                    \widetilde{\delta}_{\mathrm{S},\nu}^n
                     :=
-                    \gamma_\mathrm{S}^n - \theta^n B_\mathrm{S}^n
+                    \gamma_\mathrm{S}^n - B_\mathrm{S}^n
                     -
                     \left(
-                        \eta_T^n
-                        +
-                        \frac{(\theta^n M_{\Gamma}^n)^2}{4\kappa^n\nu_h^n}
+                        \frac{(M_{\Gamma}^n)^2}{4\kappa^n\nu_h^n}
                     \right)
                     C_{\mathrm{L,\Gamma}}^2.
                 \]
                 If
-                $\delta_{\mathrm{G},\theta}^n>0$ and
-                $\widetilde{\delta}_{\mathrm{S},\theta,\nu}^n>0$,
+                $\delta_{\mathrm{G}}^n>0$ and
+                $\widetilde{\delta}_{\mathrm{S},\nu}^n>0$,
                 then
                 \[
-                    a_{\theta,\nu_h}^n(q_h,q_h)
+                    a_{\nu_h}^n(q_h,q_h)
                     \ge
-                    \alpha_{\theta,\nu,\Gamma}^n
+                    \alpha_{\nu,\Gamma}^n
                     \|q_h\|_{Q_{h,\Gamma}}^2
                     \qquad
                     \forall\,q_h\in Z_h,
                 \]
                 where
                 \[
-                    \alpha_{\theta,\nu,\Gamma}^n
+                    \alpha_{\nu,\Gamma}^n
                     :=
                     \frac{
                         \min\!\left\{
-                            \delta_{\mathrm{G},\theta}^n,\,
-                            \widetilde{\delta}_{\mathrm{S},\theta,\nu}^n,\,
+                            \delta_{\mathrm{G}}^n,\,
+                            \widetilde{\delta}_{\mathrm{S},\nu}^n,\,
                             (1-\kappa^n)\nu_h^n
                         \right\}
                     }{
@@ -1939,7 +2004,7 @@ The resulting algorithm is:
                     \|T_h\|_{L^2(\Gamma_\mathrm{out})}.
                 \end{align}
                 Since $-\mathbf{1}_A F_\mathrm{G}^\prime(P^n)\ge 0$ on
-                $\Omega$, \eqref{eq:app-outlet-small-negative} gives
+                $\Omega$ and $g_T^n\ge 0$ on $\Gamma_\mathrm{out}$,
                 \[
                     a_L^n(q_h,q_h)
                     \ge
@@ -1947,24 +2012,6 @@ The resulting algorithm is:
                     \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2
                     +
                     \gamma_\mathrm{S}^n
-                    \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2
-                    -
-                    \eta_T^n \|T_h\|_{L^2(\Gamma_\mathrm{out})}^2.
-                \]
-                Lemma~\ref{lem:Zh-trace} implies
-                $\|T_h\|_{L^2(\Gamma_\mathrm{out})}
-                \le C_{\mathrm{L,\Gamma}}
-                \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}$, so
-                \[
-                    a_L^n(q_h,q_h)
-                    \ge
-                    \gamma_\mathrm{G}^n
-                    \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2
-                    +
-                    \left(
-                        \gamma_\mathrm{S}^n
-                        - \eta_T^n C_{\mathrm{L,\Gamma}}^2
-                    \right)
                     \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2.
                 \]
 
@@ -1980,20 +2027,20 @@ The resulting algorithm is:
                 \]
                 Weighted Young's inequality yields
                 \[
-                    \theta^n M_{\Gamma}^n ab
+                    M_{\Gamma}^n ab
                     \le
                     \kappa^n\nu_h^n a^2
                     +
-                    \frac{(\theta^n M_{\Gamma}^n)^2}{4\kappa^n\nu_h^n}b^2.
+                    \frac{(M_{\Gamma}^n)^2}{4\kappa^n\nu_h^n}b^2.
                 \]
                 Combining this with \eqref{eq:app-aN-explicit} gives
                 \begin{align*}
-                    a_{\theta,\nu_h}^n(q_h,q_h)
+                    a_{\nu_h}^n(q_h,q_h)
                     \ge&\;
-                    \delta_{\mathrm{G},\theta}^n
+                    \delta_{\mathrm{G}}^n
                     \|\vect{V}_\mathrm{G}\|_{L^2(\Omega)}^2 \\
                     &+
-                    \widetilde{\delta}_{\mathrm{S},\theta,\nu}^n
+                    \widetilde{\delta}_{\mathrm{S},\nu}^n
                     \|\vect{V}_\mathrm{S}\|_{L^2(\Omega)}^2
                     +
                     (1-\kappa^n)\nu_h^n
@@ -2011,12 +2058,12 @@ The resulting algorithm is:
                 continuity and a mesh-uniform inf-sup constant for $b$ in the
                 norm pair
                 $\|\cdot\|_{Q_{h,\Gamma}}$--$\|\cdot\|_{W_h}$.
-                Lemma~\ref{lem:a-theta-cont} shows that
-                $a_{\theta,\nu_h}^n$ is continuous on
+                Lemma~\ref{lem:a-nu-cont} shows that
+                $a_{\nu_h}^n$ is continuous on
                 $Q_h\times Q_h$ with respect to
                 $\|\cdot\|_{Q_{h,\Gamma}}$, while
                 Proposition~\ref{prop:trace-coercivity} gives coercivity of
-                $a_{\theta,\nu_h}^n$ on $Z_h=\ker b$.
+                $a_{\nu_h}^n$ on $Z_h=\ker b$.
 
                 Under Assumption~\ref{ass:coefficient-regime}, all of the
                 continuity, inf-sup, and coercivity constants entering these
@@ -2024,8 +2071,9 @@ The resulting algorithm is:
                 $q^n\in\widetilde{Q}_h$, the coefficient functions in
                 $\mathcal{A}(q^n;\widehat{q})$ are bounded on their compact
                 admissible ranges, so $\mathcal{A}(q^n;\cdot)$ defines a
-                bounded functional on $Q_{h,\Gamma}$. Likewise,
-                $\ell\in W_h^\ast$ by the normal-trace bound
+                bounded functional on $Q_{h,\Gamma}$. The continuity estimate
+                for $b$ also gives $b(\cdot,w^n)\in Q_{h,\Gamma}^\ast$.
+                Likewise, $\ell\in W_h^\ast$ by the normal-trace bound
                 \eqref{eq:app-trace} and the fixed inlet and outlet data, and
                 $b(q^n,\cdot)\in W_h^\ast$ by
                 Proposition~\ref{prop:mixed-constraint-backbone}.
@@ -2104,7 +2152,7 @@ The resulting algorithm is:
                 interval. This proves the claim.
             \end{proof}
 
-            \subsubsection{Theory-guided update rule for \texorpdfstring{$\theta^n$, $\nu_h^n$, and $\mu_h^n$}{theta, nu, and mu}}
+            \subsubsection{Practical regularization and backtracking for full Newton}
             \label{app:theory-guided-update-rule}
 
             At iterate $q^n$, estimate
@@ -2113,98 +2161,50 @@ The resulting algorithm is:
                 \gamma_\mathrm{S}^n,\quad
                 B_\mathrm{G}^n,\quad
                 B_\mathrm{S}^n,\quad
-                \eta_T^n,\quad
                 M_\Gamma^n
             \]
             from the current admissible state exactly as in the
             trace-strengthened continuity and coercivity bounds above.
-            The default liquid trace margin is
-            \[
-                \widehat{\gamma}_{\mathrm{S},0}^n
-                \coloneqq
-                \gamma_\mathrm{S}^n-\eta_T^n C_{\mathrm{L,\Gamma}}^2.
-            \]
-            If $\widehat{\gamma}_{\mathrm{S},0}^n>0$, we keep the optional
-            outlet-$T$ safeguard inactive and set $\mu_h^n\coloneqq 0$.
-            Otherwise we activate the safeguard only by the smallest amount
-            needed to restore a positive effective liquid trace margin:
-            choose a tiny safety constant $\varepsilon_\mu>0$ and set
-            \[
-                \mu_h^n
-                \coloneqq
-                \min\!\left\{
-                    \eta_T^n,\,
-                    \max\!\left(
-                        0,\,
-                        \eta_T^n
-                        - \frac{\gamma_\mathrm{S}^n-\varepsilon_\mu}
-                        {C_{\mathrm{L,\Gamma}}^2}
-                    \right)
-                \right\}.
-            \]
-            Then define
-            \[
-                \rho_T^n\coloneqq\max\!\left\{\eta_T^n-\mu_h^n,0\right\},
-                \qquad
-                \widehat{\gamma}_{\mathrm{S},\mu}^n
-                \coloneqq
-                \gamma_\mathrm{S}^n-\rho_T^n C_{\mathrm{L,\Gamma}}^2,
-            \]
-            and use $\widehat{\gamma}_{\mathrm{S},\mu}^n$ in place of the
-            default liquid trace margin in the continuation rule below.
+            In the strengthened outlet-sign regime of the main theorem one
+            keeps the optional outlet-$T$ safeguard inactive and sets
+            $\mu_h^n\coloneqq 0$.
 
-            Fix safety factors $\sigma_\theta,\rho\in(0,1)$. With the
-            convention that $\gamma/B=+\infty$ when $B=0$, define
+            The theorem-level bulk small-coupling conditions are
             \[
-                \overline{\theta}^{\,n}
-                \coloneqq
-                \min\!\left\{
-                    1,\,
-                    \sigma_\theta\frac{\gamma_\mathrm{G}^n}{B_\mathrm{G}^n},\,
-                    \sigma_\theta\frac{\widehat{\gamma}_{\mathrm{S},\mu}^n}{B_\mathrm{S}^n}
-                \right\}.
+                \gamma_\mathrm{G}^n > B_\mathrm{G}^n,
+                \qquad
+                \gamma_\mathrm{S}^n > B_\mathrm{S}^n.
             \]
-            The theory-guided continuation parameter is chosen subject to the
-            practical gradual-increment cap
+            Given any choice of $\kappa^n\in(0,1)$, the outlet-flux
+            regularization is chosen large enough that
             \[
-                \theta^n
-                \le
-                \min\!\left\{
-                    \overline{\theta}^{\,n},\,
-                    \theta^{n-1}+\Delta\theta_{\max}
-                \right\}.
+                \gamma_\mathrm{S}^n - B_\mathrm{S}^n
+                -
+                \frac{(M_\Gamma^n)^2}{4\kappa^n\nu_h^n}
+                C_{\mathrm{L,\Gamma}}^2
+                > 0.
             \]
-            Writing
-            \[
-                m_{\mathrm{S},\mu}^n
-                \coloneqq
-                \widehat{\gamma}_{\mathrm{S},\mu}^n-\theta^n B_\mathrm{S}^n,
-            \]
-            choose the outlet-flux regularization by
+            Equivalently, once $\gamma_\mathrm{S}^n>B_\mathrm{S}^n$ is known,
+            it suffices to enforce
             \[
                 \nu_h^n
-                \coloneqq
-                \max\!\left\{
-                    \nu_{\min},\,
-                    \frac{
-                        (\theta^n M_\Gamma^n)^2 C_{\mathrm{L,\Gamma}}^2
-                    }{
-                        4\rho\,m_{\mathrm{S},\mu}^n
-                    }
-                \right\}.
+                >
+                \frac{
+                    (M_\Gamma^n)^2 C_{\mathrm{L,\Gamma}}^2
+                }{
+                    4\kappa^n\left(\gamma_\mathrm{S}^n-B_\mathrm{S}^n\right)
+                }.
             \]
 
-            The constants $\Delta\theta_{\max}>0$, $\nu_{\min}>0$, and
-            $\varepsilon_\mu>0$ are solver controls rather than constitutive
-            parameters. The formulas above are used to retain the
-            trace-strengthened stability margins, while residual decrease is
-            enforced separately by the Armijo backtracking line search after the
-            parameter choice, together with the usual line-search controls such
-            as the step-reduction factor and minimum admissible trial step. The
-            coefficient $\mu_h^n$ is therefore an
-            algorithmic safeguard, not constitutive data, and it is typically
-            inactive unless the default liquid trace margin becomes
-            nonpositive.
+            Thus the practical role of the appendix estimate is to regularize
+            the full Newton matrix enough to preserve coercivity in
+            $\|\cdot\|_{Q_{h,\Gamma}}$. Residual decrease is enforced
+            separately by the admissibility-preserving Armijo backtracking
+            line search. A fully damped Newton method applied directly to the
+            full pair $(q,w)$ is the formulation analyzed here. If the
+            stronger outlet sign condition is relaxed,
+            the optional coefficient $\mu_h^n$ may be reintroduced as a
+            fallback safeguard for the liquid trace margin.
 
             \subsection{Measurement-specific scaling and specialization}
             \label{app:scaled-derivation}

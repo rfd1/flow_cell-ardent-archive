@@ -249,3 +249,45 @@ def test_convergence_script_writes_diagnostics_sidecars(tmp_path) -> None:
     assert iteration_rows[0]["linearization"] == "memo"
     assert iteration_rows[1]["linearization"] == "gateaux_fallback"
     assert iteration_rows[1]["linear_ksp_reason_name"] == "CONVERGED_ITS"
+
+
+def test_convergence_script_writes_field_error_sidecar(tmp_path) -> None:
+    convergence = _load_module("test_convergence_error_script", "scripts/run_flow_cell_unstructured_convergence.py")
+
+    report = convergence.FieldErrorReport(
+        q_fields={
+            "P": convergence.FieldErrorMetric(absolute=1.0, reference=2.0),
+            "S": convergence.FieldErrorMetric(absolute=3.0, reference=4.0),
+            "V_G": convergence.FieldErrorMetric(absolute=5.0, reference=6.0),
+            "V_S": convergence.FieldErrorMetric(absolute=7.0, reference=8.0),
+            "T": convergence.FieldErrorMetric(absolute=9.0, reference=10.0),
+        },
+        w_fields={
+            "U_G": convergence.FieldErrorMetric(absolute=11.0, reference=12.0),
+            "U_L": convergence.FieldErrorMetric(absolute=13.0, reference=14.0),
+        },
+        q_total=convergence.FieldErrorMetric(absolute=15.0, reference=16.0),
+        w_total=convergence.FieldErrorMetric(absolute=17.0, reference=18.0),
+    )
+
+    class FakeSolver:
+        h = 0.125
+        num_dofs = 42
+
+    reference = convergence.SolvedLevel(refinement=2, solver=FakeSolver(), state=None)
+    solved = convergence.SolvedLevel(refinement=0, solver=FakeSolver(), state=None)
+
+    file_name = convergence._write_field_error_sidecar(
+        base_path=tmp_path / "output-flowcell-phi=0.10-k=1-unstructured",
+        reference=reference,
+        reports=[(solved, report)],
+    )
+
+    with Path(file_name).open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+
+    assert len(rows) == 1
+    assert rows[0]["reference_refinement"] == "2"
+    assert rows[0]["q_total_abs"] == "15.0"
+    assert rows[0]["P_rel"] == "0.5"
+    assert float(rows[0]["U_L_rel"]) == pytest.approx(13.0 / 14.0)

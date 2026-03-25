@@ -111,6 +111,7 @@ class MemoDiagnostics:
     outlet_observables: OutletObservables
     final_residual: float
     fallback_to_full_newton: bool
+    fallback_to_memo: bool = False
     residual_history: list[float] = field(default_factory=list)
     accepted_step_lengths: list[float] = field(default_factory=list)
     line_search_rejections: list[int] = field(default_factory=list)
@@ -161,6 +162,7 @@ class MemoDiagnostics:
             outlet_observables=outlet_observables,
             final_residual=float(summary["final_residual"]),
             fallback_to_full_newton=bool(summary["fallback_to_full_newton"]),
+            fallback_to_memo=bool(summary.get("fallback_to_memo", False)),
             residual_history=residual_history,
             accepted_step_lengths=step_lengths,
             line_search_rejections=rejections,

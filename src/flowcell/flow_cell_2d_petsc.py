@@ -20,7 +20,7 @@ The discrete spaces are
    \qquad
    Q_h = X_d \times X_d \times RT_d \times [X_d]^2 \times M_d(\Gamma_{\mathrm{out}}).
 
-At iterate :math:`q_h^n`, the code forms the frozen linearization
+At iterate :math:`q_h^n`, the code evaluates the requested frozen linearization
 
 .. math::
 
@@ -30,9 +30,11 @@ At iterate :math:`q_h^n`, the code forms the frozen linearization
    + \mu^n (T_h, \hat T_h)_{\Gamma_{\mathrm{out}}}
    + \nu^n (V_{G,h}\cdot n, \hat V_{G,h}\cdot n)_{\Gamma_{\mathrm{out}}}.
 
-The implementation is intentionally serial, dense, and explicit. It is a
-reference backend for validation and manuscript-aligned development, not a
-scalable production code.
+The outer iteration nevertheless attempts the exact mixed Newton step first,
+using the requested ``mu``/``nu`` regularization and recording the requested
+``theta`` only as a diagnostic/fallback control. The implementation is
+intentionally serial, dense, and explicit. It is a reference backend for
+validation and manuscript-aligned development, not a scalable production code.
 """
 
 from __future__ import annotations
@@ -111,16 +113,16 @@ DEFAULT_LAMBDA_G_B = -0.1
 
 
 class FlowCellPETSc2D:
-    r"""Hand-assembled serial PETSc implementation of the memo linearization.
+    r"""Hand-assembled serial PETSc implementation of the memo solver.
 
     The class keeps a small public surface for the operations we actually use
     in validation, testing, and paper workflows:
 
     - build the mesh and memo spaces,
     - assemble the constant mixed operators,
-    - form the frozen linearization and exact Gateaux matrix,
+    - form the requested frozen linearization and exact Gateaux matrix,
     - construct/transfer admissible states,
-    - run the safeguarded outer iteration,
+    - run the safeguarded full-Newton-first outer iteration,
     - inspect outlet observables and solver diagnostics.
     """
 
@@ -316,6 +318,7 @@ class FlowCellPETSc2D:
         self.current_q: np.ndarray | None = None
         self.current_w: np.ndarray | None = None
         self.latest_parameters: IterationParameters | None = None
+        self.latest_requested_parameters: IterationParameters | None = None
         self.latest_parameter_diagnostics: dict[str, float | bool] | None = None
         self.latest_linear_solve_diagnostics: dict[str, float | int | str | bool | None] | None = None
         self.latest_estimates: ParameterEstimates | None = None

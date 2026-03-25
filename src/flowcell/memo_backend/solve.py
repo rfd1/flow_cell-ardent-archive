@@ -595,6 +595,7 @@ def select_iteration_parameters(
             theta_previous=theta_previous,
             theta_increment=solver.theta_increment,
         )
+        solver.latest_requested_parameters = params
         solver.latest_parameters = params
         return params
 
@@ -612,6 +613,7 @@ def select_iteration_parameters(
             theta_previous=theta_previous,
             theta_increment=solver.theta_increment,
         )
+        solver.latest_requested_parameters = params
         solver.latest_parameters = params
         return params
 
@@ -628,8 +630,13 @@ def select_iteration_parameters(
         nu_fixed=solver.nu_fixed,
     )
     solver.latest_parameter_diagnostics = diagnostics
+    solver.latest_requested_parameters = params
     solver.latest_parameters = params
     return params
+
+
+def _full_newton_parameters(requested: IterationParameters) -> IterationParameters:
+    return IterationParameters(theta=1.0, mu=float(requested.mu), nu=float(requested.nu))
 
 def _project_rt_field_from_constant_physical_vector(
     solver,
@@ -922,7 +929,8 @@ def outlet_observables(solver, state: MemoState | None = None) -> OutletObservab
 def solver_diagnostics(solver, state: MemoState | None = None) -> dict[str, float | int | str | bool | None]:
     observables = outlet_observables(solver, state=state)
     controls = current_iteration_controls(solver)
-    theta_requested = controls.theta
+    requested = getattr(solver, "latest_requested_parameters", None)
+    theta_requested = controls.theta if requested is None else float(requested.theta)
     termination_reason = None
     if solver.iteration_history:
         theta_requested = float(solver.iteration_history[-1].get("theta_requested", theta_requested))
@@ -944,6 +952,10 @@ def solver_diagnostics(solver, state: MemoState | None = None) -> dict[str, floa
         "snes_reason": None,
         "fallback_to_full_newton": any(
             entry.get("linearization") == "gateaux_fallback"
+            for entry in solver.iteration_history
+        ),
+        "fallback_to_memo": any(
+            entry.get("linearization") == "memo_fallback"
             for entry in solver.iteration_history
         ),
         **observables.as_dict(),
@@ -1044,15 +1056,24 @@ def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
         return state
 
     for iteration in range(solver.max_it):
-        params = select_iteration_parameters(solver, q, theta_previous=theta_previous)
-        parameter_diagnostics = dict(solver.latest_parameter_diagnostics or {})
-        saddle, rhs = assemble_saddle_system(solver, q, params)
+        requested_params = select_iteration_parameters(solver, q, theta_previous=theta_previous)
+        requested_parameter_diagnostics = dict(solver.latest_parameter_diagnostics or {})
+        full_newton_params = _full_newton_parameters(requested_params)
+        full_newton_parameter_diagnostics = _parameter_update_diagnostics(
+            solver.latest_estimates,
+            theta=full_newton_params.theta,
+            mu=full_newton_params.mu,
+            sigma_theta=solver.sigma_theta,
+            theta_previous=theta_previous,
+            theta_increment=solver.theta_increment,
+        )
+        saddle, rhs = assemble_saddle_system(solver, q, full_newton_params)
         solution = solve_linear_system(
             solver,
             saddle,
             rhs,
             dense_fallback_factory=(
-                lambda q_current=q.copy(), params_current=params: assemble_saddle_system_dense(
+                lambda q_current=q.copy(), params_current=full_newton_params: assemble_saddle_system_dense(
                     solver, q_current, params_current
                 )[0]
                 if isinstance(saddle, type(solver.linear_mat))
@@ -1068,31 +1089,29 @@ def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
             delta_q,
             residual_norm,
             iteration=iteration,
-            params=params,
-            linearization="memo",
-            parameter_diagnostics=parameter_diagnostics,
+            params=full_newton_params,
+            linearization="full_newton",
+            parameter_diagnostics=full_newton_parameter_diagnostics,
         )
-        used_params = params
+        used_params = full_newton_params
         used_solution = solution
         used_linear_w = linear_w
-        linearization_used = "memo"
-        used_parameter_diagnostics = dict(parameter_diagnostics)
+        linearization_used = "full_newton"
+        used_parameter_diagnostics = dict(full_newton_parameter_diagnostics)
         used_linear_solve_diagnostics = dict(linear_solve_diagnostics)
-        if not accepted and params.theta < 1.0:
-            fallback_params = IterationParameters(theta=1.0, mu=0.0, nu=0.0)
-            fallback_parameter_diagnostics = _parameter_update_diagnostics(
-                solver.latest_estimates,
-                theta=fallback_params.theta,
-                mu=fallback_params.mu,
-                sigma_theta=solver.sigma_theta,
-                theta_previous=theta_previous,
-                theta_increment=solver.theta_increment,
-            )
-            fallback_saddle, fallback_rhs = _assemble_gateaux_fallback_system(solver, q)
+        if not accepted and requested_params.theta < 1.0:
+            fallback_saddle, fallback_rhs = assemble_saddle_system(solver, q, requested_params)
             fallback_solution = solve_linear_system(
                 solver,
                 fallback_saddle,
                 fallback_rhs,
+                dense_fallback_factory=(
+                    lambda q_current=q.copy(), params_current=requested_params: assemble_saddle_system_dense(
+                        solver, q_current, params_current
+                    )[0]
+                    if isinstance(fallback_saddle, type(solver.linear_mat))
+                    else None
+                ),
             )
             fallback_linear_solve_diagnostics = dict(solver.latest_linear_solve_diagnostics or {})
             fallback_delta_q = fallback_solution[: solver.num_q_dofs]
@@ -1103,17 +1122,17 @@ def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
                 fallback_delta_q,
                 residual_norm,
                 iteration=iteration,
-                params=fallback_params,
-                linearization="gateaux_fallback",
-                parameter_diagnostics=fallback_parameter_diagnostics,
+                params=requested_params,
+                linearization="memo_fallback",
+                parameter_diagnostics=requested_parameter_diagnostics,
             )
             if accepted:
                 delta_q = fallback_delta_q
-                used_params = fallback_params
+                used_params = requested_params
                 used_solution = fallback_solution
                 used_linear_w = fallback_linear_w
-                linearization_used = "gateaux_fallback"
-                used_parameter_diagnostics = fallback_parameter_diagnostics
+                linearization_used = "memo_fallback"
+                used_parameter_diagnostics = requested_parameter_diagnostics
                 used_linear_solve_diagnostics = fallback_linear_solve_diagnostics
         if not accepted:
             raise RuntimeError("Backtracking line search failed to find an admissible decreasing step")
@@ -1130,6 +1149,7 @@ def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
             step_norm=step_norm,
             state_norm=state_norm,
         )
+        solver.latest_requested_parameters = requested_params
         solver.latest_parameters = used_params
         solver.latest_parameter_diagnostics = dict(used_parameter_diagnostics)
         margins = state_margins(solver, q_new)
@@ -1137,7 +1157,7 @@ def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
             {
                 "iteration": iteration,
                 "theta": used_params.theta,
-                "theta_requested": params.theta,
+                "theta_requested": requested_params.theta,
                 "mu": used_params.mu,
                 "nu": used_params.nu,
                 "alpha": alpha,
@@ -1179,7 +1199,7 @@ def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
         )
         q = q_new
         residual_norm = new_residual
-        theta_previous = used_params.theta
+        theta_previous = requested_params.theta
         if should_stop:
             break
     else:

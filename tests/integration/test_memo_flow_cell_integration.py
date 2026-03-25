@@ -59,6 +59,9 @@ def test_public_memo_solver_converges_and_reports_diagnostics(tmp_path, d: int) 
     assert "termination_criterion" in solver.iteration_history[-1]
     assert "residual_converged" in solver.iteration_history[-1]
     assert "step_converged" in solver.iteration_history[-1]
+    assert solver.iteration_history[-1]["linearization"] in {"full_newton", "memo_fallback"}
+    if solver.iteration_history[-1]["linearization"] == "full_newton":
+        assert solver.iteration_history[-1]["theta"] == pytest.approx(1.0)
 
 
 @pytest.mark.slow

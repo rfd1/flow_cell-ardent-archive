@@ -1462,7 +1462,7 @@ class FlowCell:
         kappa = p_f*d_f*k_yy*self.beta*h/mu_g
 
         self.Vg = -assemble_scalar(form(
-            kappa*Pg*lm_g(s, self.b, self.m)*ufl.grad(Pg)*self.dGt
+            kappa*Pg*lm_g_below_cut(s, self.b, self.m)*ufl.grad(Pg)*self.dGt
         ))
         self.Vl = -assemble_scalar(form(
             kappa*self.nu*lm_l__bar*ufl.grad(Pg)*self.dGt

@@ -138,7 +138,7 @@ def test_parameter_update_modes_cover_auto_and_fixed(tmp_path):
 
 
 def test_theory_guided_update_keeps_mu_zero_when_default_margin_is_positive():
-    estimates = _sample_estimates(gamma_G=10.0, gamma_S=5.0, B_G=1.0, B_S=1.0, eta_T=1.0, M_Gamma=2.0, C_LGamma=2.0)
+    estimates = _sample_estimates(gamma_G=10.0, gamma_S=6.0, B_G=1.0, B_S=1.0, eta_T=1.0, M_Gamma=2.0, C_LGamma=2.0)
 
     params, diagnostics = _theory_guided_parameter_update(
         estimates,
@@ -150,12 +150,15 @@ def test_theory_guided_update_keeps_mu_zero_when_default_margin_is_positive():
         nu_min=1.0e-10,
     )
 
-    assert diagnostics["default_liquid_margin"] == pytest.approx(1.0)
-    assert diagnostics["effective_liquid_margin"] == pytest.approx(1.0)
+    assert diagnostics["default_liquid_margin"] == pytest.approx(2.0)
+    assert diagnostics["effective_liquid_margin"] == pytest.approx(2.0)
+    assert diagnostics["full_newton_liquid_margin"] == pytest.approx(1.0)
     assert diagnostics["mu_activated"] is False
+    assert diagnostics["nu_sizing_theta"] == pytest.approx(1.0)
+    assert diagnostics["nu_targets_full_newton"] is True
     assert params.mu == pytest.approx(0.0)
     assert params.theta == pytest.approx(0.2)
-    assert params.nu == pytest.approx(0.4)
+    assert params.nu == pytest.approx(8.0)
 
 
 def test_theory_guided_update_activates_minimal_mu_when_default_margin_fails():
@@ -195,6 +198,31 @@ def test_theory_guided_update_uses_effective_liquid_margin_for_theta_cap():
     assert diagnostics["effective_liquid_margin"] == pytest.approx(1.0)
     assert diagnostics["theta_bound_s"] == pytest.approx(0.45)
     assert params.theta == pytest.approx(0.45)
+
+
+def test_theory_guided_update_sizes_nu_against_full_newton_attempt():
+    estimates = _sample_estimates(gamma_G=10.0, gamma_S=6.0, B_G=1.0, B_S=1.0, eta_T=1.0, M_Gamma=3.0, C_LGamma=2.0)
+
+    params, diagnostics = _theory_guided_parameter_update(
+        estimates,
+        sigma_theta=0.9,
+        rho=0.5,
+        theta_previous=0.0,
+        theta_increment=0.2,
+        mu_min=0.0,
+        nu_min=1.0e-10,
+    )
+
+    requested_theta_nu = (params.theta * estimates.M_Gamma) ** 2 * estimates.C_LGamma**2 / (
+        4.0 * 0.5 * max(diagnostics["m_S_theta_safe"], 1.0e-12)
+    )
+
+    assert params.theta == pytest.approx(0.2)
+    assert diagnostics["full_newton_liquid_margin"] == pytest.approx(1.0)
+    assert diagnostics["nu_sizing_theta"] == pytest.approx(1.0)
+    assert diagnostics["nu_targets_full_newton"] is True
+    assert params.nu == pytest.approx(18.0)
+    assert params.nu > requested_theta_nu
 
 
 def test_theory_guided_update_respects_fixed_overrides():

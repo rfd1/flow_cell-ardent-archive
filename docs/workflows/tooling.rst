@@ -58,4 +58,4 @@ site stays light and reproducible:
 
    make latex
    make latexdiff LATEXDIFF_BASE=HEAD~1
-   ./scripts/build_paper.sh wellposedness_final.tex
+   ./scripts/build_paper.sh memo-new-linearization.tex

@@ -155,6 +155,31 @@ def test_active_paper_scripts_use_theory_guided_auto_controls() -> None:
     assert convergence_controls.termination_criterion == "residual_and_step"
 
 
+def test_convergence_script_roundtrips_cached_state(tmp_path) -> None:
+    convergence = _load_module("test_convergence_state_cache_script", "scripts/run_flow_cell_unstructured_convergence.py")
+    path = tmp_path / "state-r0.npz"
+    state = MemoState(
+        P=np.array([1.0, 2.0]),
+        S=np.array([0.1, 0.2]),
+        V_G=np.array([3.0, 4.0, 5.0]),
+        V_S=np.array([6.0, 7.0]),
+        T=np.array([0.9]),
+        U_G=np.array([8.0, 9.0]),
+        U_L=np.array([10.0, 11.0]),
+    )
+
+    convergence._save_state(path, state)
+    loaded = convergence._load_state(path)
+
+    np.testing.assert_allclose(loaded.P, state.P)
+    np.testing.assert_allclose(loaded.S, state.S)
+    np.testing.assert_allclose(loaded.V_G, state.V_G)
+    np.testing.assert_allclose(loaded.V_S, state.V_S)
+    np.testing.assert_allclose(loaded.T, state.T)
+    np.testing.assert_allclose(loaded.U_G, state.U_G)
+    np.testing.assert_allclose(loaded.U_L, state.U_L)
+
+
 def test_convergence_script_writes_diagnostics_sidecars(tmp_path) -> None:
     convergence = _load_module("test_convergence_diag_script", "scripts/run_flow_cell_unstructured_convergence.py")
 
@@ -166,8 +191,8 @@ def test_convergence_script_writes_diagnostics_sidecars(tmp_path) -> None:
             self.iteration_history = [
                 {
                     "iteration": 0,
-                    "linearization": "memo",
-                    "theta": 0.2,
+                    "linearization": "full_newton",
+                    "theta": 1.0,
                     "theta_requested": 0.2,
                     "mu": 0.0,
                     "nu": 1.0e-3,
@@ -187,8 +212,8 @@ def test_convergence_script_writes_diagnostics_sidecars(tmp_path) -> None:
                 },
                 {
                     "iteration": 1,
-                    "linearization": "gateaux_fallback",
-                    "theta": 1.0,
+                    "linearization": "memo_fallback",
+                    "theta": 0.1,
                     "theta_requested": 0.1,
                     "mu": 0.0,
                     "nu": 0.0,
@@ -226,7 +251,10 @@ def test_convergence_script_writes_diagnostics_sidecars(tmp_path) -> None:
                 "controls": Controls(),
                 "outlet_observables": Outlet(),
                 "final_residual": 1.0e-6,
+                "used_full_newton": True,
+                "used_memo_fallback": True,
                 "fallback_to_full_newton": True,
+                "fallback_to_memo": True,
                 "termination_reason": "residual_and_step",
             }
 
@@ -243,12 +271,16 @@ def test_convergence_script_writes_diagnostics_sidecars(tmp_path) -> None:
         iteration_rows = list(csv.DictReader(handle))
 
     assert len(summary_rows) == 1
-    assert summary_rows[0]["final_linearization"] == "gateaux_fallback"
+    assert summary_rows[0]["used_full_newton"] == "True"
+    assert summary_rows[0]["used_memo_fallback"] == "True"
+    assert summary_rows[0]["fallback_to_full_newton"] == "True"
+    assert summary_rows[0]["fallback_to_memo"] == "True"
+    assert summary_rows[0]["final_linearization"] == "memo_fallback"
     assert summary_rows[0]["final_linear_backend_used"] == "dense"
     assert summary_rows[0]["final_linear_solve_retry_used"] == "True"
     assert len(iteration_rows) == 2
-    assert iteration_rows[0]["linearization"] == "memo"
-    assert iteration_rows[1]["linearization"] == "gateaux_fallback"
+    assert iteration_rows[0]["linearization"] == "full_newton"
+    assert iteration_rows[1]["linearization"] == "memo_fallback"
     assert iteration_rows[1]["linear_ksp_reason_name"] == "CONVERGED_ITS"
 
 

@@ -1083,11 +1083,11 @@ _ITERATIVE_KSP_DEFAULTS: dict[str, str | float | int] = {
     "pc_fieldsplit_type": "schur",
     "pc_fieldsplit_schur_fact_type": "full",
     "pc_fieldsplit_schur_precondition": "selfp",
-    "fieldsplit_0_ksp_type": "preonly",
-    "fieldsplit_0_pc_type": "ilu",
-    "fieldsplit_1_ksp_type": "preonly",
-    "fieldsplit_1_pc_type": "jacobi",
 }
+# NOTE: Sub-KSP options (fieldsplit_0_*, fieldsplit_1_*) are configured
+# programmatically in _solve_with_iterative_ksp rather than via the PETSc
+# options database, because PCFieldSplitSetIS creates sub-KSPs before
+# PCSetUp assigns them their options prefixes.
 
 
 def _solve_with_iterative_ksp(
@@ -1125,6 +1125,19 @@ def _solve_with_iterative_ksp(
     iterations: int | None = None
     try:
         ksp.setFromOptions()
+        ksp.setUp()
+
+        # Configure sub-KSPs programmatically.  PCFieldSplitSetIS creates
+        # sub-KSPs *before* PCSetUp assigns their options prefixes, so the
+        # prefixed options in the database are never consumed.  After setUp
+        # the sub-KSPs exist and can be configured via the API directly.
+        sub_ksps = pc.getFieldSplitSubKSP()
+        if len(sub_ksps) >= 2:
+            sub_ksps[0].setType("preonly")
+            sub_ksps[0].getPC().setType("ilu")
+            sub_ksps[1].setType("preonly")
+            sub_ksps[1].getPC().setType("jacobi")
+
         ksp.solve(rhs_vec, sol_vec)
         reason = int(ksp.getConvergedReason())
         iterations = int(ksp.getIterationNumber())

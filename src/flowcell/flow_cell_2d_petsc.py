@@ -30,11 +30,11 @@ At iterate :math:`q_h^n`, the code evaluates the requested frozen linearization
    + \mu^n (T_h, \hat T_h)_{\Gamma_{\mathrm{out}}}
    + \nu^n (V_{G,h}\cdot n, \hat V_{G,h}\cdot n)_{\Gamma_{\mathrm{out}}}.
 
-The outer iteration nevertheless attempts the exact mixed Newton step first,
-using the requested ``mu``/``nu`` regularization and recording the requested
-``theta`` only as a diagnostic/fallback control. The implementation is
-intentionally serial, dense, and explicit. It is a reference backend for
-validation and manuscript-aligned development, not a scalable production code.
+The outer iteration attempts the requested memo linearization first and falls
+back to the exact Gateaux/Newton system only when the memo direction does not
+pass the admissible descent search. The implementation is intentionally
+serial, dense, and explicit. It is a reference backend for validation and
+manuscript-aligned development, not a scalable production code.
 """
 
 from __future__ import annotations
@@ -124,7 +124,7 @@ class FlowCellPETSc2D:
     - assemble the constant mixed operators,
     - form the requested frozen linearization and exact Gateaux matrix,
     - construct/transfer admissible states,
-    - run the safeguarded full-Newton-first outer iteration,
+    - run the safeguarded memo-first outer iteration with Gateaux fallback,
     - inspect outlet observables and solver diagnostics.
     """
 

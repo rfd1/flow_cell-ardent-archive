@@ -1074,22 +1074,6 @@ def _create_saddle_field_ises(solver) -> tuple[PETSc.IS, PETSc.IS]:
     return q_is, w_is
 
 
-_ITERATIVE_KSP_DEFAULTS: dict[str, str | float | int] = {
-    "ksp_type": "gmres",
-    "ksp_rtol": 1.0e-10,
-    "ksp_atol": 1.0e-12,
-    "ksp_max_it": 1000,
-    "pc_type": "fieldsplit",
-    "pc_fieldsplit_type": "schur",
-    "pc_fieldsplit_schur_fact_type": "full",
-    "pc_fieldsplit_schur_precondition": "selfp",
-}
-# NOTE: Sub-KSP options (fieldsplit_0_*, fieldsplit_1_*) are configured
-# programmatically in _solve_with_iterative_ksp rather than via the PETSc
-# options database, because PCFieldSplitSetIS creates sub-KSPs before
-# PCSetUp assigns them their options prefixes.
-
-
 def _solve_with_iterative_ksp(
     solver,
     matrix: PETSc.Mat,
@@ -1108,13 +1092,23 @@ def _solve_with_iterative_ksp(
     ksp.setOperators(matrix)
     ksp.setOptionsPrefix(prefix)
 
-    merged_options = dict(_ITERATIVE_KSP_DEFAULTS)
-    merged_options.update(solver.petsc_options)
-    option_keys = _apply_prefixed_petsc_options(prefix, merged_options)
+    # Configure KSP and PC types programmatically (matching the pattern used
+    # by the sparse solver in _solve_with_petsc_ksp).  The PETSc options
+    # database with prefixPush/setFromOptions is unreliable for setting
+    # fundamental types in some petsc4py versions.
+    ksp.setType("gmres")
+    ksp.setTolerances(rtol=1e-10, atol=1e-12, max_it=1000)
 
     q_is, w_is = _create_saddle_field_ises(solver)
     pc = ksp.getPC()
+    pc.setType("fieldsplit")
     pc.setFieldSplitIS(("0", q_is), ("1", w_is))
+    pc.setFieldSplitType(PETSc.PC.CompositeType.SCHUR)
+    pc.setFieldSplitSchurFactType(PETSc.PC.FieldSplitSchurFactType.FULL)
+    pc.setFieldSplitSchurPreType(PETSc.PC.SchurPreType.SELFP, None)
+
+    # Allow user overrides via the PETSc options database.
+    option_keys = _apply_prefixed_petsc_options(prefix, dict(solver.petsc_options))
 
     rhs_arr = rhs_vec.getArray(readonly=False)
     rhs_arr[:] = rhs

@@ -110,14 +110,26 @@ class MemoDiagnostics:
     controls: IterationControls
     outlet_observables: OutletObservables
     final_residual: float
-    fallback_to_full_newton: bool
-    fallback_to_memo: bool = False
+    used_full_newton: bool
+    used_memo_fallback: bool = False
     residual_history: list[float] = field(default_factory=list)
     accepted_step_lengths: list[float] = field(default_factory=list)
     line_search_rejections: list[int] = field(default_factory=list)
     admissibility_margins: list[dict[str, float]] = field(default_factory=list)
     raw_iteration_history: list[dict] = field(default_factory=list)
     raw_line_search_history: list[dict] = field(default_factory=list)
+
+    @property
+    def fallback_to_full_newton(self) -> bool:
+        """Deprecated compatibility alias for ``used_full_newton``."""
+
+        return self.used_full_newton
+
+    @property
+    def fallback_to_memo(self) -> bool:
+        """Deprecated compatibility alias for ``used_memo_fallback``."""
+
+        return self.used_memo_fallback
 
     @classmethod
     def from_solver(
@@ -161,8 +173,8 @@ class MemoDiagnostics:
             controls=solver.current_iteration_controls(),
             outlet_observables=outlet_observables,
             final_residual=float(summary["final_residual"]),
-            fallback_to_full_newton=bool(summary["fallback_to_full_newton"]),
-            fallback_to_memo=bool(summary.get("fallback_to_memo", False)),
+            used_full_newton=bool(summary.get("used_full_newton", summary["fallback_to_full_newton"])),
+            used_memo_fallback=bool(summary.get("used_memo_fallback", summary.get("fallback_to_memo", False))),
             residual_history=residual_history,
             accepted_step_lengths=step_lengths,
             line_search_rejections=rejections,

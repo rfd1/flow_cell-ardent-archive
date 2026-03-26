@@ -36,8 +36,9 @@ The main public objects are:
 
 ``MemoDiagnostics``
    Summarizes one solve: residual history, accepted step sizes, line-search
-   rejections, admissibility margins, outlet data, and whether the fallback
-   linearization was used.
+   rejections, admissibility margins, outlet data, and whether accepted
+   iterations used the ``full_newton`` path, the ``memo_fallback`` path, or
+   both. Deprecated ``fallback_to_*`` aliases are retained for compatibility.
 
 Code Layout
 -----------
@@ -88,21 +89,25 @@ What The Unknowns Mean
 Outer Iteration
 ---------------
 
-The active solver follows the memo iteration structure.
+The active solver follows a full-Newton-first memo workflow.
 
 1. Start from an admissible state.
 2. Freeze coefficients at the current iterate.
-3. Choose ``theta``, ``mu``, and ``nu``.
-4. Assemble the linearized saddle system.
-5. Solve the linear system with PETSc KSP.
-6. Apply admissibility-aware backtracking.
-7. Accept the step, update the state, and record diagnostics.
+3. Choose requested ``theta``, ``mu``, and ``nu`` from the memo control rule.
+4. Assemble and solve the regularized full Newton mixed system with
+   ``theta = 1`` and the requested ``mu``/``nu``.
+5. Apply admissibility-aware Armijo backtracking.
+6. If that accepted step fails and the requested ``theta < 1``, retry with the
+   memo fallback linearization.
+7. Accept the step, update the state, and record which linearization was used.
 8. Stop when the residual or step size satisfies the memo tolerances.
 
 The default ``parameter_update="auto"`` path implements the theory-guided
 adaptive rule documented in the paper appendix. In that rule, ``mu`` is an
 optional outlet-``T`` safeguard that is usually zero and is activated only when
-the default liquid trace margin becomes nonpositive.
+the default liquid trace margin becomes nonpositive, while ``nu`` is kept
+positive to regularize the mixed Newton subproblem used by the first-attempt
+full Newton solve.
 
 Where ``theta``, ``mu``, and ``nu`` Enter
 -----------------------------------------
@@ -111,8 +116,8 @@ Where ``theta``, ``mu``, and ``nu`` Enter
    Scales the nonlinear block ``a_N^n`` in the frozen linearization.
 
 ``nu``
-   Adds the outlet-flux regularization term used in the memo well-posedness and
-   safeguarded solver analysis.
+   Adds the outlet-flux regularization term used in the frozen-subproblem
+   well-posedness argument and in the safeguarded full-Newton-first solver.
 
 ``mu``
    Is the optional outlet-``T`` safeguard. It is carried by the controls even
@@ -141,20 +146,21 @@ Paper Workflow
 
 The active paper-facing scripts are:
 
-``scripts/run_flow_cell_unstructured_convergence.py``
-   Runs the memo convergence study and writes CSVs using the theory-guided
-   adaptive controls.
-
-``scripts/plot_flowcell.py``
-   Builds convergence and bottom-velocity figures from those CSVs.
-
 ``scripts/run_memo_manufactured_convergence.py``
-   Runs the internal frozen or nonlinear manufactured benchmark and writes
-   per-level error tables plus fitted-rate CSVs.
+   Runs the primary manufactured-solution validation benchmark for the paper and
+   writes per-level error tables plus fitted-rate CSVs.
 
 ``scripts/plot_memo_manufactured.py``
-   Builds manufactured-benchmark error and solver-diagnostic figures from those
-   CSVs.
+   Builds the manufactured-benchmark error and solver-diagnostic figures used by
+   the main validation story.
+
+``scripts/run_flow_cell_unstructured_convergence.py``
+   Runs the physical flow-cell mesh-sensitivity and solver-diagnostics study
+   with the same controls. It is not the primary accuracy-validation path.
+
+``scripts/plot_flowcell.py``
+   Builds the physical-study mesh-sensitivity and bottom-velocity figures from
+   those CSVs.
 
 ``research/experiments/compare_to_flow_cell/run.py``
    Runs the compare-to-measurement sweep with the same adaptive controls.

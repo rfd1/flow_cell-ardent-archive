@@ -132,11 +132,9 @@ elif command -v pdflatex >/dev/null 2>&1; then
     run_pdflatex
     run_pdflatex
   fi
-elif command -v docker >/dev/null 2>&1; then
-  exec "$SCRIPT_DIR/build_paper_docker.sh" "$DOC"
 else
   echo "No LaTeX toolchain found." >&2
-  echo "Rebuild the devcontainer to install TeX, or use build_paper_docker.sh on a host with Docker." >&2
+  echo "Rebuild the devcontainer to install TeX, or run this script on a host with latexmk/pdflatex installed." >&2
   exit 1
 fi
 

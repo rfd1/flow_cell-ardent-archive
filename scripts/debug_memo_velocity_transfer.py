@@ -22,7 +22,7 @@ For a chosen coarse/fine pair, the script reports:
 - simple amplification ratios showing how much larger the reconstructed
   ``w``-error is than the primary ``q``-error;
 - solver diagnostics for both levels so we can tell whether either level
-  relied on the Newton/Gateaux fallback path.
+  used the primary full-Newton path, the memo-fallback path, or both.
 
 The output is written as a JSON artifact under ``artifacts/simulations/`` so it
 can be inspected from the IDE without re-running the solve.
@@ -170,11 +170,14 @@ def _solver_summary(level: convergence.SolvedLevel) -> dict[str, object]:
         "iteration_count": len(level.solver.iteration_history),
         "adaptive_iteration_count": len(level.solver.adaptive_iteration_history),
         "final_residual": float(diagnostics.final_residual),
+        "used_full_newton": bool(diagnostics.used_full_newton),
+        "used_memo_fallback": bool(diagnostics.used_memo_fallback),
         "fallback_to_full_newton": bool(diagnostics.fallback_to_full_newton),
+        "fallback_to_memo": bool(diagnostics.fallback_to_memo),
         "theta": float(diagnostics.controls.theta),
         "mu": float(diagnostics.controls.mu),
         "nu": float(diagnostics.controls.nu),
-        "final_linearization": final.get("linearization"),
+        "final_linearization": convergence._normalized_linearization_label(final.get("linearization")),
         "final_linear_backend_used": final.get("linear_backend_used"),
         "final_linear_factor_solver_used": final.get("linear_factor_solver_used"),
         "final_linear_ksp_reason_name": final.get("linear_ksp_reason_name"),

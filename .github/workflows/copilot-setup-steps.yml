@@ -5,10 +5,14 @@ on:
   push:
     paths:
       - .github/workflows/copilot-setup-steps.yml
+      - pyproject.toml
+      - setup.py
       - tools/setup.sh
   pull_request:
     paths:
       - .github/workflows/copilot-setup-steps.yml
+      - pyproject.toml
+      - setup.py
       - tools/setup.sh
 
 jobs:

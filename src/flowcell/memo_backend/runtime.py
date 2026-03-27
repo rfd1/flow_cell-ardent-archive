@@ -8,7 +8,7 @@ from functools import lru_cache
 
 
 _VALID_KERNEL_BACKENDS = {"auto", "python", "native"}
-_VALID_LINEAR_SOLVER_BACKENDS = {"auto", "dense", "sparse"}
+_VALID_LINEAR_SOLVER_BACKENDS = {"auto", "dense", "sparse", "iterative"}
 _SPARSE_FACTOR_SOLVER_CANDIDATES = ("mumps", "superlu_dist")
 _DEFAULT_KERNEL_BACKEND = "native"
 _DEFAULT_LINEAR_SOLVER_BACKEND = "sparse"
@@ -81,6 +81,9 @@ def resolve_linear_solver_backend() -> tuple[str, str | None]:
     if requested == "dense":
         return "dense", None
 
+    if requested == "iterative":
+        return "iterative", None
+
     available = available_sparse_factor_solvers()
     if available:
         return "sparse", available[0]
@@ -103,6 +106,9 @@ def configure_solver_runtime(solver) -> None:
     linear_backend_name, factor_solver = resolve_linear_solver_backend()
     solver.memo_linear_solver_backend = linear_backend_name
     solver.memo_factor_solver_type = factor_solver
-    solver.memo_sparse_factor_solver_candidates = (
-        available_sparse_factor_solvers() if linear_backend_name == "sparse" else ()
-    )
+    if linear_backend_name == "iterative":
+        solver.memo_sparse_factor_solver_candidates = ()
+    else:
+        solver.memo_sparse_factor_solver_candidates = (
+            available_sparse_factor_solvers() if linear_backend_name == "sparse" else ()
+        )

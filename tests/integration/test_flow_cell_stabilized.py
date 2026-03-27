@@ -6,7 +6,7 @@ import pytest
 
 pytest.importorskip("multiphenicsx")
 
-from flowcell.flow_cell import FlowCell, Parameters
+from flowcell.flow_cell import FlowCell, Parameters  # noqa: E402
 
 
 os.environ.setdefault("HDF5_USE_FILE_LOCKING", "FALSE")

@@ -2005,7 +2005,10 @@ In practice, we first try the full trial step $\alpha^n=1$ and reduce
 $\alpha^n$ as needed until the trial state is admissible in its $q$-component
 and satisfies the chosen residual acceptance test. In the computations
 considered here, the finite-dimensional linear saddle-point system is assembled
-explicitly and solved by QR factorization.
+explicitly. On coarse meshes the system is solved by direct LU or QR
+factorization; on finer meshes the block structure is exploited via
+a GMRES Krylov solver preconditioned by a Schur complement fieldsplit as
+described below.
 
 For this local discussion let
 $\mathcal{U}_h\subset Q_h\times W_h$ be an open set and let
@@ -2291,6 +2294,72 @@ with the local admissible backtracking and exact-Newton descent statements used
 to motivate the damped iteration. Convergence rates for companion continuous
 problems and the fully nonlinear iteration are deferred to later analytic and
 numerical work.
+
+\subsection{Block Structure and Iterative Linear Solver}
+\label{subsec:iterative-solver}
+
+At each Newton iteration the subproblem
+\eqref{eqs:linearized-subproblem-augmented} requires solving a
+finite-dimensional saddle-point system. After basis expansion in
+$Q_h\times W_h$ the system takes the $2\times 2$ block form
+\begin{equation}
+    \label{eq:memo-saddle-block-system}
+    \underbrace{
+    \begin{bmatrix}
+        \mat{A}^n_{\nu_h} & \mat{B}^\top \\
+        \mat{B} & \mat{0}
+    \end{bmatrix}}_{\eqqcolon\, \mat{K}^n}
+    \begin{bmatrix}
+        \delta \vect{q} \\
+        \delta \vect{w}
+    \end{bmatrix}
+    =
+    \begin{bmatrix}
+        \vect{f}^n \\
+        \vect{g}^n
+    \end{bmatrix},
+\end{equation}
+where $\mat{A}^n_{\nu_h}\in\mathbb{R}^{N_h\times N_h}$ is the
+assembled matrix of the augmented bilinear form
+$a_{\nu_h}^n$, $\mat{B}\in\mathbb{R}^{M_h\times N_h}$ encodes the
+mixed constraint $b$, the right-hand side $\vect{f}^n$ collects the
+negative nonlinear residual $-\mathcal{A}(q^n;\widehat{q})-b(\widehat{q},w^n)$,
+and $\vect{g}^n$ collects the constraint defect
+$\ell(\widehat{w})-b(q^n,\widehat{w})$.
+
+For small meshes a direct QR or LU factorization of $\mat{K}^n$ is adequate.
+However the $\mathcal{O}(N_h^2)$ memory of the dense factorization limits the
+refinement levels that can be reached in practice. To extend the range of
+tractable mesh sizes we exploit the saddle-point
+structure~\eqref{eq:memo-saddle-block-system} and solve with a preconditioned
+Krylov iteration. Specifically, we apply GMRES to $\mat{K}^n$ with the
+block-triangular Schur complement preconditioner
+\begin{equation}
+    \label{eq:memo-fieldsplit-pc}
+    \mat{P}^n =
+    \begin{bmatrix}
+        \widetilde{\mat{A}}^n & \mat{B}^\top \\
+        \mat{0} & -\widetilde{\mat{S}}^n
+    \end{bmatrix},
+\end{equation}
+where $\widetilde{\mat{A}}^n$ approximates $\mat{A}^n_{\nu_h}$ (e.g.\ via
+an incomplete LU factorization) and $\widetilde{\mat{S}}^n$ approximates the
+Schur complement
+\begin{equation}
+    \label{eq:memo-schur-complement}
+    \mat{S}^n \coloneqq \mat{B}\left(\mat{A}^n_{\nu_h}\right)^{-1}\mat{B}^\top.
+\end{equation}
+In PETSc, this is realized by configuring the linear solver
+as a GMRES KSP with a \texttt{fieldsplit} preconditioner of type
+\texttt{schur}, with the field index sets identifying the
+$q$-unknowns (indices $0,\dots,N_h-1$) and $w$-unknowns
+(indices $N_h,\dots,N_h+M_h-1$). The inner preconditioner for the
+$(0,0)$-block uses an ILU factorization, and the Schur complement
+block uses a self-preconditioning approximation. The resulting iterative
+solver requires only sparse matrix--vector products and forward/back-solves
+with the sub-block approximations, reducing memory to
+$\mathcal{O}(\mathrm{nnz}(\mat{K}^n))$ and making finer refinement levels
+accessible.
 
 \subsection{Manufactured benchmark for the frozen linearized problem}
 For code-level validation of the frozen operator, we use a manufactured

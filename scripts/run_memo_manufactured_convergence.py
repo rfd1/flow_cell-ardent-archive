@@ -264,7 +264,7 @@ def main() -> None:
     parser.add_argument("--rate-fit-count", type=int, default=3, help="How many finest levels to use for slope fits.")
     parser.add_argument(
         "--linear-backend",
-        choices=("dense", "sparse"),
+        choices=("dense", "sparse", "iterative"),
         default="dense",
         help="Linear solver backend for the manufactured study.",
     )

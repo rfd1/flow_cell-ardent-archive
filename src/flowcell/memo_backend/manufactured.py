@@ -429,9 +429,13 @@ def _make_solver(
         solver.memo_linear_solver_backend = "sparse"
         solver.memo_factor_solver_type = sparse_candidates[0]
         solver.memo_sparse_factor_solver_candidates = sparse_candidates
+    elif linear_solver_backend == "iterative":
+        solver.memo_linear_solver_backend = "iterative"
+        solver.memo_factor_solver_type = None
+        solver.memo_sparse_factor_solver_candidates = ()
     else:
         raise ValueError(
-            "linear_solver_backend must be 'dense' or 'sparse', "
+            "linear_solver_backend must be 'dense', 'sparse', or 'iterative', "
             f"got {linear_solver_backend!r}"
         )
     solver.memo_allow_dense_fallback = True

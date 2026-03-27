@@ -4,6 +4,8 @@ import os
 
 import pytest
 
+pytest.importorskip("multiphenicsx")
+
 from flowcell.flow_cell import FlowCell, Parameters
 
 

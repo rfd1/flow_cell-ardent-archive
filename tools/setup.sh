@@ -326,12 +326,18 @@ verify_base_solver_stack() {
 import dolfinx
 import gmsh
 import mpi4py
+import numpy as np
 import petsc4py
+from petsc4py import PETSc
 
 print("dolfinx", dolfinx.__version__)
 print("gmsh", getattr(gmsh, "__version__", "unknown"))
 print("mpi4py", mpi4py.__version__)
 print("petsc4py", petsc4py.__version__)
+print("PETSc.ScalarType", np.dtype(PETSc.ScalarType).name)
+print("PETSc.RealType", np.dtype(PETSc.RealType).name)
+print("dolfinx.default_scalar_type", np.dtype(dolfinx.default_scalar_type).name)
+print("dolfinx.default_real_type", np.dtype(dolfinx.default_real_type).name)
 PY
 }
 
@@ -527,12 +533,18 @@ import adios4dolfinx
 import dolfinx
 import flowcell
 import multiphenicsx
+import numpy as np
+from petsc4py import PETSc
 
 print("adios2", getattr(adios2, "__version__", "unknown"))
 print("dolfinx", dolfinx.__version__)
 print("adios4dolfinx", adios4dolfinx.__version__)
 print("multiphenicsx", multiphenicsx.__file__)
 print("flowcell", flowcell.__file__)
+print("PETSc.ScalarType", np.dtype(PETSc.ScalarType).name)
+print("PETSc.RealType", np.dtype(PETSc.RealType).name)
+print("dolfinx.default_scalar_type", np.dtype(dolfinx.default_scalar_type).name)
+print("dolfinx.default_real_type", np.dtype(dolfinx.default_real_type).name)
 PY
 }
 

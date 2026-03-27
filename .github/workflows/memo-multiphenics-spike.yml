@@ -1,0 +1,58 @@
+name: Memo Multiphenics Spike
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".devcontainer/**"
+      - ".github/workflows/memo-multiphenics-spike.yml"
+      - "src/flowcell/memo_backend/**"
+      - "tests/integration/test_memo_backend_multiphenicsx_experimental.py"
+      - "tools/check_float64_runtime.py"
+      - "tools/setup.sh"
+  pull_request:
+    paths:
+      - ".devcontainer/**"
+      - ".github/workflows/memo-multiphenics-spike.yml"
+      - "src/flowcell/memo_backend/**"
+      - "tests/integration/test_memo_backend_multiphenicsx_experimental.py"
+      - "tools/check_float64_runtime.py"
+      - "tools/setup.sh"
+
+permissions:
+  contents: read
+
+jobs:
+  spike:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build float64 spike image
+        run: |
+          docker build -f .devcontainer/Dockerfile -t flowcell-memo-multiphenics-spike .
+
+      - name: Bootstrap branch environment
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace-flowcell" \
+            -w /workspace-flowcell \
+            flowcell-memo-multiphenics-spike \
+            bash ./tools/setup.sh
+
+      - name: Run float64 runtime probe
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace-flowcell" \
+            -w /workspace-flowcell \
+            flowcell-memo-multiphenics-spike \
+            bash -lc '. ./.codex/op_highfidelity_env.sh && python tools/check_float64_runtime.py --with-multiphenicsx'
+
+      - name: Run targeted spike tests
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace-flowcell" \
+            -w /workspace-flowcell \
+            flowcell-memo-multiphenics-spike \
+            bash -lc '. ./.codex/op_highfidelity_env.sh && pytest tests/integration/test_memo_backend_multiphenicsx_experimental.py tests/integration/test_memo_backend_manufactured.py -k "multiphenicsx or manufactured_frozen_linearized_refinement_reduces_primary_errors" -vv -x'

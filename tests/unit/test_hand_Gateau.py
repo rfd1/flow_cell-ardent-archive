@@ -38,7 +38,7 @@ def get_scipy_csr_from_petsc(petsc_mat):
 
 def test_linear():
     domain = mesh.create_unit_interval(MPI.COMM_WORLD, 10)
-    V = functionspace(domain, ("CG", 1))
+    V = functionspace(domain, ("Lagrange", 1))
 
     u = fem.Function(V)
     f = fem.Constant(domain, default_scalar_type(-6))
@@ -72,7 +72,7 @@ def test_linear():
 
 def test_nonlinear():
     domain = mesh.create_unit_interval(MPI.COMM_WORLD, 10)
-    V = functionspace(domain, ("CG", 1))
+    V = functionspace(domain, ("Lagrange", 1))
 
     u = fem.Function(V)
     f = fem.Constant(domain, default_scalar_type(-6))

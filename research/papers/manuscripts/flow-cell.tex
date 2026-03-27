@@ -830,6 +830,63 @@ The resulting algorithm is:
     \item Stop when both the nonlinear residual and the accepted correction are below the prescribed tolerances.
 \end{enumerate}
 
+\paragraph{Block structure and iterative linear solver.}
+At each Newton step, step~3 requires solving the linearized
+saddle-point system~\eqref{eqs:linearized-subproblem-augmented}. After
+basis expansion the finite-dimensional system takes the $2\times 2$
+block form
+\begin{equation}
+    \label{eq:saddle-block-system}
+    \underbrace{
+    \begin{bmatrix}
+        \mat{A}^n_{\nu_h} & \mat{B}^\top \\
+        \mat{B} & \mat{0}
+    \end{bmatrix}}_{\eqqcolon\, \mat{K}^n}
+    \begin{bmatrix}
+        \delta \vect{q} \\
+        \delta \vect{w}
+    \end{bmatrix}
+    =
+    \begin{bmatrix}
+        \vect{f}^n \\
+        \vect{g}^n
+    \end{bmatrix},
+\end{equation}
+where $\mat{A}^n_{\nu_h}\in\mathbb{R}^{N_h\times N_h}$ is the
+assembled matrix of the augmented bilinear form
+$a_{\nu_h}^n$, $\mat{B}\in\mathbb{R}^{M_h\times N_h}$ encodes the
+mixed constraint $b$, and the right-hand-side vectors $\vect{f}^n$,
+$\vect{g}^n$ collect the nonlinear residual and constraint defect
+at iterate~$n$.
+
+For small meshes, a direct QR or LU factorization of $\mat{K}^n$
+is adequate, but the $\mathcal{O}(N_h^2)$ storage of the dense
+factorization limits the refinement levels reachable in practice. To
+extend the range of tractable mesh sizes we exploit the block
+structure~\eqref{eq:saddle-block-system} and solve with a Krylov
+method preconditioned by a Schur complement fieldsplit. Specifically,
+we apply GMRES to $\mat{K}^n$ with the block preconditioner
+\begin{equation}
+    \label{eq:fieldsplit-pc}
+    \mat{P}^n =
+    \begin{bmatrix}
+        \widetilde{\mat{A}}^n & \mat{B}^\top \\
+        \mat{0} & -\widetilde{\mat{S}}^n
+    \end{bmatrix},
+\end{equation}
+where $\widetilde{\mat{A}}^n$ approximates $\mat{A}^n_{\nu_h}$
+(typically via an incomplete LU factorization) and
+\begin{equation}
+    \label{eq:schur-complement}
+    \mat{S}^n \coloneqq \mat{B}\left(\mat{A}^n_{\nu_h}\right)^{-1}\mat{B}^\top
+\end{equation}
+is the Schur complement, approximated in the preconditioner by
+$\widetilde{\mat{S}}^n$. The resulting iterative solver requires
+only sparse matrix--vector products and forward/back-solves
+with the sub-block approximations, reducing memory to
+$\mathcal{O}(\mathrm{nnz}(\mat{K}^n))$ and making finer
+refinement levels accessible.
+
     \section{Numerical Experiments}
     A variety of numerical experiments were performed to assess the
     accuracy and robustness of the mixed finite element method and

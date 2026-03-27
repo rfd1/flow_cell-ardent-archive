@@ -19,15 +19,17 @@ jobs:
     container:
       image: dolfinx/dolfinx:v0.10.0-r1
       options: --user root
+      credentials:
+        username: ${{ secrets.DOCKERHUB_USERNAME }}
+        password: ${{ secrets.DOCKERHUB_TOKEN }}
 
     steps:
     - uses: actions/checkout@v4
-    - name: Install repo dependencies
-      run: |
-        python -m pip install --upgrade pip
-        python -m pip install -e ".[dev]"
+    - name: Bootstrap FEM stack
+      run: bash ./tools/setup.sh
     - name: Lint with flake8
       run: |
+        . ./.codex/op_highfidelity_env.sh
         python -m pip install flake8
         # stop the build if there are Python syntax errors or undefined names
         flake8 src/ tests/ scripts/ research/experiments/compare_to_flow_cell/ --count --select=E9,F63,F7,F82 --show-source --statistics
@@ -35,5 +37,6 @@ jobs:
         flake8 src/ tests/ scripts/ research/experiments/compare_to_flow_cell/ --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
     - name: Test with pytest
       run: |
+        . ./.codex/op_highfidelity_env.sh
         python -m pip install pytest-timeout
         pytest tests/unit tests/integration --timeout=3600

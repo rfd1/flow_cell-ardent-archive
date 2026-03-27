@@ -32,14 +32,6 @@ Common Commands
 - `make latex DOC=memo-new-linearization.tex`: build a supporting solver note
 - `./scripts/build_paper.sh presentation-aiche.tex`: build a slide deck or manuscript by name
 
-Agent Environments
-------------------
-
-- Local Codex and GitHub Copilot work best when the repo is opened in the devcontainer, which builds on `dolfinx/dolfinx:v0.10.0-r1` and installs the FEM stack plus `multiphenicsx`.
-- GitHub Copilot coding agent bootstraps the hosted FEM environment through `.github/workflows/copilot-setup-steps.yml`, which runs `./tools/setup.sh` before the agent starts.
-- Codex cloud environments should use `./tools/setup.sh` as the setup script. For follow-up runs on a cached container, `SKIP_APT=1 ./tools/setup.sh` is the intended maintenance command.
-- The editable package install in `pyproject.toml` only covers the pure-Python repo dependencies; the FEM stack remains an environment concern by design.
-
 Workflow Notes
 --------------
 

@@ -1030,6 +1030,7 @@ def solver_diagnostics(solver, state: MemoState | None = None) -> dict[str, floa
     )
     diagnostics = {
         "backend": "memo_reference_petsc2d",
+        "implementation_backend": getattr(solver, "memo_implementation_backend", "reference"),
         "theta": controls.theta,
         "theta_requested": theta_requested,
         "mu": controls.mu,
@@ -1121,6 +1122,14 @@ def _assemble_gateaux_fallback_system(solver, q: np.ndarray) -> tuple[np.ndarray
 
 
 def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
+    requested_implementation = getattr(solver, "memo_requested_implementation_backend", "reference")
+    if requested_implementation != "reference":
+        raise NotImplementedError(
+            "FLOWCELL_MEMO_IMPLEMENTATION_BACKEND="
+            f"{requested_implementation} is not yet supported for live memo solves. "
+            "Use the manufactured benchmark helpers for the staged multiphenicsx validation path."
+        )
+
     solver.assemble()
     q = vector_from_state(solver, initial_guess) if initial_guess is not None else vector_from_state(solver, make_initial_state(solver))
     if not state_is_admissible(solver, q):

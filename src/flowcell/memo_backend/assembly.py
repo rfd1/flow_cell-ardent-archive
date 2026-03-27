@@ -1051,6 +1051,7 @@ def _solve_with_petsc_ksp(
 
     success = reason is not None and reason > 0 and bool(np.isfinite(solution).all())
     diagnostics: dict[str, float | int | str | bool | None] = {
+        "implementation_backend": getattr(solver, "memo_implementation_backend", "reference"),
         "linear_backend_used": backend,
         "linear_factor_solver_used": factor_solver,
         "linear_solve_retry_used": retry_used,
@@ -1157,6 +1158,7 @@ def _solve_with_iterative_ksp(
 
     success = reason is not None and reason > 0 and bool(np.isfinite(solution).all())
     diagnostics: dict[str, float | int | str | bool | None] = {
+        "implementation_backend": getattr(solver, "memo_implementation_backend", "reference"),
         "linear_backend_used": "iterative",
         "linear_factor_solver_used": None,
         "linear_solve_retry_used": False,

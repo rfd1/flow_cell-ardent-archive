@@ -55,4 +55,4 @@ jobs:
             -v "$GITHUB_WORKSPACE:/workspace-flowcell" \
             -w /workspace-flowcell \
             flowcell-memo-multiphenics-spike \
-            bash -lc '. ./.codex/op_highfidelity_env.sh && pytest tests/integration/test_memo_backend_multiphenicsx_experimental.py tests/integration/test_memo_backend_manufactured.py -k "multiphenicsx or manufactured_frozen_linearized_refinement_reduces_primary_errors" -vv -x'
+            bash -lc '. ./.codex/op_highfidelity_env.sh && pytest tests/integration/test_memo_backend_multiphenicsx_experimental.py tests/integration/test_memo_backend_manufactured.py tests/unit/test_memo_flow_cell.py -k "multiphenics or manufactured_frozen_linearized_refinement_reduces_primary_errors" -vv -x'

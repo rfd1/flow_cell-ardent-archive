@@ -15,6 +15,17 @@ def _safe_qr_solve_many(A: np.ndarray, rhs: np.ndarray) -> np.ndarray:
     return np.linalg.lstsq(A, rhs, rcond=None)[0]
 
 
+def _offset_masked_dofs(dofs: np.ndarray, offset: int) -> np.ndarray:
+    """Shift global dofs without turning masked `-1` entries into live indices."""
+
+    shifted = np.asarray(dofs, dtype=np.int32).copy()
+    if offset == 0:
+        return shifted
+    valid = shifted >= 0
+    shifted[valid] += int(offset)
+    return shifted
+
+
 def build_space_layouts(solver) -> None:
     r"""Create the global coefficient layout for
     :math:`q_h=(P_h,S_h,V_{G,h},V_{S,h},T_h)` and
@@ -275,8 +286,8 @@ def assemble_constant_operators(solver) -> None:
         S_dofs = solver.q_layout.S.start + solver.s_cell_dofs[cell]
         V_G_dofs = solver.q_layout.V_G.start + solver.rt_full_dofs[cell]
         V_S_dofs = solver.q_layout.V_S.start + solver.vector_cell_dofs[cell]
-        U_G_dofs = solver.w_layout.U_G.start + solver.rt_wall_dofs[cell]
-        U_L_dofs = solver.w_layout.U_L.start + solver.rt_wall_dofs[cell]
+        U_G_dofs = _offset_masked_dofs(solver.rt_wall_dofs[cell], solver.w_layout.U_G.start)
+        U_L_dofs = _offset_masked_dofs(solver.rt_wall_dofs[cell], solver.w_layout.U_L.start)
 
         scalar_mass = np.zeros((solver.scalar_dim, solver.scalar_dim), dtype=float)
         vector_mass = np.zeros((solver.vector_dim, solver.vector_dim), dtype=float)

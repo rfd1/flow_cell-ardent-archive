@@ -19,6 +19,7 @@ from flowcell.memo_backend.solve import (
     find_cell,
 )
 from flowcell.memo_backend.spaces import (
+    _offset_masked_dofs,
     _estimate_discrete_constants_batched_values,
     _estimate_discrete_constants_reference_values,
 )
@@ -74,6 +75,14 @@ def test_space_layouts_and_trace_maps_follow_manuscript_order(d, scalar_dim, tra
         trace_dofs = solver.trace_local_dofs(int(edge))
         assert trace_dofs.shape == (trace_dim,)
         assert np.all(trace_dofs >= 0)
+
+
+def test_offset_masked_dofs_preserves_sentinels() -> None:
+    dofs = np.asarray([0, 2, -1, 5, -1], dtype=np.int32)
+
+    shifted = _offset_masked_dofs(dofs, 12)
+
+    np.testing.assert_array_equal(shifted, np.asarray([12, 14, -1, 17, -1], dtype=np.int32))
 
 
 @pytest.mark.parametrize("d", [0, 1])

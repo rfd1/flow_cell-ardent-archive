@@ -109,6 +109,7 @@ class MemoDiagnostics:
 
     controls: IterationControls
     outlet_observables: OutletObservables
+    implementation_backend: str
     final_residual: float
     used_full_newton: bool
     used_memo_fallback: bool = False
@@ -172,6 +173,7 @@ class MemoDiagnostics:
         return cls(
             controls=solver.current_iteration_controls(),
             outlet_observables=outlet_observables,
+            implementation_backend=str(summary.get("implementation_backend", "reference")),
             final_residual=float(summary["final_residual"]),
             used_full_newton=bool(summary.get("used_full_newton", summary["fallback_to_full_newton"])),
             used_memo_fallback=bool(summary.get("used_memo_fallback", summary.get("fallback_to_memo", False))),

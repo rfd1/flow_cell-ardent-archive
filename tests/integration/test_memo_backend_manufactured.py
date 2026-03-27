@@ -73,6 +73,25 @@ def test_manufactured_frozen_linearized_refinement_reduces_primary_errors(tmp_pa
         assert np.isfinite(fine.errors[field_name])
 
 
+def test_manufactured_dispatches_to_staged_multiphenics_backend(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("FLOWCELL_MEMO_IMPLEMENTATION_BACKEND", "multiphenicsx")
+
+    level = solve_manufactured_level(
+        N=1,
+        d=0,
+        varphi=0.1,
+        refinement=0,
+        linear_solver_backend="dense",
+        mesh_output_dir=tmp_path / "multiphenics-dense-d0-r0",
+    )
+
+    assert level.residual_norm < 1.0e-4
+    assert level.linear_solve_diagnostics.get("implementation_backend") == "multiphenicsx"
+    assert level.linear_solve_diagnostics.get("linear_backend_used") == "dense"
+    for field_name in _ALL_FIELDS:
+        assert np.isfinite(level.errors[field_name])
+
+
 @pytest.mark.skip(reason="reduced nonlinear manufactured continuation is still in progress")
 def test_manufactured_full_newton_single_level_smoke(tmp_path) -> None:
     level = solve_nonlinear_manufactured_level(
@@ -87,6 +106,19 @@ def test_manufactured_full_newton_single_level_smoke(tmp_path) -> None:
     _assert_full_newton_only(level)
     for field_name in _ALL_FIELDS:
         assert np.isfinite(level.errors[field_name])
+
+
+def test_multiphenics_nonlinear_manufactured_is_not_yet_enabled(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("FLOWCELL_MEMO_IMPLEMENTATION_BACKEND", "multiphenicsx")
+
+    with pytest.raises(NotImplementedError, match="Nonlinear manufactured solves are not yet implemented"):
+        solve_nonlinear_manufactured_level(
+            N=1,
+            d=0,
+            varphi=0.1,
+            refinement=0,
+            mesh_output_dir=tmp_path / "multiphenics-nonlinear-d0-r0",
+        )
 
 
 @pytest.mark.slow

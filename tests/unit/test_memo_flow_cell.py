@@ -133,6 +133,18 @@ def test_public_wrapper_matches_internal_reference_initial_state(tmp_path) -> No
     np.testing.assert_allclose(public_state.V_S, reference_state.V_S)
 
 
+def test_public_solver_rejects_staged_multiphenics_live_backend(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("FLOWCELL_MEMO_IMPLEMENTATION_BACKEND", "multiphenicsx")
+    controls = MemoIterationControls(parameter_update="fixed", theta_fixed=1.0, mu_fixed=0.0, nu_fixed=1.0e-3)
+    solver = MemoFlowCell(N=1, d=0, controls=controls, mesh_output_dir=tmp_path / "multiphenics-live", **_scaled_kwargs())
+
+    assert solver.validation_backend.memo_implementation_backend == "reference"
+    assert solver.validation_backend.memo_requested_implementation_backend == "multiphenicsx"
+
+    with pytest.raises(NotImplementedError, match="FLOWCELL_MEMO_IMPLEMENTATION_BACKEND=multiphenicsx"):
+        solver.solve()
+
+
 def test_active_paper_scripts_use_theory_guided_auto_controls() -> None:
     convergence = _load_module("test_convergence_script", "scripts/run_flow_cell_unstructured_convergence.py")
     compare = _load_module("test_compare_run_script", "research/experiments/compare_to_flow_cell/run.py")

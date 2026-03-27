@@ -14,17 +14,48 @@ pytest.importorskip("petsc4py")
 import multiphenicsx.fem
 import multiphenicsx.fem.petsc
 from mpi4py import MPI
+from petsc4py import PETSc
 
 from dolfinx import fem, mesh
 
 from flowcell.memo_backend.experimental_multiphenicsx import (
+    _active_indicator,
+    _block_layouts,
+    _build_d0_reference_alignment,
+    _build_frozen_bulk_variational_problem,
+    _build_spaces,
+    _experimental_rhs,
+    _experimental_matrix,
+    _float64_mesh,
+    _mixed_space,
+    _reference_to_dolfinx_cell_map,
+    _reference_ordered_matrix_d0,
+    _build_trace_submesh,
     solve_manufactured_level_multiphenicsx,
 )
-from flowcell.memo_backend.manufactured import solve_manufactured_level
+from flowcell.memo_backend.manufactured import (
+    _FROZEN_PARAMS,
+    _assemble_manufactured_q_rhs,
+    _background_q,
+    _frozen_exact_solution,
+    _make_solver,
+    solve_manufactured_level,
+)
+from flowcell.memo_backend.assembly import assemble_saddle_system_dense
 
 
 _PRIMARY_Q_FIELDS = ("P", "S", "V_G", "V_S", "T")
 _ALL_FIELDS = ("P", "S", "V_G", "V_S", "T", "U_G", "U_L")
+
+
+def _residual_tolerance(level) -> float:
+    return 1.0e-4 if level.linear_solve_diagnostics.get("petsc_scalar_type") == "float32" else 1.0e-10
+
+
+def _coefficient_parity_tolerances(level) -> tuple[float, float]:
+    if level.linear_solve_diagnostics.get("petsc_scalar_type") == "float32":
+        return (1.0e-5, 6.0e-3)
+    return (1.0e-9, 1.0e-9)
 
 
 def _all_dof_restriction(space: fem.FunctionSpace) -> multiphenicsx.fem.DofMapRestriction:
@@ -34,6 +65,9 @@ def _all_dof_restriction(space: fem.FunctionSpace) -> multiphenicsx.fem.DofMapRe
 
 
 def test_multiphenicsx_float64_block_matrix_creation_smoke() -> None:
+    if np.dtype(PETSc.ScalarType) != np.dtype(np.float64):
+        pytest.skip("Float64 multiphenics matrix smoke test requires a true float64 PETSc runtime")
+
     msh = mesh.create_unit_square(MPI.COMM_SELF, 2, 2, cell_type=mesh.CellType.triangle, dtype=np.float64)
     pressure_space = fem.functionspace(msh, ("DG", 0))
     flux_space = fem.functionspace(msh, ("RT", 1))
@@ -71,43 +105,171 @@ def test_multiphenicsx_float64_block_matrix_creation_smoke() -> None:
     matrix.destroy()
 
 
-def test_experimental_multiphenicsx_single_level_smoke(tmp_path) -> None:
-    level = solve_manufactured_level_multiphenicsx(
+def test_experimental_scalar_manufactured_rhs_matches_reference_after_cell_reordering(tmp_path) -> None:
+    solver = _make_solver(
         N=1,
         d=0,
         varphi=0.1,
         refinement=0,
-        mesh_output_dir=tmp_path / "experimental-d0-r0",
+        linear_solver_backend="dense",
+        mesh_output_dir=tmp_path / "rhs-cell-map",
+    )
+    msh = _float64_mesh(solver)
+    reference_to_dolfinx_cells = _reference_to_dolfinx_cell_map(solver, msh)
+    inverse_cell_map = np.empty_like(reference_to_dolfinx_cells)
+    inverse_cell_map[reference_to_dolfinx_cells] = np.arange(reference_to_dolfinx_cells.size, dtype=np.int32)
+
+    spaces, kept_dofs, restrictions = _build_spaces(solver, msh)
+    layouts, _ = _block_layouts(spaces, kept_dofs, restrictions)
+    active_indicator = _active_indicator(solver, msh, reference_to_dolfinx_cells)
+    mixed_space = _mixed_space(solver, msh)
+    problem = _build_frozen_bulk_variational_problem(solver, mixed_space, active_indicator)
+
+    experimental_rhs = _experimental_rhs(problem, layouts)
+    reference_rhs = _assemble_manufactured_q_rhs(solver, _frozen_exact_solution(solver))
+
+    np.testing.assert_allclose(
+        experimental_rhs[layouts["P"].solution_slice()][inverse_cell_map],
+        reference_rhs[solver.q_layout.P],
+        rtol=1.0e-12,
+        atol=1.0e-12,
+    )
+    np.testing.assert_allclose(
+        experimental_rhs[layouts["S"].solution_slice()][inverse_cell_map],
+        reference_rhs[solver.q_layout.S],
+        rtol=1.0e-12,
+        atol=1.0e-12,
     )
 
-    assert level.residual_norm < 1.0e-10
-    assert level.linear_solve_diagnostics.get("linear_backend_used") == "experimental_multiphenicsx"
-    assert level.linear_solve_diagnostics.get("matrix_storage") == "numpy_dense"
+
+def test_experimental_reference_ordered_operator_matches_reference(tmp_path) -> None:
+    solver = _make_solver(
+        N=1,
+        d=0,
+        varphi=0.1,
+        refinement=0,
+        linear_solver_backend="dense",
+        mesh_output_dir=tmp_path / "operator-alignment",
+    )
+    msh = _float64_mesh(solver)
+    reference_to_dolfinx_cells = _reference_to_dolfinx_cell_map(solver, msh)
+    spaces, kept_dofs, restrictions = _build_spaces(solver, msh)
+    layouts, t_offset = _block_layouts(spaces, kept_dofs, restrictions)
+    trace_data = _build_trace_submesh(solver, msh, t_offset)
+    active_indicator = _active_indicator(solver, msh, reference_to_dolfinx_cells)
+    mixed_space = _mixed_space(solver, msh)
+    problem = _build_frozen_bulk_variational_problem(solver, mixed_space, active_indicator)
+
+    experimental_matrix, _ = _experimental_matrix(
+        solver,
+        msh,
+        spaces,
+        mixed_space,
+        problem.jacobian_form,
+        layouts,
+        trace_data,
+    )
+    alignment = _build_d0_reference_alignment(
+        solver,
+        msh,
+        spaces,
+        layouts,
+        trace_data,
+        reference_to_dolfinx_cells,
+    )
+    aligned_matrix = _reference_ordered_matrix_d0(
+        experimental_matrix,
+        solver,
+        layouts,
+        trace_data,
+        alignment,
+    )
+    reference_matrix, _ = assemble_saddle_system_dense(solver, _background_q(solver), _FROZEN_PARAMS)
+
+    reference_blocks = {
+        "P": solver.q_layout.P,
+        "S": solver.q_layout.S,
+        "V_G": solver.q_layout.V_G,
+        "V_S": solver.q_layout.V_S,
+        "T": solver.q_layout.T,
+        "U_G": slice(solver.num_q_dofs + solver.w_layout.U_G.start, solver.num_q_dofs + solver.w_layout.U_G.stop),
+        "U_L": slice(solver.num_q_dofs + solver.w_layout.U_L.start, solver.num_q_dofs + solver.w_layout.U_L.stop),
+    }
+    mismatches: dict[tuple[str, str], float] = {}
+    for row_name, row_slice in reference_blocks.items():
+        for col_name, col_slice in reference_blocks.items():
+            diff = aligned_matrix[row_slice, col_slice] - reference_matrix[row_slice, col_slice]
+            block_max = float(np.max(np.abs(diff))) if diff.size else 0.0
+            if block_max > 1.0e-10:
+                mismatches[(row_name, col_name)] = block_max
+
+    assert mismatches == {}
+
+
+@pytest.mark.parametrize("d", [0, 1])
+def test_experimental_multiphenicsx_single_level_smoke(tmp_path, d: int) -> None:
+    level = solve_manufactured_level_multiphenicsx(
+        N=1,
+        d=d,
+        varphi=0.1,
+        refinement=0,
+        linear_solver_backend="dense",
+        mesh_output_dir=tmp_path / f"experimental-d{d}-r0",
+    )
+
+    assert level.residual_norm < _residual_tolerance(level)
+    assert level.linear_solve_diagnostics.get("implementation_backend") == "multiphenicsx"
+    assert level.linear_solve_diagnostics.get("linear_backend_used") == "dense"
+    assert level.linear_solve_diagnostics.get("matrix_storage") == "petsc_dense_from_mixed_csr"
+    assert level.linear_solve_diagnostics.get("factor_solver_type") == "petsc_lu"
+    assert level.linear_solve_diagnostics.get("ksp_reason", 0) > 0
     assert level.linear_solve_diagnostics.get("bulk_assembly") == "dolfinx_mixed_csr"
+    assert level.linear_solve_diagnostics.get("trace_assembly") == "dolfinx_submesh_forms"
     assert level.linear_solve_diagnostics.get("dense_fallback_used") is False
     for field_name in _ALL_FIELDS:
         assert np.isfinite(level.errors[field_name])
 
 
-@pytest.mark.slow
-def test_experimental_multiphenicsx_refinement_reduces_primary_q_errors(tmp_path) -> None:
-    coarse = solve_manufactured_level_multiphenicsx(
+def test_experimental_multiphenicsx_sparse_single_level_smoke(tmp_path) -> None:
+    level = solve_manufactured_level_multiphenicsx(
         N=1,
         d=0,
         varphi=0.1,
         refinement=0,
-        mesh_output_dir=tmp_path / "coarse",
+        linear_solver_backend="sparse",
+        mesh_output_dir=tmp_path / "experimental-sparse-d0-r0",
+    )
+
+    assert level.residual_norm < _residual_tolerance(level)
+    assert level.linear_solve_diagnostics.get("implementation_backend") == "multiphenicsx"
+    assert level.linear_solve_diagnostics.get("linear_backend_used") == "sparse"
+    assert level.linear_solve_diagnostics.get("linear_factor_solver_used") is not None
+    assert level.linear_solve_diagnostics.get("matrix_storage") == "petsc_aij_from_dense_spike"
+    assert level.linear_solve_diagnostics.get("dense_fallback_used") is False
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("d", [0, 1])
+def test_experimental_multiphenicsx_refinement_reduces_primary_q_errors(tmp_path, d: int) -> None:
+    coarse = solve_manufactured_level_multiphenicsx(
+        N=1,
+        d=d,
+        varphi=0.1,
+        refinement=0,
+        linear_solver_backend="dense",
+        mesh_output_dir=tmp_path / f"coarse-d{d}",
     )
     fine = solve_manufactured_level_multiphenicsx(
         N=1,
-        d=0,
+        d=d,
         varphi=0.1,
         refinement=1,
-        mesh_output_dir=tmp_path / "fine",
+        linear_solver_backend="dense",
+        mesh_output_dir=tmp_path / f"fine-d{d}",
     )
 
-    assert coarse.residual_norm < 1.0e-10
-    assert fine.residual_norm < 1.0e-10
+    assert coarse.residual_norm < _residual_tolerance(coarse)
+    assert fine.residual_norm < _residual_tolerance(fine)
     for field_name in _PRIMARY_Q_FIELDS:
         assert fine.errors[field_name] < coarse.errors[field_name]
     for field_name in _ALL_FIELDS:
@@ -115,23 +277,53 @@ def test_experimental_multiphenicsx_refinement_reduces_primary_q_errors(tmp_path
         assert np.isfinite(fine.errors[field_name])
 
 
-@pytest.mark.xfail(reason="experimental mixed-CSR formulation does not yet match dense memo parity")
-def test_experimental_multiphenicsx_dense_parity_single_level(tmp_path) -> None:
+@pytest.mark.parametrize("d", [0, 1])
+def test_experimental_multiphenicsx_dense_parity_single_level(tmp_path, d: int) -> None:
     experimental = solve_manufactured_level_multiphenicsx(
         N=1,
-        d=0,
-        varphi=0.1,
-        refinement=0,
-        mesh_output_dir=tmp_path / "experimental",
-    )
-    reference = solve_manufactured_level(
-        N=1,
-        d=0,
+        d=d,
         varphi=0.1,
         refinement=0,
         linear_solver_backend="dense",
-        mesh_output_dir=tmp_path / "reference",
+        mesh_output_dir=tmp_path / f"experimental-d{d}",
+    )
+    reference = solve_manufactured_level(
+        N=1,
+        d=d,
+        varphi=0.1,
+        refinement=0,
+        linear_solver_backend="dense",
+        mesh_output_dir=tmp_path / f"reference-d{d}",
     )
 
-    np.testing.assert_allclose(experimental.q, reference.q, rtol=1.0e-9, atol=1.0e-9)
-    np.testing.assert_allclose(experimental.w, reference.w, rtol=1.0e-9, atol=1.0e-9)
+    rtol, atol = _coefficient_parity_tolerances(experimental)
+    np.testing.assert_allclose(experimental.q, reference.q, rtol=rtol, atol=atol)
+    np.testing.assert_allclose(experimental.w, reference.w, rtol=rtol, atol=atol)
+
+
+@pytest.mark.parametrize("d", [0, 1])
+def test_experimental_multiphenicsx_dense_error_parity_single_level(tmp_path, d: int) -> None:
+    experimental = solve_manufactured_level_multiphenicsx(
+        N=1,
+        d=d,
+        varphi=0.1,
+        refinement=0,
+        linear_solver_backend="dense",
+        mesh_output_dir=tmp_path / f"experimental-errors-d{d}",
+    )
+    reference = solve_manufactured_level(
+        N=1,
+        d=d,
+        varphi=0.1,
+        refinement=0,
+        linear_solver_backend="dense",
+        mesh_output_dir=tmp_path / f"reference-errors-d{d}",
+    )
+
+    for field_name in _ALL_FIELDS:
+        np.testing.assert_allclose(
+            experimental.errors[field_name],
+            reference.errors[field_name],
+            rtol=1.0e-1,
+            atol=2.0e-1,
+        )

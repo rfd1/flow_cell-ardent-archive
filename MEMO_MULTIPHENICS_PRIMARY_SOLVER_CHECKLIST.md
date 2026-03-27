@@ -1,0 +1,124 @@
+# MEMO_MULTIPHENICS_PRIMARY_SOLVER_CHECKLIST.md
+
+## Summary
+
+Track the staged migration from the hand-built memo reference backend to the DOLFINx/multiphenics-backed implementation without changing the public `MemoFlowCell` API prematurely.
+
+The current branch has already crossed the feasibility threshold for manufactured direct solves, but it is **not** ready to become the primary solver yet. The biggest remaining gate is a true `float64` DOLFINx/PETSc runtime.
+
+## Current Status Snapshot
+
+- [x] Add an internal implementation selector via `FLOWCELL_MEMO_IMPLEMENTATION_BACKEND`.
+- [x] Keep the hand-built backend as the active reference implementation.
+- [x] Add `implementation_backend` diagnostics so implementation and linear solver choice are distinct.
+- [x] Route frozen manufactured solves through the staged multiphenics backend.
+- [x] Support staged manufactured direct solves for `dense` and `sparse`.
+- [x] Keep staged manufactured `iterative` solves explicitly unsupported.
+- [x] Add a hard guard so live `MemoFlowCell.solve()` rejects premature multiphenics opt-in.
+- [x] Extend frozen manufactured parity coverage to `d=0` and `d=1`.
+- [x] Keep the outlet trace assembly and operator parity regressions under test.
+- [ ] Confirm the rebuilt devcontainer/image actually runs with `PETSc.ScalarType == np.float64`.
+- [ ] Implement the generic memo residual/Jacobian/saddle assembly for live solves on the multiphenics backend.
+- [ ] Implement nonlinear manufactured solves on the multiphenics backend.
+- [ ] Run public `MemoFlowCell` solves on the multiphenics backend and compare against the reference backend.
+- [ ] Flip the default implementation backend from `reference` to `multiphenicsx`.
+
+## Environment Gate
+
+- [ ] Rebuild the devcontainer or Docker image from scratch after the latest branch changes.
+- [ ] Run:
+
+```bash
+python tools/check_float64_runtime.py --with-multiphenicsx
+```
+
+- [ ] Confirm all of these report `float64`:
+  - `PETSc.ScalarType`
+  - `PETSc.RealType`
+  - `dolfinx.default_scalar_type`
+  - `dolfinx.default_real_type`
+- [ ] If the probe still reports `float32`, stop backend promotion work and debug the image/runtime pathing first.
+
+## Staged Backend Validation
+
+- [x] Keep the low-level `multiphenicsx.fem.petsc.create_matrix(..., kind="mpi")` smoke test.
+- [x] Keep frozen manufactured parity tests for coefficient vectors and field errors.
+- [x] Keep refinement tests for the staged backend on `d=0` and `d=1`.
+- [x] Keep a sparse direct manufactured smoke test on the staged backend.
+- [ ] Re-run after the float64 rebuild:
+
+```bash
+pytest tests/integration/test_memo_backend_multiphenicsx_experimental.py -q
+pytest tests/integration/test_memo_backend_manufactured.py -k "multiphenics or manufactured_dispatches" -q
+```
+
+- [ ] Tighten float32-aware manufactured tolerances back to strict float64 tolerances once the runtime is truly float64.
+
+## Live Solver Promotion Work
+
+- [ ] Replace the manufactured-only assembly path with generic memo operator assembly for arbitrary `q`.
+- [ ] Support the exact/full-Newton Jacobian on the multiphenics backend.
+- [ ] Support the memo fallback linearization with `theta`, `mu`, and `nu`.
+- [ ] Assemble the full saddle structure needed by the live solve loop:
+  - `A(q)`
+  - `B`
+  - `B.T`
+  - `ell`
+  - wall-restricted RT blocks
+  - outlet trace couplings
+- [ ] Use a native sparse PETSc operator as the primary multiphenics solve path.
+- [ ] Keep any dense PETSc copy path as a development fallback only, not the final primary mode.
+- [ ] Keep `iterative` on the reference backend until its own manufactured and integration coverage is green.
+
+## Public Solver Acceptance
+
+- [x] Keep `MemoFlowCell.validation_backend` pointing at the hand-built reference backend.
+- [x] Keep the public constructor unchanged during staged rollout.
+- [x] Make a staged multiphenics live solve fail loudly instead of silently downgrading.
+- [ ] Add and pass public-solver parity checks with the multiphenics implementation on small cases:
+  - final state
+  - outlet observables
+  - final residual
+  - iteration-history shape
+  - diagnostics keys
+- [ ] Re-run:
+
+```bash
+pytest tests/unit/test_memo_flow_cell.py -q
+pytest tests/integration/test_memo_flow_cell_integration.py -q
+```
+
+- [ ] Add explicit dual-backend integration runs while staged rollout is active.
+
+## Review And PR Checklist
+
+- [ ] Commit the current staged migration work.
+- [ ] Rebuild the container and record the float64 probe result in the branch notes or PR description.
+- [ ] Open a **draft PR**, not a merge-ready PR.
+- [ ] Describe the PR as staged migration groundwork, not as a completed primary-solver swap.
+- [ ] Include in the PR summary:
+  - internal implementation selector
+  - implementation diagnostics
+  - manufactured-path dispatch to multiphenics
+  - live-solve guard
+  - manufactured parity and sparse direct validation
+  - current float64 runtime status
+- [ ] Request review specifically on:
+  - runtime selection design
+  - diagnostics shape
+  - manufactured validation coverage
+  - whether the staged guard behavior is the right rollout choice
+
+## Default Flip Criteria
+
+- [ ] True float64 runtime is confirmed locally and in CI.
+- [ ] Frozen manufactured parity is green for `d=0` and `d=1`.
+- [ ] Nonlinear manufactured smoke is green on the multiphenics backend.
+- [ ] Public `MemoFlowCell` integration is green on the multiphenics backend.
+- [ ] At least one sparse direct path is green on the multiphenics backend.
+- [ ] The reference backend remains available internally for cross-validation and iterative fallback work.
+- [ ] Only after all items above are done: change the default implementation backend to `multiphenicsx`.
+
+## Suggested Immediate Next Step
+
+- [ ] Rebuild the container, run the float64 runtime probe, and capture the result before doing more backend promotion work.

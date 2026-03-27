@@ -18,7 +18,7 @@ from flowcell.memo_backend.assembly import (
 )
 from flowcell.memo_backend.constitutive import F_g, F_l, lambda_g, lambda_l_and_s
 from flowcell.memo_backend.model import IterationParameters, MemoParameters, MemoState
-from flowcell.memo_backend.runtime import available_sparse_factor_solvers
+from flowcell.memo_backend.runtime import available_sparse_factor_solvers, resolve_implementation_backend
 from flowcell.memo_backend.solve import (
     residual_array,
     solve as solve_nonlinear,
@@ -810,7 +810,7 @@ def _build_convergence_study(
     )
 
 
-def solve_manufactured_level(
+def _solve_manufactured_level_reference(
     *,
     N: int,
     d: int,
@@ -860,6 +860,46 @@ def solve_manufactured_level(
     )
 
 
+def solve_manufactured_level(
+    *,
+    N: int,
+    d: int,
+    varphi: float,
+    refinement: int,
+    linear_solver_backend: str = "dense",
+    allow_dense_fallback: bool = True,
+    mesh_output_dir=None,
+) -> ManufacturedLevelResult:
+    implementation_backend = resolve_implementation_backend()
+    if implementation_backend == "multiphenicsx":
+        if linear_solver_backend == "iterative":
+            raise NotImplementedError(
+                "The staged multiphenicsx manufactured backend currently supports only "
+                "direct dense/sparse solves; iterative manufactured coverage remains reference-only."
+            )
+        from flowcell.memo_backend.experimental_multiphenicsx import solve_manufactured_level_multiphenicsx
+
+        return solve_manufactured_level_multiphenicsx(
+            N=N,
+            d=d,
+            varphi=varphi,
+            refinement=refinement,
+            linear_solver_backend=linear_solver_backend,
+            allow_dense_fallback=allow_dense_fallback,
+            mesh_output_dir=mesh_output_dir,
+        )
+
+    return _solve_manufactured_level_reference(
+        N=N,
+        d=d,
+        varphi=varphi,
+        refinement=refinement,
+        linear_solver_backend=linear_solver_backend,
+        allow_dense_fallback=allow_dense_fallback,
+        mesh_output_dir=mesh_output_dir,
+    )
+
+
 def run_manufactured_convergence_study(
     *,
     N: int,
@@ -871,8 +911,28 @@ def run_manufactured_convergence_study(
     allow_dense_fallback: bool = True,
     mesh_output_dir=None,
 ) -> ManufacturedConvergenceStudy:
+    implementation_backend = resolve_implementation_backend()
+    if implementation_backend == "multiphenicsx":
+        if linear_solver_backend == "iterative":
+            raise NotImplementedError(
+                "The staged multiphenicsx manufactured backend currently supports only "
+                "direct dense/sparse solves; iterative manufactured coverage remains reference-only."
+            )
+        from flowcell.memo_backend.experimental_multiphenicsx import run_manufactured_convergence_study_multiphenicsx
+
+        return run_manufactured_convergence_study_multiphenicsx(
+            N=N,
+            d=d,
+            varphi=varphi,
+            refinements=refinements,
+            rate_fit_count=rate_fit_count,
+            linear_solver_backend=linear_solver_backend,
+            allow_dense_fallback=allow_dense_fallback,
+            mesh_output_dir=mesh_output_dir,
+        )
+
     level_results = tuple(
-        solve_manufactured_level(
+        _solve_manufactured_level_reference(
             N=N,
             d=d,
             varphi=varphi,
@@ -886,7 +946,7 @@ def run_manufactured_convergence_study(
     return _build_convergence_study(level_results, rate_fit_count=rate_fit_count)
 
 
-def solve_nonlinear_manufactured_level(
+def _solve_nonlinear_manufactured_level_reference(
     *,
     N: int,
     d: int,
@@ -898,7 +958,7 @@ def solve_nonlinear_manufactured_level(
     max_it: int = 40,
     mesh_output_dir=None,
 ) -> ManufacturedLevelResult:
-    frozen_seed = solve_manufactured_level(
+    frozen_seed = _solve_manufactured_level_reference(
         N=N,
         d=d,
         varphi=varphi,
@@ -969,6 +1029,38 @@ def solve_nonlinear_manufactured_level(
     )
 
 
+def solve_nonlinear_manufactured_level(
+    *,
+    N: int,
+    d: int,
+    varphi: float,
+    refinement: int,
+    linear_solver_backend: str = "dense",
+    allow_dense_fallback: bool = True,
+    residual_tol: float = 1.0e-10,
+    max_it: int = 40,
+    mesh_output_dir=None,
+) -> ManufacturedLevelResult:
+    implementation_backend = resolve_implementation_backend()
+    if implementation_backend != "reference":
+        raise NotImplementedError(
+            "Nonlinear manufactured solves are not yet implemented for the staged "
+            "multiphenicsx backend."
+        )
+
+    return _solve_nonlinear_manufactured_level_reference(
+        N=N,
+        d=d,
+        varphi=varphi,
+        refinement=refinement,
+        linear_solver_backend=linear_solver_backend,
+        allow_dense_fallback=allow_dense_fallback,
+        residual_tol=residual_tol,
+        max_it=max_it,
+        mesh_output_dir=mesh_output_dir,
+    )
+
+
 def run_nonlinear_manufactured_convergence_study(
     *,
     N: int,
@@ -982,8 +1074,15 @@ def run_nonlinear_manufactured_convergence_study(
     max_it: int = 40,
     mesh_output_dir=None,
 ) -> ManufacturedConvergenceStudy:
+    implementation_backend = resolve_implementation_backend()
+    if implementation_backend != "reference":
+        raise NotImplementedError(
+            "Nonlinear manufactured convergence studies are not yet implemented for the staged "
+            "multiphenicsx backend."
+        )
+
     level_results = tuple(
-        solve_nonlinear_manufactured_level(
+        _solve_nonlinear_manufactured_level_reference(
             N=N,
             d=d,
             varphi=varphi,

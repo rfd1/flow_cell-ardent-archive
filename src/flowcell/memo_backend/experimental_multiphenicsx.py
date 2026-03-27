@@ -13,6 +13,7 @@ from dataclasses import dataclass
 import basix.ufl
 import multiphenicsx.fem
 import numpy as np
+import scipy.sparse as sp
 import ufl
 from mpi4py import MPI
 from petsc4py import PETSc
@@ -23,7 +24,6 @@ from flowcell.memo_backend.assembly import scatter_vector
 from flowcell.memo_backend.manufactured import (
     ManufacturedConvergenceStudy,
     ManufacturedLevelResult,
-    _algebraic_residual_norm,
     _assemble_manufactured_q_rhs,
     _background_q,
     _build_convergence_study,
@@ -32,10 +32,12 @@ from flowcell.memo_backend.manufactured import (
     _high_order_volume_quadrature,
     _make_solver,
 )
+from flowcell.memo_backend.runtime import available_sparse_factor_solvers
 from flowcell.memo_backend.solve import state_from_q_vector
 
 
 _FLOAT64 = np.float64
+_SUPPORTED_DIRECT_LINEAR_BACKENDS = {"dense", "sparse"}
 
 
 @dataclass(frozen=True)
@@ -93,6 +95,37 @@ class _RestrictedBlockLayout:
             dst = slice(int(dof) * self.block_size, (int(dof) + 1) * self.block_size)
             full_values[dst] = reduced_values[src]
         return full_values
+
+
+@dataclass(frozen=True)
+class _FrozenBulkVariationalProblem:
+    mixed_space: fem.FunctionSpace
+    state: fem.Function
+    source_form: object
+    residual_form: object
+    jacobian_form: object
+    exact: object
+
+
+@dataclass(frozen=True)
+class _TraceSubmeshData:
+    submesh: mesh.Mesh
+    space: fem.FunctionSpace
+    layout: _RestrictedBlockLayout
+    entity_map: mesh.EntityMap
+    outlet_measure: object
+    reference_edge_to_subcell: np.ndarray
+    reference_edge_flip: np.ndarray
+
+
+@dataclass(frozen=True)
+class _D0ReferenceAlignment:
+    reference_to_dolfinx_cells: np.ndarray
+    reference_to_dolfinx_trace_subcells: np.ndarray
+    reference_to_dolfinx_rt_dofs: np.ndarray
+    reference_to_dolfinx_rt_signs: np.ndarray
+    reference_wall_to_dolfinx_reduced_dofs: np.ndarray
+    reference_wall_to_dolfinx_signs: np.ndarray
 
 
 def _all_dof_restriction(space: fem.FunctionSpace) -> tuple[multiphenicsx.fem.DofMapRestriction, np.ndarray]:
@@ -159,13 +192,199 @@ def _boundary_facets(msh: mesh.Mesh) -> tuple[np.ndarray, np.ndarray, np.ndarray
     return left.astype(np.int32), right.astype(np.int32), outlet.astype(np.int32)
 
 
-def _active_indicator(reference_solver, msh: mesh.Mesh) -> fem.Function:
+def _segment_key(endpoints: np.ndarray) -> tuple[tuple[float, float], tuple[float, float]]:
+    pts = np.asarray(endpoints, dtype=_FLOAT64)[:, :2]
+    first = tuple(np.round(pts[0], decimals=12))
+    second = tuple(np.round(pts[1], decimals=12))
+    return tuple(sorted((first, second)))
+
+
+def _cell_key(vertices: np.ndarray) -> tuple[tuple[float, float], tuple[float, float], tuple[float, float]]:
+    pts = np.asarray(vertices, dtype=_FLOAT64)[:, :2]
+    return tuple(sorted(tuple(np.round(point, decimals=12)) for point in pts))
+
+
+def _reference_to_dolfinx_cell_map(reference_solver, msh: mesh.Mesh) -> np.ndarray:
+    msh.topology.create_connectivity(msh.topology.dim, 0)
+    connectivity = msh.topology.connectivity(msh.topology.dim, 0)
+    num_cells = int(msh.topology.index_map(msh.topology.dim).size_local)
+
+    cell_lookup: dict[tuple[tuple[float, float], tuple[float, float], tuple[float, float]], int] = {}
+    for cell in range(num_cells):
+        cell_vertices = connectivity.links(cell)
+        vertices = np.asarray(msh.geometry.x[cell_vertices, :2], dtype=_FLOAT64)
+        cell_lookup[_cell_key(vertices)] = cell
+
+    reference_to_dolfinx = np.full(len(reference_solver.mesh.cells), -1, dtype=np.int32)
+    for cell, vertices_idx in enumerate(reference_solver.mesh.cells):
+        vertices = np.asarray(reference_solver.mesh.coordinates[vertices_idx], dtype=_FLOAT64)
+        key = _cell_key(vertices)
+        if key not in cell_lookup:
+            raise RuntimeError(f"Could not match reference cell {cell} to a DOLFINx cell.")
+        reference_to_dolfinx[cell] = int(cell_lookup[key])
+    return reference_to_dolfinx
+
+
+def _build_trace_submesh(
+    reference_solver,
+    msh: mesh.Mesh,
+    t_offset: int,
+) -> _TraceSubmeshData:
+    msh.topology.create_connectivity(1, 0)
+    _, _, outlet_facets = _boundary_facets(msh)
+    submesh, entity_map, _, _ = mesh.create_submesh(msh, 1, outlet_facets)
+    trace_space = fem.functionspace(submesh, ("DG", int(reference_solver.d)))
+    restriction, kept_dofs = _all_dof_restriction(trace_space)
+    layout = _RestrictedBlockLayout(
+        name="T",
+        space=trace_space,
+        restriction=restriction,
+        kept_dofs=np.asarray(kept_dofs, dtype=np.int32),
+        offset=t_offset,
+    )
+
+    facet_entities = np.sort(np.asarray(outlet_facets, dtype=np.int32))
+    facet_values = np.ones(facet_entities.size, dtype=np.int32)
+    outlet_tags = mesh.meshtags(msh, 1, facet_entities, facet_values)
+    outlet_measure = ufl.Measure("ds", domain=msh, subdomain_data=outlet_tags)(1)
+
+    submesh_dofmap = np.asarray(submesh.geometry.dofmap, dtype=np.int32)
+    submesh_coords = np.asarray(submesh.geometry.x, dtype=_FLOAT64)
+    segment_to_subcell: dict[tuple[tuple[float, float], tuple[float, float]], int] = {}
+    subcell_endpoints: dict[int, np.ndarray] = {}
+    for subcell in range(submesh_dofmap.shape[0]):
+        endpoints = submesh_coords[submesh_dofmap[subcell], :2]
+        segment_to_subcell[_segment_key(endpoints)] = subcell
+        subcell_endpoints[subcell] = endpoints
+
+    reference_edge_to_subcell = np.full(len(reference_solver.mesh.outlet_edges), -1, dtype=np.int32)
+    reference_edge_flip = np.zeros(len(reference_solver.mesh.outlet_edges), dtype=bool)
+    for edge_index, edge in enumerate(reference_solver.mesh.outlet_edges):
+        edge_endpoints = np.asarray(reference_solver.mesh.coordinates[reference_solver.mesh.edges[edge]], dtype=_FLOAT64)
+        key = _segment_key(edge_endpoints)
+        if key not in segment_to_subcell:
+            raise RuntimeError(f"Could not match outlet edge {int(edge)} to outlet submesh cell.")
+        subcell = int(segment_to_subcell[key])
+        sub_endpoints = subcell_endpoints[subcell]
+        same_orientation = np.allclose(sub_endpoints[0], edge_endpoints[0]) and np.allclose(
+            sub_endpoints[1], edge_endpoints[1]
+        )
+        reversed_orientation = np.allclose(sub_endpoints[0], edge_endpoints[1]) and np.allclose(
+            sub_endpoints[1], edge_endpoints[0]
+        )
+        if not same_orientation and not reversed_orientation:
+            raise RuntimeError(f"Outlet submesh cell {subcell} does not align with reference edge {int(edge)}.")
+        reference_edge_to_subcell[edge_index] = subcell
+        reference_edge_flip[edge_index] = bool(reversed_orientation)
+
+    return _TraceSubmeshData(
+        submesh=submesh,
+        space=trace_space,
+        layout=layout,
+        entity_map=entity_map,
+        outlet_measure=outlet_measure,
+        reference_edge_to_subcell=reference_edge_to_subcell,
+        reference_edge_flip=reference_edge_flip,
+    )
+
+
+def _reference_wall_edge_order(reference_solver) -> np.ndarray:
+    wall_ref_to_edge: dict[int, int] = {}
+    for cell in range(len(reference_solver.mesh.cells)):
+        for local_edge, edge in enumerate(reference_solver.mesh.cell_edges[cell]):
+            ref_dof = int(reference_solver.rt_wall_dofs[cell, local_edge])
+            if ref_dof < 0:
+                continue
+            wall_ref_to_edge.setdefault(ref_dof, int(edge))
+    return np.asarray([wall_ref_to_edge[i] for i in range(len(wall_ref_to_edge))], dtype=np.int32)
+
+
+def _build_d0_reference_alignment(
+    reference_solver,
+    msh: mesh.Mesh,
+    spaces: dict[str, fem.FunctionSpace],
+    layouts: dict[str, _RestrictedBlockLayout],
+    trace_data: _TraceSubmeshData,
+    reference_to_dolfinx_cells: np.ndarray,
+) -> _D0ReferenceAlignment:
+    """Build a geometry/sign alignment to the hand-built reference ordering.
+
+    This helper is intentionally narrow: it supports the current spike's
+    lowest-order RT setting (`d=0`), where there is exactly one RT degree of
+    freedom per edge and no cell-interior RT dofs.
+    """
+
+    if int(reference_solver.rt_edge_dofs) != 1 or int(reference_solver.rt_interior_dofs) != 0:
+        raise NotImplementedError(
+            "Reference alignment diagnostics currently support only the d=0 RT setting "
+            "used by the experimental manufactured spike tests."
+        )
+
+    msh.topology.create_connectivity(1, 0)
+    facet_vertices = msh.topology.connectivity(1, 0)
+    rt_space = spaces["V_G"]
+    segment_to_rt_dof: dict[tuple[tuple[float, float], tuple[float, float]], int] = {}
+    segment_to_oriented_endpoints: dict[
+        tuple[tuple[float, float], tuple[float, float]],
+        tuple[tuple[float, float], tuple[float, float]],
+    ] = {}
+    for facet in range(msh.topology.index_map(1).size_local):
+        vertices = facet_vertices.links(facet)
+        coords = np.asarray(msh.geometry.x[vertices, :2], dtype=_FLOAT64)
+        key = _segment_key(coords)
+        dofs = np.asarray(fem.locate_dofs_topological(rt_space, 1, np.asarray([facet], dtype=np.int32)), dtype=np.int32)
+        if dofs.size != 1:
+            raise RuntimeError(
+                "Expected exactly one RT facet dof per edge in the d=0 experimental alignment."
+            )
+        segment_to_rt_dof[key] = int(dofs[0])
+        segment_to_oriented_endpoints[key] = (
+            tuple(np.round(coords[0], decimals=12)),
+            tuple(np.round(coords[1], decimals=12)),
+        )
+
+    reference_to_dolfinx_rt_dofs = np.full(len(reference_solver.mesh.edges), -1, dtype=np.int32)
+    reference_to_dolfinx_rt_signs = np.ones(len(reference_solver.mesh.edges), dtype=_FLOAT64)
+    for edge, vertices_idx in enumerate(reference_solver.mesh.edges):
+        coords = np.asarray(reference_solver.mesh.coordinates[vertices_idx], dtype=_FLOAT64)
+        key = _segment_key(coords)
+        if key not in segment_to_rt_dof:
+            raise RuntimeError(f"Could not align reference RT edge {edge} to a DOLFINx facet dof.")
+        reference_to_dolfinx_rt_dofs[edge] = int(segment_to_rt_dof[key])
+        oriented = segment_to_oriented_endpoints[key]
+        first = tuple(np.round(coords[0], decimals=12))
+        second = tuple(np.round(coords[1], decimals=12))
+        reference_to_dolfinx_rt_signs[edge] = 1.0 if (first, second) == oriented else -1.0
+
+    wall_edges = _reference_wall_edge_order(reference_solver)
+    reference_wall_to_dolfinx_reduced_dofs = np.full(reference_solver.num_rt_wall_dofs, -1, dtype=np.int32)
+    reference_wall_to_dolfinx_signs = np.ones(reference_solver.num_rt_wall_dofs, dtype=_FLOAT64)
+    full_to_reduced = layouts["U_G"].full_to_reduced
+    for ref_dof, edge in enumerate(wall_edges):
+        dolfinx_full_dof = int(reference_to_dolfinx_rt_dofs[int(edge)])
+        reduced = int(full_to_reduced[dolfinx_full_dof])
+        if reduced < 0:
+            raise RuntimeError(f"Reference wall RT dof {ref_dof} mapped to a dropped DOLFINx dof.")
+        reference_wall_to_dolfinx_reduced_dofs[ref_dof] = reduced
+        reference_wall_to_dolfinx_signs[ref_dof] = float(reference_to_dolfinx_rt_signs[int(edge)])
+
+    return _D0ReferenceAlignment(
+        reference_to_dolfinx_cells=np.asarray(reference_to_dolfinx_cells, dtype=np.int32),
+        reference_to_dolfinx_trace_subcells=np.asarray(trace_data.reference_edge_to_subcell, dtype=np.int32),
+        reference_to_dolfinx_rt_dofs=reference_to_dolfinx_rt_dofs,
+        reference_to_dolfinx_rt_signs=reference_to_dolfinx_rt_signs,
+        reference_wall_to_dolfinx_reduced_dofs=reference_wall_to_dolfinx_reduced_dofs,
+        reference_wall_to_dolfinx_signs=reference_wall_to_dolfinx_signs,
+    )
+
+
+def _active_indicator(reference_solver, msh: mesh.Mesh, reference_to_dolfinx_cells: np.ndarray) -> fem.Function:
     indicator_space = fem.functionspace(msh, ("DG", 0))
     indicator = fem.Function(indicator_space, dtype=_FLOAT64)
     values = indicator.x.array
     values[:] = 0.0
     for cell, active in enumerate(reference_solver.mesh.active_cells):
-        dofs = indicator_space.dofmap.cell_dofs(cell)
+        dofs = indicator_space.dofmap.cell_dofs(int(reference_to_dolfinx_cells[cell]))
         values[dofs] = 1.0 if bool(active) else 0.0
     indicator.x.scatter_forward()
     return indicator
@@ -241,9 +460,44 @@ def _mixed_space(reference_solver, msh: mesh.Mesh) -> fem.FunctionSpace:
     )
 
 
-def _mixed_linearized_form(reference_solver, mixed_space: fem.FunctionSpace, active_indicator: fem.Function):
-    p_trial, s_trial, vg_trial, vs_trial, ug_trial, ul_trial = ufl.TrialFunctions(mixed_space)
+def _matrix_hessian_contraction_ufl(K, xx, xy, yy):
+    return K[0, 0] * xx + (K[0, 1] + K[1, 0]) * xy + K[1, 1] * yy
+
+
+def _manufactured_polynomial_expressions(msh: mesh.Mesh) -> dict[str, object]:
+    x = ufl.SpatialCoordinate(msh)
+    x0 = x[0]
+    x1 = x[1]
+    g = x0 * x0 * (1.0 - x0) * (1.0 - x0)
+    g_prime = 2.0 * x0 - 6.0 * x0 * x0 + 4.0 * x0 * x0 * x0
+    g_double_prime = 2.0 - 12.0 * x0 + 12.0 * x0 * x0
+    h = x1 * (1.0 - x1)
+    h_prime = 1.0 - 2.0 * x1
+    h_double_prime = -2.0
+    sigma = x1 * x1 * (3.0 - 2.0 * x1)
+    sigma_prime = 6.0 * x1 * (1.0 - x1)
+    sigma_double_prime = 6.0 - 12.0 * x1
+    return {
+        "P_fluctuation": g * h,
+        "S_fluctuation": g * sigma,
+        "P_xx": g_double_prime * h,
+        "P_xy": g_prime * h_prime,
+        "P_yy": g * h_double_prime,
+        "S_xx": g_double_prime * sigma,
+        "S_xy": g_prime * sigma_prime,
+        "S_yy": g * sigma_double_prime,
+    }
+
+
+def _build_frozen_bulk_variational_problem(
+    reference_solver,
+    mixed_space: fem.FunctionSpace,
+    active_indicator: fem.Function,
+) -> _FrozenBulkVariationalProblem:
+    state = fem.Function(mixed_space, dtype=_FLOAT64)
+    p_delta, s_delta, vg_delta, vs_delta, ug_field, ul_field = ufl.split(state)
     p_test, s_test, vg_test, vs_test, ug_test, ul_test = ufl.TestFunctions(mixed_space)
+    trial = ufl.TrialFunction(mixed_space)
 
     exact = _frozen_exact_solution(reference_solver)
     p_bar = float(_background_q(reference_solver)[reference_solver.q_layout.P][0])
@@ -256,24 +510,64 @@ def _mixed_linearized_form(reference_solver, mixed_space: fem.FunctionSpace, act
     K_G = ufl.as_matrix(np.asarray(reference_solver.K_G, dtype=_FLOAT64).tolist())
     K_L = ufl.as_matrix(np.asarray(reference_solver.K_L, dtype=_FLOAT64).tolist())
     dx = ufl.dx(domain=mixed_space.mesh)
+    manufactured = _manufactured_polynomial_expressions(mixed_space.mesh)
 
-    form = (
-        -f_g_prime * active_indicator * p_trial * p_test
-        + p_test * ufl.div(ug_trial)
-        + f_l_prime * active_indicator * p_trial * s_test
-        + s_test * ufl.div(ul_trial)
-        + p_bar * lambda_g_bar * ufl.inner(ufl.dot(K_G, vg_trial), vg_test)
-        - ufl.inner(ug_trial, vg_test)
-        + lambda_l_bar * ufl.inner(ufl.dot(K_L, vg_trial), vs_test)
-        + lambda_s_bar * ufl.inner(ufl.dot(K_L, vs_trial), vs_test)
-        - ufl.inner(ul_trial, vs_test)
-        + p_trial * ufl.div(ug_test)
-        - ufl.inner(vg_trial, ug_test)
-        + s_trial * ufl.div(ul_test)
-        - ufl.inner(vs_trial, ul_test)
+    f_g = (
+        -float(exact.P_bar * exact.lambda_g_bar)
+        * _matrix_hessian_contraction_ufl(
+            K_G,
+            manufactured["P_xx"],
+            manufactured["P_xy"],
+            manufactured["P_yy"],
+        )
+        - active_indicator * (float(exact.F_g_bar) + float(exact.F_g_prime_bar) * manufactured["P_fluctuation"])
+    )
+    f_l = (
+        -(
+            float(exact.lambda_l_bar)
+            * _matrix_hessian_contraction_ufl(
+                K_L,
+                manufactured["P_xx"],
+                manufactured["P_xy"],
+                manufactured["P_yy"],
+            )
+            + float(exact.lambda_s_bar)
+            * _matrix_hessian_contraction_ufl(
+                K_L,
+                manufactured["S_xx"],
+                manufactured["S_xy"],
+                manufactured["S_yy"],
+            )
+        )
+        + active_indicator * (float(exact.F_l_bar) + float(exact.F_l_prime_bar) * manufactured["P_fluctuation"])
+    )
+
+    source = (f_g * p_test + f_l * s_test) * dx
+    residual = (
+        -f_g_prime * active_indicator * p_delta * p_test
+        + p_test * ufl.div(ug_field)
+        + f_l_prime * active_indicator * p_delta * s_test
+        + s_test * ufl.div(ul_field)
+        + p_bar * lambda_g_bar * ufl.inner(ufl.dot(K_G, vg_delta), vg_test)
+        - ufl.inner(ug_field, vg_test)
+        + lambda_l_bar * ufl.inner(ufl.dot(K_L, vg_delta), vs_test)
+        + lambda_s_bar * ufl.inner(ufl.dot(K_L, vs_delta), vs_test)
+        - ufl.inner(ul_field, vs_test)
+        + p_delta * ufl.div(ug_test)
+        - ufl.inner(vg_delta, ug_test)
+        + s_delta * ufl.div(ul_test)
+        - ufl.inner(vs_delta, ul_test)
     ) * dx
-
-    return fem.form(form, dtype=_FLOAT64), exact
+    residual = residual - source
+    jacobian = ufl.derivative(residual, state, trial)
+    return _FrozenBulkVariationalProblem(
+        mixed_space=mixed_space,
+        state=state,
+        source_form=fem.form(source, dtype=_FLOAT64),
+        residual_form=fem.form(residual, dtype=_FLOAT64),
+        jacobian_form=fem.form(jacobian, dtype=_FLOAT64),
+        exact=exact,
+    )
 
 
 def _scatter_dense_block(
@@ -307,47 +601,61 @@ def _scatter_dense_block(
     )
 
 
-def _trace_blocks(reference_solver, layouts: dict[str, _RestrictedBlockLayout], t_offset: int, target, *, lambda_l_bar: float) -> None:
-    for cell, data in enumerate(reference_solver.cell_data):
-        vg_cols = layouts["V_G"].matrix_indices(layouts["V_G"].space.dofmap.cell_dofs(cell))
-        ul_rows = layouts["U_L"].matrix_indices(layouts["U_L"].space.dofmap.cell_dofs(cell))
-        for global_edge in reference_solver.mesh.cell_edges[cell]:
-            if reference_solver.mesh.edge_boundary_labels[int(global_edge)] != "outlet":
-                continue
-            trace_basis = data.outlet_trace_basis[int(global_edge)]
-            weights = data.trace_weights[int(global_edge)]
-            rt_trace = data.outlet_rt_traces[int(global_edge)]
-            trace_rows = t_offset + reference_solver.trace_local_dofs(int(global_edge))
+def _layout_scalar_indices(layout: _RestrictedBlockLayout) -> np.ndarray:
+    return layout.matrix_indices(np.arange(layout.num_full_dofs, dtype=np.int32))
 
-            local_tvg = np.zeros((reference_solver.trace_dim, reference_solver.rt_dim), dtype=_FLOAT64)
-            local_ult = np.zeros((reference_solver.rt_dim, reference_solver.trace_dim), dtype=_FLOAT64)
-            for q_idx, weight in enumerate(weights):
-                psi = trace_basis[q_idx]
-                rt_n = rt_trace[q_idx]
-                local_tvg += weight * reference_solver.K_L[1, 1] * lambda_l_bar * np.outer(psi, rt_n)
-                local_ult -= weight * np.outer(rt_n, psi)
 
-            _scatter_dense_block(
-                target,
-                np.asarray(trace_rows, dtype=np.int32),
-                vg_cols,
-                local_tvg,
-                col_transform=data.rt_transform,
-            )
-            _scatter_dense_block(
-                target,
-                np.asarray(trace_rows, dtype=np.int32),
-                ul_rows,
-                local_ult.T,
-                col_transform=data.rt_transform,
-            )
-            _scatter_dense_block(
-                target,
-                ul_rows,
-                np.asarray(trace_rows, dtype=np.int32),
-                local_ult,
-                row_transform=data.rt_transform,
-            )
+def _insert_form_block(
+    target,
+    form,
+    row_layout: _RestrictedBlockLayout,
+    col_layout: _RestrictedBlockLayout,
+) -> None:
+    block = fem.assemble_matrix(form).to_scipy().toarray().astype(_FLOAT64, copy=False)
+    _scatter_dense_block(
+        target,
+        _layout_scalar_indices(row_layout),
+        _layout_scalar_indices(col_layout),
+        block,
+    )
+
+
+def _trace_blocks(
+    reference_solver,
+    msh: mesh.Mesh,
+    spaces: dict[str, fem.FunctionSpace],
+    layouts: dict[str, _RestrictedBlockLayout],
+    trace_data: _TraceSubmeshData,
+    target,
+    *,
+    lambda_l_bar: float,
+) -> None:
+    trace_test = ufl.TestFunction(trace_data.space)
+    trace_trial = ufl.TrialFunction(trace_data.space)
+    vg_trial = ufl.TrialFunction(spaces["V_G"])
+    ul_test = ufl.TestFunction(spaces["U_L"])
+    ul_trial = ufl.TrialFunction(spaces["U_L"])
+    normal = ufl.FacetNormal(msh)
+
+    tvg_form = fem.form(
+        float(reference_solver.K_L[1, 1]) * lambda_l_bar * trace_test * ufl.dot(vg_trial, normal) * trace_data.outlet_measure,
+        dtype=_FLOAT64,
+        entity_maps=[trace_data.entity_map],
+    )
+    tul_form = fem.form(
+        -trace_test * ufl.dot(ul_trial, normal) * trace_data.outlet_measure,
+        dtype=_FLOAT64,
+        entity_maps=[trace_data.entity_map],
+    )
+    ult_form = fem.form(
+        -ufl.dot(ul_test, normal) * trace_trial * trace_data.outlet_measure,
+        dtype=_FLOAT64,
+        entity_maps=[trace_data.entity_map],
+    )
+
+    _insert_form_block(target, tvg_form, trace_data.layout, layouts["V_G"])
+    _insert_form_block(target, tul_form, trace_data.layout, layouts["U_L"])
+    _insert_form_block(target, ult_form, layouts["U_L"], trace_data.layout)
 
 
 def _mixed_reduced_indices(mixed_space: fem.FunctionSpace, layouts: dict[str, _RestrictedBlockLayout]) -> np.ndarray:
@@ -365,54 +673,201 @@ def _mixed_reduced_indices(mixed_space: fem.FunctionSpace, layouts: dict[str, _R
     return np.concatenate(selected_blocks, dtype=np.int32)
 
 
+def _petsc_reason_name(reason: int | None) -> str | None:
+    if reason is None:
+        return None
+    for name in dir(PETSc.KSP.ConvergedReason):
+        if not name.isupper():
+            continue
+        if int(getattr(PETSc.KSP.ConvergedReason, name)) == int(reason):
+            return name
+    return None
+
+
+def _reference_ordered_matrix_d0(
+    matrix: np.ndarray,
+    reference_solver,
+    layouts: dict[str, _RestrictedBlockLayout],
+    trace_data: _TraceSubmeshData,
+    alignment: _D0ReferenceAlignment,
+) -> np.ndarray:
+    """Reorder an experimental matrix into the reference saddle ordering.
+
+    The returned matrix follows the hand-built reference order
+    `(P, S, V_G, V_S, T, U_G, U_L)`.
+    """
+
+    indices: list[int] = []
+    signs: list[float] = []
+
+    for cell in alignment.reference_to_dolfinx_cells:
+        indices.append(layouts["P"].offset + int(cell))
+        signs.append(1.0)
+    for cell in alignment.reference_to_dolfinx_cells:
+        indices.append(layouts["S"].offset + int(cell))
+        signs.append(1.0)
+    for dof, sign in zip(alignment.reference_to_dolfinx_rt_dofs, alignment.reference_to_dolfinx_rt_signs, strict=True):
+        indices.append(layouts["V_G"].offset + int(dof))
+        signs.append(float(sign))
+    for cell in alignment.reference_to_dolfinx_cells:
+        base = layouts["V_S"].offset + 2 * int(cell)
+        indices.extend([base, base + 1])
+        signs.extend([1.0, 1.0])
+    for subcell in alignment.reference_to_dolfinx_trace_subcells:
+        indices.append(trace_data.layout.offset + int(subcell))
+        signs.append(1.0)
+    for reduced, sign in zip(
+        alignment.reference_wall_to_dolfinx_reduced_dofs,
+        alignment.reference_wall_to_dolfinx_signs,
+        strict=True,
+    ):
+        indices.append(layouts["U_G"].offset + int(reduced))
+        signs.append(float(sign))
+    for reduced, sign in zip(
+        alignment.reference_wall_to_dolfinx_reduced_dofs,
+        alignment.reference_wall_to_dolfinx_signs,
+        strict=True,
+    ):
+        indices.append(layouts["U_L"].offset + int(reduced))
+        signs.append(float(sign))
+
+    permutation = np.asarray(indices, dtype=np.int32)
+    sign_vector = np.asarray(signs, dtype=_FLOAT64)
+    aligned = np.asarray(matrix[np.ix_(permutation, permutation)], dtype=_FLOAT64).copy()
+    aligned *= sign_vector[:, None]
+    aligned *= sign_vector[None, :]
+    return aligned
+
+
 def _experimental_matrix(
     reference_solver,
+    msh: mesh.Mesh,
+    spaces: dict[str, fem.FunctionSpace],
     mixed_space: fem.FunctionSpace,
-    compiled_form,
+    jacobian_form,
     layouts: dict[str, _RestrictedBlockLayout],
+    trace_data: _TraceSubmeshData,
 ) -> tuple[np.ndarray, int]:
-    matrix_full = fem.assemble_matrix(compiled_form).to_scipy().toarray().astype(_FLOAT64, copy=False)
+    matrix_full = fem.assemble_matrix(jacobian_form).to_scipy().toarray().astype(_FLOAT64, copy=False)
     reduced_indices = _mixed_reduced_indices(mixed_space, layouts)
-    t_size = int(reference_solver.q_layout.T.stop - reference_solver.q_layout.T.start)
     block_size = int(reduced_indices.size)
-    total_size = block_size + t_size
+    total_size = block_size + trace_data.layout.size
     matrix = np.zeros((total_size, total_size), dtype=_FLOAT64)
     matrix[:block_size, :block_size] = matrix_full[np.ix_(reduced_indices, reduced_indices)]
     _trace_blocks(
         reference_solver,
+        msh,
+        spaces,
         layouts,
-        block_size,
+        trace_data,
         matrix,
         lambda_l_bar=float(_frozen_exact_solution(reference_solver).lambda_l_bar),
     )
     return matrix, block_size
 
 
-def _pack_reference_scalar_rhs(reference_values: np.ndarray, layout: _RestrictedBlockLayout, cell_dofs: np.ndarray) -> np.ndarray:
-    packed = np.zeros(layout.size, dtype=_FLOAT64)
-    for cell in range(cell_dofs.shape[0]):
-        indices = layout.matrix_indices(layout.space.dofmap.cell_dofs(cell)) - layout.offset
-        packed[indices] = reference_values[cell_dofs[cell]]
-    return packed
+def _experimental_rhs(problem: _FrozenBulkVariationalProblem, layouts: dict[str, _RestrictedBlockLayout]) -> np.ndarray:
+    reduced_indices = _mixed_reduced_indices(problem.mixed_space, layouts)
+    rhs_full = np.asarray(fem.assemble_vector(problem.source_form).array, dtype=_FLOAT64)
+    rhs = np.zeros(int(reduced_indices.size), dtype=_FLOAT64)
+    rhs[:] = rhs_full[reduced_indices]
+    return rhs
 
 
-def _solve_direct(matrix: np.ndarray, rhs: np.ndarray) -> tuple[np.ndarray, dict[str, object]]:
-    solution = np.linalg.solve(np.asarray(matrix, dtype=_FLOAT64), np.asarray(rhs, dtype=_FLOAT64))
+def _dense_petsc_matrix(matrix: np.ndarray) -> tuple[PETSc.Mat, str, str | None]:
+    petsc_matrix_data = np.asarray(matrix, dtype=PETSc.ScalarType, order="F")
+    petsc_matrix = PETSc.Mat().createDense(petsc_matrix_data.shape, array=petsc_matrix_data, comm=PETSc.COMM_SELF)
+    petsc_matrix.assemble()
+    return petsc_matrix, "petsc_dense_from_mixed_csr", None
+
+
+def _sparse_petsc_matrix(matrix: np.ndarray) -> tuple[PETSc.Mat, str, str]:
+    sparse_candidates = available_sparse_factor_solvers()
+    if not sparse_candidates:
+        raise RuntimeError(
+            "Sparse multiphenics manufactured benchmark requested, but no supported PETSc "
+            "factor solver is available."
+        )
+
+    csr = sp.csr_matrix(np.asarray(matrix, dtype=_FLOAT64))
+    petsc_matrix = PETSc.Mat().createAIJ(
+        size=csr.shape,
+        csr=(
+            np.asarray(csr.indptr, dtype=PETSc.IntType),
+            np.asarray(csr.indices, dtype=PETSc.IntType),
+            np.asarray(csr.data, dtype=PETSc.ScalarType),
+        ),
+        comm=PETSc.COMM_SELF,
+    )
+    petsc_matrix.assemble()
+    return petsc_matrix, "petsc_aij_from_dense_spike", str(sparse_candidates[0])
+
+
+def _solve_direct(
+    matrix: np.ndarray,
+    rhs: np.ndarray,
+    *,
+    linear_solver_backend: str,
+    allow_dense_fallback: bool,
+) -> tuple[np.ndarray, float, dict[str, object]]:
+    if linear_solver_backend not in _SUPPORTED_DIRECT_LINEAR_BACKENDS:
+        raise NotImplementedError(
+            "Experimental multiphenics manufactured solves currently support only "
+            f"{sorted(_SUPPORTED_DIRECT_LINEAR_BACKENDS)}, got {linear_solver_backend!r}."
+        )
+
+    if linear_solver_backend == "dense":
+        petsc_matrix, matrix_storage, factor_solver = _dense_petsc_matrix(matrix)
+    else:
+        petsc_matrix, matrix_storage, factor_solver = _sparse_petsc_matrix(matrix)
+
+    rhs_vec = petsc_matrix.createVecRight()
+    rhs_vec.getArray(readonly=False)[:] = np.asarray(rhs, dtype=PETSc.ScalarType)
+    sol_vec = petsc_matrix.createVecRight()
+
+    ksp = PETSc.KSP().create(PETSc.COMM_SELF)
+    ksp.setOperators(petsc_matrix)
+    ksp.setType("preonly")
+    pc = ksp.getPC()
+    pc.setType("lu")
+    if factor_solver is not None:
+        pc.setFactorSolverType(factor_solver)
+    ksp.setErrorIfNotConverged(True)
+    ksp.setUp()
+    ksp.solve(rhs_vec, sol_vec)
+    reason = int(ksp.getConvergedReason())
+    residual_vec = petsc_matrix.createVecLeft()
+    petsc_matrix.mult(sol_vec, residual_vec)
+    residual_vec.axpy(-1.0, rhs_vec)
+    residual_norm = float(residual_vec.norm())
+    solution = np.asarray(sol_vec.getArray(readonly=True), dtype=_FLOAT64).copy()
     diagnostics = {
-        "linear_backend_requested": "experimental_multiphenicsx",
-        "linear_backend_used": "experimental_multiphenicsx",
+        "implementation_backend": "multiphenicsx",
+        "linear_backend_requested": linear_solver_backend,
+        "linear_backend_used": linear_solver_backend,
         "linear_backend_family": "dolfinx_multiphenicsx",
-        "factor_solver_type": "numpy.linalg.solve",
-        "ksp_reason": None,
-        "ksp_reason_name": None,
-        "matrix_storage": "numpy_dense",
+        "factor_solver_type": "petsc_lu",
+        "linear_factor_solver_used": factor_solver,
+        "linear_solve_retry_used": False,
+        "ksp_reason": reason,
+        "ksp_reason_name": _petsc_reason_name(reason),
+        "linear_ksp_reason": reason,
+        "linear_ksp_reason_name": _petsc_reason_name(reason),
+        "matrix_storage": matrix_storage,
         "bulk_assembly": "dolfinx_mixed_csr",
-        "trace_assembly": "manual_reference_blocks",
+        "trace_assembly": "dolfinx_submesh_forms",
         "float64_forms_used": True,
         "petsc_scalar_type": np.dtype(PETSc.ScalarType).name,
         "dense_fallback_used": False,
+        "dense_fallback_allowed": bool(allow_dense_fallback),
     }
-    return solution, diagnostics
+
+    residual_vec.destroy()
+    rhs_vec.destroy()
+    sol_vec.destroy()
+    ksp.destroy()
+    petsc_matrix.destroy()
+    return solution, residual_norm, diagnostics
 
 
 def _assign_function(layout: _RestrictedBlockLayout, reduced_values: np.ndarray, *, dtype=_FLOAT64) -> fem.Function:
@@ -425,11 +880,18 @@ def _assign_function(layout: _RestrictedBlockLayout, reduced_values: np.ndarray,
 def _project_back_to_reference(
     reference_solver,
     msh: mesh.Mesh,
+    reference_to_dolfinx_cells: np.ndarray,
     layouts: dict[str, _RestrictedBlockLayout],
+    trace_data: _TraceSubmeshData,
     reduced_solution: np.ndarray,
     delta_t: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray]:
     volume_points_ref, volume_weights_ref, scalar_values, rt_values_ref = _high_order_volume_quadrature(reference_solver.d)
+    trace_points_ref = np.asarray(reference_solver.trace_points, dtype=_FLOAT64)
+    flipped_trace_points = trace_points_ref.copy()
+    flipped_trace_points[:, 0] = 1.0 - flipped_trace_points[:, 0]
+    trace_weights_ref = np.asarray(reference_solver.trace_weights_ref, dtype=_FLOAT64)
+    trace_values = np.asarray(reference_solver.trace_values_ref, dtype=_FLOAT64)
 
     P_fun = _assign_function(layouts["P"], reduced_solution[layouts["P"].solution_slice()])
     S_fun = _assign_function(layouts["S"], reduced_solution[layouts["S"].solution_slice()])
@@ -437,14 +899,17 @@ def _project_back_to_reference(
     V_S_fun = _assign_function(layouts["V_S"], reduced_solution[layouts["V_S"].solution_slice()])
     U_G_fun = _assign_function(layouts["U_G"], reduced_solution[layouts["U_G"].solution_slice()])
     U_L_fun = _assign_function(layouts["U_L"], reduced_solution[layouts["U_L"].solution_slice()])
+    T_fun = _assign_function(trace_data.layout, delta_t)
 
-    cells = np.arange(len(reference_solver.cell_data), dtype=np.int32)
+    cells = np.asarray(reference_to_dolfinx_cells, dtype=np.int32)
     expr_P = fem.Expression(P_fun, volume_points_ref, dtype=_FLOAT64)
     expr_S = fem.Expression(S_fun, volume_points_ref, dtype=_FLOAT64)
     expr_VG = fem.Expression(V_G_fun, volume_points_ref, dtype=_FLOAT64)
     expr_VS = fem.Expression(V_S_fun, volume_points_ref, dtype=_FLOAT64)
     expr_UG = fem.Expression(U_G_fun, volume_points_ref, dtype=_FLOAT64)
     expr_UL = fem.Expression(U_L_fun, volume_points_ref, dtype=_FLOAT64)
+    expr_T = fem.Expression(T_fun, trace_points_ref, dtype=_FLOAT64)
+    expr_T_flipped = fem.Expression(T_fun, flipped_trace_points, dtype=_FLOAT64)
 
     P_values = np.asarray(expr_P.eval(msh, cells), dtype=_FLOAT64)
     S_values = np.asarray(expr_S.eval(msh, cells), dtype=_FLOAT64)
@@ -461,6 +926,7 @@ def _project_back_to_reference(
     load_VS = np.zeros(reference_solver.space_dimensions["V_S"], dtype=_FLOAT64)
     load_UG = np.zeros(reference_solver.space_dimensions["U_G"], dtype=_FLOAT64)
     load_UL = np.zeros(reference_solver.space_dimensions["U_L"], dtype=_FLOAT64)
+    load_T = np.zeros(reference_solver.space_dimensions["T"], dtype=_FLOAT64)
 
     for cell, data in enumerate(reference_solver.cell_data):
         weights = abs(data.detJ) * volume_weights_ref
@@ -490,6 +956,22 @@ def _project_back_to_reference(
         scatter_vector(load_UG, reference_solver.rt_wall_dofs[cell], local_UG, transform=data.rt_transform)
         scatter_vector(load_UL, reference_solver.rt_wall_dofs[cell], local_UL, transform=data.rt_transform)
 
+    for edge_index, edge in enumerate(reference_solver.mesh.outlet_edges):
+        subcell = int(trace_data.reference_edge_to_subcell[edge_index])
+        cell_index = np.asarray([subcell], dtype=np.int32)
+        if bool(trace_data.reference_edge_flip[edge_index]):
+            T_values = np.asarray(expr_T_flipped.eval(trace_data.submesh, cell_index), dtype=_FLOAT64).reshape(-1)
+        else:
+            T_values = np.asarray(expr_T.eval(trace_data.submesh, cell_index), dtype=_FLOAT64).reshape(-1)
+
+        vertices = np.asarray(reference_solver.mesh.coordinates[reference_solver.mesh.edges[edge]], dtype=_FLOAT64)
+        edge_length = float(np.linalg.norm(vertices[1] - vertices[0]))
+        weights = edge_length * trace_weights_ref
+        local_T = np.zeros(reference_solver.trace_dim, dtype=_FLOAT64)
+        for q_idx, weight in enumerate(weights):
+            local_T += weight * T_values[q_idx] * trace_values[q_idx]
+        load_T[reference_solver.trace_edge_dofs[edge_index]] += local_T
+
     delta_q[reference_solver.q_layout.P] = np.linalg.solve(
         reference_solver.M_q[reference_solver.q_layout.P, reference_solver.q_layout.P],
         load_P,
@@ -506,7 +988,10 @@ def _project_back_to_reference(
         reference_solver.M_q[reference_solver.q_layout.V_S, reference_solver.q_layout.V_S],
         load_VS,
     )
-    delta_q[reference_solver.q_layout.T] = np.asarray(delta_t, dtype=_FLOAT64)
+    delta_q[reference_solver.q_layout.T] = np.linalg.solve(
+        reference_solver.M_q[reference_solver.q_layout.T, reference_solver.q_layout.T],
+        load_T,
+    )
 
     w[reference_solver.w_layout.U_G] = np.linalg.solve(
         reference_solver.M_w[reference_solver.w_layout.U_G, reference_solver.w_layout.U_G],
@@ -526,6 +1011,8 @@ def solve_manufactured_level_multiphenicsx(
     d: int,
     varphi: float,
     refinement: int,
+    linear_solver_backend: str = "dense",
+    allow_dense_fallback: bool = True,
     mesh_output_dir=None,
 ) -> ManufacturedLevelResult:
     reference_solver = _make_solver(
@@ -536,33 +1023,49 @@ def solve_manufactured_level_multiphenicsx(
         linear_solver_backend="dense",
         mesh_output_dir=mesh_output_dir,
     )
+    reference_solver.memo_requested_implementation_backend = "multiphenicsx"
+    reference_solver.memo_implementation_backend = "multiphenicsx"
+    reference_solver.memo_linear_solver_backend = linear_solver_backend
     msh = _float64_mesh(reference_solver)
+    reference_to_dolfinx_cells = _reference_to_dolfinx_cell_map(reference_solver, msh)
     spaces, kept_dofs, restrictions = _build_spaces(reference_solver, msh)
     layouts, t_offset = _block_layouts(spaces, kept_dofs, restrictions)
-    active_indicator = _active_indicator(reference_solver, msh)
+    trace_data = _build_trace_submesh(reference_solver, msh, t_offset)
+    active_indicator = _active_indicator(reference_solver, msh, reference_to_dolfinx_cells)
     mixed_space = _mixed_space(reference_solver, msh)
-    compiled_form, exact = _mixed_linearized_form(reference_solver, mixed_space, active_indicator)
-    matrix, t_offset = _experimental_matrix(reference_solver, mixed_space, compiled_form, layouts)
+    problem = _build_frozen_bulk_variational_problem(reference_solver, mixed_space, active_indicator)
+    exact = problem.exact
+    matrix, t_offset = _experimental_matrix(
+        reference_solver,
+        msh,
+        spaces,
+        mixed_space,
+        problem.jacobian_form,
+        layouts,
+        trace_data,
+    )
 
     q_bar = _background_q(reference_solver)
-    rhs_q_reference = _assemble_manufactured_q_rhs(reference_solver, exact)
     rhs = np.zeros(matrix.shape[0], dtype=_FLOAT64)
-    rhs[layouts["P"].solution_slice()] = _pack_reference_scalar_rhs(
-        rhs_q_reference[reference_solver.q_layout.P],
-        layouts["P"],
-        reference_solver.scalar_cell_dofs,
-    )
-    rhs[layouts["S"].solution_slice()] = _pack_reference_scalar_rhs(
-        rhs_q_reference[reference_solver.q_layout.S],
-        layouts["S"],
-        reference_solver.s_cell_dofs,
-    )
+    rhs[:t_offset] = _experimental_rhs(problem, layouts)
 
-    solution, diagnostics = _solve_direct(matrix, rhs)
-    residual_norm = _algebraic_residual_norm(matrix, solution, rhs)
+    solution, residual_norm, diagnostics = _solve_direct(
+        matrix,
+        rhs,
+        linear_solver_backend=linear_solver_backend,
+        allow_dense_fallback=allow_dense_fallback,
+    )
     delta_t = solution[t_offset:].copy()
     reduced_solution = solution[:t_offset].copy()
-    delta_q, w = _project_back_to_reference(reference_solver, msh, layouts, reduced_solution, delta_t)
+    delta_q, w = _project_back_to_reference(
+        reference_solver,
+        msh,
+        reference_to_dolfinx_cells,
+        layouts,
+        trace_data,
+        reduced_solution,
+        delta_t,
+    )
     q_total = q_bar + delta_q
     state = state_from_q_vector(
         reference_solver,
@@ -572,6 +1075,7 @@ def solve_manufactured_level_multiphenicsx(
     )
     errors = _compute_errors(reference_solver, q_total, w, exact)
 
+    rhs_q_reference = _assemble_manufactured_q_rhs(reference_solver, exact)
     reference_rhs = np.concatenate([rhs_q_reference, np.zeros(reference_solver.num_w_dofs, dtype=_FLOAT64)])
     reference_solver.latest_linear_solve_diagnostics = dict(diagnostics)
 
@@ -597,6 +1101,8 @@ def run_manufactured_convergence_study_multiphenicsx(
     varphi: float,
     refinements: range | tuple[int, ...] | list[int],
     rate_fit_count: int = 3,
+    linear_solver_backend: str = "dense",
+    allow_dense_fallback: bool = True,
     mesh_output_dir=None,
 ) -> ManufacturedConvergenceStudy:
     levels = tuple(
@@ -605,6 +1111,8 @@ def run_manufactured_convergence_study_multiphenicsx(
             d=d,
             varphi=varphi,
             refinement=int(refinement),
+            linear_solver_backend=linear_solver_backend,
+            allow_dense_fallback=allow_dense_fallback,
             mesh_output_dir=mesh_output_dir,
         )
         for refinement in refinements

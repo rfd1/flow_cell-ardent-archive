@@ -48,12 +48,14 @@ def test_public_memo_solver_converges_and_reports_diagnostics(tmp_path, d: int) 
     assert np.isfinite(observables.ug_out)
     assert np.isfinite(observables.ul_out)
     assert np.isfinite(observables.s_out)
+    assert diagnostics.implementation_backend == "reference"
     assert diagnostics.final_residual >= 0.0
     assert len(diagnostics.residual_history) == len(solver.iteration_history)
     assert len(diagnostics.accepted_step_lengths) == len(solver.iteration_history)
     assert "default_liquid_margin" in solver.iteration_history[-1]
     assert "effective_liquid_margin" in solver.iteration_history[-1]
     assert "mu_activated" in solver.iteration_history[-1]
+    assert solver.iteration_history[-1]["implementation_backend"] == "reference"
     assert "linear_backend_used" in solver.iteration_history[-1]
     assert "linear_ksp_reason_name" in solver.iteration_history[-1]
     assert "termination_criterion" in solver.iteration_history[-1]

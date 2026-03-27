@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# `fenics-dolfinx` 0.10.x is not available from the default Ubuntu apt repos
-# or the public PyPI index, so the solver stack comes from conda-forge here.
+# The DOLFINx base image already provides the FEM stack. Layer the repo's
+# extra Python packages directly on top of that runtime instead of creating
+# a second solver stack with conda.
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-MAMBA_BIN="${MAMBA_BIN:-$HOME/.local/bin/micromamba}"
-MAMBA_ROOT_PREFIX="${MAMBA_ROOT_PREFIX:-${XDG_DATA_HOME:-$HOME/.local/share}/op-highfidelity/micromamba}"
-CONDA_ENV_PREFIX="${CONDA_ENV_PREFIX:-${XDG_DATA_HOME:-$HOME/.local/share}/op-highfidelity/codex-env}"
-MICROMAMBA_URL="${MICROMAMBA_URL:-https://micro.mamba.pm/api/micromamba/linux-64/latest}"
-MICROMAMBA_FALLBACK_URL="${MICROMAMBA_FALLBACK_URL:-https://github.com/mamba-org/micromamba-releases/releases/latest/download/micromamba-linux-64}"
-PYTHON_VERSION="${PYTHON_VERSION:-3.12}"
-FENICS_DOLFINX_VERSION="${FENICS_DOLFINX_VERSION:-0.10.0}"
+PYTHON_BIN="${PYTHON_BIN:-}"
+PYTHON_ENV_PREFIX="${PYTHON_ENV_PREFIX:-}"
+PYTHON_SITE_PACKAGES=""
+PYTHON_INSTALL_AS_ROOT=0
+DOLFINX_CMAKE_DIR="${DOLFINX_DIR:-}"
+DOLFINX_BASE_PYTHONPATH="${PYTHONPATH:-}"
+DOLFINX_BASE_LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}"
+DOLFINX_BASE_CMAKE_PREFIX_PATH="${CMAKE_PREFIX_PATH:-}"
+DOLFINX_BASE_PETSC_ARCH="${PETSC_ARCH:-}"
 ADIOS4DOLFINX_VERSION="${ADIOS4DOLFINX_VERSION:-0.10.0.post0}"
 MULTIPHENICSX_REF="${MULTIPHENICSX_REF:-4dacb0432dc8b4620e6df858727617e9f1729981}"
 MULTIPHENICSX_EXTRAS="${MULTIPHENICSX_EXTRAS:-tutorials}"
@@ -47,31 +50,18 @@ APT_PACKAGES=(
     xvfb
 )
 
-CONDA_PACKAGES=(
-    adios2
-    cmake
-    "python=${PYTHON_VERSION}"
-    "fenics-dolfinx=${FENICS_DOLFINX_VERSION}"
-    "ipykernel=7.2.0"
-    "mpi4py=4.1.1"
-    ninja
-    numpy
-    "pandas=3.0.1"
-    pip
-    "petsc4py=3.24"
-    pkg-config
-    "python-gmsh>=4.14"
-    "pytest=9.0.0"
-    "pyvista=0.47.1"
-    "scipy=1.16.3"
-    slepc4py
-    "sympy=1.14.0"
-)
-
 PIP_PACKAGES=(
+    "Cython>=3.0"
+    "ipykernel==7.2.0"
+    "matplotlib>=3.8"
     "nanobind==2.9.2"
+    "pandas==3.0.1"
     "pyswarms==1.3.0"
+    "pytest==9.0.0"
+    "pyvista==0.47.1"
     "scikit-build-core==0.11.6"
+    "scipy==1.16.3"
+    "sympy==1.14.0"
     "thermo==0.6.0"
 )
 
@@ -94,7 +84,7 @@ run_as_root() {
     fi
 
     if have_passwordless_sudo; then
-        sudo -n "$@"
+        sudo -nH "$@"
         return
     fi
 
@@ -133,105 +123,144 @@ install_apt_packages() {
     fi
 }
 
-download_micromamba() {
-    local archive_path="${1}"
-    local url
-
-    for url in "${MICROMAMBA_URL}" "${MICROMAMBA_FALLBACK_URL}"; do
-        log "Trying micromamba download from ${url}."
-
-        if command -v curl >/dev/null 2>&1; then
-            if curl -fLsS "${url}" -o "${archive_path}"; then
-                return
-            fi
-        elif command -v wget >/dev/null 2>&1; then
-            if wget -qO "${archive_path}" "${url}"; then
-                return
-            fi
-        else
-            if python3 - <<PY
-from pathlib import Path
-from urllib.request import urlopen
-
-url = "${url}"
-target = Path("${archive_path}")
-with urlopen(url) as response, target.open("wb") as output:
-    output.write(response.read())
-PY
-            then
-                return
-            fi
-        fi
-
-        warn "Micromamba download failed from ${url}."
-        rm -f "${archive_path}"
-    done
-
-    return 1
-}
-
-ensure_micromamba() {
-    if [[ -x "${MAMBA_BIN}" ]]; then
-        return
+resolve_python_runtime() {
+    if [[ -z "${PYTHON_BIN}" ]]; then
+        PYTHON_BIN="$(command -v python3 || true)"
     fi
 
-    log "Installing micromamba to ${MAMBA_BIN}."
-    mkdir -p "$(dirname "${MAMBA_BIN}")"
-
-    local tmpdir
-    tmpdir="$(mktemp -d)"
-    trap 'rm -rf "${tmpdir}"' RETURN
-
-    if ! download_micromamba "${tmpdir}/micromamba.download"; then
-        warn "Unable to download micromamba from any configured source."
-        warn "Set MAMBA_BIN to an existing micromamba binary to skip this step."
+    if [[ -z "${PYTHON_BIN}" || ! -x "${PYTHON_BIN}" ]]; then
+        warn "Unable to locate a usable python3 interpreter."
         return 1
     fi
 
-    if tar -xjf "${tmpdir}/micromamba.download" -C "${tmpdir}" bin/micromamba >/dev/null 2>&1; then
-        install -m 0755 "${tmpdir}/bin/micromamba" "${MAMBA_BIN}"
-    else
-        chmod +x "${tmpdir}/micromamba.download"
-        if ! "${tmpdir}/micromamba.download" --version >/dev/null 2>&1; then
-            warn "Downloaded micromamba artifact was neither a valid tarball nor an executable binary."
+    PYTHON_ENV_PREFIX="$(
+        env -u PYTHONPATH -u VIRTUAL_ENV "${PYTHON_BIN}" - <<'PY'
+import sys
+
+print(sys.prefix)
+PY
+    )"
+    PYTHON_SITE_PACKAGES="$(
+        env -u PYTHONPATH -u VIRTUAL_ENV "${PYTHON_BIN}" - <<'PY'
+import sysconfig
+
+print(sysconfig.get_paths()["purelib"])
+PY
+    )"
+
+    log "Using Python runtime at ${PYTHON_BIN} (prefix ${PYTHON_ENV_PREFIX})."
+
+    if [[ ! -w "${PYTHON_SITE_PACKAGES}" ]]; then
+        if run_as_root true >/dev/null 2>&1; then
+            PYTHON_INSTALL_AS_ROOT=1
+            log "Python site-packages is not user-writable; installs will use elevated privileges."
+        else
+            warn "Python site-packages at ${PYTHON_SITE_PACKAGES} is not writable."
+            warn "Run inside the DOLFINx devcontainer or provide passwordless sudo."
             return 1
         fi
-        install -m 0755 "${tmpdir}/micromamba.download" "${MAMBA_BIN}"
     fi
-
-    trap - RETURN
-    rm -rf "${tmpdir}"
 }
 
-ensure_conda_env() {
-    local action="create"
+verify_base_solver_stack() {
+    log "Checking the preinstalled DOLFINx solver stack."
+    env -u VIRTUAL_ENV "${PYTHON_BIN}" - <<'PY'
+import dolfinx
+import gmsh
+import mpi4py
+import petsc4py
 
-    if [[ -x "${CONDA_ENV_PREFIX}/bin/python" ]]; then
-        action="install"
+print("dolfinx", dolfinx.__version__)
+print("gmsh", getattr(gmsh, "__version__", "unknown"))
+print("mpi4py", mpi4py.__version__)
+print("petsc4py", petsc4py.__version__)
+PY
+}
+
+python_pip_install() {
+    if (( PYTHON_INSTALL_AS_ROOT )); then
+        if [[ "${EUID}" -eq 0 ]]; then
+            "${PYTHON_BIN}" -m pip install "$@"
+        else
+            sudo -nH "${PYTHON_BIN}" -m pip install "$@"
+        fi
+        return
     fi
 
-    log "Provisioning the user-owned DOLFINx environment at ${CONDA_ENV_PREFIX}."
-    "${MAMBA_BIN}" "${action}" \
-        --yes \
-        --root-prefix "${MAMBA_ROOT_PREFIX}" \
-        --prefix "${CONDA_ENV_PREFIX}" \
-        --channel conda-forge \
-        "${CONDA_PACKAGES[@]}"
+    "${PYTHON_BIN}" -m pip install "$@"
+}
+
+python_pip_install_with_env() {
+    local -a env_args=()
+
+    while [[ $# -gt 0 && "$1" != "--" ]]; do
+        env_args+=("$1")
+        shift
+    done
+    if [[ $# -gt 0 && "$1" == "--" ]]; then
+        shift
+    fi
+
+    if (( PYTHON_INSTALL_AS_ROOT )); then
+        if [[ "${EUID}" -eq 0 ]]; then
+            env "${env_args[@]}" "${PYTHON_BIN}" -m pip install "$@"
+        else
+            sudo -nH env "${env_args[@]}" "${PYTHON_BIN}" -m pip install "$@"
+        fi
+        return
+    fi
+
+    env "${env_args[@]}" "${PYTHON_BIN}" -m pip install "$@"
 }
 
 install_python_packages() {
-    local python_bin="${CONDA_ENV_PREFIX}/bin/python"
+    log "Installing repo Python dependencies into ${PYTHON_ENV_PREFIX}."
+    python_pip_install --upgrade pip setuptools wheel
+    python_pip_install "${PIP_PACKAGES[@]}"
+    python_pip_install --no-deps "adios4dolfinx==${ADIOS4DOLFINX_VERSION}"
+}
 
-    log "Installing pip-only packages that the devcontainer adds."
-    "${python_bin}" -m pip install --upgrade pip setuptools wheel
-    "${python_bin}" -m pip install --no-deps "adios4dolfinx==${ADIOS4DOLFINX_VERSION}"
-    "${python_bin}" -m pip install "${PIP_PACKAGES[@]}"
+locate_dolfinx_cmake_dir() {
+    if [[ -n "${DOLFINX_CMAKE_DIR}" && -f "${DOLFINX_CMAKE_DIR}/DOLFINXConfig.cmake" ]]; then
+        return
+    fi
+
+    DOLFINX_CMAKE_DIR="$(
+        env -u VIRTUAL_ENV "${PYTHON_BIN}" - <<'PY'
+import sys
+from pathlib import Path
+
+import dolfinx
+
+module_path = Path(dolfinx.__file__).resolve()
+for parent in module_path.parents:
+    candidate = parent / "lib/cmake/dolfinx/DOLFINXConfig.cmake"
+    if candidate.exists():
+        print(candidate.parent)
+        raise SystemExit(0)
+
+raise SystemExit(1)
+PY
+    )" || true
+
+    if [[ -z "${DOLFINX_CMAKE_DIR}" ]]; then
+        DOLFINX_CMAKE_DIR="$(
+            find /usr /usr/local "${PYTHON_ENV_PREFIX}" -type f \( -name 'DOLFINXConfig.cmake' -o -name 'dolfinx-config.cmake' \) -print -quit 2>/dev/null | xargs -r dirname
+        )"
+    fi
+
+    if [[ -z "${DOLFINX_CMAKE_DIR}" ]]; then
+        warn "Could not locate DOLFINXConfig.cmake."
+        return 1
+    fi
+
+    log "Using DOLFINx CMake config from ${DOLFINX_CMAKE_DIR}."
 }
 
 install_multiphenicsx() {
-    local python_bin="${CONDA_ENV_PREFIX}/bin/python"
     local install_target="${MULTIPHENICSX_DIR}"
-    local dolfinx_cmake_dir=""
+
+    locate_dolfinx_cmake_dir
 
     mkdir -p "$(dirname "${MULTIPHENICSX_DIR}")"
 
@@ -248,32 +277,25 @@ install_multiphenicsx() {
         install_target="${MULTIPHENICSX_DIR}[${MULTIPHENICSX_EXTRAS}]"
     fi
 
-    dolfinx_cmake_dir="$(find "${CONDA_ENV_PREFIX}" -type f \( -name 'DOLFINXConfig.cmake' -o -name 'dolfinx-config.cmake' \) -print -quit 2>/dev/null || true)"
-    if [[ -n "${dolfinx_cmake_dir}" ]]; then
-        dolfinx_cmake_dir="$(dirname "${dolfinx_cmake_dir}")"
-        log "Using DOLFINx CMake config from ${dolfinx_cmake_dir}."
-    else
-        warn "Could not locate DOLFINxConfig.cmake under ${CONDA_ENV_PREFIX}."
-        warn "multiphenicsx build may fail unless DOLFINX_DIR is already set."
-    fi
-
-    log "Installing multiphenicsx from source."
-    env \
-        DOLFINX_DIR="${DOLFINX_DIR:-${dolfinx_cmake_dir}}" \
-        CMAKE_PREFIX_PATH="${CONDA_ENV_PREFIX}:${CONDA_ENV_PREFIX}/lib/cmake:${dolfinx_cmake_dir}:${CMAKE_PREFIX_PATH:-}" \
-        PKG_CONFIG_PATH="${CONDA_ENV_PREFIX}/lib/pkgconfig:${PKG_CONFIG_PATH:-}" \
-        LD_LIBRARY_PATH="${CONDA_ENV_PREFIX}/lib:${LD_LIBRARY_PATH:-}" \
-        "${python_bin}" -m pip install --check-build-dependencies --no-build-isolation "${install_target}"
+    log "Installing multiphenicsx from source against the preinstalled DOLFINx runtime."
+    python_pip_install_with_env \
+        DOLFINX_DIR="${DOLFINX_DIR:-${DOLFINX_CMAKE_DIR}}" \
+        CMAKE_PREFIX_PATH="${PYTHON_ENV_PREFIX}:${DOLFINX_CMAKE_DIR}:${CMAKE_PREFIX_PATH:-}" \
+        PKG_CONFIG_PATH="${PYTHON_ENV_PREFIX}/lib/pkgconfig:${PKG_CONFIG_PATH:-}" \
+        LD_LIBRARY_PATH="${PYTHON_ENV_PREFIX}/lib:${LD_LIBRARY_PATH:-}" \
+        -- \
+        --check-build-dependencies \
+        --no-build-isolation \
+        "${install_target}"
 }
 
 install_repo_build_requirements() {
-    local python_bin="${CONDA_ENV_PREFIX}/bin/python"
     local -a build_requirements=()
 
     # `pip install --no-build-isolation` expects build-system requirements to
     # already be present in the target environment.
     mapfile -t build_requirements < <(
-        REPO_ROOT="${REPO_ROOT}" "${python_bin}" - <<'PY'
+        REPO_ROOT="${REPO_ROOT}" "${PYTHON_BIN}" - <<'PY'
 from pathlib import Path
 import os
 import tomllib
@@ -293,31 +315,32 @@ PY
     fi
 
     log "Installing repo build requirements for the no-build-isolation editable install."
-    "${python_bin}" -m pip install "${build_requirements[@]}"
+    python_pip_install "${build_requirements[@]}"
 }
 
 install_repo() {
-    local python_bin="${CONDA_ENV_PREFIX}/bin/python"
-
     log "Installing this repository in editable mode."
-    "${python_bin}" -m pip install --check-build-dependencies --no-build-isolation --no-deps -e "${REPO_ROOT}"
+    python_pip_install --check-build-dependencies --no-build-isolation --no-deps -e "${REPO_ROOT}"
 }
 
 write_activation_hook() {
     local hook_path="${REPO_ROOT}/.codex/op_highfidelity_env.sh"
     local shell_line="[ -f \"${hook_path}\" ] && . \"${hook_path}\""
 
+    locate_dolfinx_cmake_dir
     mkdir -p "$(dirname "${hook_path}")"
 
     cat > "${hook_path}" <<EOF
 #!/usr/bin/env bash
-export OP_HIGHFIDELITY_CODEX_ENV="${CONDA_ENV_PREFIX}"
-export PATH="${CONDA_ENV_PREFIX}/bin:\${PATH}"
-export LD_LIBRARY_PATH="${CONDA_ENV_PREFIX}/lib:\${LD_LIBRARY_PATH:-}"
-export PKG_CONFIG_PATH="${CONDA_ENV_PREFIX}/lib/pkgconfig:\${PKG_CONFIG_PATH:-}"
-export CMAKE_PREFIX_PATH="${CONDA_ENV_PREFIX}:\${CMAKE_PREFIX_PATH:-}"
+export OP_HIGHFIDELITY_CODEX_ENV="${PYTHON_ENV_PREFIX}"
+export PATH="${PYTHON_ENV_PREFIX}/bin:\${PATH}"
+export PYTHONPATH="${DOLFINX_BASE_PYTHONPATH}"
+export LD_LIBRARY_PATH="${PYTHON_ENV_PREFIX}/lib:${DOLFINX_BASE_LD_LIBRARY_PATH}"
+export PKG_CONFIG_PATH="${PYTHON_ENV_PREFIX}/lib/pkgconfig:\${PKG_CONFIG_PATH:-}"
+export CMAKE_PREFIX_PATH="${PYTHON_ENV_PREFIX}:${DOLFINX_CMAKE_DIR}:${DOLFINX_BASE_CMAKE_PREFIX_PATH}"
+export DOLFINX_DIR="${DOLFINX_CMAKE_DIR}"
+export PETSC_ARCH="${DOLFINX_BASE_PETSC_ARCH}"
 export PYTHONNOUSERSITE=1
-unset PYTHONPATH
 EOF
     chmod 0755 "${hook_path}"
 
@@ -332,14 +355,10 @@ EOF
 }
 
 verify_environment() {
-    local python_bin="${CONDA_ENV_PREFIX}/bin/python"
-
-    log "Verifying key imports in the new environment."
+    log "Verifying key imports in the configured environment."
     env \
-        -u PYTHONPATH \
         -u VIRTUAL_ENV \
-        -u PETSC_ARCH \
-        "${python_bin}" - <<'PY'
+        "${PYTHON_BIN}" - <<'PY'
 import adios2
 import adios4dolfinx
 import dolfinx
@@ -356,8 +375,8 @@ PY
 
 main() {
     install_apt_packages
-    ensure_micromamba
-    ensure_conda_env
+    resolve_python_runtime
+    verify_base_solver_stack
     install_python_packages
     install_multiphenicsx
     install_repo_build_requirements
@@ -365,7 +384,7 @@ main() {
     write_activation_hook
     verify_environment
 
-    log "Done. New login shells will auto-load ${CONDA_ENV_PREFIX}."
+    log "Done. New login shells will auto-load ${PYTHON_ENV_PREFIX}."
     log "If you need it immediately in the current shell, run:"
     log "  . \"${REPO_ROOT}/.codex/op_highfidelity_env.sh\""
 }

@@ -1,4 +1,4 @@
-"""Benchmark test comparing dense, sparse, and iterative linear solver backends.
+"""Benchmark test comparing dense and sparse linear solver backends.
 
 This test is marked ``slow`` so it only runs when explicitly requested.
 It prints a formatted comparison table showing wall-clock time, DOF count,
@@ -45,7 +45,7 @@ def _solve_timed(*, backend: str, refinement: int, tmp_path, d: int = 0):
 
 @pytest.mark.slow
 def test_benchmark_linear_backends_d0(tmp_path) -> None:
-    """Compare dense, sparse, and iterative backends on d=0 manufactured problem."""
+    """Compare dense and sparse backends on d=0 manufactured problem."""
 
     backends = ["dense"]
 
@@ -54,11 +54,12 @@ def test_benchmark_linear_backends_d0(tmp_path) -> None:
     else:
         print("  [skip sparse: no factor solver available]")
 
-    backends.append("iterative")
-
     refinements = [0, 1, 2]
     results: list[dict] = []
+    failures: list[str] = []
 
+    # Keep this benchmark focused on the direct backends we currently expect
+    # to compare here. The iterative backend has dedicated manufactured tests.
     for backend in backends:
         for ref in refinements:
             try:
@@ -78,6 +79,7 @@ def test_benchmark_linear_backends_d0(tmp_path) -> None:
                     "err_S": level.errors["S"],
                 })
             except Exception as exc:
+                failures.append(f"{backend} ref={ref} failed: {exc}")
                 results.append({
                     "backend": backend,
                     "ref": ref,
@@ -126,15 +128,11 @@ def test_benchmark_linear_backends_d0(tmp_path) -> None:
                     print(f"  {r['backend']:>10s}: {speedup if isinstance(speedup, str) else f'{speedup:.2f}x'}")
         print()
 
+    if failures:
+        pytest.fail("Benchmark backends failed:\n" + "\n".join(failures))
+
     # Validate: all backends should produce finite errors with comparable accuracy
     for r in results:
         if isinstance(r["err_P"], float):
             assert np.isfinite(r["err_P"]), f"{r['backend']} ref={r['ref']} has non-finite P error"
             assert np.isfinite(r["err_S"]), f"{r['backend']} ref={r['ref']} has non-finite S error"
-
-    # Validate: iterative backend residuals should be acceptably small
-    for r in results:
-        if r["backend"] == "iterative" and isinstance(r["residual"], float):
-            assert r["residual"] < 1e-6, (
-                f"iterative backend residual too large at ref={r['ref']}: {r['residual']}"
-            )

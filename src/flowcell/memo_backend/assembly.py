@@ -8,6 +8,10 @@ from petsc4py import PETSc
 from flowcell.memo_backend.constitutive import F_g, F_l, lambda_g, lambda_g_prime, lambda_l_and_s, lambda_l_and_s_prime
 
 
+def _petsc_scalar_array(values) -> np.ndarray:
+    return np.asarray(values, dtype=PETSc.ScalarType)
+
+
 def scatter_vector(
     target: np.ndarray,
     dofs: np.ndarray,
@@ -48,7 +52,7 @@ def scatter_matrix(
         target.setValues(
             row_ids[valid_rows],
             col_ids[valid_cols],
-            contribution[np.ix_(valid_rows, valid_cols)],
+            _petsc_scalar_array(contribution[np.ix_(valid_rows, valid_cols)]),
             addv=PETSc.InsertMode.ADD_VALUES,
         )
         return
@@ -122,7 +126,7 @@ def _ensure_sparse_linear_structure(solver) -> None:
         q_cols = np.flatnonzero(solver.B[local_row])
         global_row = solver.num_q_dofs + local_row
         if q_cols.size:
-            values = np.asarray(solver.B[local_row, q_cols], dtype=float)
+            values = _petsc_scalar_array(solver.B[local_row, q_cols])
             cols = np.asarray(q_cols, dtype=PETSc.IntType)
             bottom_left_rows.append((global_row, cols, values))
             row_sets[global_row].update(int(col) for col in q_cols)
@@ -132,7 +136,7 @@ def _ensure_sparse_linear_structure(solver) -> None:
     for q_row in range(solver.num_q_dofs):
         w_cols = np.flatnonzero(BT[q_row])
         if w_cols.size:
-            values = np.asarray(BT[q_row, w_cols], dtype=float)
+            values = _petsc_scalar_array(BT[q_row, w_cols])
             cols = np.asarray(solver.num_q_dofs + w_cols, dtype=PETSc.IntType)
             top_right_rows.append((q_row, cols, values))
             row_sets[q_row].update(int(col) for col in cols)
@@ -148,14 +152,14 @@ def _insert_dense_block_rows(
     col_offset: int,
     block: np.ndarray,
 ) -> None:
-    for local_row, row_values in enumerate(np.asarray(block, dtype=float)):
+    for local_row, row_values in enumerate(_petsc_scalar_array(block)):
         cols = np.flatnonzero(row_values)
         if cols.size == 0:
             continue
         target.setValues(
             row_offset + local_row,
             np.asarray(col_offset + cols, dtype=PETSc.IntType),
-            np.asarray(row_values[cols], dtype=float),
+            _petsc_scalar_array(row_values[cols]),
             addv=PETSc.InsertMode.INSERT_VALUES,
         )
 
@@ -164,9 +168,9 @@ def _insert_fixed_saddle_blocks_sparse(solver, target: PETSc.Mat) -> None:
     assert solver.linear_fixed_bottom_left_rows is not None
     assert solver.linear_fixed_top_right_rows is not None
     for row, cols, values in solver.linear_fixed_bottom_left_rows:
-        target.setValues(row, cols, values, addv=PETSc.InsertMode.ADD_VALUES)
+        target.setValues(row, cols, _petsc_scalar_array(values), addv=PETSc.InsertMode.ADD_VALUES)
     for row, cols, values in solver.linear_fixed_top_right_rows:
-        target.setValues(row, cols, values, addv=PETSc.InsertMode.ADD_VALUES)
+        target.setValues(row, cols, _petsc_scalar_array(values), addv=PETSc.InsertMode.ADD_VALUES)
 
 
 def _native_module(solver):
@@ -1045,7 +1049,7 @@ def _solve_with_petsc_ksp(
     finally:
         _clear_prefixed_petsc_options(prefix, option_keys)
 
-    success = reason is not None and reason >= 0 and bool(np.isfinite(solution).all())
+    success = reason is not None and reason > 0 and bool(np.isfinite(solution).all())
     diagnostics: dict[str, float | int | str | bool | None] = {
         "linear_backend_used": backend,
         "linear_factor_solver_used": factor_solver,
@@ -1151,7 +1155,7 @@ def _solve_with_iterative_ksp(
     finally:
         _clear_prefixed_petsc_options(prefix, option_keys)
 
-    success = reason is not None and reason >= 0 and bool(np.isfinite(solution).all())
+    success = reason is not None and reason > 0 and bool(np.isfinite(solution).all())
     diagnostics: dict[str, float | int | str | bool | None] = {
         "linear_backend_used": "iterative",
         "linear_factor_solver_used": None,

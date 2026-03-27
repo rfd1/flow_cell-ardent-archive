@@ -266,7 +266,13 @@ def test_sparse_direct_top_left_block_matches_dense_linearization(tmp_path) -> N
     rows = np.arange(backend.num_q_dofs, dtype=np.int32)
     sparse_top_left = matrix.getValues(rows, rows)
 
-    np.testing.assert_allclose(sparse_top_left, dense_top_left, rtol=1.0e-10, atol=1.0e-12)
+    scalar_eps = float(np.finfo(PETSc.ScalarType).eps)
+    np.testing.assert_allclose(
+        sparse_top_left,
+        dense_top_left,
+        rtol=50.0 * scalar_eps,
+        atol=1000.0 * scalar_eps,
+    )
 
 
 def test_runtime_defaults_prefer_native_and_sparse(monkeypatch) -> None:

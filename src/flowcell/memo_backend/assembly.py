@@ -1080,7 +1080,15 @@ def _solve_with_iterative_ksp(
     rhs: np.ndarray,
 ) -> tuple[bool, np.ndarray, dict[str, float | int | str | bool | None]]:
     """Solve the saddle-point system using an iterative Krylov method with
-    fieldsplit preconditioner exploiting the q/w block structure."""
+    fieldsplit preconditioner exploiting the q/w block structure.
+
+    The approach follows the same pattern used by ``_solve_with_petsc_ksp``:
+    configure types programmatically, then let ``ksp.solve()`` call
+    ``setUp()`` internally so that sub-KSPs are initialised consistently.
+    Sub-KSP types (PREONLY+ILU for the A₀₀ block, PREONLY+Jacobi for the
+    Schur complement) are injected via the options database so they are
+    consumed during the internal setUp triggered by ``solve()``.
+    """
 
     assert solver.linear_rhs is not None
     assert solver.linear_sol is not None
@@ -1093,9 +1101,7 @@ def _solve_with_iterative_ksp(
     ksp.setOptionsPrefix(prefix)
 
     # Configure KSP and PC types programmatically (matching the pattern used
-    # by the sparse solver in _solve_with_petsc_ksp).  The PETSc options
-    # database with prefixPush/setFromOptions is unreliable for setting
-    # fundamental types in some petsc4py versions.
+    # by the sparse solver in _solve_with_petsc_ksp).
     ksp.setType("gmres")
     ksp.setTolerances(rtol=1e-10, atol=1e-12, max_it=1000)
 
@@ -1107,8 +1113,20 @@ def _solve_with_iterative_ksp(
     pc.setFieldSplitSchurFactType(PETSc.PC.FieldSplitSchurFactType.FULL)
     pc.setFieldSplitSchurPreType(PETSc.PC.SchurPreType.SELFP, None)
 
-    # Allow user overrides via the PETSc options database.
-    option_keys = _apply_prefixed_petsc_options(prefix, dict(solver.petsc_options))
+    # Sub-KSP configuration: inject via PETSc options database so they are
+    # consumed during the internal setUp triggered by solve().
+    # The fieldsplit names "0" and "1" match the IS labels above.
+    sub_ksp_options: dict[str, object] = {
+        "fieldsplit_0_ksp_type": "preonly",
+        "fieldsplit_0_pc_type": "ilu",
+        "fieldsplit_1_ksp_type": "preonly",
+        "fieldsplit_1_pc_type": "jacobi",
+    }
+
+    # Merge user overrides (user options take precedence).
+    merged_options = dict(sub_ksp_options)
+    merged_options.update(solver.petsc_options)
+    option_keys = _apply_prefixed_petsc_options(prefix, merged_options)
 
     rhs_arr = rhs_vec.getArray(readonly=False)
     rhs_arr[:] = rhs
@@ -1119,19 +1137,8 @@ def _solve_with_iterative_ksp(
     iterations: int | None = None
     try:
         ksp.setFromOptions()
-        ksp.setUp()
-
-        # Configure sub-KSPs programmatically.  PCFieldSplitSetIS creates
-        # sub-KSPs *before* PCSetUp assigns their options prefixes, so the
-        # prefixed options in the database are never consumed.  After setUp
-        # the sub-KSPs exist and can be configured via the API directly.
-        sub_ksps = pc.getFieldSplitSubKSP()
-        if len(sub_ksps) >= 2:
-            sub_ksps[0].setType("preonly")
-            sub_ksps[0].getPC().setType("ilu")
-            sub_ksps[1].setType("preonly")
-            sub_ksps[1].getPC().setType("jacobi")
-
+        # Do NOT call ksp.setUp() explicitly — let solve() trigger the
+        # internal setUp so that sub-KSP options are consumed consistently.
         ksp.solve(rhs_vec, sol_vec)
         reason = int(ksp.getConvergedReason())
         iterations = int(ksp.getIterationNumber())

@@ -85,7 +85,8 @@ def test_manufactured_dispatches_to_staged_multiphenics_backend(tmp_path, monkey
         mesh_output_dir=tmp_path / "multiphenics-dense-d0-r0",
     )
 
-    assert level.residual_norm < 1.0e-4
+    assert level.linear_solve_diagnostics.get("petsc_scalar_type") == "float64"
+    assert level.residual_norm < 1.0e-10
     assert level.linear_solve_diagnostics.get("implementation_backend") == "multiphenicsx"
     assert level.linear_solve_diagnostics.get("linear_backend_used") == "dense"
     for field_name in _ALL_FIELDS:

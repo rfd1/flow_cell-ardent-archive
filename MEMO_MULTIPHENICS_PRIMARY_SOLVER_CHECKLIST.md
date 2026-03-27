@@ -17,8 +17,9 @@ The current branch has already crossed the feasibility threshold for manufacture
 - [x] Add a hard guard so live `MemoFlowCell.solve()` rejects premature multiphenics opt-in.
 - [x] Extend frozen manufactured parity coverage to `d=0` and `d=1`.
 - [x] Keep the outlet trace assembly and operator parity regressions under test.
-- [ ] Confirm the rebuilt devcontainer/image actually runs with `PETSc.ScalarType == np.float64`.
+- [x] Confirm the active devcontainer/image runs with `PETSc.ScalarType == np.float64`.
 - [ ] Implement the generic memo residual/Jacobian/saddle assembly for live solves on the multiphenics backend.
+  Started on `2026-03-27`: a staged `d=0` exact/full-Newton saddle parity helper now matches the reference backend for the initial state and a perturbed admissible state, including outlet trace and `U_L` couplings.
 - [ ] Implement nonlinear manufactured solves on the multiphenics backend.
 - [ ] Run public `MemoFlowCell` solves on the multiphenics backend and compare against the reference backend.
 - [ ] Flip the default implementation backend from `reference` to `multiphenicsx`.
@@ -26,7 +27,7 @@ The current branch has already crossed the feasibility threshold for manufacture
 ## Environment Gate
 
 - [ ] Rebuild the devcontainer or Docker image from scratch after the latest branch changes.
-- [ ] Run:
+- [x] Run:
 
 ```bash
 python tools/check_float64_runtime.py --with-multiphenicsx
@@ -37,6 +38,12 @@ python tools/check_float64_runtime.py --with-multiphenicsx
   - `PETSc.RealType`
   - `dolfinx.default_scalar_type`
   - `dolfinx.default_real_type`
+- Probe result captured on `2026-03-27` in the active container:
+  - `PETSc.ScalarType float64`
+  - `PETSc.RealType float64`
+  - `dolfinx.default_scalar_type float64`
+  - `dolfinx.default_real_type float64`
+  - `multiphenicsx.create_matrix probe ok`
 - [ ] If the probe still reports `float32`, stop backend promotion work and debug the image/runtime pathing first.
 
 ## Staged Backend Validation
@@ -52,12 +59,13 @@ pytest tests/integration/test_memo_backend_multiphenicsx_experimental.py -q
 pytest tests/integration/test_memo_backend_manufactured.py -k "multiphenics or manufactured_dispatches" -q
 ```
 
-- [ ] Tighten float32-aware manufactured tolerances back to strict float64 tolerances once the runtime is truly float64.
+- [x] Tighten float32-aware manufactured tolerances back to strict float64 tolerances once the runtime is truly float64.
 
 ## Live Solver Promotion Work
 
 - [ ] Replace the manufactured-only assembly path with generic memo operator assembly for arbitrary `q`.
 - [ ] Support the exact/full-Newton Jacobian on the multiphenics backend.
+- [x] Add staged live-saddle parity coverage for `d=0` exact/full-Newton assembly at arbitrary admissible `q`.
 - [ ] Support the memo fallback linearization with `theta`, `mu`, and `nu`.
 - [ ] Assemble the full saddle structure needed by the live solve loop:
   - `A(q)`
@@ -121,4 +129,4 @@ pytest tests/integration/test_memo_flow_cell_integration.py -q
 
 ## Suggested Immediate Next Step
 
-- [ ] Rebuild the container, run the float64 runtime probe, and capture the result before doing more backend promotion work.
+- [ ] Extend the staged live assembly from the current `d=0` exact/full-Newton parity helper to the generic memo operator path used by `MemoFlowCell.solve()`.

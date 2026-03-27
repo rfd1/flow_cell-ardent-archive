@@ -42,26 +42,45 @@ from flowcell.memo_backend.manufactured import (
     solve_manufactured_level,
 )
 from flowcell.memo_backend.assembly import assemble_saddle_system_dense
+from flowcell.memo_backend.live_multiphenicsx import assemble_exact_full_newton_saddle_system_multiphenicsx_d0
+from flowcell.memo_backend.model import IterationParameters
 
 
 _PRIMARY_Q_FIELDS = ("P", "S", "V_G", "V_S", "T")
 _ALL_FIELDS = ("P", "S", "V_G", "V_S", "T", "U_G", "U_L")
+_STRICT_RESIDUAL_TOLERANCE = 1.0e-10
+_STRICT_COEFFICIENT_PARITY_RTOL = 1.0e-9
+_STRICT_COEFFICIENT_PARITY_ATOL = 1.0e-9
 
 
-def _residual_tolerance(level) -> float:
-    return 1.0e-4 if level.linear_solve_diagnostics.get("petsc_scalar_type") == "float32" else 1.0e-10
-
-
-def _coefficient_parity_tolerances(level) -> tuple[float, float]:
-    if level.linear_solve_diagnostics.get("petsc_scalar_type") == "float32":
-        return (1.0e-5, 6.0e-3)
-    return (1.0e-9, 1.0e-9)
+def _assert_float64_runtime(level) -> None:
+    assert level.linear_solve_diagnostics.get("petsc_scalar_type") == "float64"
 
 
 def _all_dof_restriction(space: fem.FunctionSpace) -> multiphenicsx.fem.DofMapRestriction:
     dofmap = space.dofmap
     dofs = np.arange(dofmap.index_map.size_local + dofmap.index_map.num_ghosts, dtype=np.int32)
     return multiphenicsx.fem.DofMapRestriction(dofmap, dofs)
+
+
+def _perturbed_admissible_q(solver) -> np.ndarray:
+    q = solver.vector_from_state(solver.make_initial_state())
+    q[solver.q_layout.P] += 2.0e-2
+    q[solver.q_layout.S] = np.clip(
+        q[solver.q_layout.S] - 1.5e-2,
+        solver.saturation_floor + 1.0e-3,
+        1.0 - solver.saturation_floor - 1.0e-3,
+    )
+    q[solver.q_layout.T] = np.clip(
+        q[solver.q_layout.T] - 1.0e-2,
+        solver.saturation_floor + 1.0e-3,
+        1.0 - solver.saturation_floor - 1.0e-3,
+    )
+    q[solver.q_layout.V_G] *= 0.9
+    q[solver.q_layout.V_S.start : solver.q_layout.V_S.stop : 2] += 1.0e-2
+    q[solver.q_layout.V_S.start + 1 : solver.q_layout.V_S.stop : 2] -= 5.0e-3
+    assert solver.state_is_admissible(q)
+    return q
 
 
 def test_multiphenicsx_float64_block_matrix_creation_smoke() -> None:
@@ -206,6 +225,52 @@ def test_experimental_reference_ordered_operator_matches_reference(tmp_path) -> 
     assert mismatches == {}
 
 
+def test_experimental_live_exact_saddle_matches_reference_initial_state(tmp_path) -> None:
+    solver = _make_solver(
+        N=1,
+        d=0,
+        varphi=0.1,
+        refinement=0,
+        linear_solver_backend="dense",
+        mesh_output_dir=tmp_path / "live-initial",
+    )
+    q = solver.vector_from_state(solver.make_initial_state())
+    params = IterationParameters(theta=1.0, mu=0.0, nu=0.0)
+
+    experimental_matrix, experimental_rhs = assemble_exact_full_newton_saddle_system_multiphenicsx_d0(
+        solver,
+        q,
+        params,
+    )
+    reference_matrix, reference_rhs = assemble_saddle_system_dense(solver, q, params)
+
+    np.testing.assert_allclose(experimental_matrix, reference_matrix, rtol=1.0e-9, atol=1.0e-9)
+    np.testing.assert_allclose(experimental_rhs, reference_rhs, rtol=1.0e-9, atol=1.0e-9)
+
+
+def test_experimental_live_exact_saddle_matches_reference_with_regularization(tmp_path) -> None:
+    solver = _make_solver(
+        N=1,
+        d=0,
+        varphi=0.1,
+        refinement=0,
+        linear_solver_backend="dense",
+        mesh_output_dir=tmp_path / "live-regularized",
+    )
+    q = _perturbed_admissible_q(solver)
+    params = IterationParameters(theta=1.0, mu=7.5e-2, nu=5.0e-2)
+
+    experimental_matrix, experimental_rhs = assemble_exact_full_newton_saddle_system_multiphenicsx_d0(
+        solver,
+        q,
+        params,
+    )
+    reference_matrix, reference_rhs = assemble_saddle_system_dense(solver, q, params)
+
+    np.testing.assert_allclose(experimental_matrix, reference_matrix, rtol=1.0e-9, atol=1.0e-9)
+    np.testing.assert_allclose(experimental_rhs, reference_rhs, rtol=1.0e-9, atol=1.0e-9)
+
+
 @pytest.mark.parametrize("d", [0, 1])
 def test_experimental_multiphenicsx_single_level_smoke(tmp_path, d: int) -> None:
     level = solve_manufactured_level_multiphenicsx(
@@ -217,7 +282,8 @@ def test_experimental_multiphenicsx_single_level_smoke(tmp_path, d: int) -> None
         mesh_output_dir=tmp_path / f"experimental-d{d}-r0",
     )
 
-    assert level.residual_norm < _residual_tolerance(level)
+    _assert_float64_runtime(level)
+    assert level.residual_norm < _STRICT_RESIDUAL_TOLERANCE
     assert level.linear_solve_diagnostics.get("implementation_backend") == "multiphenicsx"
     assert level.linear_solve_diagnostics.get("linear_backend_used") == "dense"
     assert level.linear_solve_diagnostics.get("matrix_storage") == "petsc_dense_from_mixed_csr"
@@ -240,7 +306,8 @@ def test_experimental_multiphenicsx_sparse_single_level_smoke(tmp_path) -> None:
         mesh_output_dir=tmp_path / "experimental-sparse-d0-r0",
     )
 
-    assert level.residual_norm < _residual_tolerance(level)
+    _assert_float64_runtime(level)
+    assert level.residual_norm < _STRICT_RESIDUAL_TOLERANCE
     assert level.linear_solve_diagnostics.get("implementation_backend") == "multiphenicsx"
     assert level.linear_solve_diagnostics.get("linear_backend_used") == "sparse"
     assert level.linear_solve_diagnostics.get("linear_factor_solver_used") is not None
@@ -268,8 +335,10 @@ def test_experimental_multiphenicsx_refinement_reduces_primary_q_errors(tmp_path
         mesh_output_dir=tmp_path / f"fine-d{d}",
     )
 
-    assert coarse.residual_norm < _residual_tolerance(coarse)
-    assert fine.residual_norm < _residual_tolerance(fine)
+    _assert_float64_runtime(coarse)
+    _assert_float64_runtime(fine)
+    assert coarse.residual_norm < _STRICT_RESIDUAL_TOLERANCE
+    assert fine.residual_norm < _STRICT_RESIDUAL_TOLERANCE
     for field_name in _PRIMARY_Q_FIELDS:
         assert fine.errors[field_name] < coarse.errors[field_name]
     for field_name in _ALL_FIELDS:
@@ -296,9 +365,19 @@ def test_experimental_multiphenicsx_dense_parity_single_level(tmp_path, d: int) 
         mesh_output_dir=tmp_path / f"reference-d{d}",
     )
 
-    rtol, atol = _coefficient_parity_tolerances(experimental)
-    np.testing.assert_allclose(experimental.q, reference.q, rtol=rtol, atol=atol)
-    np.testing.assert_allclose(experimental.w, reference.w, rtol=rtol, atol=atol)
+    _assert_float64_runtime(experimental)
+    np.testing.assert_allclose(
+        experimental.q,
+        reference.q,
+        rtol=_STRICT_COEFFICIENT_PARITY_RTOL,
+        atol=_STRICT_COEFFICIENT_PARITY_ATOL,
+    )
+    np.testing.assert_allclose(
+        experimental.w,
+        reference.w,
+        rtol=_STRICT_COEFFICIENT_PARITY_RTOL,
+        atol=_STRICT_COEFFICIENT_PARITY_ATOL,
+    )
 
 
 @pytest.mark.parametrize("d", [0, 1])

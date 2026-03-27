@@ -23,7 +23,7 @@ jobs:
     steps:
     - uses: actions/checkout@v4
     - name: Bootstrap FEM stack
-      run: ./tools/setup.sh
+      run: bash ./tools/setup.sh
     - name: Lint with flake8
       run: |
         . ./.codex/op_highfidelity_env.sh

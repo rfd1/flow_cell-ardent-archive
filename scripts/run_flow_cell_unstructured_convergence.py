@@ -514,10 +514,12 @@ def _normalized_linearization_label(label: object) -> object:
 
 
 def _used_full_newton_flag(payload: dict[str, float | int | str | bool | None]) -> bool:
+    # Accept older cached summaries that still use the fallback-named aliases.
     return bool(payload.get("used_full_newton", payload.get("fallback_to_full_newton", False)))
 
 
 def _used_memo_fallback_flag(payload: dict[str, float | int | str | bool | None]) -> bool:
+    # Accept older cached summaries that still use the fallback-named aliases.
     return bool(payload.get("used_memo_fallback", payload.get("fallback_to_memo", False)))
 
 
@@ -533,8 +535,6 @@ def _freeze_solved_level(solved: SolvedLevel) -> SolvedLevelSummary:
             "final_residual": diagnostics.final_residual,
             "used_full_newton": used_full_newton,
             "used_memo_fallback": used_memo_fallback,
-            "fallback_to_full_newton": used_full_newton,
-            "fallback_to_memo": used_memo_fallback,
             "termination_reason": solved.solver.iteration_history[-1].get("stop_reason")
             if solved.solver.iteration_history
             else None,
@@ -605,8 +605,6 @@ def _diagnostic_summary_rows(
                 "termination_reason": termination_reason,
                 "used_full_newton": used_full_newton,
                 "used_memo_fallback": used_memo_fallback,
-                "fallback_to_full_newton": used_full_newton,
-                "fallback_to_memo": used_memo_fallback,
                 "theta": controls.theta,
                 "theta_requested": final.get("theta_requested", controls.theta),
                 "mu": controls.mu,
@@ -723,8 +721,6 @@ def _write_diagnostics_sidecars(
         "termination_reason",
         "used_full_newton",
         "used_memo_fallback",
-        "fallback_to_full_newton",
-        "fallback_to_memo",
         "theta",
         "theta_requested",
         "mu",

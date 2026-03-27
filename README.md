@@ -30,6 +30,7 @@ Common Commands
 - `make latex-force`: force a clean rebuild of the selected manuscript
 - `make latexdiff`: build `artifacts/papers/flow-cell-latexdiff.pdf` against `HEAD`
 - `make latex DOC=memo-new-linearization.tex`: build a supporting solver note
+- `make latex-wellposedness`: build the archival frozen-subproblem draft
 - `./scripts/build_paper.sh presentation-aiche.tex`: build a slide deck or manuscript by name
 
 Agent Environments

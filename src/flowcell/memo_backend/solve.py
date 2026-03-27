@@ -674,6 +674,15 @@ def select_iteration_parameters(
 def _full_newton_parameters(requested: IterationParameters) -> IterationParameters:
     return IterationParameters(theta=1.0, mu=float(requested.mu), nu=float(requested.nu))
 
+
+def _normalized_linearization_label(label: object) -> object:
+    if label == "gateaux_fallback":
+        return "full_newton"
+    if label == "memo":
+        return "memo_fallback"
+    return label
+
+
 def _project_rt_field_from_constant_physical_vector(
     solver,
     q: np.ndarray,
@@ -1021,11 +1030,11 @@ def solver_diagnostics(solver, state: MemoState | None = None) -> dict[str, floa
     if solver.current_q is not None:
         final_residual = float(np.linalg.norm(residual_array(solver)))
     used_full_newton = any(
-        entry.get("linearization") in {"full_newton", "gateaux_fallback"}
+        _normalized_linearization_label(entry.get("linearization")) == "full_newton"
         for entry in solver.iteration_history
     )
     used_memo_fallback = any(
-        entry.get("linearization") in {"memo_fallback", "memo"}
+        _normalized_linearization_label(entry.get("linearization")) == "memo_fallback"
         for entry in solver.iteration_history
     )
     diagnostics = {

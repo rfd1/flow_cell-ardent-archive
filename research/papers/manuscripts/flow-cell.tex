@@ -72,9 +72,9 @@
     based on a positive outlet-flux regularization that preserves
     coercivity in a trace-strengthened norm.}
     We use a manufactured frozen-linearization benchmark as the primary
-    numerical validation of the discretization and solver diagnostics on the
-    physical flow-cell study as a secondary empirical check on the nonlinear
-    workflow.
+    numerical validation of the discretization, and we use solver diagnostics
+    on the physical flow-cell study only as a secondary empirical check on the
+    nonlinear workflow.
     With experimental data, the permeability of the
     porous medium and the permeance through the membrane
     are identified by minimizing the error in simulated
@@ -156,9 +156,10 @@
     admissibility-based Newton solver and outlet regularization used by
     the solver.}
     We then validate the frozen memo discretization on a manufactured
-    benchmark, examine the full-Newton-first solver behavior on the physical
-    flow-cell study, and finally use the resulting numerical model to identify
-    unknown parameters by minimizing the error compared to experiment.
+    benchmark, use the physical flow-cell study only to assess full-Newton-first
+    solver behavior and mesh sensitivity, and finally use the resulting
+    numerical model to identify unknown parameters by minimizing the error
+    compared to experiment.
     The optimal parameters lead to an error that is comparable
     to the error in the experimental measurement.
     Having presented an accurate numerical approximation
@@ -1050,10 +1051,10 @@ refinement levels accessible.
 
     \section{Parameter Identification}
     Having validated the frozen memo discretization on the manufactured
-    benchmark and recorded stable full-Newton-first behavior on the physical
-    flow-cell study, we now use the numerical method in combination with
-    experimental data and an optimization algorithm to identify parameters in
-    the model.
+    benchmark and used the physical flow-cell study as a secondary
+    full-Newton-first robustness check, we now use the numerical method in
+    combination with experimental data and an optimization algorithm to
+    identify parameters in the model.
     Parameter identification is particularly important
     for models describing two-phase flow
     through porous media,

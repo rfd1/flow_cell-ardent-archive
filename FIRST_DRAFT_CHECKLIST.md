@@ -30,12 +30,12 @@ Create a phased submission tracker for turning `research/papers/manuscripts/flow
 
 - [ ] Phase 3: Numerical validation and evidence.
 - [x] Retire the old main-text emphasis on `t_1^k`, `t_2^k`, `t_3^k`, and `t_4^k`; keep them only if they remain useful as development diagnostics.
-- [x] Track memo-native diagnostics during development: residual norm, accepted step length, line-search rejections, chosen `theta/mu/nu`, admissibility margins, outlet-coupling margin, mass-balance errors, and fallback-to-full-Newton usage.
+- [x] Track memo-native diagnostics during development: residual norm, accepted step length, line-search rejections, chosen `theta/mu/nu`, admissibility margins, outlet-coupling margin, mass-balance errors, and full-Newton / memo-fallback usage.
 - [x] Rewrite the abstract, introduction, numerical-experiments overview, and parameter-identification transition so the paper no longer relies on near-optimal full nonlinear refinement claims as the main accuracy story.
 - [x] Replace the main manuscript convergence story with the 2D manufactured frozen-linearization benchmark on the memo discretization.
-- [ ] Decide whether the reduced smooth nonlinear manufactured benchmark should appear as a companion solver-path validation result alongside the frozen manufactured discretization benchmark.
+- [x] Keep the reduced smooth nonlinear manufactured benchmark out of the main paper for now; retain it only as in-progress smoke coverage.
 - [ ] If the reduced nonlinear manufactured benchmark remains in the paper, frame it explicitly as validation of the exact residual/Jacobian/backtracking path under smooth admissible data rather than as production-constitutive convergence evidence.
-- [ ] Decide which full nonlinear refinement plots, if any, remain in the paper after the manufactured-validation reframe.
+- [x] Keep the full nonlinear refinement plots out of the main validation story; retain the physical unstructured study only as mesh-sensitivity and solver-diagnostics evidence.
 - [ ] If any full nonlinear refinement plots remain, relabel them as mesh-sensitivity or empirical consistency checks rather than asymptotic-rate evidence.
 - [x] Regenerate only the figure set that matches the chosen validation story, rather than automatically carrying forward the full nonlinear refinement panels.
 - [x] Build the manuscript-facing manufactured-benchmark plotting path rather than relying only on the legacy proxy-reference full nonlinear convergence plot builder.
@@ -73,7 +73,7 @@ Create a phased submission tracker for turning `research/papers/manuscripts/flow
 - [x] Add unit coverage for memo parameter selection and update logic, plus outlet-flow computation.
 - [x] Add cross-checks on tiny meshes between `MemoFlowCell` and the memo-reference 2D PETSc solver.
 - [x] Keep the manufactured frozen-linearization benchmark under regression coverage and use it as the primary numerical validation gate for discretization claims.
-- [ ] Decide whether the reduced smooth nonlinear manufactured benchmark should remain smoke-only solver-path validation or gain its own stronger regression gate.
+- [x] Keep the reduced smooth nonlinear manufactured benchmark as skipped smoke-only solver-path validation for now rather than promoting it to a stronger regression gate.
 - [x] Keep or extend integration tests that require converged admissible states, finite outlet quantities, and reasonable residual reduction.
 - [x] Add regression coverage for the convergence-study entry point.
 - [ ] Add regression coverage for the parameter-fit entry point.

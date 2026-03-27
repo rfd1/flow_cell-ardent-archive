@@ -44,6 +44,14 @@ from flowcell.flow_cell_2d_petsc import (
 from flowcell.solver_diagnostics import IterationControls, OutletObservables
 
 
+def _summary_used_full_newton(summary: dict[str, float | int | str | bool | None]) -> bool:
+    return bool(summary.get("used_full_newton", summary.get("fallback_to_full_newton", False)))
+
+
+def _summary_used_memo_fallback(summary: dict[str, float | int | str | bool | None]) -> bool:
+    return bool(summary.get("used_memo_fallback", summary.get("fallback_to_memo", False)))
+
+
 @dataclass(frozen=True)
 class MemoIterationControls:
     """Nonlinear iteration controls written in memo language.
@@ -173,8 +181,8 @@ class MemoDiagnostics:
             controls=solver.current_iteration_controls(),
             outlet_observables=outlet_observables,
             final_residual=float(summary["final_residual"]),
-            used_full_newton=bool(summary.get("used_full_newton", summary["fallback_to_full_newton"])),
-            used_memo_fallback=bool(summary.get("used_memo_fallback", summary.get("fallback_to_memo", False))),
+            used_full_newton=_summary_used_full_newton(summary),
+            used_memo_fallback=_summary_used_memo_fallback(summary),
             residual_history=residual_history,
             accepted_step_lengths=step_lengths,
             line_search_rejections=rejections,

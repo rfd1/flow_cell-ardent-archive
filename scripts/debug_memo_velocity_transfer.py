@@ -172,8 +172,6 @@ def _solver_summary(level: convergence.SolvedLevel) -> dict[str, object]:
         "final_residual": float(diagnostics.final_residual),
         "used_full_newton": bool(diagnostics.used_full_newton),
         "used_memo_fallback": bool(diagnostics.used_memo_fallback),
-        "fallback_to_full_newton": bool(diagnostics.fallback_to_full_newton),
-        "fallback_to_memo": bool(diagnostics.fallback_to_memo),
         "theta": float(diagnostics.controls.theta),
         "mu": float(diagnostics.controls.mu),
         "nu": float(diagnostics.controls.nu),

@@ -18,11 +18,13 @@ pytest.importorskip("petsc4py")
 from flowcell.flow_cell_2d_petsc import FlowCellPETSc2D
 from flowcell.memo_backend.solve import _termination_status
 from flowcell.memo_flow_cell import (
+    MemoDiagnostics,
     MemoFlowCell,
     MemoIterationControls,
     MemoParameters,
     MemoState,
 )
+from flowcell.solver_diagnostics import IterationControls, OutletObservables
 
 
 def _scaled_kwargs() -> dict:
@@ -253,8 +255,6 @@ def test_convergence_script_writes_diagnostics_sidecars(tmp_path) -> None:
                 "final_residual": 1.0e-6,
                 "used_full_newton": True,
                 "used_memo_fallback": True,
-                "fallback_to_full_newton": True,
-                "fallback_to_memo": True,
                 "termination_reason": "residual_and_step",
             }
 
@@ -273,8 +273,8 @@ def test_convergence_script_writes_diagnostics_sidecars(tmp_path) -> None:
     assert len(summary_rows) == 1
     assert summary_rows[0]["used_full_newton"] == "True"
     assert summary_rows[0]["used_memo_fallback"] == "True"
-    assert summary_rows[0]["fallback_to_full_newton"] == "True"
-    assert summary_rows[0]["fallback_to_memo"] == "True"
+    assert "fallback_to_full_newton" not in summary_rows[0]
+    assert "fallback_to_memo" not in summary_rows[0]
     assert summary_rows[0]["final_linearization"] == "memo_fallback"
     assert summary_rows[0]["final_linear_backend_used"] == "dense"
     assert summary_rows[0]["final_linear_solve_retry_used"] == "True"
@@ -282,6 +282,88 @@ def test_convergence_script_writes_diagnostics_sidecars(tmp_path) -> None:
     assert iteration_rows[0]["linearization"] == "full_newton"
     assert iteration_rows[1]["linearization"] == "memo_fallback"
     assert iteration_rows[1]["linear_ksp_reason_name"] == "CONVERGED_ITS"
+
+
+def test_convergence_script_reads_legacy_fallback_aliases_from_cached_summary() -> None:
+    convergence = _load_module("test_convergence_cached_aliases", "scripts/run_flow_cell_unstructured_convergence.py")
+
+    class Controls:
+        theta = 1.0
+        mu = 0.0
+        nu = 1.0e-3
+
+    class Outlet:
+        ug_out = 1.0
+        ul_out = 2.0
+        s_out = 0.7
+        eg_mixed = 0.01
+        el_mixed = 0.02
+        eg_mixed_bot = 0.03
+
+    solved = convergence.SolvedLevelSummary(
+        refinement=0,
+        h=0.125,
+        num_dofs=42,
+        diagnostics={
+            "controls": Controls(),
+            "outlet_observables": Outlet(),
+            "final_residual": 1.0e-6,
+            "fallback_to_full_newton": True,
+            "fallback_to_memo": False,
+            "termination_reason": "residual",
+        },
+        iteration_history=(
+            {
+                "iteration": 0,
+                "linearization": "gateaux_fallback",
+                "theta": 1.0,
+                "theta_requested": 0.2,
+                "mu": 0.0,
+                "nu": 1.0e-3,
+                "stop_reason": "residual",
+            },
+        ),
+        adaptive_iteration_history=(),
+    )
+
+    rows = convergence._diagnostic_summary_rows([solved])
+
+    assert len(rows) == 1
+    assert rows[0]["used_full_newton"] is True
+    assert rows[0]["used_memo_fallback"] is False
+    assert rows[0]["final_linearization"] == "full_newton"
+
+
+def test_memo_diagnostics_compatibility_aliases_mirror_canonical_flags() -> None:
+    class FakeSolver:
+        iteration_history = [{"fnorm_after": 1.0e-6, "alpha": 0.5, "rejections": 0}]
+        adaptive_iteration_history = []
+
+        @staticmethod
+        def current_iteration_controls() -> IterationControls:
+            return IterationControls(theta=1.0, mu=0.0, nu=1.0e-3)
+
+    diagnostics = MemoDiagnostics.from_solver(
+        FakeSolver(),
+        summary={
+            "final_residual": 1.0e-6,
+            "fallback_to_full_newton": True,
+            "fallback_to_memo": False,
+        },
+        outlet_observables=OutletObservables(
+            ug_out=1.0,
+            ul_out=2.0,
+            s_out=0.7,
+            eg_mixed=0.01,
+            el_mixed=0.02,
+            eg_mixed_bot=0.03,
+        ),
+    )
+
+    assert diagnostics.used_full_newton is True
+    assert diagnostics.used_memo_fallback is False
+    assert diagnostics.fallback_to_full_newton is True
+    assert diagnostics.fallback_to_memo is False
 
 
 def test_convergence_script_writes_field_error_sidecar(tmp_path) -> None:

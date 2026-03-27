@@ -27,6 +27,14 @@ from flowcell.paths import MESH_ARTIFACTS_DIR, SIMULATION_ARTIFACTS_DIR, ensure_
 _FIELDS = ("P", "S", "V_G", "V_S", "T", "U_G", "U_L")
 
 
+def _normalized_linearization_label(label: object) -> object:
+    if label == "gateaux_fallback":
+        return "full_newton"
+    if label == "memo":
+        return "memo_fallback"
+    return label
+
+
 def _output_base(
     *,
     kind: str,
@@ -64,7 +72,9 @@ def _level_rows(
     for level in study.levels:
         final_linearization = ""
         if level.solver.iteration_history:
-            final_linearization = str(level.solver.iteration_history[-1].get("linearization", ""))
+            final_linearization = str(
+                _normalized_linearization_label(level.solver.iteration_history[-1].get("linearization", ""))
+            )
         row: dict[str, float | int | str | bool | None] = {
             "benchmark": kind,
             "N": N,

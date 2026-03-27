@@ -24,12 +24,21 @@ Common Commands
 - `pytest --collect-only -q`: verify test discovery
 - `pytest tests/unit -q`: run the fast unit suite
 - `pytest tests/integration/test_memo_flow_cell_integration.py -q`: run the active memo-solver integration test
+- `pytest -m slow -q`: run the slower solver-backed regression layer
 - `make docs`: bootstrap a local docs environment under `artifacts/docs/.venv` if needed and build the Sphinx site into `artifacts/docs/html`
 - `make latex`: build `research/papers/manuscripts/flow-cell.tex`
 - `make latex-force`: force a clean rebuild of the selected manuscript
 - `make latexdiff`: build `artifacts/papers/flow-cell-latexdiff.pdf` against `HEAD`
-- `make latex DOC=wellposedness_final.tex`: build another manuscript
+- `make latex DOC=memo-new-linearization.tex`: build a supporting solver note
 - `./scripts/build_paper.sh presentation-aiche.tex`: build a slide deck or manuscript by name
+
+Agent Environments
+------------------
+
+- Local Codex and GitHub Copilot work best when the repo is opened in the devcontainer, which builds on `dolfinx/dolfinx:v0.10.0-r1` and installs the FEM stack plus `multiphenicsx`.
+- GitHub Copilot coding agent bootstraps the hosted FEM environment through `.github/workflows/copilot-setup-steps.yml`, which runs `./tools/setup.sh` before the agent starts.
+- Codex cloud environments should use `./tools/setup.sh` as the setup script. For follow-up runs on a cached container, `SKIP_APT=1 ./tools/setup.sh` is the intended maintenance command.
+- The editable package install in `pyproject.toml` only covers the pure-Python repo dependencies; the FEM stack remains an environment concern by design.
 
 Workflow Notes
 --------------
@@ -43,6 +52,9 @@ Paper Workflow
 --------------
 
 - The paper-facing solver, figure, and parameter-fit workflow is documented in [docs/memo-solver.rst](docs/memo-solver.rst#paper-workflow) and [docs/workflows/scripts.rst](docs/workflows/scripts.rst).
+- `scripts/run_memo_manufactured_convergence.py` and `scripts/plot_memo_manufactured.py` are the primary manuscript validation path.
+- `scripts/run_flow_cell_unstructured_convergence.py` and `scripts/plot_flowcell.py` are retained for the physical flow-cell mesh-sensitivity and solver-diagnostics study.
+- Manuscript roles are tracked in [research/papers/manuscripts/README.md](research/papers/manuscripts/README.md); `wellposedness_final.tex` is archival.
 
 Active Solver Surface
 ---------------------

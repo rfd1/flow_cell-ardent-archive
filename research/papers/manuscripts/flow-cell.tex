@@ -71,16 +71,17 @@
     frozen linearized mixed Newton subproblems, with the main theorem
     based on a positive outlet-flux regularization that preserves
     coercivity in a trace-strengthened norm.}
-    A mesh refinement analysis indicates
-    convergence rates close to those of polynomial
-    interpolation in certain parameter regimes of interest.
+    We use a manufactured frozen-linearization benchmark as the primary
+    numerical validation of the discretization and solver diagnostics on the
+    physical flow-cell study as a secondary empirical check on the nonlinear
+    workflow.
     With experimental data, the permeability of the
     porous medium and the permeance through the membrane
     are identified by minimizing the error in simulated
     outlet flow-rates using the Nelder{--}Mead algorithm.
-    Observing a small error between simulation and experiment
-    and estimating numerical convergence rates in flow-rate pressure,
-    saturation, and mass-balance error that are close to optimal,
+    Observing a small error between simulation and experiment,
+    together with the manufactured-validation results and the recorded solver
+    diagnostics,
     we conclude that the numerical simulations
     provide a quantitative description of the behavior.
 
@@ -154,17 +155,10 @@
     frozen linearized mixed Newton problem together with the
     admissibility-based Newton solver and outlet regularization used by
     the solver.}
-    \chg{After performing numerical experiments investigating
-    the regularized full mixed Newton iteration and evaluating the discrete}
-    well-posedness conditions
-    \textit{a posteriori}, we perform a mesh-refinement analysis
-    and observe convergence rates that are nearly optimal,
-    with a slight decrease in rate attributed to approaching
-    a degeneracy near the inlet boundary condition
-    as well as the nonlinearities present in the problem.
-    Having assessed the accuracy of the numerical simulations, we then use it
-    to identify unknown parameters present in the problem by
-    minimizing the error compared to experiment. 
+    We then validate the frozen memo discretization on a manufactured
+    benchmark, examine the full-Newton-first solver behavior on the physical
+    flow-cell study, and finally use the resulting numerical model to identify
+    unknown parameters by minimizing the error compared to experiment.
     The optimal parameters lead to an error that is comparable
     to the error in the experimental measurement.
     Having presented an accurate numerical approximation
@@ -900,20 +894,21 @@ refinement levels accessible.
     Section~\ref{sec:fem}. Throughout this section, each nonlinear solve
     is interpreted through the frozen linearized subproblem
     \eqref{eqs:linearized-subproblem-augmented} together with the
-    admissibility-preserving backtracking described above. The checked-in
-    flow-cell diagnostics motivate emphasizing the full Newton regime:
-    on the $\varphi=0.10$, $k=1$ unstructured refinement study, all
-    three refinement levels activate exact-Jacobian fallback, and those
-    fallback steps account for most of the residual decrease. The
-    physical parameters used in
-    the numerical experiments are listed in Table~\ref{tbl:1}; the
-    solver regularization and line-search parameters are solver controls rather
-    than constitutive data and are therefore not included in the table.
+    admissibility-preserving backtracking described above. We separate the
+    evidence into two tracks. The primary accuracy-validation track is a
+    manufactured frozen-linearization benchmark on the memo discretization,
+    where exact reference fields are available. The physical unstructured
+    flow-cell study is retained as a secondary mesh-sensitivity and
+    solver-diagnostics check. The physical parameters used in the flow-cell
+    study and parameter-identification stage are listed in Table~\ref{tbl:1};
+    the solver regularization and line-search parameters are algorithmic
+    controls rather than constitutive data and are therefore not included in
+    the table.
 
     \begin{table}
         \centering
         \caption{
-            Motivation for the full-Newton theorem target on the
+            Full-Newton-first solver diagnostics for the
             checked-in unstructured flow-cell study with
             $\varphi=0.10$ and $k=1$. Residual-drop shares are computed
             from the accepted-iteration diagnostics across refinement
@@ -923,8 +918,8 @@ refinement levels accessible.
         \begin{tabular}{lcccc}
             Update type & Accepted & Residual share & Mean $\alpha$ & Full steps \\
             \hline
-            Lagged solver step & 21 & 2.9\% & 0.058 & 0 \\
-            Exact-Jacobian fallback & 16 & 97.1\% & 0.720 & 9 \\
+            Memo-fallback step & 21 & 2.9\% & 0.058 & 0 \\
+            Full Newton step & 16 & 97.1\% & 0.720 & 9 \\
         \end{tabular}
         \label{tbl:newton-motivation}
     \end{table}
@@ -957,7 +952,10 @@ refinement levels accessible.
     the outlet regularization $\nu_h^n$ can restore the theorem regime. The
     theorem therefore remains a sufficient analytic regime rather than an
     \textit{a posteriori} explanation of the observed solver behavior on this
-    active flow-cell case.
+    active flow-cell case. Nevertheless, we keep $\nu_h^n>0$ in the practical
+    solver because it regularizes the mixed Newton matrix in the same direction
+    identified by the frozen-subproblem theory, even when the full theorem
+    hypotheses are not met on the physical study.
 
 		    \begin{table}
         \centering
@@ -1016,168 +1014,46 @@ refinement levels accessible.
     and $\mathrm{sgn}\left(\lambda_\text{G}^{\prime\prime}\left(s\right)\right) = \mathrm{sgn}\left(b\right)$,
     where $\mathrm{sgn}\left(x\right)$ is positive if $x > 0$, zero if $x= 0$, and negative otherwise.
 
-    To assess the accuracy of the numerical solution, we performed a
-    mesh-refinement study on the baseline flow-cell triangulation with
-    $N=10$ subdivisions along the streamwise direction and with a total
-    of 3 to 10 uniform refinement levels. Each refinement halves the
-    local mesh diameter, so the resulting error plots can be interpreted
-    against a representative mesh size $h_r \simeq 2^{-r}$. The values
-    of parameters chosen for the numerical experiments are depicted in
-    Table~\ref{tbl:1}.
-    % The first quantities we investigated were
-    % \[
-    %     \|S_r - S_8\|_{L^2\left(\Omega\right)},
-    %     \qquad
-    %     \|P_r - P_8\|_{L^2\left(\Omega\right)},
-    % \]
-    % as a function of number of refinements $r=1, 2, \ldots, 8$,
-    % where $S_r$ and $P_r$ are the numerical solutions
-    % obtained on the mesh refined $r$
-    % times, and $S_8$ and $P_8$ are the numerical solutions
-    % obtained on the mesh refined 8 times.
-    To investigate the dependence of the numerical solution on the
-    amount of refinement, we estimated the error in the $L^2$ norm as a
-    function of the number of refinements $r=3,\ldots,10$ by evaluating
-    the coarse and finest-grid discrete fields directly on the
-    quadrature points of the finest mesh and integrating the resulting
-    squared difference. Thus, for the cell-based fields we estimate
-    \[
-        \|X_r - X_{10}\|_{L^2\left(\Omega\right)},
-    \]
-    for each field $X$ appearing in the convergence plots, where $X_r$
-    is the numerical solution obtained on the mesh refined $r$ times and
-    $X_{10}$ is the numerical solution obtained on the mesh refined 10
-    times. For the outlet trace field $T$ we use the corresponding
-    quadrature estimate of the $L^2\left(\Gamma_{\mathrm{out}}\right)$
-    norm. For vector-valued fields we use the componentwise
-    $L^2$ norm.
-
+    The primary discretization validation is the manufactured frozen-linearized
+    benchmark shown in Figure~\ref{fig:manufactured-frozen}. Here the exact
+    reference fields are known, so the error curves measure the numerical error
+    directly rather than through a proxy finest-mesh state. We use the
+    manufactured benchmark to validate the memo space ordering, the outlet trace
+    treatment, and the regularized mixed linearization on a compact refinement
+    ladder.
 
     \begin{figure}[h!]
         \centering
-        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=1-all.png}
+        \includegraphics[width=0.82\textwidth]{convergence-memo-manufactured-frozen-phi=0.10-k=1-linear=dense-allow-dense-fallback.png}
         \caption{
-            Estimated $L^2$ error as a function of uniform refinement level
-            for finite element degree $d=1$.
+            Manufactured frozen-linearization benchmark on the memo discretization
+            for $\varphi=0.10$ and $k=1$. The panels report primary-variable,
+            potential-variable, and wall-flux errors together with solver
+            diagnostics across the refinement ladder.
         }
-        \label{fig:d1}
+        \label{fig:manufactured-frozen}
     \end{figure}
 
-    \begin{figure}[h!]
-        \centering
-        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=2-all.png}
-        \caption{
-            As Figure~\ref{fig:d1} for finite element degree $d=2$.
-        }
-        \label{fig:d2}
-    \end{figure}
+    The primary pressure, saturation, outlet-trace, and flux errors all decay
+    under refinement in this manufactured setting, which gives the main
+    convergence evidence for the discretization. Because the reference fields
+    are exact, this benchmark provides a cleaner validation story than the
+    physical flow-cell refinement study, whose finest-mesh state is itself a
+    numerical solution of the full nonlinear problem.
 
-
-    \begin{figure}[h!]
-        \centering
-        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=3-all.png}
-        \caption{
-            As Figure~\ref{fig:d1} for finite element degree $d=3$.
-        }
-        \label{fig:d3}
-    \end{figure}
-
-
-    \begin{figure}[h!]
-        \centering
-        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=4-all.png}
-        \caption{
-            As Figure~\ref{fig:d1} for finite element degree $d=4$.
-        }
-        \label{fig:d4}
-    \end{figure}
-
-
-
-    The results for finite element degrees $d=1$, 2, 3, and 4 are shown
-    in Figures~\ref{fig:d1}--\ref{fig:d4}. The figures illustrate that
-    the estimated error in the $L^2$ norm, denoted by $E_2(r)$, is close
-    to linear on a $\log_2$ scale:
-    \[
-        \log_2\left(E_2\left(r\right)\right) \approx -sr + b,
-    \]
-    for some slope $s$ and intercept $b$. Since $h_r \simeq 2^{-r}$, it
-    follows that
-    \[
-        E_2\left(r\right) \approx C h_r^s,
-    \]
-    where $C$ is independent of the refinement level. Because the
-    problem is nonlinear, the accepted iterate is produced by an
-    admissibility-preserving, outlet-regularized exact-Jacobian solve,
-    and the reference state on the finest mesh is itself numerical, we
-    interpret these slopes as empirical consistency checks rather than
-    as theorem-derived asymptotic rates.
-
-    Across Figures~\ref{fig:d1}--\ref{fig:d4}, the observed slopes
-    improve as the polynomial degree increases. The primary pressure,
-    saturation, and flux fields show the clearest gain under refinement,
-    while quantities tied more directly to derivatives and outlet traces
-    converge somewhat more slowly. This behavior is consistent with the
-    strong nonlinear coupling in the model and with the reduced
-    regularity expected near the transition between the active and
-    inactive membrane regions.
-
-    \begin{figure}[h]
-        \centering
-        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=1-unstructured-velocity-bottom.png}
-        \caption{
-            Bottom-boundary gas-velocity diagnostic as a function of uniform refinement level
-            for finite element degree $d=1$.
-        }
-        \label{fig:d1-velocity}
-    \end{figure}
-
-    \begin{figure}[h]
-        \centering
-        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=2-unstructured-velocity-bottom.png}
-        \caption{
-            As Figure~\ref{fig:d1-velocity} for finite element degree $d=2$.
-        }
-        \label{fig:d2-velocity}
-    \end{figure}
-
-    \begin{figure}[h]
-        \centering
-        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=3-unstructured-velocity-bottom.png}
-        \caption{
-            As Figure~\ref{fig:d1-velocity} for finite element degree $d=3$.
-        }
-        \label{fig:d3-velocity}
-    \end{figure}
-
-    \begin{figure}[h]
-        \centering
-        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=4-unstructured-velocity-bottom.png}
-        \caption{
-            As Figure~\ref{fig:d1-velocity} for finite element degree $d=4$.
-        }
-        \label{fig:d4-velocity}
-    \end{figure}
-
-    Another important aspect of the numerical simulations is local mass
-    conservation. Because the phase fluxes are approximated in
-    Raviart--Thomas spaces, their normal components are single-valued
-    across interior faces, so the discrete continuity equations enforce
-    elementwise balance. A useful supplementary diagnostic is the
-    parasitic gas influx at the lower boundary, which can remain
-    nonzero on coarse meshes because the saturation boundary condition is
-    imposed weakly. Figures~\ref{fig:d1-velocity}--\ref{fig:d4-velocity}
-    show that this lower-boundary gas-velocity diagnostic decays under
-    refinement for all polynomial degrees, with faster decay for higher
-    degree until boundary regularity becomes the limiting effect.
+    We retain the physical unstructured flow-cell study as a secondary check on
+    solver behavior and mesh sensitivity. On that study the accepted-iteration
+    diagnostics are dominated by full Newton steps, while memo fallback remains
+    available as a secondary safeguard. The physical study is therefore useful
+    for understanding robustness, outlet diagnostics, and empirical sensitivity,
+    but not as the primary source of asymptotic discretization claims.
 
     \section{Parameter Identification}
-    Having observed numerical errors tending
-    to zero at reasonable rates,
-    we now use the numerical method
-    in combination with experimental data
-    and an optimization algorithm
-    to identify parameters in the model.
+    Having validated the frozen memo discretization on the manufactured
+    benchmark and recorded stable full-Newton-first behavior on the physical
+    flow-cell study, we now use the numerical method in combination with
+    experimental data and an optimization algorithm to identify parameters in
+    the model.
     Parameter identification is particularly important
     for models describing two-phase flow
     through porous media,

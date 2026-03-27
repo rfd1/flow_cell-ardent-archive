@@ -23,9 +23,6 @@ Paper Build Scripts
      - Builds a git-based ``latexdiff`` source under ``artifacts/papers/latexdiff``
        and compiles a ``-latexdiff.pdf`` comparison document.
      - ``artifacts/papers/<document>-latexdiff.pdf``
-   * - ``scripts/build_paper_docker.sh``
-     - Docker-backed fallback when a local TeX toolchain is unavailable.
-     - ``artifacts/papers/<document>.pdf``
 
 Convergence and Solver Runs
 ---------------------------
@@ -39,12 +36,13 @@ Convergence and Solver Runs
    * - ``scripts/run_convergence_suite.sh``
      - Legacy suite wrapper for older convergence runs.
      - ``artifacts/simulations/test-results-k*.txt``
-   * - ``scripts/run_flow_cell_unstructured_convergence.py``
-     - Active memo-solver convergence workflow for the paper.
-     - Simulation tables and figures under ``artifacts/``
    * - ``scripts/run_memo_manufactured_convergence.py``
-     - Internal manufactured-solution validation driver for the memo backend.
+     - Primary manufactured-solution validation driver for the memo backend and
+       manuscript figures.
      - Manufactured error and rate CSVs under ``artifacts/simulations``
+   * - ``scripts/run_flow_cell_unstructured_convergence.py``
+     - Physical flow-cell mesh-sensitivity and solver-diagnostics workflow.
+     - Simulation tables and figures under ``artifacts/``
 
 Plotting and Utility Scripts
 ----------------------------
@@ -56,12 +54,12 @@ Plotting and Utility Scripts
      - Role
      - Output
    * - ``scripts/plot_flowcell.py``
-     - Reads the active memo convergence CSVs and produces publication-oriented
-       convergence and bottom-velocity figures.
+     - Reads the physical-study convergence CSVs and produces mesh-sensitivity
+       and bottom-velocity figures.
      - ``artifacts/figures``
    * - ``scripts/plot_memo_manufactured.py``
-     - Reads the manufactured benchmark CSVs and produces multi-panel error and
-       solver-diagnostic figures.
+     - Reads the manufactured benchmark CSVs and produces the main validation
+       error and solver-diagnostic figures.
      - ``artifacts/figures``
    * - ``scripts/format_latex_equations.py``
      - Rewrites equation labels in a LaTeX document to a consistent numbering

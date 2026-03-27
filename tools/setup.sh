@@ -266,11 +266,41 @@ install_multiphenicsx() {
         "${python_bin}" -m pip install --check-build-dependencies --no-build-isolation "${install_target}"
 }
 
+install_repo_build_requirements() {
+    local python_bin="${CONDA_ENV_PREFIX}/bin/python"
+    local -a build_requirements=()
+
+    # `pip install --no-build-isolation` expects build-system requirements to
+    # already be present in the target environment.
+    mapfile -t build_requirements < <(
+        REPO_ROOT="${REPO_ROOT}" "${python_bin}" - <<'PY'
+from pathlib import Path
+import os
+import tomllib
+
+pyproject_path = Path(os.environ["REPO_ROOT"]) / "pyproject.toml"
+with pyproject_path.open("rb") as handle:
+    pyproject = tomllib.load(handle)
+
+for requirement in pyproject.get("build-system", {}).get("requires", []):
+    print(requirement)
+PY
+    )
+
+    if [[ "${#build_requirements[@]}" -eq 0 ]]; then
+        log "No repo build requirements declared; skipping pre-install."
+        return
+    fi
+
+    log "Installing repo build requirements for the no-build-isolation editable install."
+    "${python_bin}" -m pip install "${build_requirements[@]}"
+}
+
 install_repo() {
     local python_bin="${CONDA_ENV_PREFIX}/bin/python"
 
     log "Installing this repository in editable mode."
-    "${python_bin}" -m pip install --no-build-isolation --no-deps -e "${REPO_ROOT}"
+    "${python_bin}" -m pip install --check-build-dependencies --no-build-isolation --no-deps -e "${REPO_ROOT}"
 }
 
 write_activation_hook() {
@@ -330,6 +360,7 @@ main() {
     ensure_conda_env
     install_python_packages
     install_multiphenicsx
+    install_repo_build_requirements
     install_repo
     write_activation_hook
     verify_environment

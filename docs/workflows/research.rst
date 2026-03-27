@@ -53,7 +53,9 @@ Papers and Slides
 
 ``research/papers/manuscripts``
    LaTeX manuscripts, including the primary ``flow-cell.tex`` paper, older
-   manuscript snapshots retained for reference, and ``references.bib``.
+   manuscript snapshots retained for reference, and ``references.bib``. See
+   ``research/papers/manuscripts/README.md`` for the active/supporting/archival
+   inventory.
 
 ``research/papers/slides``
    Beamer slide decks for talks and conference presentations.

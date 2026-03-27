@@ -68,5 +68,5 @@ The repo is designed around a few stable commands:
 ``pytest tests/integration/test_memo_flow_cell_integration.py -q``
    Run a representative solver-backed regression test.
 
-``./scripts/run_flow_cell_unstructured_convergence.py``
-   Generate convergence data and figures for the active memo solver path.
+``./scripts/run_memo_manufactured_convergence.py``
+   Generate the primary manufactured-validation data for the manuscript.

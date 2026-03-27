@@ -1,12 +1,13 @@
-"""Run the active memo-only unstructured convergence study."""
+"""Run the physical flow-cell mesh-sensitivity and diagnostics study."""
 
 from __future__ import annotations
 
 import argparse
 import csv
+from dataclasses import dataclass
 from pathlib import Path
 import sys
-from dataclasses import dataclass
+import tempfile
 
 import numpy as np
 
@@ -42,6 +43,36 @@ class SolvedLevel:
     refinement: int
     solver: MemoFlowCell
     state: MemoState
+
+
+@dataclass(frozen=True)
+class SolvedLevelSummary:
+    """Lightweight convergence-level record for CSV and sidecar writing.
+
+    The full ``SolvedLevel`` object keeps the mesh, dense operators, PETSc
+    objects, and the accepted state alive. That is useful while we are still
+    solving or while one level is needed as the fine reference, but it is far
+    too expensive to retain for every refinement level on large runs.
+
+    This summary stores only the pieces required to write the main convergence
+    CSV and the diagnostics/field-error sidecars after the heavy solver objects,
+    state vectors, and transfer caches have been released.
+    """
+
+    refinement: int
+    h: float
+    num_dofs: int
+    diagnostics: dict[str, float | int | str | bool | None]
+    iteration_history: tuple[dict[str, float | int | str | bool | None], ...]
+    adaptive_iteration_history: tuple[dict[str, float | int | str | bool | None], ...]
+
+
+@dataclass(frozen=True)
+class CachedSolvedLevel:
+    """Coarse convergence level whose state has been spilled to disk."""
+
+    summary: SolvedLevelSummary
+    state_path: Path
 
 
 @dataclass(frozen=True)
@@ -413,6 +444,32 @@ def _solve_level_state(solver: MemoFlowCell, transferred_state: MemoState | None
     raise last_error
 
 
+def _save_state(path: Path, state: MemoState) -> None:
+    np.savez(
+        path,
+        P=state.P,
+        S=state.S,
+        V_G=state.V_G,
+        V_S=state.V_S,
+        T=state.T,
+        U_G=state.U_G,
+        U_L=state.U_L,
+    )
+
+
+def _load_state(path: Path) -> MemoState:
+    with np.load(path) as data:
+        return MemoState(
+            P=np.array(data["P"], copy=True),
+            S=np.array(data["S"], copy=True),
+            V_G=np.array(data["V_G"], copy=True),
+            V_S=np.array(data["V_S"], copy=True),
+            T=np.array(data["T"], copy=True),
+            U_G=np.array(data["U_G"], copy=True),
+            U_L=np.array(data["U_L"], copy=True),
+        )
+
+
 def solve_levels(
     *,
     N: int,
@@ -448,42 +505,113 @@ def solve_levels(
     return solved_levels
 
 
-def _diagnostic_summary_rows(solved_levels: list[SolvedLevel]) -> list[dict[str, float | int | str | bool | None]]:
+def _normalized_linearization_label(label: object) -> object:
+    if label == "gateaux_fallback":
+        return "full_newton"
+    if label == "memo":
+        return "memo_fallback"
+    return label
+
+
+def _used_full_newton_flag(payload: dict[str, float | int | str | bool | None]) -> bool:
+    return bool(payload.get("used_full_newton", payload.get("fallback_to_full_newton", False)))
+
+
+def _used_memo_fallback_flag(payload: dict[str, float | int | str | bool | None]) -> bool:
+    return bool(payload.get("used_memo_fallback", payload.get("fallback_to_memo", False)))
+
+
+def _freeze_solved_level(solved: SolvedLevel) -> SolvedLevelSummary:
+    diagnostics = solved.solver.solver_diagnostics(solved.state)
+    if not isinstance(diagnostics, dict):
+        observables = diagnostics.outlet_observables
+        used_full_newton = diagnostics.used_full_newton
+        used_memo_fallback = diagnostics.used_memo_fallback
+        diagnostics_dict: dict[str, float | int | str | bool | None] = {
+            "controls": diagnostics.controls,
+            "outlet_observables": observables,
+            "final_residual": diagnostics.final_residual,
+            "used_full_newton": used_full_newton,
+            "used_memo_fallback": used_memo_fallback,
+            "fallback_to_full_newton": used_full_newton,
+            "fallback_to_memo": used_memo_fallback,
+            "termination_reason": solved.solver.iteration_history[-1].get("stop_reason")
+            if solved.solver.iteration_history
+            else None,
+        }
+    else:
+        diagnostics_dict = dict(diagnostics)
+    return SolvedLevelSummary(
+        refinement=solved.refinement,
+        h=solved.solver.h,
+        num_dofs=solved.solver.num_dofs,
+        diagnostics=diagnostics_dict,
+        iteration_history=tuple(dict(entry) for entry in solved.solver.iteration_history),
+        adaptive_iteration_history=tuple(dict(entry) for entry in solved.solver.adaptive_iteration_history),
+    )
+
+
+def _cache_solved_level(solved: SolvedLevel, cache_dir: Path) -> CachedSolvedLevel:
+    summary = _freeze_solved_level(solved)
+    state_path = cache_dir / f"state-r{solved.refinement}.npz"
+    _save_state(state_path, solved.state)
+    return CachedSolvedLevel(summary=summary, state_path=state_path)
+
+
+def _diagnostic_summary_rows(
+    solved_levels: list[SolvedLevelSummary | SolvedLevel],
+) -> list[dict[str, float | int | str | bool | None]]:
     rows: list[dict[str, float | int | str | bool | None]] = []
     for solved in solved_levels:
-        diagnostics = solved.solver.solver_diagnostics(solved.state)
-        final = solved.solver.iteration_history[-1] if solved.solver.iteration_history else {}
+        if isinstance(solved, SolvedLevelSummary):
+            diagnostics = solved.diagnostics
+            final = solved.iteration_history[-1] if solved.iteration_history else {}
+            refinement = solved.refinement
+            h_min = solved.h
+            num_dofs = solved.num_dofs
+            iteration_count = len(solved.iteration_history)
+            adaptive_iteration_count = len(solved.adaptive_iteration_history)
+        else:
+            diagnostics = solved.solver.solver_diagnostics(solved.state)
+            final = solved.solver.iteration_history[-1] if solved.solver.iteration_history else {}
+            refinement = solved.refinement
+            h_min = solved.solver.h
+            num_dofs = solved.solver.num_dofs
+            iteration_count = len(solved.solver.iteration_history)
+            adaptive_iteration_count = len(solved.solver.adaptive_iteration_history)
         if isinstance(diagnostics, dict):
             controls = diagnostics["controls"]
             observables = diagnostics["outlet_observables"]
             final_residual = diagnostics["final_residual"]
-            fallback_to_full_newton = diagnostics["fallback_to_full_newton"]
-            fallback_to_memo = diagnostics.get("fallback_to_memo", False)
+            used_full_newton = _used_full_newton_flag(diagnostics)
+            used_memo_fallback = _used_memo_fallback_flag(diagnostics)
             termination_reason = diagnostics.get("termination_reason")
         else:
             controls = diagnostics.controls
             observables = diagnostics.outlet_observables
             final_residual = diagnostics.final_residual
-            fallback_to_full_newton = diagnostics.fallback_to_full_newton
-            fallback_to_memo = diagnostics.fallback_to_memo
+            used_full_newton = diagnostics.used_full_newton
+            used_memo_fallback = diagnostics.used_memo_fallback
             termination_reason = final.get("stop_reason")
         rows.append(
             {
-                "refinement": solved.refinement,
-                "h-min": solved.solver.h,
-                "Nv": solved.solver.num_dofs,
-                "iteration_count": len(solved.solver.iteration_history),
-                "adaptive_iteration_count": len(solved.solver.adaptive_iteration_history),
+                "refinement": refinement,
+                "h-min": h_min,
+                "Nv": num_dofs,
+                "iteration_count": iteration_count,
+                "adaptive_iteration_count": adaptive_iteration_count,
                 "final_residual": final_residual,
                 "termination_criterion": final.get("termination_criterion"),
                 "termination_reason": termination_reason,
-                "fallback_to_full_newton": fallback_to_full_newton,
-                "fallback_to_memo": fallback_to_memo,
+                "used_full_newton": used_full_newton,
+                "used_memo_fallback": used_memo_fallback,
+                "fallback_to_full_newton": used_full_newton,
+                "fallback_to_memo": used_memo_fallback,
                 "theta": controls.theta,
                 "theta_requested": final.get("theta_requested", controls.theta),
                 "mu": controls.mu,
                 "nu": controls.nu,
-                "final_linearization": final.get("linearization"),
+                "final_linearization": _normalized_linearization_label(final.get("linearization")),
                 "final_linear_backend_used": final.get("linear_backend_used"),
                 "final_linear_factor_solver_used": final.get("linear_factor_solver_used"),
                 "final_linear_ksp_reason_name": final.get("linear_ksp_reason_name"),
@@ -504,17 +632,29 @@ def _diagnostic_summary_rows(solved_levels: list[SolvedLevel]) -> list[dict[str,
     return rows
 
 
-def _diagnostic_iteration_rows(solved_levels: list[SolvedLevel]) -> list[dict[str, float | int | str | bool | None]]:
+def _diagnostic_iteration_rows(
+    solved_levels: list[SolvedLevelSummary | SolvedLevel],
+) -> list[dict[str, float | int | str | bool | None]]:
     rows: list[dict[str, float | int | str | bool | None]] = []
     for solved in solved_levels:
-        for entry in solved.solver.iteration_history:
+        if isinstance(solved, SolvedLevelSummary):
+            refinement = solved.refinement
+            h_min = solved.h
+            num_dofs = solved.num_dofs
+            iteration_history = solved.iteration_history
+        else:
+            refinement = solved.refinement
+            h_min = solved.solver.h
+            num_dofs = solved.solver.num_dofs
+            iteration_history = solved.solver.iteration_history
+        for entry in iteration_history:
             rows.append(
                 {
-                    "refinement": solved.refinement,
-                    "h-min": solved.solver.h,
-                    "Nv": solved.solver.num_dofs,
+                    "refinement": refinement,
+                    "h-min": h_min,
+                    "Nv": num_dofs,
                     "iteration": entry.get("iteration"),
-                    "linearization": entry.get("linearization"),
+                    "linearization": _normalized_linearization_label(entry.get("linearization")),
                     "theta": entry.get("theta"),
                     "theta_requested": entry.get("theta_requested"),
                     "mu": entry.get("mu"),
@@ -539,18 +679,22 @@ def _diagnostic_iteration_rows(solved_levels: list[SolvedLevel]) -> list[dict[st
 
 def _field_error_rows(
     *,
-    reference: SolvedLevel,
-    reports: list[tuple[SolvedLevel, FieldErrorReport]],
+    reference: SolvedLevelSummary | SolvedLevel,
+    reports: list[tuple[SolvedLevelSummary | SolvedLevel, FieldErrorReport]],
 ) -> list[dict[str, float | int]]:
     rows: list[dict[str, float | int]] = []
+    reference_h = reference.h if isinstance(reference, SolvedLevelSummary) else reference.solver.h
+    reference_n = reference.num_dofs if isinstance(reference, SolvedLevelSummary) else reference.solver.num_dofs
     for solved, report in reports:
+        solved_h = solved.h if isinstance(solved, SolvedLevelSummary) else solved.solver.h
+        solved_n = solved.num_dofs if isinstance(solved, SolvedLevelSummary) else solved.solver.num_dofs
         row: dict[str, float | int] = {
             "refinement": solved.refinement,
-            "h-min": solved.solver.h,
-            "Nv": solved.solver.num_dofs,
+            "h-min": solved_h,
+            "Nv": solved_n,
             "reference_refinement": reference.refinement,
-            "reference_h-min": reference.solver.h,
-            "reference_Nv": reference.solver.num_dofs,
+            "reference_h-min": reference_h,
+            "reference_Nv": reference_n,
         }
         row.update(report.flatten())
         rows.append(row)
@@ -560,7 +704,7 @@ def _field_error_rows(
 def _write_diagnostics_sidecars(
     *,
     base_path: Path,
-    solved_levels: list[SolvedLevel],
+    solved_levels: list[SolvedLevelSummary | SolvedLevel],
 ) -> tuple[str, str]:
     summary_file = base_path.with_name(f"{base_path.name}-diagnostics.csv")
     iteration_file = base_path.with_name(f"{base_path.name}-iterations.csv")
@@ -577,6 +721,8 @@ def _write_diagnostics_sidecars(
         "final_residual",
         "termination_criterion",
         "termination_reason",
+        "used_full_newton",
+        "used_memo_fallback",
         "fallback_to_full_newton",
         "fallback_to_memo",
         "theta",
@@ -640,8 +786,8 @@ def _write_diagnostics_sidecars(
 def _write_field_error_sidecar(
     *,
     base_path: Path,
-    reference: SolvedLevel,
-    reports: list[tuple[SolvedLevel, FieldErrorReport]],
+    reference: SolvedLevelSummary | SolvedLevel,
+    reports: list[tuple[SolvedLevelSummary | SolvedLevel, FieldErrorReport]],
 ) -> str:
     file_name = base_path.with_name(f"{base_path.name}-field-errors.csv")
     rows = _field_error_rows(reference=reference, reports=reports)
@@ -697,49 +843,90 @@ def write_convergence_csv(
 ) -> str:
     if num_refinements_min is None or num_refinements_max is None:
         num_refinements_min, num_refinements_max = convergence_refinement_window(k)
-    solved_levels = solve_levels(
-        N=N,
-        k=k,
-        varphi=varphi,
-        num_refinements_min=num_refinements_min,
-        num_refinements_max=num_refinements_max,
-    )
-    reference = solved_levels[-1]
     rows: list[dict[str, float | int]] = []
-    error_reports: list[tuple[SolvedLevel, FieldErrorReport]] = []
-
-    for solved in solved_levels[:-1]:
-        observables = solved.solver.outlet_observables(solved.state)
-        report = _field_errors(solved.solver, solved.state, reference.solver, reference.state)
-        error_reports.append((solved, report))
-        errors = report.absolute_errors()
-        rows.append(
-            {
-                "refinement": solved.refinement,
-                "h-min": solved.solver.h,
-                "P": errors["P"],
-                "s": errors["S"],
-                "Vg": errors["V_G"],
-                "Vs": errors["V_S"],
-                "Ug": errors["U_G"],
-                "Ul": errors["U_L"],
-                "T": errors["T"],
-                "Nv": solved.solver.num_dofs,
-                "E_MBG": observables.eg_mixed,
-                "E_MBL": observables.el_mixed,
-                "E_Ugbot": observables.eg_mixed_bot,
-            }
-        )
-
+    error_reports: list[tuple[SolvedLevelSummary, FieldErrorReport]] = []
+    diagnostic_levels: list[SolvedLevelSummary] = []
     base_path = _convergence_output_base(varphi=varphi, k=k)
+    params = MemoParameters()
+    params.scale()
+
+    with tempfile.TemporaryDirectory(
+        dir=SIMULATION_DIR,
+        prefix=f"{base_path.name}-state-cache-",
+    ) as cache_dir_name:
+        cache_dir = Path(cache_dir_name)
+        cached_levels: list[CachedSolvedLevel] = []
+        previous_level: SolvedLevel | None = None
+
+        for refinement in range(num_refinements_min, num_refinements_max + 1):
+            print(f"Solving memo convergence level k={k}, refinement={refinement}")
+            solver = _make_solver(
+                N=N,
+                k=k,
+                refinement=refinement,
+                varphi=varphi,
+                params=params,
+            )
+            solver.assemble()
+            if refinement == num_refinements_min:
+                solver.print_dimensionless_parameters()
+
+            transferred_state = None
+            if previous_level is not None:
+                transferred_state = solver.transfer_state_from(previous_level.solver, previous_level.state)
+                cached_previous = _cache_solved_level(previous_level, cache_dir)
+                cached_levels.append(cached_previous)
+                diagnostic_levels.append(cached_previous.summary)
+                previous_level = None
+
+            state = _solve_level_state(solver, transferred_state)
+            previous_level = SolvedLevel(refinement=refinement, solver=solver, state=state)
+
+        assert previous_level is not None
+        reference = previous_level
+        reference_summary = _freeze_solved_level(reference)
+        diagnostic_levels.append(reference_summary)
+
+        for cached in cached_levels:
+            coarse_solver = _make_solver(
+                N=N,
+                k=k,
+                refinement=cached.summary.refinement,
+                varphi=varphi,
+                params=params,
+            )
+            coarse_solver.assemble()
+            coarse_state = _load_state(cached.state_path)
+            report = _field_errors(coarse_solver, coarse_state, reference.solver, reference.state)
+            error_reports.append((cached.summary, report))
+            errors = report.absolute_errors()
+            observables = cached.summary.diagnostics["outlet_observables"]
+            rows.append(
+                {
+                    "refinement": cached.summary.refinement,
+                    "h-min": cached.summary.h,
+                    "P": errors["P"],
+                    "s": errors["S"],
+                    "Vg": errors["V_G"],
+                    "Vs": errors["V_S"],
+                    "Ug": errors["U_G"],
+                    "Ul": errors["U_L"],
+                    "T": errors["T"],
+                    "Nv": cached.summary.num_dofs,
+                    "E_MBG": observables.eg_mixed,
+                    "E_MBL": observables.el_mixed,
+                    "E_Ugbot": observables.eg_mixed_bot,
+                }
+            )
+
     file_name = base_path.with_name(f"{base_path.name}.csv")
     header = ["refinement", "h-min", "P", "Vg", "Ug", "s", "Vs", "Ul", "T", "Nv", "E_MBG", "E_MBL", "E_Ugbot"]
     with file_name.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=header)
         writer.writeheader()
         writer.writerows(rows)
-    _write_diagnostics_sidecars(base_path=base_path, solved_levels=solved_levels)
-    _write_field_error_sidecar(base_path=base_path, reference=reference, reports=error_reports)
+    _write_diagnostics_sidecars(base_path=base_path, solved_levels=diagnostic_levels)
+    _write_field_error_sidecar(base_path=base_path, reference=reference_summary, reports=error_reports)
     return str(file_name)
 
 

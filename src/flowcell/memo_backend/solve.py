@@ -523,6 +523,7 @@ def _parameter_update_diagnostics(
     theta_bar = float(max(0.0, min(1.0, theta_bound_g, theta_bound_s)))
     theta_increment_cap = float(min(theta_previous + theta_increment, 1.0))
     m_s_theta = float(effective_liquid_margin - theta * estimates.B_S)
+    full_newton_liquid_margin = float(effective_liquid_margin - estimates.B_S)
     mu_activated = bool(mu > mu_margin_eps)
     mu_saturated = bool(estimates.eta_T > 0.0 and mu >= float(estimates.eta_T) - mu_margin_eps)
     return {
@@ -535,6 +536,8 @@ def _parameter_update_diagnostics(
         "theta_increment_cap": theta_increment_cap,
         "m_S_theta": m_s_theta,
         "m_S_theta_safe": float(max(m_s_theta, mu_margin_eps)),
+        "full_newton_liquid_margin": full_newton_liquid_margin,
+        "full_newton_liquid_margin_safe": float(max(full_newton_liquid_margin, mu_margin_eps)),
         "mu_activated": mu_activated,
         "mu_saturated": mu_saturated,
     }
@@ -581,12 +584,12 @@ def _theory_guided_parameter_update(
     theta = min(theta_bar, float(diagnostics["theta_increment_cap"]))
     if theta_fixed is not None:
         theta = float(theta_fixed)
-    effective_liquid_margin = float(diagnostics["effective_liquid_margin"])
-    m_s = max(effective_liquid_margin - theta * estimates.B_S, mu_margin_eps)
+    nu_sizing_theta = 1.0
+    full_newton_liquid_margin = float(diagnostics["full_newton_liquid_margin_safe"])
     rho_safe = max(float(rho), mu_margin_eps)
     nu = max(
         float(nu_min),
-        (theta * estimates.M_Gamma) ** 2 * c_lgamma_sq / (4.0 * rho_safe * m_s),
+        (nu_sizing_theta * estimates.M_Gamma) ** 2 * c_lgamma_sq / (4.0 * rho_safe * full_newton_liquid_margin),
     )
     if nu_fixed is not None:
         nu = float(nu_fixed)
@@ -600,6 +603,8 @@ def _theory_guided_parameter_update(
         theta_increment=theta_increment,
         mu_margin_eps=mu_margin_eps,
     )
+    diagnostics["nu_sizing_theta"] = float(nu_sizing_theta)
+    diagnostics["nu_targets_full_newton"] = True
     return params, diagnostics
 
 
@@ -1015,6 +1020,14 @@ def solver_diagnostics(solver, state: MemoState | None = None) -> dict[str, floa
     final_residual = np.nan
     if solver.current_q is not None:
         final_residual = float(np.linalg.norm(residual_array(solver)))
+    used_full_newton = any(
+        entry.get("linearization") in {"full_newton", "gateaux_fallback"}
+        for entry in solver.iteration_history
+    )
+    used_memo_fallback = any(
+        entry.get("linearization") in {"memo_fallback", "memo"}
+        for entry in solver.iteration_history
+    )
     diagnostics = {
         "backend": "memo_reference_petsc2d",
         "theta": controls.theta,
@@ -1027,14 +1040,10 @@ def solver_diagnostics(solver, state: MemoState | None = None) -> dict[str, floa
         "termination_criterion": solver.termination_criterion,
         "termination_reason": termination_reason,
         "snes_reason": None,
-        "fallback_to_full_newton": any(
-            entry.get("linearization") == "gateaux_fallback"
-            for entry in solver.iteration_history
-        ),
-        "fallback_to_memo": any(
-            entry.get("linearization") == "memo_fallback"
-            for entry in solver.iteration_history
-        ),
+        "used_full_newton": used_full_newton,
+        "used_memo_fallback": used_memo_fallback,
+        "fallback_to_full_newton": used_full_newton,
+        "fallback_to_memo": used_memo_fallback,
         **observables.as_dict(),
     }
     if solver.latest_parameter_diagnostics:

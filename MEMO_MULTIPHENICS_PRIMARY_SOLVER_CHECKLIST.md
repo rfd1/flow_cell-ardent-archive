@@ -32,7 +32,7 @@ The current branch has already crossed the feasibility threshold for manufacture
 python tools/check_float64_runtime.py --with-multiphenicsx
 ```
 
-- [ ] Confirm all of these report `float64`:
+- [x] Confirm all of these report `float64`:
   - `PETSc.ScalarType`
   - `PETSc.RealType`
   - `dolfinx.default_scalar_type`
@@ -45,7 +45,7 @@ python tools/check_float64_runtime.py --with-multiphenicsx
 - [x] Keep frozen manufactured parity tests for coefficient vectors and field errors.
 - [x] Keep refinement tests for the staged backend on `d=0` and `d=1`.
 - [x] Keep a sparse direct manufactured smoke test on the staged backend.
-- [ ] Re-run after the float64 rebuild:
+- [x] Re-run after the float64 rebuild:
 
 ```bash
 pytest tests/integration/test_memo_backend_multiphenicsx_experimental.py -q

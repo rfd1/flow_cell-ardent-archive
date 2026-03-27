@@ -11,12 +11,9 @@ ENV PYTHONNOUSERSITE=1
 
 USER root
 # Install plotting, test, and native-extension build dependencies used by the repo.
+# The base dolfinx image already provides the PETSc/SLEPc Python stack used by the solver.
 # Cython is required for the memo backend acceleration module in src/flowcell/_memo_kernels.pyx.
 RUN apt-get update && \
-    /dolfinx-env/bin/pip install --upgrade pip setuptools wheel numpy Cython && \
-    env PETSC_DIR="${PETSC_DIR}" PETSC_ARCH="${PETSC_ARCH}" SLEPC_DIR="${SLEPC_DIR}" \
-      /dolfinx-env/bin/pip install --force-reinstall --no-build-isolation --no-binary=petsc4py,slepc4py \
-      petsc4py==3.24.0 slepc4py==3.24.0 && \
     /dolfinx-env/bin/pip install pyvista sympy pytest scipy pandas matplotlib Cython && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       latexdiff \

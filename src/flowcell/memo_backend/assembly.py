@@ -928,6 +928,13 @@ def _assemble_saddle_system_sparse(solver, q: np.ndarray, params) -> tuple[PETSc
     return solver.linear_mat, rhs
 
 
+def _assemble_saddle_system_multiphenicsx(solver, q: np.ndarray, params) -> tuple[np.ndarray | PETSc.Mat, np.ndarray]:
+    from flowcell.memo_backend.live_multiphenicsx import assemble_saddle_system_multiphenicsx
+
+    solver.memo_implementation_backend = "multiphenicsx"
+    return assemble_saddle_system_multiphenicsx(solver, q, params)
+
+
 def assemble_saddle_system_dense(solver, q: np.ndarray, params) -> tuple[np.ndarray, np.ndarray]:
     Aqq = assemble_linearized_q_matrix(solver, q, params)
     rhs_q = -assemble_forced_nonlinear_q_residual(solver, q)
@@ -941,6 +948,9 @@ def assemble_saddle_system_dense(solver, q: np.ndarray, params) -> tuple[np.ndar
 
 
 def assemble_saddle_system(solver, q: np.ndarray, params) -> tuple[np.ndarray | PETSc.Mat, np.ndarray]:
+    if getattr(solver, "memo_requested_implementation_backend", "reference") == "multiphenicsx":
+        return _assemble_saddle_system_multiphenicsx(solver, q, params)
+
     backend = getattr(solver, "memo_linear_solver_backend", "dense")
     if backend in ("sparse", "iterative"):
         return _assemble_saddle_system_sparse(solver, q, params)

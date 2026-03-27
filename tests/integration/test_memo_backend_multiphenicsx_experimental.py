@@ -41,8 +41,13 @@ from flowcell.memo_backend.manufactured import (
     _make_solver,
     solve_manufactured_level,
 )
-from flowcell.memo_backend.assembly import assemble_saddle_system_dense
-from flowcell.memo_backend.live_multiphenicsx import assemble_exact_full_newton_saddle_system_multiphenicsx_d0
+from flowcell.memo_backend.assembly import assemble_saddle_system, assemble_saddle_system_dense
+from flowcell.memo_backend.live_multiphenicsx import (
+    assemble_exact_full_newton_saddle_system_multiphenicsx,
+    assemble_exact_full_newton_saddle_system_multiphenicsx_d0,
+    assemble_saddle_system_multiphenicsx,
+    assemble_saddle_system_multiphenicsx_d0,
+)
 from flowcell.memo_backend.model import IterationParameters
 
 
@@ -225,19 +230,20 @@ def test_experimental_reference_ordered_operator_matches_reference(tmp_path) -> 
     assert mismatches == {}
 
 
-def test_experimental_live_exact_saddle_matches_reference_initial_state(tmp_path) -> None:
+@pytest.mark.parametrize("d", [0, 1])
+def test_experimental_live_exact_saddle_matches_reference_initial_state(tmp_path, d: int) -> None:
     solver = _make_solver(
         N=1,
-        d=0,
+        d=d,
         varphi=0.1,
         refinement=0,
         linear_solver_backend="dense",
-        mesh_output_dir=tmp_path / "live-initial",
+        mesh_output_dir=tmp_path / f"live-initial-d{d}",
     )
     q = solver.vector_from_state(solver.make_initial_state())
     params = IterationParameters(theta=1.0, mu=0.0, nu=0.0)
 
-    experimental_matrix, experimental_rhs = assemble_exact_full_newton_saddle_system_multiphenicsx_d0(
+    experimental_matrix, experimental_rhs = assemble_exact_full_newton_saddle_system_multiphenicsx(
         solver,
         q,
         params,
@@ -248,19 +254,20 @@ def test_experimental_live_exact_saddle_matches_reference_initial_state(tmp_path
     np.testing.assert_allclose(experimental_rhs, reference_rhs, rtol=1.0e-9, atol=1.0e-9)
 
 
-def test_experimental_live_exact_saddle_matches_reference_with_regularization(tmp_path) -> None:
+@pytest.mark.parametrize("d", [0, 1])
+def test_experimental_live_exact_saddle_matches_reference_with_regularization(tmp_path, d: int) -> None:
     solver = _make_solver(
         N=1,
-        d=0,
+        d=d,
         varphi=0.1,
         refinement=0,
         linear_solver_backend="dense",
-        mesh_output_dir=tmp_path / "live-regularized",
+        mesh_output_dir=tmp_path / f"live-regularized-d{d}",
     )
     q = _perturbed_admissible_q(solver)
     params = IterationParameters(theta=1.0, mu=7.5e-2, nu=5.0e-2)
 
-    experimental_matrix, experimental_rhs = assemble_exact_full_newton_saddle_system_multiphenicsx_d0(
+    experimental_matrix, experimental_rhs = assemble_exact_full_newton_saddle_system_multiphenicsx(
         solver,
         q,
         params,
@@ -269,6 +276,79 @@ def test_experimental_live_exact_saddle_matches_reference_with_regularization(tm
 
     np.testing.assert_allclose(experimental_matrix, reference_matrix, rtol=1.0e-9, atol=1.0e-9)
     np.testing.assert_allclose(experimental_rhs, reference_rhs, rtol=1.0e-9, atol=1.0e-9)
+
+
+@pytest.mark.parametrize("d", [0, 1])
+def test_experimental_live_generic_saddle_matches_reference_with_theta_less_than_one(tmp_path, d: int) -> None:
+    solver = _make_solver(
+        N=1,
+        d=d,
+        varphi=0.1,
+        refinement=0,
+        linear_solver_backend="dense",
+        mesh_output_dir=tmp_path / f"live-generic-theta-d{d}",
+    )
+    q = _perturbed_admissible_q(solver)
+    params = IterationParameters(theta=0.35, mu=7.5e-2, nu=5.0e-2)
+
+    experimental_matrix, experimental_rhs = assemble_saddle_system_multiphenicsx(
+        solver,
+        q,
+        params,
+    )
+    reference_matrix, reference_rhs = assemble_saddle_system_dense(solver, q, params)
+
+    np.testing.assert_allclose(experimental_matrix, reference_matrix, rtol=1.0e-9, atol=1.0e-9)
+    np.testing.assert_allclose(experimental_rhs, reference_rhs, rtol=1.0e-9, atol=1.0e-9)
+
+
+@pytest.mark.parametrize("d", [0, 1])
+def test_experimental_live_saddle_dispatch_matches_reference_dense_operator_path(tmp_path, d: int) -> None:
+    solver = _make_solver(
+        N=1,
+        d=d,
+        varphi=0.1,
+        refinement=0,
+        linear_solver_backend="dense",
+        mesh_output_dir=tmp_path / f"live-dispatch-dense-d{d}",
+    )
+    solver.memo_requested_implementation_backend = "multiphenicsx"
+
+    q = _perturbed_admissible_q(solver)
+    params = IterationParameters(theta=0.35, mu=7.5e-2, nu=5.0e-2)
+
+    experimental_matrix, experimental_rhs = assemble_saddle_system(solver, q, params)
+    reference_matrix, reference_rhs = assemble_saddle_system_dense(solver, q, params)
+
+    np.testing.assert_allclose(experimental_matrix, reference_matrix, rtol=1.0e-9, atol=1.0e-9)
+    np.testing.assert_allclose(experimental_rhs, reference_rhs, rtol=1.0e-9, atol=1.0e-9)
+    assert solver.memo_implementation_backend == "multiphenicsx"
+
+
+@pytest.mark.parametrize("d", [0, 1])
+def test_experimental_live_saddle_dispatch_sparse_matches_reference_operator_path(tmp_path, d: int) -> None:
+    solver = _make_solver(
+        N=1,
+        d=d,
+        varphi=0.1,
+        refinement=0,
+        linear_solver_backend="dense",
+        mesh_output_dir=tmp_path / f"live-dispatch-sparse-d{d}",
+    )
+    solver.memo_requested_implementation_backend = "multiphenicsx"
+    solver.memo_linear_solver_backend = "sparse"
+
+    q = _perturbed_admissible_q(solver)
+    params = IterationParameters(theta=0.35, mu=7.5e-2, nu=5.0e-2)
+
+    experimental_matrix, experimental_rhs = assemble_saddle_system(solver, q, params)
+    reference_matrix, reference_rhs = assemble_saddle_system_dense(solver, q, params)
+    rows = np.arange(solver.num_dofs, dtype=np.int32)
+    sparse_dense = experimental_matrix.getValues(rows, rows)
+
+    np.testing.assert_allclose(sparse_dense, reference_matrix, rtol=1.0e-9, atol=1.0e-9)
+    np.testing.assert_allclose(experimental_rhs, reference_rhs, rtol=1.0e-9, atol=1.0e-9)
+    assert experimental_matrix.getType().lower() == "seqaij"
 
 
 @pytest.mark.parametrize("d", [0, 1])

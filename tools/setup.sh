@@ -14,6 +14,7 @@ DOLFINX_BASE_PYTHONPATH="${PYTHONPATH:-}"
 DOLFINX_BASE_LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}"
 DOLFINX_BASE_CMAKE_PREFIX_PATH="${CMAKE_PREFIX_PATH:-}"
 DOLFINX_BASE_PETSC_ARCH="${PETSC_ARCH:-}"
+DOLFINX_RUNTIME_HINTS_READY=0
 ADIOS4DOLFINX_VERSION="${ADIOS4DOLFINX_VERSION:-0.10.0.post0}"
 MULTIPHENICSX_REF="${MULTIPHENICSX_REF:-4dacb0432dc8b4620e6df858727617e9f1729981}"
 MULTIPHENICSX_EXTRAS="${MULTIPHENICSX_EXTRAS:-tutorials}"
@@ -123,25 +124,182 @@ install_apt_packages() {
     fi
 }
 
+prepend_unique_path() {
+    local -n target_ref="$1"
+    local entry="${2:-}"
+
+    [[ -n "${entry}" ]] || return
+
+    case ":${target_ref}:" in
+        *:"${entry}":*)
+            return
+            ;;
+    esac
+
+    if [[ -n "${target_ref}" ]]; then
+        target_ref="${entry}:${target_ref}"
+    else
+        target_ref="${entry}"
+    fi
+}
+
+ensure_dolfinx_runtime_hints() {
+    local -a dolfinx_module_paths=()
+    local -a gmsh_module_paths=()
+    local module_path=""
+    local gmsh_module_path=""
+    local dolfinx_pythonpath=""
+    local dolfinx_libdir=""
+
+    if (( DOLFINX_RUNTIME_HINTS_READY )); then
+        return
+    fi
+
+    mapfile -t dolfinx_module_paths < <(find /usr/local /usr -path '*/dolfinx/__init__.py' -print 2>/dev/null | sort -u)
+    for module_path in "${dolfinx_module_paths[@]}"; do
+        if [[ "${module_path}" == *"/dolfinx-real/"* ]]; then
+            break
+        fi
+    done
+    if [[ -z "${module_path}" && "${#dolfinx_module_paths[@]}" -gt 0 ]]; then
+        module_path="${dolfinx_module_paths[0]}"
+    fi
+
+    if [[ -n "${module_path}" ]]; then
+        dolfinx_pythonpath="$(dirname "$(dirname "${module_path}")")"
+        dolfinx_libdir="$(dirname "$(dirname "${dolfinx_pythonpath}")")"
+
+        prepend_unique_path DOLFINX_BASE_PYTHONPATH "${dolfinx_pythonpath}"
+        prepend_unique_path DOLFINX_BASE_LD_LIBRARY_PATH "${dolfinx_libdir}"
+        prepend_unique_path DOLFINX_BASE_CMAKE_PREFIX_PATH "${dolfinx_libdir}/cmake"
+
+        if [[ -z "${DOLFINX_CMAKE_DIR}" && -d "${dolfinx_libdir}/cmake/dolfinx" ]]; then
+            DOLFINX_CMAKE_DIR="${dolfinx_libdir}/cmake/dolfinx"
+        fi
+    fi
+
+    mapfile -t gmsh_module_paths < <(find /usr/local /usr -path '*/gmsh.py' -print 2>/dev/null | sort -u)
+    for gmsh_module_path in "${gmsh_module_paths[@]}"; do
+        if [[ "${gmsh_module_path}" == "/usr/local/lib/gmsh.py" ]]; then
+            break
+        fi
+    done
+    if [[ -z "${gmsh_module_path}" && "${#gmsh_module_paths[@]}" -gt 0 ]]; then
+        gmsh_module_path="${gmsh_module_paths[0]}"
+    fi
+
+    if [[ -n "${gmsh_module_path}" ]]; then
+        prepend_unique_path DOLFINX_BASE_PYTHONPATH "$(dirname "${gmsh_module_path}")"
+    fi
+
+    DOLFINX_RUNTIME_HINTS_READY=1
+}
+
+build_runtime_env_args() {
+    local -n env_args_ref="$1"
+
+    ensure_dolfinx_runtime_hints
+
+    env_args_ref=()
+    if [[ -n "${DOLFINX_BASE_PYTHONPATH}" ]]; then
+        env_args_ref+=(PYTHONPATH="${DOLFINX_BASE_PYTHONPATH}")
+    fi
+    if [[ -n "${DOLFINX_BASE_LD_LIBRARY_PATH}" ]]; then
+        env_args_ref+=(LD_LIBRARY_PATH="${DOLFINX_BASE_LD_LIBRARY_PATH}")
+    fi
+    if [[ -n "${DOLFINX_BASE_CMAKE_PREFIX_PATH}" ]]; then
+        env_args_ref+=(CMAKE_PREFIX_PATH="${DOLFINX_BASE_CMAKE_PREFIX_PATH}")
+    fi
+    if [[ -n "${DOLFINX_CMAKE_DIR}" ]]; then
+        env_args_ref+=(DOLFINX_DIR="${DOLFINX_CMAKE_DIR}")
+    fi
+    if [[ -n "${DOLFINX_BASE_PETSC_ARCH}" ]]; then
+        env_args_ref+=(PETSC_ARCH="${DOLFINX_BASE_PETSC_ARCH}")
+    fi
+}
+
+run_python_with_runtime() {
+    local python_executable="$1"
+    shift
+    local -a runtime_env_args=()
+
+    build_runtime_env_args runtime_env_args
+    env -u VIRTUAL_ENV "${runtime_env_args[@]}" "${python_executable}" "$@"
+}
+
+python_supports_dolfinx() {
+    local candidate="${1:-}"
+
+    [[ -n "${candidate}" && -x "${candidate}" ]] || return 1
+
+    run_python_with_runtime "${candidate}" - <<'PY' >/dev/null 2>&1
+import dolfinx
+PY
+}
+
+candidate_python_bins() {
+    local seen=""
+    local candidate=""
+
+    for candidate in \
+        "/dolfinx-env/bin/python3" \
+        "/dolfinx-env/bin/python" \
+        "$(command -v python3 2>/dev/null || true)" \
+        "$(command -v python 2>/dev/null || true)" \
+        "/usr/local/bin/python3" \
+        "/usr/bin/python3"
+    do
+        [[ -n "${candidate}" && -x "${candidate}" ]] || continue
+
+        case ":${seen}:" in
+            *:"${candidate}":*)
+                continue
+                ;;
+        esac
+
+        seen="${seen}:${candidate}"
+        printf '%s\n' "${candidate}"
+    done
+}
+
 resolve_python_runtime() {
-    if [[ -z "${PYTHON_BIN}" ]]; then
-        PYTHON_BIN="$(command -v python3 || true)"
+    local -a candidates=()
+    local candidate=""
+
+    if [[ -n "${PYTHON_BIN}" ]]; then
+        if ! python_supports_dolfinx "${PYTHON_BIN}"; then
+            warn "Configured PYTHON_BIN=${PYTHON_BIN} cannot import dolfinx."
+            warn "Unset PYTHON_BIN or point it at the DOLFINx runtime interpreter."
+            return 1
+        fi
+    else
+        mapfile -t candidates < <(candidate_python_bins)
+
+        for candidate in "${candidates[@]}"; do
+            if python_supports_dolfinx "${candidate}"; then
+                PYTHON_BIN="${candidate}"
+                break
+            fi
+        done
     fi
 
     if [[ -z "${PYTHON_BIN}" || ! -x "${PYTHON_BIN}" ]]; then
-        warn "Unable to locate a usable python3 interpreter."
+        warn "Unable to locate a usable python interpreter with dolfinx available."
+        if [[ "${#candidates[@]}" -gt 0 ]]; then
+            warn "Tried: ${candidates[*]}"
+        fi
         return 1
     fi
 
     PYTHON_ENV_PREFIX="$(
-        env -u PYTHONPATH -u VIRTUAL_ENV "${PYTHON_BIN}" - <<'PY'
+        run_python_with_runtime "${PYTHON_BIN}" - <<'PY'
 import sys
 
 print(sys.prefix)
 PY
     )"
     PYTHON_SITE_PACKAGES="$(
-        env -u PYTHONPATH -u VIRTUAL_ENV "${PYTHON_BIN}" - <<'PY'
+        run_python_with_runtime "${PYTHON_BIN}" - <<'PY'
 import sysconfig
 
 print(sysconfig.get_paths()["purelib"])
@@ -164,7 +322,7 @@ PY
 
 verify_base_solver_stack() {
     log "Checking the preinstalled DOLFINx solver stack."
-    env -u VIRTUAL_ENV "${PYTHON_BIN}" - <<'PY'
+    run_python_with_runtime "${PYTHON_BIN}" - <<'PY'
 import dolfinx
 import gmsh
 import mpi4py
@@ -178,20 +336,25 @@ PY
 }
 
 python_pip_install() {
+    local -a runtime_env_args=()
+
+    build_runtime_env_args runtime_env_args
+
     if (( PYTHON_INSTALL_AS_ROOT )); then
         if [[ "${EUID}" -eq 0 ]]; then
-            "${PYTHON_BIN}" -m pip install "$@"
+            env -u VIRTUAL_ENV "${runtime_env_args[@]}" "${PYTHON_BIN}" -m pip install "$@"
         else
-            sudo -nH "${PYTHON_BIN}" -m pip install "$@"
+            sudo -nH env -u VIRTUAL_ENV "${runtime_env_args[@]}" "${PYTHON_BIN}" -m pip install "$@"
         fi
         return
     fi
 
-    "${PYTHON_BIN}" -m pip install "$@"
+    env -u VIRTUAL_ENV "${runtime_env_args[@]}" "${PYTHON_BIN}" -m pip install "$@"
 }
 
 python_pip_install_with_env() {
     local -a env_args=()
+    local -a runtime_env_args=()
 
     while [[ $# -gt 0 && "$1" != "--" ]]; do
         env_args+=("$1")
@@ -201,16 +364,18 @@ python_pip_install_with_env() {
         shift
     fi
 
+    build_runtime_env_args runtime_env_args
+
     if (( PYTHON_INSTALL_AS_ROOT )); then
         if [[ "${EUID}" -eq 0 ]]; then
-            env "${env_args[@]}" "${PYTHON_BIN}" -m pip install "$@"
+            env -u VIRTUAL_ENV "${runtime_env_args[@]}" "${env_args[@]}" "${PYTHON_BIN}" -m pip install "$@"
         else
-            sudo -nH env "${env_args[@]}" "${PYTHON_BIN}" -m pip install "$@"
+            sudo -nH env -u VIRTUAL_ENV "${runtime_env_args[@]}" "${env_args[@]}" "${PYTHON_BIN}" -m pip install "$@"
         fi
         return
     fi
 
-    env "${env_args[@]}" "${PYTHON_BIN}" -m pip install "$@"
+    env -u VIRTUAL_ENV "${runtime_env_args[@]}" "${env_args[@]}" "${PYTHON_BIN}" -m pip install "$@"
 }
 
 install_python_packages() {
@@ -226,7 +391,7 @@ locate_dolfinx_cmake_dir() {
     fi
 
     DOLFINX_CMAKE_DIR="$(
-        env -u VIRTUAL_ENV "${PYTHON_BIN}" - <<'PY'
+        run_python_with_runtime "${PYTHON_BIN}" - <<'PY'
 import sys
 from pathlib import Path
 
@@ -356,9 +521,7 @@ EOF
 
 verify_environment() {
     log "Verifying key imports in the configured environment."
-    env \
-        -u VIRTUAL_ENV \
-        "${PYTHON_BIN}" - <<'PY'
+    run_python_with_runtime "${PYTHON_BIN}" - <<'PY'
 import adios2
 import adios4dolfinx
 import dolfinx

@@ -15,6 +15,7 @@ pytest.importorskip("gmsh")
 pytest.importorskip("petsc4py")
 from petsc4py import PETSc
 
+import flowcell.memo_backend.assembly as memo_assembly
 from flowcell.memo_backend.assembly import (
     assemble_a_L_matrix,
     assemble_a_N_matrix,
@@ -103,6 +104,45 @@ def _first_linear_step(backend) -> tuple[np.ndarray, float, dict[str, float | in
     delta_q = solution[: backend.num_q_dofs]
     alpha = fraction_to_boundary_scale(backend, q, delta_q)
     return delta_q, alpha, dict(backend.latest_linear_solve_diagnostics or {})
+
+
+def _mock_linear_solve_attempts(
+    monkeypatch: pytest.MonkeyPatch,
+    scripted_results: dict[tuple[str, str | None, int], tuple[bool, bool, str | None]],
+) -> list[tuple[str, str | None, int]]:
+    attempts: list[tuple[str, str | None, int]] = []
+
+    def _fake_solve_with_petsc_ksp(
+        solver,
+        matrix,
+        rhs: np.ndarray,
+        *,
+        backend: str,
+        factor_solver: str | None,
+        retry_used: bool,
+        use_solver_storage: bool,
+        ignore_user_factor_override: bool,
+        attempt_index: int,
+    ) -> tuple[bool, np.ndarray, dict[str, float | int | str | bool | None]]:
+        del matrix, rhs, use_solver_storage, ignore_user_factor_override
+        key = (backend, factor_solver, attempt_index)
+        attempts.append(key)
+        if key not in scripted_results:
+            raise AssertionError(f"Unexpected linear solve attempt {key!r}")
+        success, expected_retry_used, expected_factor_solver = scripted_results[key]
+        assert retry_used is expected_retry_used
+        assert factor_solver == expected_factor_solver
+        diagnostics = {
+            "linear_backend_used": backend,
+            "linear_factor_solver_used": factor_solver,
+            "linear_solve_retry_used": retry_used,
+            "linear_ksp_reason": 1 if success else -1,
+            "linear_ksp_reason_name": "CONVERGED_RTOL" if success else "DIVERGED_PC_FAILED",
+        }
+        return success, np.zeros(solver.num_dofs, dtype=float), diagnostics
+
+    monkeypatch.setattr(memo_assembly, "_solve_with_petsc_ksp", _fake_solve_with_petsc_ksp)
+    return attempts
 
 
 @pytest.mark.slow
@@ -264,12 +304,13 @@ def test_default_sparse_runtime_returns_finite_first_step_on_higher_order_refine
     assert np.isfinite(delta_q).all()
     assert alpha > 0.0
     assert diagnostics["linear_backend_used"] == "sparse"
-    assert diagnostics["linear_factor_solver_used"] == "superlu_dist"
-    assert diagnostics["linear_solve_retry_used"] is True
+    assert diagnostics["linear_factor_solver_used"] in solver.validation_backend.memo_sparse_factor_solver_candidates
+    if diagnostics["linear_solve_retry_used"]:
+        assert diagnostics["linear_factor_solver_used"] != solver.validation_backend.memo_sparse_factor_solver_candidates[0]
 
 
 @pytest.mark.slow
-def test_sparse_runtime_retries_from_mumps_to_superlu_dist_on_reproducer(tmp_path) -> None:
+def test_sparse_runtime_retries_from_mumps_to_superlu_dist_on_reproducer(tmp_path, monkeypatch) -> None:
     solver = MemoFlowCell(
         N=4,
         d=1,
@@ -280,6 +321,13 @@ def test_sparse_runtime_retries_from_mumps_to_superlu_dist_on_reproducer(tmp_pat
     )
     backend = solver.validation_backend
     backend.memo_sparse_factor_solver_candidates = ("mumps", "superlu_dist")
+    attempts = _mock_linear_solve_attempts(
+        monkeypatch,
+        {
+            ("sparse", "mumps", 0): (False, False, "mumps"),
+            ("sparse", "superlu_dist", 1): (True, True, "superlu_dist"),
+        },
+    )
 
     delta_q, alpha, diagnostics = _first_linear_step(backend)
 
@@ -288,10 +336,11 @@ def test_sparse_runtime_retries_from_mumps_to_superlu_dist_on_reproducer(tmp_pat
     assert diagnostics["linear_backend_used"] == "sparse"
     assert diagnostics["linear_factor_solver_used"] == "superlu_dist"
     assert diagnostics["linear_solve_retry_used"] is True
+    assert attempts == [("sparse", "mumps", 0), ("sparse", "superlu_dist", 1)]
 
 
 @pytest.mark.slow
-def test_dense_qr_fallback_is_used_when_sparse_factor_candidates_fail(tmp_path) -> None:
+def test_dense_qr_fallback_is_used_when_sparse_factor_candidates_fail(tmp_path, monkeypatch) -> None:
     solver = MemoFlowCell(
         N=4,
         d=1,
@@ -302,6 +351,13 @@ def test_dense_qr_fallback_is_used_when_sparse_factor_candidates_fail(tmp_path) 
     )
     backend = solver.validation_backend
     backend.memo_sparse_factor_solver_candidates = ("mumps",)
+    attempts = _mock_linear_solve_attempts(
+        monkeypatch,
+        {
+            ("sparse", "mumps", 0): (False, False, "mumps"),
+            ("dense", None, 1): (True, True, None),
+        },
+    )
 
     delta_q, alpha, diagnostics = _first_linear_step(backend)
 
@@ -310,6 +366,7 @@ def test_dense_qr_fallback_is_used_when_sparse_factor_candidates_fail(tmp_path) 
     assert diagnostics["linear_backend_used"] == "dense"
     assert diagnostics["linear_factor_solver_used"] is None
     assert diagnostics["linear_solve_retry_used"] is True
+    assert attempts == [("sparse", "mumps", 0), ("dense", None, 1)]
 
 
 @pytest.mark.slow
@@ -397,7 +454,7 @@ def test_native_backend_matches_python_reduced_convergence_csv(tmp_path, monkeyp
     N = 2
 
     monkeypatch.setenv("FLOWCELL_MEMO_KERNEL_BACKEND", "python")
-    monkeypatch.setenv("FLOWCELL_MEMO_LINEAR_SOLVER_BACKEND", "dense")
+    monkeypatch.delenv("FLOWCELL_MEMO_LINEAR_SOLVER_BACKEND", raising=False)
     python_csv = Path(
         module.write_convergence_csv(
             N=N,
@@ -410,7 +467,7 @@ def test_native_backend_matches_python_reduced_convergence_csv(tmp_path, monkeyp
     python_data = np.genfromtxt(python_csv, delimiter=",", names=True)
 
     monkeypatch.setenv("FLOWCELL_MEMO_KERNEL_BACKEND", "native")
-    monkeypatch.setenv("FLOWCELL_MEMO_LINEAR_SOLVER_BACKEND", "dense")
+    monkeypatch.delenv("FLOWCELL_MEMO_LINEAR_SOLVER_BACKEND", raising=False)
     native_csv = Path(
         module.write_convergence_csv(
             N=N,

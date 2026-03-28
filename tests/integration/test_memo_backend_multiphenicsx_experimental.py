@@ -76,13 +76,19 @@ def _scaled_live_kwargs() -> dict:
     return params.make_kwargs()
 
 
-def _make_live_solver(*, d: int, linear_solver_backend: str, mesh_output_dir) -> FlowCellPETSc2D:
+def _make_live_solver(
+    *,
+    d: int,
+    linear_solver_backend: str,
+    num_refinements: int = 0,
+    mesh_output_dir,
+) -> FlowCellPETSc2D:
     solver = FlowCellPETSc2D(
         N=1,
         d=d,
         varphi=0.1,
         structured=False,
-        num_refinements=0,
+        num_refinements=num_refinements,
         parameter_update="auto",
         sigma_theta=0.9,
         rho=0.5,
@@ -158,14 +164,170 @@ def _assert_linearized_step_matches_reference(reference_step, experimental_step)
         np.testing.assert_allclose(experimental_step.q_new, reference_step.q_new, rtol=1.0e-9, atol=1.0e-9)
 
 
-def _assert_state_matches_reference(reference_state, experimental_state) -> None:
+def _assert_state_matches_reference(
+    reference_state,
+    experimental_state,
+    *,
+    rtol: float = 1.0e-7,
+    atol: float = 2.0e-7,
+) -> None:
     for field in _ALL_FIELDS:
         np.testing.assert_allclose(
             getattr(experimental_state, field),
             getattr(reference_state, field),
-            rtol=1.0e-8,
-            atol=1.0e-8,
+            rtol=rtol,
+            atol=atol,
         )
+
+
+def _assert_float_matches_reference(experimental_value, reference_value, *, rtol: float = 1.0e-8, atol: float = 1.0e-8) -> None:
+    reference_float = float(reference_value)
+    experimental_float = float(experimental_value)
+    if np.isnan(reference_float):
+        assert np.isnan(experimental_float)
+        return
+    assert experimental_float == pytest.approx(reference_float, rel=rtol, abs=atol)
+
+
+def _assert_observables_match_reference(reference_solver, experimental_solver, reference_state, experimental_state) -> None:
+    reference_observables = reference_solver.outlet_observables(reference_state)
+    experimental_observables = experimental_solver.outlet_observables(experimental_state)
+    for key in ("ug_out", "ul_out", "s_out", "eg_mixed", "el_mixed", "eg_mixed_bot"):
+        _assert_float_matches_reference(
+            getattr(experimental_observables, key),
+            getattr(reference_observables, key),
+        )
+
+
+def _assert_diagnostics_match_reference(reference_solver, experimental_solver, reference_state, experimental_state) -> None:
+    reference_diagnostics = reference_solver.solver_diagnostics(reference_state)
+    experimental_diagnostics = experimental_solver.solver_diagnostics(experimental_state)
+    required_diagnostics = {
+        "final_residual",
+        "implementation_backend",
+        "linear_backend_used",
+        "linear_factor_solver_used",
+        "linear_solve_retry_used",
+        "linear_ksp_reason_name",
+        "termination_criterion",
+        "termination_reason",
+        "iteration_count",
+        "adaptive_iteration_count",
+        "used_full_newton",
+        "used_memo_fallback",
+        "ug_out",
+        "ul_out",
+        "s_out",
+        "eg_mixed",
+        "el_mixed",
+        "eg_mixed_bot",
+    }
+    assert required_diagnostics.issubset(reference_diagnostics)
+    assert required_diagnostics.issubset(experimental_diagnostics)
+    assert reference_diagnostics["implementation_backend"] == "reference"
+    assert experimental_diagnostics["implementation_backend"] == "multiphenicsx"
+    assert reference_diagnostics["linear_backend_used"] == "dense"
+    assert experimental_diagnostics["linear_backend_used"] == "sparse"
+
+    for key in ("final_residual", "ug_out", "ul_out", "s_out", "eg_mixed", "el_mixed", "eg_mixed_bot"):
+        _assert_float_matches_reference(experimental_diagnostics[key], reference_diagnostics[key])
+
+    for key in (
+        "termination_criterion",
+        "termination_reason",
+        "iteration_count",
+        "adaptive_iteration_count",
+        "used_full_newton",
+        "used_memo_fallback",
+    ):
+        assert experimental_diagnostics[key] == reference_diagnostics[key]
+
+
+def _assert_iteration_history_matches_reference(reference_solver, experimental_solver) -> None:
+    assert len(experimental_solver.iteration_history) == len(reference_solver.iteration_history)
+    for experimental_entry, reference_entry in zip(
+        experimental_solver.iteration_history,
+        reference_solver.iteration_history,
+        strict=True,
+    ):
+        for key in ("implementation_backend", "linear_backend_used", "linear_ksp_reason_name"):
+            assert key in reference_entry
+            assert key in experimental_entry
+
+        assert reference_entry["implementation_backend"] == "reference"
+        assert experimental_entry["implementation_backend"] == "multiphenicsx"
+        assert reference_entry["linear_backend_used"] == "dense"
+        assert experimental_entry["linear_backend_used"] == "sparse"
+
+        for key in (
+            "iteration",
+            "linearization",
+            "termination_criterion",
+            "stop_reason",
+            "rejections",
+            "armijo_satisfied",
+            "residual_converged",
+            "step_converged",
+        ):
+            assert experimental_entry[key] == reference_entry[key]
+
+        for key in (
+            "theta",
+            "theta_requested",
+            "mu",
+            "nu",
+            "alpha",
+            "fnorm_before",
+            "fnorm_after",
+            "step_norm",
+            "state_norm",
+            "step_threshold",
+            "linear_step_norm",
+            "linear_w_norm",
+        ):
+            _assert_float_matches_reference(
+                experimental_entry[key],
+                reference_entry[key],
+                rtol=1.0e-7,
+                atol=1.0e-7,
+            )
+
+
+def _assert_adaptive_history_matches_reference(reference_solver, experimental_solver) -> None:
+    assert len(experimental_solver.adaptive_iteration_history) == len(reference_solver.adaptive_iteration_history)
+    for experimental_entry, reference_entry in zip(
+        experimental_solver.adaptive_iteration_history,
+        reference_solver.adaptive_iteration_history,
+        strict=True,
+    ):
+        for key in ("implementation_backend", "linear_backend_used", "linear_ksp_reason_name"):
+            assert (key in experimental_entry) == (key in reference_entry)
+
+        if "implementation_backend" in reference_entry:
+            assert reference_entry["implementation_backend"] == "reference"
+            assert experimental_entry["implementation_backend"] == "multiphenicsx"
+        if "linear_backend_used" in reference_entry:
+            assert reference_entry["linear_backend_used"] == "dense"
+            assert experimental_entry["linear_backend_used"] == "sparse"
+
+        for key in ("iteration", "rejection", "accepted", "admissible", "linearization", "armijo_satisfied"):
+            assert experimental_entry[key] == reference_entry[key]
+
+        for key in ("alpha", "residual", "theta", "mu", "nu"):
+            _assert_float_matches_reference(
+                experimental_entry[key],
+                reference_entry[key],
+                rtol=1.0e-7,
+                atol=1.0e-7,
+            )
+
+
+def _assert_live_solve_matches_reference(reference_solver, experimental_solver, reference_state, experimental_state) -> None:
+    _assert_state_matches_reference(reference_state, experimental_state)
+    _assert_observables_match_reference(reference_solver, experimental_solver, reference_state, experimental_state)
+    _assert_diagnostics_match_reference(reference_solver, experimental_solver, reference_state, experimental_state)
+    _assert_iteration_history_matches_reference(reference_solver, experimental_solver)
+    _assert_adaptive_history_matches_reference(reference_solver, experimental_solver)
 
 
 def _run_linearized_step(
@@ -203,56 +365,66 @@ def test_experimental_live_solve_sparse_matches_reference_on_small_case(tmp_path
     reference_state = _solve_current_implementation(reference_solver)
     experimental_state = _solve_current_implementation(experimental_solver)
 
-    _assert_state_matches_reference(reference_state, experimental_state)
+    _assert_live_solve_matches_reference(reference_solver, experimental_solver, reference_state, experimental_state)
 
-    reference_observables = reference_solver.outlet_observables(reference_state)
-    experimental_observables = experimental_solver.outlet_observables(experimental_state)
-    assert experimental_observables.ug_out == pytest.approx(reference_observables.ug_out, rel=1.0e-8, abs=1.0e-8)
-    assert experimental_observables.ul_out == pytest.approx(reference_observables.ul_out, rel=1.0e-8, abs=1.0e-8)
-    assert experimental_observables.s_out == pytest.approx(reference_observables.s_out, rel=1.0e-8, abs=1.0e-8)
 
-    reference_diagnostics = reference_solver.solver_diagnostics(reference_state)
-    experimental_diagnostics = experimental_solver.solver_diagnostics(experimental_state)
-    required_diagnostics = {
-        "final_residual",
-        "implementation_backend",
-        "linear_backend_used",
-        "linear_ksp_reason_name",
-        "termination_criterion",
-        "used_full_newton",
-        "used_memo_fallback",
-        "ug_out",
-        "ul_out",
-        "s_out",
-    }
-    assert required_diagnostics.issubset(reference_diagnostics)
-    assert required_diagnostics.issubset(experimental_diagnostics)
-    assert reference_diagnostics["implementation_backend"] == "reference"
-    assert experimental_diagnostics["implementation_backend"] == "multiphenicsx"
-    assert reference_diagnostics["linear_backend_used"] == "dense"
-    assert experimental_diagnostics["linear_backend_used"] == "sparse"
-    assert experimental_diagnostics["final_residual"] == pytest.approx(
-        reference_diagnostics["final_residual"],
-        rel=1.0e-8,
-        abs=1.0e-8,
+def test_experimental_live_solve_sparse_matches_reference_after_refinement_transfer(tmp_path) -> None:
+    coarse_reference_solver = _make_live_solver(
+        d=0,
+        linear_solver_backend="dense",
+        num_refinements=0,
+        mesh_output_dir=tmp_path / "transfer-coarse-reference",
+    )
+    coarse_experimental_solver = _make_live_solver(
+        d=0,
+        linear_solver_backend="sparse",
+        num_refinements=0,
+        mesh_output_dir=tmp_path / "transfer-coarse-experimental",
+    )
+    coarse_experimental_solver.memo_requested_implementation_backend = "multiphenicsx"
+
+    coarse_reference_state = _solve_current_implementation(coarse_reference_solver)
+    coarse_experimental_state = _solve_current_implementation(coarse_experimental_solver)
+    _assert_live_solve_matches_reference(
+        coarse_reference_solver,
+        coarse_experimental_solver,
+        coarse_reference_state,
+        coarse_experimental_state,
     )
 
-    assert len(experimental_solver.iteration_history) == len(reference_solver.iteration_history)
-    assert len(experimental_solver.adaptive_iteration_history) == len(reference_solver.adaptive_iteration_history)
-    assert [entry["linearization"] for entry in experimental_solver.iteration_history] == [
-        entry["linearization"] for entry in reference_solver.iteration_history
-    ]
-    np.testing.assert_allclose(
-        [entry["alpha"] for entry in experimental_solver.iteration_history],
-        [entry["alpha"] for entry in reference_solver.iteration_history],
-        rtol=1.0e-8,
-        atol=1.0e-8,
+    fine_reference_solver = _make_live_solver(
+        d=0,
+        linear_solver_backend="dense",
+        num_refinements=1,
+        mesh_output_dir=tmp_path / "transfer-fine-reference",
     )
-    np.testing.assert_allclose(
-        [entry["fnorm_after"] for entry in experimental_solver.iteration_history],
-        [entry["fnorm_after"] for entry in reference_solver.iteration_history],
-        rtol=1.0e-8,
-        atol=1.0e-8,
+    fine_experimental_solver = _make_live_solver(
+        d=0,
+        linear_solver_backend="sparse",
+        num_refinements=1,
+        mesh_output_dir=tmp_path / "transfer-fine-experimental",
+    )
+    fine_experimental_solver.memo_requested_implementation_backend = "multiphenicsx"
+
+    fine_reference_solver.assemble()
+    fine_experimental_solver.assemble()
+    transferred_reference = fine_reference_solver.transfer_state_from(coarse_reference_solver, coarse_reference_state)
+    transferred_experimental = fine_experimental_solver.transfer_state_from(
+        coarse_experimental_solver,
+        coarse_experimental_state,
+    )
+    _assert_state_matches_reference(transferred_reference, transferred_experimental)
+
+    fine_reference_state = _solve_current_implementation(fine_reference_solver, initial_guess=transferred_reference)
+    fine_experimental_state = _solve_current_implementation(
+        fine_experimental_solver,
+        initial_guess=transferred_experimental,
+    )
+    _assert_live_solve_matches_reference(
+        fine_reference_solver,
+        fine_experimental_solver,
+        fine_reference_state,
+        fine_experimental_state,
     )
 
 

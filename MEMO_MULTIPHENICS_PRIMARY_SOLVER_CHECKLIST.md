@@ -21,7 +21,7 @@ The current branch has already crossed the feasibility threshold for manufacture
 - [ ] Implement the generic memo residual/Jacobian/saddle assembly for live solves on the multiphenics backend.
   Started on `2026-03-27`: staged `d=0` and `d=1` operator paths now dispatch through `assemble_saddle_system()` and match the reference backend for exact/full-Newton and memo-fallback (`theta`, `mu`, `nu`) assembly on admissible states; the staged sparse path now assembles a PETSc AIJ operator and is covered through internal live linear-step parity checks while public live solves remain guarded.
 - [x] Add backend-only end-to-end live solve parity coverage on small cases while keeping public `MemoFlowCell.solve()` guarded.
-  Added on `2026-03-28`: internal live solves now reuse the existing nonlinear loop via `_solve_current_implementation()`, and staged sparse `d=0`/`d=1` runs are compared against the dense reference backend for final state, outlet observables, final residual, and iteration-history shape without exposing the path through the public wrapper.
+  Added on `2026-03-28`: internal live solves now reuse the existing nonlinear loop via `_solve_current_implementation()`, and staged sparse `d=0`/`d=1` runs are compared against the dense reference backend for final state, outlet observables, final residual, and iteration/adaptive-history shape without exposing the path through the public wrapper; explicit dual-backend live integration coverage now also includes a `d=0` refinement-transfer run.
 - [ ] Implement nonlinear manufactured solves on the multiphenics backend.
   Started on `2026-03-28`: the staged live multiphenics UFL path now honors the reduced nonlinear manufactured constitutive family and injected q-source vector, with `d=0`/`d=1` saddle parity covered against the reference backend even when rebuilding from a cached default-form context; end-to-end continuation remains unstable, so the public nonlinear manufactured dispatcher stays disabled for now.
 - [ ] Run public `MemoFlowCell` solves on the multiphenics backend and compare against the reference backend.
@@ -105,7 +105,7 @@ pytest tests/unit/test_memo_flow_cell.py -q
 pytest tests/integration/test_memo_flow_cell_integration.py -q
 ```
 
-- [ ] Add explicit dual-backend integration runs while staged rollout is active.
+- [x] Add explicit dual-backend integration runs while staged rollout is active.
 
 ## Review And PR Checklist
 
@@ -138,4 +138,4 @@ pytest tests/integration/test_memo_flow_cell_integration.py -q
 
 ## Suggested Immediate Next Step
 
-- [ ] Implement nonlinear manufactured solves on the multiphenics backend, then widen backend-only live solve parity beyond the current small sparse direct cases before relaxing the live multiphenics guard.
+- [ ] Widen backend-only live integration parity beyond the current default and refinement-transfer cases before relaxing the live multiphenics guard; keep nonlinear manufactured continuation work separate until the active live path coverage feels complete.

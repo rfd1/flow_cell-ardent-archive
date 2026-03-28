@@ -18,6 +18,7 @@ from petsc4py import PETSc
 
 from dolfinx import fem, mesh
 
+from flowcell.flow_cell_2d_petsc import FlowCellPETSc2D
 from flowcell.memo_backend.experimental_multiphenicsx import (
     _active_indicator,
     _block_layouts,
@@ -49,7 +50,9 @@ from flowcell.memo_backend.live_multiphenicsx import (
     assemble_saddle_system_multiphenicsx_d0,
 )
 from flowcell.memo_backend.model import IterationParameters
-from flowcell.memo_backend.solve import _attempt_linearized_step
+from flowcell.memo_backend.runtime import available_sparse_factor_solvers
+from flowcell.memo_backend.solve import _attempt_linearized_step, _solve_current_implementation
+from flowcell.memo_flow_cell import MemoParameters
 
 
 _PRIMARY_Q_FIELDS = ("P", "S", "V_G", "V_S", "T")
@@ -61,6 +64,52 @@ _STRICT_COEFFICIENT_PARITY_ATOL = 1.0e-9
 
 def _assert_float64_runtime(level) -> None:
     assert level.linear_solve_diagnostics.get("petsc_scalar_type") == "float64"
+
+
+def _scaled_live_kwargs() -> dict:
+    params = MemoParameters()
+    params.scale()
+    return params.make_kwargs()
+
+
+def _make_live_solver(*, d: int, linear_solver_backend: str, mesh_output_dir) -> FlowCellPETSc2D:
+    solver = FlowCellPETSc2D(
+        N=1,
+        d=d,
+        varphi=0.1,
+        structured=False,
+        num_refinements=0,
+        parameter_update="auto",
+        sigma_theta=0.9,
+        rho=0.5,
+        theta_initial=0.0,
+        theta_increment=0.2,
+        mu_min=0.0,
+        nu_min=1.0e-10,
+        min_alpha=2.0 ** -16,
+        residual_tol=1.0e-3,
+        step_tol=1.0e-2,
+        max_it=40,
+        mesh_output_dir=mesh_output_dir,
+        **_scaled_live_kwargs(),
+    )
+    if linear_solver_backend == "dense":
+        solver.memo_linear_solver_backend = "dense"
+        solver.memo_factor_solver_type = None
+        solver.memo_sparse_factor_solver_candidates = ()
+    elif linear_solver_backend == "sparse":
+        sparse_candidates = available_sparse_factor_solvers()
+        if not sparse_candidates:
+            raise RuntimeError(
+                "Sparse live parity benchmark requested, but no supported PETSc factor solver is available."
+            )
+        solver.memo_linear_solver_backend = "sparse"
+        solver.memo_factor_solver_type = sparse_candidates[0]
+        solver.memo_sparse_factor_solver_candidates = sparse_candidates
+    else:
+        raise ValueError(f"Unsupported live parity linear_solver_backend={linear_solver_backend!r}")
+    solver.memo_allow_dense_fallback = True
+    return solver
 
 
 def _all_dof_restriction(space: fem.FunctionSpace) -> multiphenicsx.fem.DofMapRestriction:
@@ -105,6 +154,16 @@ def _assert_linearized_step_matches_reference(reference_step, experimental_step)
         np.testing.assert_allclose(experimental_step.q_new, reference_step.q_new, rtol=1.0e-9, atol=1.0e-9)
 
 
+def _assert_state_matches_reference(reference_state, experimental_state) -> None:
+    for field in _ALL_FIELDS:
+        np.testing.assert_allclose(
+            getattr(experimental_state, field),
+            getattr(reference_state, field),
+            rtol=1.0e-8,
+            atol=1.0e-8,
+        )
+
+
 def _run_linearized_step(
     solver,
     q: np.ndarray,
@@ -120,6 +179,76 @@ def _run_linearized_step(
         iteration=0,
         params=params,
         linearization=linearization,
+    )
+
+
+@pytest.mark.parametrize("d", [0, 1])
+def test_experimental_live_solve_sparse_matches_reference_on_small_case(tmp_path, d: int) -> None:
+    reference_solver = _make_live_solver(
+        d=d,
+        linear_solver_backend="dense",
+        mesh_output_dir=tmp_path / f"live-solve-reference-d{d}",
+    )
+    experimental_solver = _make_live_solver(
+        d=d,
+        linear_solver_backend="sparse",
+        mesh_output_dir=tmp_path / f"live-solve-experimental-d{d}",
+    )
+    experimental_solver.memo_requested_implementation_backend = "multiphenicsx"
+
+    reference_state = _solve_current_implementation(reference_solver)
+    experimental_state = _solve_current_implementation(experimental_solver)
+
+    _assert_state_matches_reference(reference_state, experimental_state)
+
+    reference_observables = reference_solver.outlet_observables(reference_state)
+    experimental_observables = experimental_solver.outlet_observables(experimental_state)
+    assert experimental_observables.ug_out == pytest.approx(reference_observables.ug_out, rel=1.0e-8, abs=1.0e-8)
+    assert experimental_observables.ul_out == pytest.approx(reference_observables.ul_out, rel=1.0e-8, abs=1.0e-8)
+    assert experimental_observables.s_out == pytest.approx(reference_observables.s_out, rel=1.0e-8, abs=1.0e-8)
+
+    reference_diagnostics = reference_solver.solver_diagnostics(reference_state)
+    experimental_diagnostics = experimental_solver.solver_diagnostics(experimental_state)
+    required_diagnostics = {
+        "final_residual",
+        "implementation_backend",
+        "linear_backend_used",
+        "linear_ksp_reason_name",
+        "termination_criterion",
+        "used_full_newton",
+        "used_memo_fallback",
+        "ug_out",
+        "ul_out",
+        "s_out",
+    }
+    assert required_diagnostics.issubset(reference_diagnostics)
+    assert required_diagnostics.issubset(experimental_diagnostics)
+    assert reference_diagnostics["implementation_backend"] == "reference"
+    assert experimental_diagnostics["implementation_backend"] == "multiphenicsx"
+    assert reference_diagnostics["linear_backend_used"] == "dense"
+    assert experimental_diagnostics["linear_backend_used"] == "sparse"
+    assert experimental_diagnostics["final_residual"] == pytest.approx(
+        reference_diagnostics["final_residual"],
+        rel=1.0e-8,
+        abs=1.0e-8,
+    )
+
+    assert len(experimental_solver.iteration_history) == len(reference_solver.iteration_history)
+    assert len(experimental_solver.adaptive_iteration_history) == len(reference_solver.adaptive_iteration_history)
+    assert [entry["linearization"] for entry in experimental_solver.iteration_history] == [
+        entry["linearization"] for entry in reference_solver.iteration_history
+    ]
+    np.testing.assert_allclose(
+        [entry["alpha"] for entry in experimental_solver.iteration_history],
+        [entry["alpha"] for entry in reference_solver.iteration_history],
+        rtol=1.0e-8,
+        atol=1.0e-8,
+    )
+    np.testing.assert_allclose(
+        [entry["fnorm_after"] for entry in experimental_solver.iteration_history],
+        [entry["fnorm_after"] for entry in reference_solver.iteration_history],
+        rtol=1.0e-8,
+        atol=1.0e-8,
     )
 
 

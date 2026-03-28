@@ -4,7 +4,7 @@
 
 Track the staged migration from the hand-built memo reference backend to the DOLFINx/multiphenics-backed implementation without changing the public `MemoFlowCell` API prematurely.
 
-The current branch has already crossed the feasibility threshold for manufactured direct solves, but it is **not** ready to become the primary solver yet. The biggest remaining gate is a true `float64` DOLFINx/PETSc runtime.
+The current branch has already crossed the feasibility threshold for manufactured direct solves and now has small-case backend-only live solve parity, but it is **not** ready to become the primary solver yet. The remaining gates are broader nonlinear/live acceptance and confirming the `float64` runtime in a clean rebuild plus CI, not basic feasibility.
 
 ## Current Status Snapshot
 
@@ -20,6 +20,8 @@ The current branch has already crossed the feasibility threshold for manufacture
 - [x] Confirm the active devcontainer/image runs with `PETSc.ScalarType == np.float64`.
 - [ ] Implement the generic memo residual/Jacobian/saddle assembly for live solves on the multiphenics backend.
   Started on `2026-03-27`: staged `d=0` and `d=1` operator paths now dispatch through `assemble_saddle_system()` and match the reference backend for exact/full-Newton and memo-fallback (`theta`, `mu`, `nu`) assembly on admissible states; the staged sparse path now assembles a PETSc AIJ operator and is covered through internal live linear-step parity checks while public live solves remain guarded.
+- [x] Add backend-only end-to-end live solve parity coverage on small cases while keeping public `MemoFlowCell.solve()` guarded.
+  Added on `2026-03-28`: internal live solves now reuse the existing nonlinear loop via `_solve_current_implementation()`, and staged sparse `d=0`/`d=1` runs are compared against the dense reference backend for final state, outlet observables, final residual, and iteration-history shape without exposing the path through the public wrapper.
 - [ ] Implement nonlinear manufactured solves on the multiphenics backend.
 - [ ] Run public `MemoFlowCell` solves on the multiphenics backend and compare against the reference backend.
 - [ ] Flip the default implementation backend from `reference` to `multiphenicsx`.
@@ -69,6 +71,7 @@ pytest tests/integration/test_memo_backend_manufactured.py -k "multiphenics or m
 - [x] Extend staged live-saddle parity coverage to `d=1` for exact/full-Newton assembly at arbitrary admissible `q`.
 - [x] Add staged dense `d=0` parity coverage for the memo fallback linearization with `theta`, `mu`, and `nu`.
 - [x] Extend staged memo-fallback parity coverage to `d=1`.
+- [x] Add internal staged end-to-end live solve parity coverage before relaxing the public guard.
 - [ ] Assemble the full saddle structure needed by the live solve loop:
   - `A(q)`
   - `B`
@@ -87,6 +90,7 @@ pytest tests/integration/test_memo_backend_manufactured.py -k "multiphenics or m
 - [x] Keep `MemoFlowCell.validation_backend` pointing at the hand-built reference backend.
 - [x] Keep the public constructor unchanged during staged rollout.
 - [x] Make a staged multiphenics live solve fail loudly instead of silently downgrading.
+- [x] Keep backend-only live solve parity coverage ahead of any public guard relaxation.
 - [ ] Add and pass public-solver parity checks with the multiphenics implementation on small cases:
   - final state
   - outlet observables
@@ -133,4 +137,4 @@ pytest tests/integration/test_memo_flow_cell_integration.py -q
 
 ## Suggested Immediate Next Step
 
-- [ ] Add guarded public-solver parity checks on small cases for final state, observables, and diagnostics before relaxing the live multiphenics guard.
+- [ ] Implement nonlinear manufactured solves on the multiphenics backend, then widen backend-only live solve parity beyond the current small sparse direct cases before relaxing the live multiphenics guard.

@@ -1214,15 +1214,7 @@ def _attempt_linearized_step(
     )
 
 
-def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
-    requested_implementation = getattr(solver, "memo_requested_implementation_backend", "reference")
-    if requested_implementation != "reference":
-        raise NotImplementedError(
-            "FLOWCELL_MEMO_IMPLEMENTATION_BACKEND="
-            f"{requested_implementation} is not yet supported for live memo solves. "
-            "Use the manufactured benchmark helpers for the staged multiphenicsx validation path."
-        )
-
+def _solve_current_implementation(solver, initial_guess: MemoState | None = None) -> MemoState:
     solver.assemble()
     q = vector_from_state(solver, initial_guess) if initial_guess is not None else vector_from_state(solver, make_initial_state(solver))
     if not state_is_admissible(solver, q):
@@ -1379,6 +1371,18 @@ def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
     compute_s_out(solver, state.T)
     get_mass_balance_error_mixed(solver, state)
     return state
+
+
+def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
+    requested_implementation = getattr(solver, "memo_requested_implementation_backend", "reference")
+    if requested_implementation != "reference":
+        raise NotImplementedError(
+            "FLOWCELL_MEMO_IMPLEMENTATION_BACKEND="
+            f"{requested_implementation} is not yet supported for live memo solves. "
+            "Use the manufactured benchmark helpers for the staged multiphenicsx validation path."
+        )
+
+    return _solve_current_implementation(solver, initial_guess=initial_guess)
 
 
 __all__ = [

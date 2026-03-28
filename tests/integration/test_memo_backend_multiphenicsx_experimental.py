@@ -368,18 +368,46 @@ def test_experimental_live_solve_sparse_matches_reference_on_small_case(tmp_path
     _assert_live_solve_matches_reference(reference_solver, experimental_solver, reference_state, experimental_state)
 
 
-def test_experimental_live_solve_sparse_matches_reference_after_refinement_transfer(tmp_path) -> None:
+@pytest.mark.parametrize("d", [0, 1])
+def test_experimental_live_solve_sparse_matches_reference_from_perturbed_admissible_initial_state(
+    tmp_path,
+    d: int,
+) -> None:
+    reference_solver = _make_live_solver(
+        d=d,
+        linear_solver_backend="dense",
+        mesh_output_dir=tmp_path / f"live-perturbed-reference-d{d}",
+    )
+    experimental_solver = _make_live_solver(
+        d=d,
+        linear_solver_backend="sparse",
+        mesh_output_dir=tmp_path / f"live-perturbed-experimental-d{d}",
+    )
+    experimental_solver.memo_requested_implementation_backend = "multiphenicsx"
+
+    initial_q = _perturbed_admissible_q(reference_solver)
+    reference_initial_state = reference_solver.state_from_q_vector(initial_q)
+    experimental_initial_state = experimental_solver.state_from_q_vector(initial_q)
+
+    reference_state = _solve_current_implementation(reference_solver, initial_guess=reference_initial_state)
+    experimental_state = _solve_current_implementation(experimental_solver, initial_guess=experimental_initial_state)
+
+    _assert_live_solve_matches_reference(reference_solver, experimental_solver, reference_state, experimental_state)
+
+
+@pytest.mark.parametrize("d", [0, 1])
+def test_experimental_live_solve_sparse_matches_reference_after_refinement_transfer(tmp_path, d: int) -> None:
     coarse_reference_solver = _make_live_solver(
-        d=0,
+        d=d,
         linear_solver_backend="dense",
         num_refinements=0,
-        mesh_output_dir=tmp_path / "transfer-coarse-reference",
+        mesh_output_dir=tmp_path / f"transfer-coarse-reference-d{d}",
     )
     coarse_experimental_solver = _make_live_solver(
-        d=0,
+        d=d,
         linear_solver_backend="sparse",
         num_refinements=0,
-        mesh_output_dir=tmp_path / "transfer-coarse-experimental",
+        mesh_output_dir=tmp_path / f"transfer-coarse-experimental-d{d}",
     )
     coarse_experimental_solver.memo_requested_implementation_backend = "multiphenicsx"
 
@@ -393,16 +421,16 @@ def test_experimental_live_solve_sparse_matches_reference_after_refinement_trans
     )
 
     fine_reference_solver = _make_live_solver(
-        d=0,
+        d=d,
         linear_solver_backend="dense",
         num_refinements=1,
-        mesh_output_dir=tmp_path / "transfer-fine-reference",
+        mesh_output_dir=tmp_path / f"transfer-fine-reference-d{d}",
     )
     fine_experimental_solver = _make_live_solver(
-        d=0,
+        d=d,
         linear_solver_backend="sparse",
         num_refinements=1,
-        mesh_output_dir=tmp_path / "transfer-fine-experimental",
+        mesh_output_dir=tmp_path / f"transfer-fine-experimental-d{d}",
     )
     fine_experimental_solver.memo_requested_implementation_backend = "multiphenicsx"
 

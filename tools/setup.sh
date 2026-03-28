@@ -13,6 +13,7 @@ DOLFINX_CMAKE_DIR="${DOLFINX_DIR:-}"
 DOLFINX_BASE_PYTHONPATH="${PYTHONPATH:-}"
 DOLFINX_BASE_LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}"
 DOLFINX_BASE_CMAKE_PREFIX_PATH="${CMAKE_PREFIX_PATH:-}"
+DOLFINX_BASE_PETSC_DIR="${PETSC_DIR:-}"
 DOLFINX_BASE_PETSC_ARCH="${PETSC_ARCH:-}"
 DOLFINX_RUNTIME_HINTS_READY=0
 ADIOS4DOLFINX_VERSION="${ADIOS4DOLFINX_VERSION:-0.10.0.post0}"
@@ -39,8 +40,10 @@ APT_PACKAGES=(
     latexmk
     ninja-build
     pkg-config
+    python3-venv
     python3-pyqt5
     python3-tk
+    software-properties-common
     sudo
     texlive-fonts-recommended
     texlive-latex-base
@@ -124,6 +127,30 @@ install_apt_packages() {
     fi
 }
 
+ensure_fenics_apt_repository() {
+    local ppa="ppa:fenics-packages/fenics"
+    local sources=(
+        /etc/apt/sources.list
+        /etc/apt/sources.list.d
+    )
+    local source_path=""
+
+    for source_path in "${sources[@]}"; do
+        [[ -e "${source_path}" ]] || continue
+        if grep -Rqs "fenics-packages/fenics" "${source_path}"; then
+            return 0
+        fi
+    done
+
+    if ! command -v add-apt-repository >/dev/null 2>&1; then
+        warn "add-apt-repository is unavailable, so the FEniCSx apt repository cannot be added."
+        return 1
+    fi
+
+    log "Adding the FEniCSx apt repository (${ppa})."
+    run_as_root add-apt-repository -y "${ppa}"
+}
+
 prepend_unique_path() {
     local -n target_ref="$1"
     local entry="${2:-}"
@@ -143,9 +170,80 @@ prepend_unique_path() {
     fi
 }
 
+ensure_overlay_python_env() {
+    local base_python="${1:-}"
+    local overlay_prefix="/dolfinx-env"
+    local -a venv_args=(-m venv --system-site-packages "${overlay_prefix}")
+
+    [[ -n "${base_python}" && -x "${base_python}" ]] || return 1
+
+    if [[ -d "${overlay_prefix}" ]]; then
+        venv_args=(-m venv --upgrade --system-site-packages "${overlay_prefix}")
+        log "Refreshing the shared Python overlay at ${overlay_prefix}."
+    else
+        log "Creating the shared Python overlay at ${overlay_prefix}."
+    fi
+
+    run_as_root "${base_python}" "${venv_args[@]}"
+}
+
+ensure_dolfinx_runtime() {
+    local -a candidates=()
+    local candidate=""
+
+    mapfile -t candidates < <(candidate_python_bins)
+    for candidate in "${candidates[@]}"; do
+        if python_supports_dolfinx "${candidate}"; then
+            return 0
+        fi
+    done
+
+    if [[ "${SKIP_APT}" == "1" ]]; then
+        warn "DOLFINx is unavailable and SKIP_APT=1 disables the apt-based fallback installer."
+        return 1
+    fi
+
+    if ! command -v apt-get >/dev/null 2>&1; then
+        warn "DOLFINx is unavailable and apt-get is not present to install the fallback runtime."
+        return 1
+    fi
+
+    if ! run_as_root true >/dev/null 2>&1; then
+        warn "DOLFINx is unavailable and passwordless sudo is required to install the fallback runtime."
+        return 1
+    fi
+
+    log "DOLFINx was not found in the current environment; installing the Ubuntu fallback runtime."
+    ensure_fenics_apt_repository
+    run_as_root apt-get update
+    run_as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        fenicsx \
+        python3-adios2-mpi
+    ensure_overlay_python_env "/usr/bin/python3"
+
+    mapfile -t candidates < <(candidate_python_bins)
+    for candidate in "${candidates[@]}"; do
+        if python_supports_dolfinx "${candidate}"; then
+            return 0
+        fi
+    done
+
+    warn "Installed the Ubuntu fallback runtime, but dolfinx is still not importable."
+    if [[ "${#candidates[@]}" -gt 0 ]]; then
+        warn "Tried: ${candidates[*]}"
+    fi
+    return 1
+}
+
 ensure_dolfinx_runtime_hints() {
     local -a dolfinx_module_paths=()
     local -a gmsh_module_paths=()
+    local -a search_roots=(
+        /dolfinx-env
+        /usr/local
+        /usr
+        /opt
+    )
     local module_path=""
     local gmsh_module_path=""
     local dolfinx_pythonpath=""
@@ -155,7 +253,7 @@ ensure_dolfinx_runtime_hints() {
         return
     fi
 
-    mapfile -t dolfinx_module_paths < <(find /usr/local /usr -path '*/dolfinx/__init__.py' -print 2>/dev/null | sort -u)
+    mapfile -t dolfinx_module_paths < <(find "${search_roots[@]}" -path '*/dolfinx/__init__.py' -print 2>/dev/null | sort -u)
     for module_path in "${dolfinx_module_paths[@]}"; do
         if [[ "${module_path}" == *"/dolfinx-real/"* ]]; then
             break
@@ -178,7 +276,7 @@ ensure_dolfinx_runtime_hints() {
         fi
     fi
 
-    mapfile -t gmsh_module_paths < <(find /usr/local /usr -path '*/gmsh.py' -print 2>/dev/null | sort -u)
+    mapfile -t gmsh_module_paths < <(find "${search_roots[@]}" -path '*/gmsh.py' -print 2>/dev/null | sort -u)
     for gmsh_module_path in "${gmsh_module_paths[@]}"; do
         if [[ "${gmsh_module_path}" == "/usr/local/lib/gmsh.py" ]]; then
             break
@@ -212,6 +310,9 @@ build_runtime_env_args() {
     fi
     if [[ -n "${DOLFINX_CMAKE_DIR}" ]]; then
         env_args_ref+=(DOLFINX_DIR="${DOLFINX_CMAKE_DIR}")
+    fi
+    if [[ -n "${DOLFINX_BASE_PETSC_DIR}" ]]; then
+        env_args_ref+=(PETSC_DIR="${DOLFINX_BASE_PETSC_DIR}")
     fi
     if [[ -n "${DOLFINX_BASE_PETSC_ARCH}" ]]; then
         env_args_ref+=(PETSC_ARCH="${DOLFINX_BASE_PETSC_ARCH}")
@@ -511,6 +612,7 @@ export LD_LIBRARY_PATH="${PYTHON_ENV_PREFIX}/lib:${DOLFINX_BASE_LD_LIBRARY_PATH}
 export PKG_CONFIG_PATH="${PYTHON_ENV_PREFIX}/lib/pkgconfig:\${PKG_CONFIG_PATH:-}"
 export CMAKE_PREFIX_PATH="${PYTHON_ENV_PREFIX}:${DOLFINX_CMAKE_DIR}:${DOLFINX_BASE_CMAKE_PREFIX_PATH}"
 export DOLFINX_DIR="${DOLFINX_CMAKE_DIR}"
+export PETSC_DIR="${DOLFINX_BASE_PETSC_DIR}"
 export PETSC_ARCH="${DOLFINX_BASE_PETSC_ARCH}"
 export PYTHONNOUSERSITE=1
 EOF
@@ -566,6 +668,7 @@ PY
 
 main() {
     install_apt_packages
+    ensure_dolfinx_runtime
     resolve_python_runtime
     verify_base_solver_stack
     install_python_packages

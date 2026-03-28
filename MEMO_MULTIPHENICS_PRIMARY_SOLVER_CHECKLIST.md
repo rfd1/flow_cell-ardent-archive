@@ -6,6 +6,33 @@ Track the staged migration from the hand-built memo reference backend to the DOL
 
 The current branch has already crossed the feasibility threshold for manufactured direct solves, backend-only live solve parity, and small-case public live parity on supported direct backends, but it is **not** ready to become the primary solver yet. The remaining gates are nonlinear manufactured continuation, native sparse-first cleanup, and confirming the `float64` runtime in a clean rebuild plus CI, not basic public-live feasibility.
 
+## Long-Term Replacement Goals
+
+These notes are intentionally aspirational. They describe why the staged
+multiphenics migration is worth continuing once the current robustness and
+validation gates are closed; they are not claims that the staged backend is
+already better than the hand-built reference path today.
+
+- Express the generic memo residual, Jacobian, and outlet-trace couplings in
+  UFL so the weak forms are easier to audit, modify, and differentiate
+  consistently than the hand-assembled block path.
+- Lean on DOLFINx/multiphenicsx primitives for restrictions, submeshes, and
+  trace couplings instead of carrying as much bespoke numbering and scatter
+  logic in the long-term live implementation.
+- Promote a native sparse finite-element operator path to the primary live-solve
+  route, with PETSc AIJ assembly as the target steady-state and dense copies
+  retained only as development or validation fallbacks.
+- Structure the replacement path so the live operator can eventually plug into
+  `fenicsx-pctools`, letting us expose PETSc `fieldsplit` and related Schur
+  complement preconditioners from native DOLFINx/multiphenicsx assembled
+  operators instead of hand-managing all iterative-solver plumbing ourselves.
+- Keep an independent memo assembly implementation available for parity checks
+  against the hand-built reference backend so future changes can be validated by
+  cross-comparison instead of by self-consistency alone.
+- Use the multiphenics-backed path as the long-term substrate for
+  maintainability and eventual scalability work after nonlinear manufactured
+  continuation, sparse-first cleanup, and runtime validation are green.
+
 ## Current Status Snapshot
 
 - [x] Add an internal implementation selector via `FLOWCELL_MEMO_IMPLEMENTATION_BACKEND`.
@@ -89,6 +116,9 @@ pytest tests/integration/test_memo_backend_manufactured.py -k "multiphenics or m
   Added on `2026-03-28`: a deterministic staged `d=0` live solve now starts from a synthesized admissible state with a first-iteration strict line-search floor, forcing the nonlinear loop to accept the memo-fallback step before returning to full-Newton updates; dense reference and sparse multiphenics runs are compared for final state, observables, diagnostics, and fallback-first iteration history.
 - [ ] Use a native sparse PETSc operator as the primary multiphenics solve path.
 - [ ] Keep any dense PETSc copy path as a development fallback only, not the final primary mode.
+- [ ] Preserve native block or splittable operator structure through assembly and KSP setup instead of always transforming back to the reference ordering before solve.
+- [ ] Prototype a `fenicsx-pctools`-compatible q/w split for the staged multiphenics saddle operator so PETSc `fieldsplit` and Schur-complement preconditioners can be configured on the native operator layout.
+- [ ] Add small-case iterative GMRES plus `fieldsplit` validation on the staged multiphenics backend once the native split-operator path exists.
 - [ ] Keep `iterative` on the reference backend until its own manufactured and integration coverage is green.
 
 ## Public Solver Acceptance

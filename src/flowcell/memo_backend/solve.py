@@ -603,12 +603,22 @@ def _theory_guided_parameter_update(
     theta = min(theta_bar, float(diagnostics["theta_increment_cap"]))
     if theta_fixed is not None:
         theta = float(theta_fixed)
-    nu_sizing_theta = 1.0
-    full_newton_liquid_margin = float(diagnostics["full_newton_liquid_margin_safe"])
+    full_newton_liquid_margin = float(diagnostics["full_newton_liquid_margin"])
+    nu_targets_full_newton = full_newton_liquid_margin > mu_margin_eps
+    if nu_targets_full_newton:
+        nu_sizing_theta = 1.0
+        nu_margin = float(diagnostics["full_newton_liquid_margin_safe"])
+    else:
+        # If the first-attempt full Newton margin is already nonpositive, sizing
+        # nu against that vanishing denominator makes the regularization
+        # astronomically large and stalls the safeguarded solve. In that regime
+        # fall back to the requested memo theta and its admissible liquid margin.
+        nu_sizing_theta = float(theta)
+        nu_margin = float(diagnostics["m_S_theta_safe"])
     rho_safe = max(float(rho), mu_margin_eps)
     nu = max(
         float(nu_min),
-        (nu_sizing_theta * estimates.M_Gamma) ** 2 * c_lgamma_sq / (4.0 * rho_safe * full_newton_liquid_margin),
+        (nu_sizing_theta * estimates.M_Gamma) ** 2 * c_lgamma_sq / (4.0 * rho_safe * nu_margin),
     )
     if nu_fixed is not None:
         nu = float(nu_fixed)
@@ -623,7 +633,7 @@ def _theory_guided_parameter_update(
         mu_margin_eps=mu_margin_eps,
     )
     diagnostics["nu_sizing_theta"] = float(nu_sizing_theta)
-    diagnostics["nu_targets_full_newton"] = True
+    diagnostics["nu_targets_full_newton"] = bool(nu_targets_full_newton)
     return params, diagnostics
 
 

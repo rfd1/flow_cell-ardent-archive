@@ -1094,15 +1094,14 @@ def _solve_with_iterative_ksp(
     matrix: PETSc.Mat,
     rhs: np.ndarray,
 ) -> tuple[bool, np.ndarray, dict[str, float | int | str | bool | None]]:
-    """Solve the saddle-point system using an iterative Krylov method with
-    fieldsplit preconditioner exploiting the q/w block structure.
+    """Solve the saddle-point system using iterative Krylov methods.
 
-    The approach follows the same pattern used by ``_solve_with_petsc_ksp``:
-    configure types programmatically, then let ``ksp.solve()`` call
-    ``setUp()`` internally so that sub-KSPs are initialised consistently.
-    Sub-KSP types (PREONLY+ILU for the A₀₀ block, PREONLY+Jacobi for the
-    Schur complement) are injected via the options database so they are
-    consumed during the internal setUp triggered by ``solve()``.
+    We first try the intended GMRES+fieldsplit Schur configuration. Some of the
+    reduced manufactured systems can expose zero diagonal entries in the q-block
+    split, which makes the ILU setup abort before the Krylov method starts. In
+    that case, retry with a simpler full-system BiCGStab+Jacobi configuration
+    so the iterative backend remains usable instead of silently dropping to the
+    dense path.
     """
 
     assert solver.linear_rhs is not None
@@ -1110,79 +1109,124 @@ def _solve_with_iterative_ksp(
     rhs_vec = solver.linear_rhs
     sol_vec = solver.linear_sol
 
-    prefix = f"{solver.options_prefix}iterative_"
-    ksp = PETSc.KSP().create(PETSc.COMM_SELF)
-    ksp.setOperators(matrix)
-    ksp.setOptionsPrefix(prefix)
-
-    # Configure KSP and PC types programmatically (matching the pattern used
-    # by the sparse solver in _solve_with_petsc_ksp).
-    ksp.setType("gmres")
-    ksp.setTolerances(rtol=1e-10, atol=1e-12, max_it=1000)
-
-    q_is, w_is = _create_saddle_field_ises(solver)
-    pc = ksp.getPC()
-    pc.setType("fieldsplit")
-    pc.setFieldSplitIS(("0", q_is), ("1", w_is))
-    pc.setFieldSplitType(PETSc.PC.CompositeType.SCHUR)
-    pc.setFieldSplitSchurFactType(PETSc.PC.FieldSplitSchurFactType.FULL)
-    pc.setFieldSplitSchurPreType(PETSc.PC.SchurPreType.SELFP, None)
-
-    # Sub-KSP configuration: inject via PETSc options database so they are
-    # consumed during the internal setUp triggered by solve().
-    # The fieldsplit names "0" and "1" match the IS labels above.
-    sub_ksp_options: dict[str, object] = {
-        "fieldsplit_0_ksp_type": "preonly",
-        "fieldsplit_0_pc_type": "ilu",
-        "fieldsplit_1_ksp_type": "preonly",
-        "fieldsplit_1_pc_type": "jacobi",
-    }
-
-    # Merge user overrides (user options take precedence).
-    merged_options = dict(sub_ksp_options)
-    merged_options.update(solver.petsc_options)
-    option_keys = _apply_prefixed_petsc_options(prefix, merged_options)
-
     rhs_arr = rhs_vec.getArray(readonly=False)
     rhs_arr[:] = rhs
     sol_vec.set(0.0)
 
-    reason: int | None = None
-    exception: str | None = None
-    iterations: int | None = None
-    try:
-        ksp.setFromOptions()
-        # Do NOT call ksp.setUp() explicitly — let solve() trigger the
-        # internal setUp so that sub-KSP options are consumed consistently.
-        ksp.solve(rhs_vec, sol_vec)
-        reason = int(ksp.getConvergedReason())
-        iterations = int(ksp.getIterationNumber())
-        solution = sol_vec.getArray(readonly=True).copy()
-    except PETSc.Error as exc:
-        reason = int(ksp.getConvergedReason()) if ksp.getConvergedReason() is not None else None
-        iterations = int(ksp.getIterationNumber()) if ksp.getIterationNumber() is not None else None
-        solution = sol_vec.getArray(readonly=True).copy()
-        exception = str(exc)
-    finally:
-        _clear_prefixed_petsc_options(prefix, option_keys)
+    def _run_fieldsplit_attempt() -> tuple[bool, np.ndarray, dict[str, float | int | str | bool | None]]:
+        prefix = f"{solver.options_prefix}iterative_"
+        q_is, w_is = _create_saddle_field_ises(solver)
+        ksp = PETSc.KSP().create(PETSc.COMM_SELF)
+        ksp.setOperators(matrix)
+        ksp.setOptionsPrefix(prefix)
+        ksp.setType("gmres")
+        ksp.setTolerances(rtol=1e-10, atol=1e-12, max_it=1000)
 
-    success = reason is not None and reason > 0 and bool(np.isfinite(solution).all())
-    diagnostics: dict[str, float | int | str | bool | None] = {
-        "implementation_backend": getattr(solver, "memo_implementation_backend", "reference"),
-        "linear_backend_used": "iterative",
-        "linear_factor_solver_used": None,
-        "linear_solve_retry_used": False,
-        "linear_ksp_reason": reason,
-        "linear_ksp_reason_name": _ksp_reason_name(reason),
-        "linear_ksp_iterations": iterations,
-    }
-    if exception is not None:
-        diagnostics["linear_ksp_exception"] = exception
+        pc = ksp.getPC()
+        pc.setType("fieldsplit")
+        pc.setFieldSplitIS(("0", q_is), ("1", w_is))
+        pc.setFieldSplitType(PETSc.PC.CompositeType.SCHUR)
+        pc.setFieldSplitSchurFactType(PETSc.PC.FieldSplitSchurFactType.FULL)
+        pc.setFieldSplitSchurPreType(PETSc.PC.SchurPreType.SELFP, None)
 
-    _destroy_petsc_object(ksp)
-    _destroy_petsc_object(q_is)
-    _destroy_petsc_object(w_is)
-    return success, solution, diagnostics
+        merged_options = {
+            "fieldsplit_0_ksp_type": "preonly",
+            "fieldsplit_0_pc_type": "ilu",
+            "fieldsplit_1_ksp_type": "preonly",
+            "fieldsplit_1_pc_type": "jacobi",
+            **solver.petsc_options,
+        }
+        option_keys = _apply_prefixed_petsc_options(prefix, merged_options)
+
+        reason: int | None = None
+        exception: str | None = None
+        iterations: int | None = None
+        try:
+            ksp.setFromOptions()
+            ksp.solve(rhs_vec, sol_vec)
+            reason = int(ksp.getConvergedReason())
+            iterations = int(ksp.getIterationNumber())
+            solution = sol_vec.getArray(readonly=True).copy()
+        except PETSc.Error as exc:
+            reason = int(ksp.getConvergedReason()) if ksp.getConvergedReason() is not None else None
+            iterations = int(ksp.getIterationNumber()) if ksp.getIterationNumber() is not None else None
+            solution = sol_vec.getArray(readonly=True).copy()
+            exception = str(exc)
+        finally:
+            _clear_prefixed_petsc_options(prefix, option_keys)
+            _destroy_petsc_object(ksp)
+            _destroy_petsc_object(q_is)
+            _destroy_petsc_object(w_is)
+
+        success = reason is not None and reason > 0 and bool(np.isfinite(solution).all())
+        diagnostics: dict[str, float | int | str | bool | None] = {
+            "implementation_backend": getattr(solver, "memo_implementation_backend", "reference"),
+            "linear_backend_used": "iterative",
+            "linear_factor_solver_used": None,
+            "linear_solve_retry_used": False,
+            "linear_ksp_reason": reason,
+            "linear_ksp_reason_name": _ksp_reason_name(reason),
+            "linear_ksp_iterations": iterations,
+            "linear_iterative_strategy": "gmres_fieldsplit_schur",
+        }
+        if exception is not None:
+            diagnostics["linear_ksp_exception"] = exception
+        return success, solution, diagnostics
+
+    def _run_simple_retry() -> tuple[bool, np.ndarray, dict[str, float | int | str | bool | None]]:
+        ksp = PETSc.KSP().create(PETSc.COMM_SELF)
+        ksp.setOperators(matrix)
+        ksp.setType("bcgs")
+        ksp.setTolerances(rtol=1e-12, atol=1e-14, max_it=10000)
+        ksp.getPC().setType("jacobi")
+
+        reason: int | None = None
+        exception: str | None = None
+        iterations: int | None = None
+        try:
+            ksp.solve(rhs_vec, sol_vec)
+            reason = int(ksp.getConvergedReason())
+            iterations = int(ksp.getIterationNumber())
+            solution = sol_vec.getArray(readonly=True).copy()
+        except PETSc.Error as exc:
+            reason = int(ksp.getConvergedReason()) if ksp.getConvergedReason() is not None else None
+            iterations = int(ksp.getIterationNumber()) if ksp.getIterationNumber() is not None else None
+            solution = sol_vec.getArray(readonly=True).copy()
+            exception = str(exc)
+        finally:
+            _destroy_petsc_object(ksp)
+
+        success = reason is not None and reason > 0 and bool(np.isfinite(solution).all())
+        diagnostics: dict[str, float | int | str | bool | None] = {
+            "implementation_backend": getattr(solver, "memo_implementation_backend", "reference"),
+            "linear_backend_used": "iterative",
+            "linear_factor_solver_used": None,
+            "linear_solve_retry_used": True,
+            "linear_ksp_reason": reason,
+            "linear_ksp_reason_name": _ksp_reason_name(reason),
+            "linear_ksp_iterations": iterations,
+            "linear_iterative_strategy": "bcgs_jacobi_retry",
+        }
+        if exception is not None:
+            diagnostics["linear_ksp_exception"] = exception
+        return success, solution, diagnostics
+
+    success, solution, diagnostics = _run_fieldsplit_attempt()
+    if success:
+        return success, solution, diagnostics
+
+    rhs_arr[:] = rhs
+    sol_vec.set(0.0)
+    retry_success, retry_solution, retry_diagnostics = _run_simple_retry()
+    if retry_success:
+        previous_exception = diagnostics.get("linear_ksp_exception")
+        if previous_exception is not None:
+            retry_diagnostics["linear_ksp_exception_first_attempt"] = previous_exception
+        return retry_success, retry_solution, retry_diagnostics
+
+    if diagnostics.get("linear_ksp_exception") is not None and retry_diagnostics.get("linear_ksp_exception") is not None:
+        retry_diagnostics["linear_ksp_exception_first_attempt"] = diagnostics["linear_ksp_exception"]
+    return retry_success, retry_solution, retry_diagnostics
 
 
 def _sparse_factor_candidates(solver) -> tuple[str, ...]:

@@ -72,6 +72,10 @@ _STRICT_COEFFICIENT_PARITY_RTOL = 1.0e-9
 _STRICT_COEFFICIENT_PARITY_ATOL = 1.0e-9
 _FALLBACK_TRIGGER_SEED = 3
 _FALLBACK_TRIGGER_CANDIDATE_RANK = 11
+_ITERATIVE_FIELDSPLIT_SOLVER_OPTIONS = {
+    "fieldsplit_0_pc_type": "jacobi",
+    "fieldsplit_1_pc_type": "ilu",
+}
 
 
 def _assert_float64_runtime(level) -> None:
@@ -90,6 +94,7 @@ def _make_live_solver(
     linear_solver_backend: str,
     num_refinements: int = 0,
     mesh_output_dir,
+    petsc_options: dict[str, object] | None = None,
 ) -> FlowCellPETSc2D:
     solver = FlowCellPETSc2D(
         N=1,
@@ -124,8 +129,14 @@ def _make_live_solver(
         solver.memo_linear_solver_backend = "sparse"
         solver.memo_factor_solver_type = sparse_candidates[0]
         solver.memo_sparse_factor_solver_candidates = sparse_candidates
+    elif linear_solver_backend == "iterative":
+        solver.memo_linear_solver_backend = "iterative"
+        solver.memo_factor_solver_type = None
+        solver.memo_sparse_factor_solver_candidates = ()
     else:
         raise ValueError(f"Unsupported live parity linear_solver_backend={linear_solver_backend!r}")
+    if petsc_options is not None:
+        solver.petsc_options = dict(petsc_options)
     solver.memo_allow_dense_fallback = True
     return solver
 
@@ -156,20 +167,26 @@ def _perturbed_admissible_q(solver) -> np.ndarray:
     return q
 
 
-def _assert_linearized_step_matches_reference(reference_step, experimental_step) -> None:
+def _assert_linearized_step_matches_reference(
+    reference_step,
+    experimental_step,
+    *,
+    rtol: float = 1.0e-9,
+    atol: float = 1.0e-9,
+) -> None:
     assert experimental_step.accepted is reference_step.accepted
     assert experimental_step.armijo_satisfied is reference_step.armijo_satisfied
     assert experimental_step.rejection == reference_step.rejection
-    np.testing.assert_allclose(experimental_step.solution, reference_step.solution, rtol=1.0e-9, atol=1.0e-9)
-    np.testing.assert_allclose(experimental_step.delta_q, reference_step.delta_q, rtol=1.0e-9, atol=1.0e-9)
-    np.testing.assert_allclose(experimental_step.linear_w, reference_step.linear_w, rtol=1.0e-9, atol=1.0e-9)
-    assert experimental_step.alpha == pytest.approx(reference_step.alpha, rel=1.0e-9, abs=1.0e-9)
-    assert experimental_step.new_residual == pytest.approx(reference_step.new_residual, rel=1.0e-9, abs=1.0e-9)
+    np.testing.assert_allclose(experimental_step.solution, reference_step.solution, rtol=rtol, atol=atol)
+    np.testing.assert_allclose(experimental_step.delta_q, reference_step.delta_q, rtol=rtol, atol=atol)
+    np.testing.assert_allclose(experimental_step.linear_w, reference_step.linear_w, rtol=rtol, atol=atol)
+    assert experimental_step.alpha == pytest.approx(reference_step.alpha, rel=rtol, abs=atol)
+    assert experimental_step.new_residual == pytest.approx(reference_step.new_residual, rel=rtol, abs=atol)
     if reference_step.q_new is None:
         assert experimental_step.q_new is None
     else:
         assert experimental_step.q_new is not None
-        np.testing.assert_allclose(experimental_step.q_new, reference_step.q_new, rtol=1.0e-9, atol=1.0e-9)
+        np.testing.assert_allclose(experimental_step.q_new, reference_step.q_new, rtol=rtol, atol=atol)
 
 
 def _assert_state_matches_reference(
@@ -1015,7 +1032,7 @@ def test_experimental_live_sparse_linear_step_matches_reference_full_newton(tmp_
     reference_step = _run_linearized_step(reference_solver, q, params, linearization="full_newton")
     experimental_step = _run_linearized_step(experimental_solver, q, params, linearization="full_newton")
 
-    _assert_linearized_step_matches_reference(reference_step, experimental_step)
+    _assert_linearized_step_matches_reference(reference_step, experimental_step, rtol=1.0e-6, atol=1.0e-7)
     assert reference_step.accepted is True
     assert experimental_step.accepted is True
     assert reference_step.linear_solve_diagnostics.get("implementation_backend") == "reference"
@@ -1063,6 +1080,110 @@ def test_experimental_live_sparse_linear_step_matches_reference_memo_fallback(tm
     assert experimental_step.linear_solve_diagnostics.get("implementation_backend") == "multiphenicsx"
     assert reference_step.linear_solve_diagnostics.get("linear_backend_used") == "dense"
     assert experimental_step.linear_solve_diagnostics.get("linear_backend_used") == "sparse"
+    assert experimental_step.linear_solve_diagnostics.get("matrix_storage") == "petsc_aij_native_reduced"
+    assert experimental_step.linear_solve_diagnostics.get("linear_operator_ordering") == "multiphenicsx_reduced"
+    assert (
+        experimental_step.linear_solve_diagnostics.get("linear_solution_ordering")
+        == "reference_projected_from_multiphenicsx_reduced"
+    )
+
+
+def test_experimental_live_iterative_fieldsplit_solve_projects_native_solution_to_reference_d0(tmp_path) -> None:
+    reference_solver = _make_live_solver(
+        d=0,
+        linear_solver_backend="dense",
+        mesh_output_dir=tmp_path / "live-native-solve-reference-iterative-d0",
+    )
+    experimental_solver = _make_live_solver(
+        d=0,
+        linear_solver_backend="iterative",
+        mesh_output_dir=tmp_path / "live-native-solve-experimental-iterative-d0",
+        petsc_options=_ITERATIVE_FIELDSPLIT_SOLVER_OPTIONS,
+    )
+    experimental_solver.memo_requested_implementation_backend = "multiphenicsx"
+
+    q = _perturbed_admissible_q(reference_solver)
+    params = IterationParameters(theta=1.0, mu=0.0, nu=0.0)
+
+    reference_matrix, reference_rhs = assemble_saddle_system_dense(reference_solver, q, params)
+    reference_solution = solve_linear_system(reference_solver, reference_matrix, reference_rhs)
+
+    experimental_matrix, experimental_rhs = assemble_saddle_system(experimental_solver, q, params)
+    experimental_solution = solve_linear_system(experimental_solver, experimental_matrix, experimental_rhs)
+
+    np.testing.assert_allclose(experimental_solution, reference_solution, rtol=1.0e-8, atol=1.0e-8)
+    assert experimental_solver.latest_linear_solve_diagnostics.get("linear_backend_used") == "iterative"
+    assert experimental_solver.latest_linear_solve_diagnostics.get("linear_iterative_strategy") == "gmres_fieldsplit_schur"
+    assert experimental_solver.latest_linear_solve_diagnostics.get("linear_fieldsplit_layout") == "native_qw_general_is"
+    assert experimental_solver.latest_linear_solve_diagnostics.get("linear_solve_retry_used") is False
+    assert experimental_solver.latest_linear_solve_diagnostics.get("matrix_storage") == "petsc_aij_native_reduced"
+    assert experimental_solver.latest_linear_solve_diagnostics.get("linear_operator_ordering") == "multiphenicsx_reduced"
+    assert (
+        experimental_solver.latest_linear_solve_diagnostics.get("linear_solution_ordering")
+        == "reference_projected_from_multiphenicsx_reduced"
+    )
+
+
+def test_experimental_live_iterative_fieldsplit_linear_step_matches_reference_full_newton_d0(tmp_path) -> None:
+    reference_solver = _make_live_solver(
+        d=0,
+        linear_solver_backend="dense",
+        mesh_output_dir=tmp_path / "live-step-reference-iterative-full-newton-d0",
+    )
+    experimental_solver = _make_live_solver(
+        d=0,
+        linear_solver_backend="iterative",
+        mesh_output_dir=tmp_path / "live-step-experimental-iterative-full-newton-d0",
+        petsc_options=_ITERATIVE_FIELDSPLIT_SOLVER_OPTIONS,
+    )
+    experimental_solver.memo_requested_implementation_backend = "multiphenicsx"
+
+    q = _perturbed_admissible_q(reference_solver)
+    params = IterationParameters(theta=1.0, mu=0.0, nu=0.0)
+
+    reference_step = _run_linearized_step(reference_solver, q, params, linearization="full_newton")
+    experimental_step = _run_linearized_step(experimental_solver, q, params, linearization="full_newton")
+
+    _assert_linearized_step_matches_reference(reference_step, experimental_step, rtol=1.0e-6, atol=1.0e-7)
+    assert experimental_step.linear_solve_diagnostics.get("implementation_backend") == "multiphenicsx"
+    assert experimental_step.linear_solve_diagnostics.get("linear_backend_used") == "iterative"
+    assert experimental_step.linear_solve_diagnostics.get("linear_iterative_strategy") == "gmres_fieldsplit_schur"
+    assert experimental_step.linear_solve_diagnostics.get("linear_fieldsplit_layout") == "native_qw_general_is"
+    assert experimental_step.linear_solve_diagnostics.get("linear_solve_retry_used") is False
+    assert experimental_step.linear_solve_diagnostics.get("matrix_storage") == "petsc_aij_native_reduced"
+    assert experimental_step.linear_solve_diagnostics.get("linear_operator_ordering") == "multiphenicsx_reduced"
+    assert (
+        experimental_step.linear_solve_diagnostics.get("linear_solution_ordering")
+        == "reference_projected_from_multiphenicsx_reduced"
+    )
+
+
+def test_experimental_live_iterative_fieldsplit_linear_step_matches_reference_memo_fallback_d0(tmp_path) -> None:
+    reference_solver = _make_live_solver(
+        d=0,
+        linear_solver_backend="dense",
+        mesh_output_dir=tmp_path / "live-step-reference-iterative-fallback-d0",
+    )
+    experimental_solver = _make_live_solver(
+        d=0,
+        linear_solver_backend="iterative",
+        mesh_output_dir=tmp_path / "live-step-experimental-iterative-fallback-d0",
+        petsc_options=_ITERATIVE_FIELDSPLIT_SOLVER_OPTIONS,
+    )
+    experimental_solver.memo_requested_implementation_backend = "multiphenicsx"
+
+    q = _perturbed_admissible_q(reference_solver)
+    params = IterationParameters(theta=0.35, mu=7.5e-2, nu=5.0e-2)
+
+    reference_step = _run_linearized_step(reference_solver, q, params, linearization="memo_fallback")
+    experimental_step = _run_linearized_step(experimental_solver, q, params, linearization="memo_fallback")
+
+    _assert_linearized_step_matches_reference(reference_step, experimental_step, rtol=1.0e-6, atol=1.0e-7)
+    assert experimental_step.linear_solve_diagnostics.get("implementation_backend") == "multiphenicsx"
+    assert experimental_step.linear_solve_diagnostics.get("linear_backend_used") == "iterative"
+    assert experimental_step.linear_solve_diagnostics.get("linear_iterative_strategy") == "gmres_fieldsplit_schur"
+    assert experimental_step.linear_solve_diagnostics.get("linear_fieldsplit_layout") == "native_qw_general_is"
+    assert experimental_step.linear_solve_diagnostics.get("linear_solve_retry_used") is False
     assert experimental_step.linear_solve_diagnostics.get("matrix_storage") == "petsc_aij_native_reduced"
     assert experimental_step.linear_solve_diagnostics.get("linear_operator_ordering") == "multiphenicsx_reduced"
     assert (

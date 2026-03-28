@@ -4,7 +4,7 @@
 
 Track the staged migration from the hand-built memo reference backend to the DOLFINx/multiphenics-backed implementation without changing the public `MemoFlowCell` API prematurely.
 
-The current branch has already crossed the feasibility threshold for manufactured direct solves, backend-only live solve parity, and small-case public live parity on supported direct backends, but it is **not** ready to become the primary solver yet. The active remaining gates are native sparse-first cleanup and confirming the `float64` runtime in a clean rebuild plus CI; the reduced nonlinear manufactured continuation path is explicitly parked behind guards for now instead of blocking the primary-solver rollout.
+The current branch has already crossed the local promotion threshold for manufactured direct solves, backend-only live solve parity, and small-case public live parity on supported direct backends, and the default implementation backend now resolves to `multiphenicsx` on this branch. The remaining promotion work is narrower: capture the `float64` runtime in a clean rebuild plus CI, keep the targeted spike workflow green on the active PR, and document the rollout honestly so reduced nonlinear manufactured continuation and broader iterative work stay explicitly deferred instead of silently becoming part of the merge scope.
 
 ## Long-Term Replacement Goals
 
@@ -60,7 +60,7 @@ already better than the hand-built reference path today.
 
 ## Environment Gate
 
-- [x] Rebuild the devcontainer or Docker image from scratch after the latest branch changes.
+- [ ] Rebuild the devcontainer or Docker image from scratch after the latest branch changes and rerun the probe from that rebuilt environment.
 - [x] Run:
 
 ```bash
@@ -78,6 +78,7 @@ python tools/check_float64_runtime.py --with-multiphenicsx
   - `dolfinx.default_scalar_type float64`
   - `dolfinx.default_real_type float64`
   - `multiphenicsx.create_matrix probe ok`
+- Current status on `2026-03-28`: the active-container probe is green, but a clean-rebuild confirmation is still outstanding and remains a merge gate.
 - [ ] If the probe still reports `float32`, stop backend promotion work and debug the image/runtime pathing first.
 
 ## Staged Backend Validation
@@ -150,7 +151,8 @@ pytest tests/integration/test_memo_flow_cell_integration.py -q
 
 ## Review And PR Checklist
 
-- [ ] Commit the current staged migration work.
+- [x] Commit the current staged migration work.
+- [x] Post the current local promotion-gate status on the existing PR.
 - [ ] Rebuild the container and record the float64 probe result in the branch notes or PR description.
 - [ ] Update the existing PR description with the current promotion-gate status.
 - [ ] Describe the PR as staged migration groundwork plus the default-backend flip, not as completed iterative or nonlinear-manufactured rollout.
@@ -167,9 +169,10 @@ pytest tests/integration/test_memo_flow_cell_integration.py -q
   - manufactured validation coverage
   - whether the staged guard behavior is the right rollout choice
 
-## Default Flip Criteria
+## Post-Flip Promotion Gates
 
 - [ ] True float64 runtime is confirmed locally and in CI.
+- [ ] The targeted PR spike workflow is green on the branch after the default flip.
 - [x] Frozen manufactured parity is green for `d=0` and `d=1`.
 - [x] Reduced nonlinear manufactured continuation is explicitly deferred and remains guarded rather than half-enabled during rollout.
 - [x] Public `MemoFlowCell` integration is green on the multiphenics backend.
@@ -177,6 +180,15 @@ pytest tests/integration/test_memo_flow_cell_integration.py -q
 - [x] The reference backend remains available internally for cross-validation and iterative fallback work.
 - [x] Change the default implementation backend to `multiphenicsx`, with the PR spike workflow remaining the CI truth source for final promotion confirmation.
 
-## Suggested Immediate Next Step
+## Suggested Immediate Next Steps
 
-- [ ] Capture the clean-rebuild and CI `float64` confirmation on the existing PR, keep the default-backend flip honest with the targeted spike workflow, and leave nonlinear manufactured plus broader iterative rollout deferred behind their existing guards.
+- [ ] Rebuild the devcontainer or CI image from scratch and rerun `python tools/check_float64_runtime.py --with-multiphenicsx` from that rebuilt environment.
+- [ ] Run `.github/workflows/memo-multiphenics-spike.yml` on the current PR branch and treat that workflow as the promotion truth source for the default flip.
+- [ ] Refresh the PR description so it clearly says the branch now defaults to `multiphenicsx`, the supported live sparse/direct path disables silent dense fallback by default, and iterative plus reduced nonlinear manufactured rollout remain deferred behind guards.
+- [ ] If the rebuilt probe regresses to `float32` or the spike workflow fails, stop scope expansion and fix that regression before merge.
+
+## Next Technical Follow-Ups After Promotion Evidence
+
+- [ ] Keep `iterative` on the reference backend until its own manufactured and integration coverage is green, then decide separately whether staged multiphenics iterative rollout is worth reopening.
+- [ ] Prototype the `fenicsx-pctools` q/w split on the native reduced multiphenics saddle operator without reopening the direct-solve promotion scope.
+- [ ] Revisit reduced nonlinear manufactured continuation only as a separate solver-research slice after the direct multiphenics default is stable and archived with clean runtime evidence.

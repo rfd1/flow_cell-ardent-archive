@@ -497,11 +497,12 @@ install_repo() {
 write_activation_hook() {
     local hook_path="${REPO_ROOT}/.codex/op_highfidelity_env.sh"
     local shell_line="[ -f \"${hook_path}\" ] && . \"${hook_path}\""
+    local tmp_hook=""
 
     locate_dolfinx_cmake_dir
-    mkdir -p "$(dirname "${hook_path}")"
+    tmp_hook="$(mktemp)"
 
-    cat > "${hook_path}" <<EOF
+    cat > "${tmp_hook}" <<EOF
 #!/usr/bin/env bash
 export OP_HIGHFIDELITY_CODEX_ENV="${PYTHON_ENV_PREFIX}"
 export PATH="${PYTHON_ENV_PREFIX}/bin:\${PATH}"
@@ -513,7 +514,22 @@ export DOLFINX_DIR="${DOLFINX_CMAKE_DIR}"
 export PETSC_ARCH="${DOLFINX_BASE_PETSC_ARCH}"
 export PYTHONNOUSERSITE=1
 EOF
-    chmod 0755 "${hook_path}"
+    chmod 0755 "${tmp_hook}"
+
+    if ! run_as_root mkdir -p "$(dirname "${hook_path}")"; then
+        rm -f "${tmp_hook}"
+        warn "Unable to create ${hook_path%/*} for the activation hook."
+        warn "Ensure the repo workspace is writable or passwordless sudo is available."
+        return 1
+    fi
+
+    if ! run_as_root install -m 0755 "${tmp_hook}" "${hook_path}"; then
+        rm -f "${tmp_hook}"
+        warn "Unable to write the activation hook to ${hook_path}."
+        warn "Ensure the repo workspace is writable or passwordless sudo is available."
+        return 1
+    fi
+    rm -f "${tmp_hook}"
 
     for shell_rc in "${HOME}/.profile" "${HOME}/.bashrc"; do
         touch "${shell_rc}"

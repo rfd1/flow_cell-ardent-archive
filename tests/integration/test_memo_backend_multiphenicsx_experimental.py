@@ -47,6 +47,7 @@ from flowcell.memo_backend.manufactured import (
     solve_manufactured_level,
 )
 from flowcell.memo_backend.assembly import assemble_saddle_system, assemble_saddle_system_dense
+from flowcell.memo_backend.constitutive import compute_parameter_estimates
 from flowcell.memo_backend.live_multiphenicsx import (
     assemble_exact_full_newton_saddle_system_multiphenicsx,
     assemble_exact_full_newton_saddle_system_multiphenicsx_d0,
@@ -55,7 +56,11 @@ from flowcell.memo_backend.live_multiphenicsx import (
 )
 from flowcell.memo_backend.model import IterationParameters
 from flowcell.memo_backend.runtime import available_sparse_factor_solvers
-from flowcell.memo_backend.solve import _attempt_linearized_step, _solve_current_implementation
+from flowcell.memo_backend.solve import (
+    _attempt_linearized_step,
+    _parameter_update_diagnostics,
+    _solve_current_implementation,
+)
 from flowcell.memo_flow_cell import MemoParameters
 
 
@@ -64,6 +69,8 @@ _ALL_FIELDS = ("P", "S", "V_G", "V_S", "T", "U_G", "U_L")
 _STRICT_RESIDUAL_TOLERANCE = 1.0e-10
 _STRICT_COEFFICIENT_PARITY_RTOL = 1.0e-9
 _STRICT_COEFFICIENT_PARITY_ATOL = 1.0e-9
+_FALLBACK_TRIGGER_SEED = 3
+_FALLBACK_TRIGGER_CANDIDATE_RANK = 11
 
 
 def _assert_float64_runtime(level) -> None:
@@ -348,6 +355,66 @@ def _run_linearized_step(
     )
 
 
+def _fallback_trigger_candidate_q(solver) -> np.ndarray:
+    if int(solver.d) != 0:
+        raise NotImplementedError("The staged fallback-trigger live solve helper is currently pinned to d=0.")
+
+    rng = np.random.default_rng(_FALLBACK_TRIGGER_SEED)
+    q_default = solver.vector_from_state(solver.make_initial_state())
+    ranked: list[tuple[float, np.ndarray]] = []
+
+    for _ in range(300):
+        target = q_default.copy()
+        target[solver.q_layout.P] += rng.normal(0.0, 0.4, size=target[solver.q_layout.P].shape)
+        target[solver.q_layout.S] = rng.uniform(
+            solver.saturation_floor + 1.0e-4,
+            0.15,
+            size=target[solver.q_layout.S].shape,
+        )
+        target[solver.q_layout.T] = rng.uniform(
+            solver.saturation_floor + 1.0e-4,
+            0.15,
+            size=target[solver.q_layout.T].shape,
+        )
+        target[solver.q_layout.V_G] += rng.normal(0.0, 0.7, size=target[solver.q_layout.V_G].shape)
+        target[solver.q_layout.V_S] += rng.normal(0.0, 0.4, size=target[solver.q_layout.V_S].shape)
+
+        alpha = 1.0
+        q_candidate = None
+        while alpha > 1.0e-8:
+            blended = q_default + alpha * (target - q_default)
+            if solver.state_is_admissible(blended):
+                q_candidate = blended
+                break
+            alpha *= 0.5
+        if q_candidate is None:
+            continue
+
+        diagnostics = _parameter_update_diagnostics(
+            compute_parameter_estimates(solver, q_candidate),
+            theta=0.2,
+            mu=0.0,
+            sigma_theta=solver.sigma_theta,
+            theta_previous=solver.theta_initial,
+            theta_increment=solver.theta_increment,
+        )
+        ranked.append((float(diagnostics["full_newton_liquid_margin"]), q_candidate.copy()))
+
+    ranked.sort(key=lambda item: item[0])
+    if len(ranked) <= _FALLBACK_TRIGGER_CANDIDATE_RANK:
+        raise RuntimeError("Could not build the deterministic staged fallback-trigger candidate state.")
+    return ranked[_FALLBACK_TRIGGER_CANDIDATE_RANK][1].copy()
+
+
+def _staged_fallback_trigger_parameter_update(solver, q, estimates, theta_previous) -> dict[str, float]:
+    iteration = len(solver.iteration_history)
+    if iteration == 0:
+        solver.min_alpha = 0.25
+        return {"theta": 0.1, "mu": 0.0, "nu": 1.0e-10}
+    solver.min_alpha = 2.0 ** -16
+    return {"theta": 1.0, "mu": 0.0, "nu": 1.0e-10}
+
+
 @pytest.mark.parametrize("d", [0, 1])
 def test_experimental_live_solve_sparse_matches_reference_on_small_case(tmp_path, d: int) -> None:
     reference_solver = _make_live_solver(
@@ -393,6 +460,43 @@ def test_experimental_live_solve_sparse_matches_reference_from_perturbed_admissi
     experimental_state = _solve_current_implementation(experimental_solver, initial_guess=experimental_initial_state)
 
     _assert_live_solve_matches_reference(reference_solver, experimental_solver, reference_state, experimental_state)
+
+
+def test_experimental_live_solve_sparse_matches_reference_with_accepted_memo_fallback_iteration(tmp_path) -> None:
+    reference_solver = _make_live_solver(
+        d=0,
+        linear_solver_backend="dense",
+        mesh_output_dir=tmp_path / "live-fallback-reference-d0",
+    )
+    experimental_solver = _make_live_solver(
+        d=0,
+        linear_solver_backend="sparse",
+        mesh_output_dir=tmp_path / "live-fallback-experimental-d0",
+    )
+    experimental_solver.memo_requested_implementation_backend = "multiphenicsx"
+
+    for solver in (reference_solver, experimental_solver):
+        solver.parameter_update = _staged_fallback_trigger_parameter_update
+
+    reference_solver.assemble()
+    experimental_solver.assemble()
+    initial_q = _fallback_trigger_candidate_q(reference_solver)
+    reference_initial_state = reference_solver.state_from_q_vector(initial_q)
+    experimental_initial_state = experimental_solver.state_from_q_vector(initial_q)
+
+    reference_state = _solve_current_implementation(reference_solver, initial_guess=reference_initial_state)
+    experimental_state = _solve_current_implementation(experimental_solver, initial_guess=experimental_initial_state)
+
+    _assert_live_solve_matches_reference(reference_solver, experimental_solver, reference_state, experimental_state)
+    assert reference_solver.iteration_history[0]["linearization"] == "memo_fallback"
+    assert experimental_solver.iteration_history[0]["linearization"] == "memo_fallback"
+    assert reference_solver.iteration_history[0]["theta_requested"] == pytest.approx(0.1)
+    assert experimental_solver.iteration_history[0]["theta_requested"] == pytest.approx(0.1)
+    assert reference_solver.iteration_history[0]["alpha"] == pytest.approx(
+        experimental_solver.iteration_history[0]["alpha"],
+        rel=1.0e-9,
+        abs=1.0e-9,
+    )
 
 
 @pytest.mark.parametrize("d", [0, 1])

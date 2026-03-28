@@ -31,7 +31,7 @@ The current branch has already crossed the feasibility threshold for manufacture
 
 ## Environment Gate
 
-- [ ] Rebuild the devcontainer or Docker image from scratch after the latest branch changes.
+- [x] Rebuild the devcontainer or Docker image from scratch after the latest branch changes.
 - [x] Run:
 
 ```bash
@@ -84,7 +84,8 @@ pytest tests/integration/test_memo_backend_manufactured.py -k "multiphenics or m
   - outlet trace couplings
 - [x] Start sparse PETSc AIJ assembly for staged live-operator parity checks on small cases.
 - [x] Promote the staged sparse operator path into internal live linear-step coverage while keeping public `MemoFlowCell.solve()` guarded.
-- [ ] Add a backend-only nonlinear solve case that actually triggers memo fallback in the live loop, not just the linear-step parity helper.
+- [x] Add a backend-only nonlinear solve case that actually triggers memo fallback in the live loop, not just the linear-step parity helper.
+  Added on `2026-03-28`: a deterministic staged `d=0` live solve now starts from a synthesized admissible state with a first-iteration strict line-search floor, forcing the nonlinear loop to accept the memo-fallback step before returning to full-Newton updates; dense reference and sparse multiphenics runs are compared for final state, observables, diagnostics, and fallback-first iteration history.
 - [ ] Use a native sparse PETSc operator as the primary multiphenics solve path.
 - [ ] Keep any dense PETSc copy path as a development fallback only, not the final primary mode.
 - [ ] Keep `iterative` on the reference backend until its own manufactured and integration coverage is green.
@@ -141,4 +142,4 @@ pytest tests/integration/test_memo_flow_cell_integration.py -q
 
 ## Suggested Immediate Next Step
 
-- [ ] Find a reproducible backend-only live solve that exercises at least one accepted memo-fallback iteration, then add parity coverage for that case before relaxing the live multiphenics guard; keep nonlinear manufactured continuation work separate until the active live path coverage feels complete.
+- [ ] Decide whether the current backend-only live acceptance layer is sufficient to start staged public-solver parity checks, or add one more acceptance case first; keep nonlinear manufactured continuation work separate until the active live path coverage feels complete.

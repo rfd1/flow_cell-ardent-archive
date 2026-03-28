@@ -193,42 +193,43 @@ ensure_dolfinx_runtime() {
 
     mapfile -t candidates < <(candidate_python_bins)
     for candidate in "${candidates[@]}"; do
-        if python_supports_dolfinx "${candidate}"; then
+        if python_supports_base_solver_stack "${candidate}"; then
             return 0
         fi
     done
 
     if [[ "${SKIP_APT}" == "1" ]]; then
-        warn "DOLFINx is unavailable and SKIP_APT=1 disables the apt-based fallback installer."
+        warn "The full base solver stack is unavailable and SKIP_APT=1 disables the apt-based fallback installer."
         return 1
     fi
 
     if ! command -v apt-get >/dev/null 2>&1; then
-        warn "DOLFINx is unavailable and apt-get is not present to install the fallback runtime."
+        warn "The full base solver stack is unavailable and apt-get is not present to install the fallback runtime."
         return 1
     fi
 
     if ! run_as_root true >/dev/null 2>&1; then
-        warn "DOLFINx is unavailable and passwordless sudo is required to install the fallback runtime."
+        warn "The full base solver stack is unavailable and passwordless sudo is required to install the fallback runtime."
         return 1
     fi
 
-    log "DOLFINx was not found in the current environment; installing the Ubuntu fallback runtime."
+    log "The full base solver stack was not found in the current environment; installing the Ubuntu fallback runtime."
     ensure_fenics_apt_repository
     run_as_root apt-get update
     run_as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         fenicsx \
-        python3-adios2-mpi
+        python3-adios2-mpi \
+        python3-gmsh
     ensure_overlay_python_env "/usr/bin/python3"
 
     mapfile -t candidates < <(candidate_python_bins)
     for candidate in "${candidates[@]}"; do
-        if python_supports_dolfinx "${candidate}"; then
+        if python_supports_base_solver_stack "${candidate}"; then
             return 0
         fi
     done
 
-    warn "Installed the Ubuntu fallback runtime, but dolfinx is still not importable."
+    warn "Installed the Ubuntu fallback runtime, but the full base solver stack is still not importable."
     if [[ "${#candidates[@]}" -gt 0 ]]; then
         warn "Tried: ${candidates[*]}"
     fi
@@ -328,13 +329,16 @@ run_python_with_runtime() {
     env -u VIRTUAL_ENV "${runtime_env_args[@]}" "${python_executable}" "$@"
 }
 
-python_supports_dolfinx() {
+python_supports_base_solver_stack() {
     local candidate="${1:-}"
 
     [[ -n "${candidate}" && -x "${candidate}" ]] || return 1
 
     run_python_with_runtime "${candidate}" - <<'PY' >/dev/null 2>&1
 import dolfinx
+import gmsh
+import mpi4py
+import petsc4py
 PY
 }
 
@@ -368,16 +372,16 @@ resolve_python_runtime() {
     local candidate=""
 
     if [[ -n "${PYTHON_BIN}" ]]; then
-        if ! python_supports_dolfinx "${PYTHON_BIN}"; then
-            warn "Configured PYTHON_BIN=${PYTHON_BIN} cannot import dolfinx."
-            warn "Unset PYTHON_BIN or point it at the DOLFINx runtime interpreter."
+        if ! python_supports_base_solver_stack "${PYTHON_BIN}"; then
+            warn "Configured PYTHON_BIN=${PYTHON_BIN} cannot import the full base solver stack."
+            warn "Unset PYTHON_BIN or point it at an interpreter with dolfinx, gmsh, mpi4py, and petsc4py available."
             return 1
         fi
     else
         mapfile -t candidates < <(candidate_python_bins)
 
         for candidate in "${candidates[@]}"; do
-            if python_supports_dolfinx "${candidate}"; then
+            if python_supports_base_solver_stack "${candidate}"; then
                 PYTHON_BIN="${candidate}"
                 break
             fi
@@ -385,7 +389,7 @@ resolve_python_runtime() {
     fi
 
     if [[ -z "${PYTHON_BIN}" || ! -x "${PYTHON_BIN}" ]]; then
-        warn "Unable to locate a usable python interpreter with dolfinx available."
+        warn "Unable to locate a usable python interpreter with the full base solver stack available."
         if [[ "${#candidates[@]}" -gt 0 ]]; then
             warn "Tried: ${candidates[*]}"
         fi

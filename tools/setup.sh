@@ -16,7 +16,6 @@ DOLFINX_BASE_CMAKE_PREFIX_PATH="${CMAKE_PREFIX_PATH:-}"
 DOLFINX_BASE_PETSC_DIR="${PETSC_DIR:-}"
 DOLFINX_BASE_PETSC_ARCH="${PETSC_ARCH:-}"
 DOLFINX_RUNTIME_HINTS_READY=0
-ADIOS4DOLFINX_VERSION="${ADIOS4DOLFINX_VERSION:-0.10.0.post0}"
 MULTIPHENICSX_REF="${MULTIPHENICSX_REF:-4dacb0432dc8b4620e6df858727617e9f1729981}"
 MULTIPHENICSX_EXTRAS="${MULTIPHENICSX_EXTRAS:-tutorials}"
 MULTIPHENICSX_DIR="${MULTIPHENICSX_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/op-highfidelity/multiphenicsx}"
@@ -218,7 +217,6 @@ ensure_dolfinx_runtime() {
     run_as_root apt-get update
     run_as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         fenicsx \
-        python3-adios2-mpi \
         python3-gmsh
     ensure_overlay_python_env "/usr/bin/python3"
 
@@ -493,7 +491,6 @@ install_python_packages() {
     log "Installing repo Python dependencies into ${PYTHON_ENV_PREFIX}."
     python_pip_install --upgrade pip setuptools wheel
     python_pip_install "${PIP_PACKAGES[@]}"
-    python_pip_install --no-deps "adios4dolfinx==${ADIOS4DOLFINX_VERSION}"
 }
 
 locate_dolfinx_cmake_dir() {
@@ -650,17 +647,13 @@ EOF
 verify_environment() {
     log "Verifying key imports in the configured environment."
     run_python_with_runtime "${PYTHON_BIN}" - <<'PY'
-import adios2
-import adios4dolfinx
 import dolfinx
 import flowcell
 import multiphenicsx
 import numpy as np
 from petsc4py import PETSc
 
-print("adios2", getattr(adios2, "__version__", "unknown"))
 print("dolfinx", dolfinx.__version__)
-print("adios4dolfinx", adios4dolfinx.__version__)
 print("multiphenicsx", multiphenicsx.__file__)
 print("flowcell", flowcell.__file__)
 print("PETSc.ScalarType", np.dtype(PETSc.ScalarType).name)

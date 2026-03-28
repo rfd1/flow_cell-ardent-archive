@@ -36,10 +36,14 @@ from flowcell.memo_backend.experimental_multiphenicsx import (
 )
 from flowcell.memo_backend.manufactured import (
     _FROZEN_PARAMS,
+    _admissible_q_blend,
     _assemble_manufactured_q_rhs,
+    _configure_nonlinear_manufactured_solver,
     _background_q,
     _frozen_exact_solution,
     _make_solver,
+    _nonlinear_exact_solution,
+    _project_exact_initial_state,
     solve_manufactured_level,
 )
 from flowcell.memo_backend.assembly import assemble_saddle_system, assemble_saddle_system_dense
@@ -250,6 +254,48 @@ def test_experimental_live_solve_sparse_matches_reference_on_small_case(tmp_path
         rtol=1.0e-8,
         atol=1.0e-8,
     )
+
+
+@pytest.mark.parametrize("d", [0, 1])
+def test_experimental_nonlinear_manufactured_live_saddle_matches_reference_after_context_rebuild(tmp_path, d: int) -> None:
+    solver = _make_solver(
+        N=1,
+        d=d,
+        varphi=0.1,
+        refinement=0,
+        linear_solver_backend="dense",
+        mesh_output_dir=tmp_path / f"nonlinear-context-d{d}",
+    )
+
+    # Prime the cached context with the default memo constitutive family first.
+    default_q = _perturbed_admissible_q(solver)
+    default_params = IterationParameters(theta=0.35, mu=7.5e-2, nu=5.0e-2)
+    assemble_saddle_system_multiphenicsx(solver, default_q, default_params)
+
+    exact = _nonlinear_exact_solution(solver)
+    _configure_nonlinear_manufactured_solver(
+        solver,
+        exact,
+        allow_dense_fallback=True,
+        residual_tol=1.0e-10,
+        max_it=40,
+    )
+    _, exact_initial_q = _project_exact_initial_state(solver, exact)
+    q = _admissible_q_blend(
+        solver,
+        exact_initial_q,
+        background_q=_background_q(solver),
+    )
+
+    experimental_matrix, experimental_rhs = assemble_saddle_system_multiphenicsx(
+        solver,
+        q,
+        default_params,
+    )
+    reference_matrix, reference_rhs = assemble_saddle_system_dense(solver, q, default_params)
+
+    np.testing.assert_allclose(experimental_matrix, reference_matrix, rtol=1.0e-9, atol=1.0e-9)
+    np.testing.assert_allclose(experimental_rhs, reference_rhs, rtol=1.0e-9, atol=1.0e-9)
 
 
 def test_multiphenicsx_float64_block_matrix_creation_smoke() -> None:

@@ -37,6 +37,8 @@ from flowcell.memo_backend.experimental_multiphenicsx import (
 from flowcell.memo_backend.model import IterationParameters
 
 _TRANSFORM_TOL = 1.0e-12
+_DEFAULT_UFL_CONSTITUTIVE_FAMILY = "memo_default"
+_NONLINEAR_MANUFACTURED_UFL_FAMILY = "reduced_nonlinear_manufactured"
 
 
 @dataclass(frozen=True)
@@ -79,17 +81,33 @@ def _polyval_ufl(coeffs_desc: np.ndarray, value) -> object:
     return result
 
 
+def _ufl_constitutive_family(solver) -> str:
+    family = getattr(solver, "memo_ufl_constitutive_family", None)
+    if family is None:
+        return _DEFAULT_UFL_CONSTITUTIVE_FAMILY
+    return str(family)
+
+
 def _ufl_f_g(solver, pressure) -> object:
+    family = _ufl_constitutive_family(solver)
+    if family == _NONLINEAR_MANUFACTURED_UFL_FAMILY:
+        return 1.0 + ufl.exp(-pressure)
     denom = ufl.max_value(pressure - float(solver.P_gw), float(solver.pressure_floor))
     return pressure / denom - pressure
 
 
 def _ufl_f_l(solver, pressure) -> object:
+    family = _ufl_constitutive_family(solver)
+    if family == _NONLINEAR_MANUFACTURED_UFL_FAMILY:
+        return 0.5 + 0.5 * ufl.exp(-pressure)
     denom = ufl.max_value(pressure - float(solver.P_gw), float(solver.pressure_floor))
     return float(solver.P_gw) / denom - float(solver.P_gw)
 
 
 def _ufl_lambda_g(solver, saturation) -> object:
+    family = _ufl_constitutive_family(solver)
+    if family == _NONLINEAR_MANUFACTURED_UFL_FAMILY:
+        return (1.0 - saturation) * (1.0 + 0.5 * saturation)
     one_minus_s = 1.0 - saturation
     denom = 1.0 + float(solver.lambda_g_b) * one_minus_s
     return (1.0 + float(solver.lambda_g_b)) * one_minus_s / denom
@@ -112,6 +130,12 @@ def _ufl_p_c_prime_below_cut(solver, saturation) -> object:
 
 
 def _ufl_lambda_l_and_s(solver, saturation) -> tuple[object, object]:
+    family = _ufl_constitutive_family(solver)
+    if family == _NONLINEAR_MANUFACTURED_UFL_FAMILY:
+        return (
+            saturation + 0.25 * saturation * (1.0 - saturation),
+            1.25 - 0.25 * saturation - 0.25 * saturation * saturation,
+        )
     lambda_l_below = _ufl_lm_l_below_cut(solver, saturation)
     lambda_s_below = -lambda_l_below * _ufl_p_c_prime_below_cut(solver, saturation)
     lambda_l_poly = _polyval_ufl(solver.vgm.ps_coeffs_desc, saturation)
@@ -565,12 +589,20 @@ def _build_live_context(reference_solver) -> _LiveAssemblyContext:
     )
 
 
+def _context_signature(reference_solver) -> tuple[str, bytes]:
+    active_cells = np.asarray(reference_solver.mesh.active_cells, dtype=np.uint8).tobytes()
+    return (_ufl_constitutive_family(reference_solver), active_cells)
+
+
 def _context(reference_solver) -> _LiveAssemblyContext:
     cached = getattr(reference_solver, "_memo_multiphenicsx_live_context", None)
-    if cached is not None:
+    signature = _context_signature(reference_solver)
+    cached_signature = getattr(reference_solver, "_memo_multiphenicsx_live_context_signature", None)
+    if cached is not None and cached_signature == signature:
         return cached
     context = _build_live_context(reference_solver)
     reference_solver._memo_multiphenicsx_live_context = context
+    reference_solver._memo_multiphenicsx_live_context_signature = signature
     return context
 
 
@@ -715,12 +747,17 @@ def assemble_saddle_system_multiphenicsx(
     _update_state_from_reference_q(reference_solver, np.asarray(q, dtype=_FLOAT64), context)
     reduced_matrix, reduced_residual = _assemble_reduced_saddle_system(context, params)
     linear_backend = getattr(reference_solver, "memo_linear_solver_backend", "dense")
-    return _transform_reduced_system_to_reference(
+    saddle, rhs = _transform_reduced_system_to_reference(
         context,
         reduced_matrix,
         reduced_residual,
         linear_backend=linear_backend,
     )
+    source_q = getattr(reference_solver, "memo_q_source_vector", None)
+    if source_q is not None:
+        rhs = np.asarray(rhs, dtype=_FLOAT64).copy()
+        rhs[: reference_solver.num_q_dofs] += np.asarray(source_q, dtype=_FLOAT64)
+    return saddle, rhs
 
 
 def assemble_saddle_system_multiphenicsx_d0(

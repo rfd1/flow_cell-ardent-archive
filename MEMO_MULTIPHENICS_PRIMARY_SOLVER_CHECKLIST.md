@@ -23,6 +23,7 @@ The current branch has already crossed the feasibility threshold for manufacture
 - [x] Add backend-only end-to-end live solve parity coverage on small cases while keeping public `MemoFlowCell.solve()` guarded.
   Added on `2026-03-28`: internal live solves now reuse the existing nonlinear loop via `_solve_current_implementation()`, and staged sparse `d=0`/`d=1` runs are compared against the dense reference backend for final state, outlet observables, final residual, and iteration-history shape without exposing the path through the public wrapper.
 - [ ] Implement nonlinear manufactured solves on the multiphenics backend.
+  Started on `2026-03-28`: the staged live multiphenics UFL path now honors the reduced nonlinear manufactured constitutive family and injected q-source vector, with `d=0`/`d=1` saddle parity covered against the reference backend even when rebuilding from a cached default-form context; end-to-end continuation remains unstable, so the public nonlinear manufactured dispatcher stays disabled for now.
 - [ ] Run public `MemoFlowCell` solves on the multiphenics backend and compare against the reference backend.
 - [ ] Flip the default implementation backend from `reference` to `multiphenicsx`.
 

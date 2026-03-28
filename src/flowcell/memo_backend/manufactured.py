@@ -662,6 +662,7 @@ def _configure_nonlinear_manufactured_solver(
     max_it: int,
 ) -> np.ndarray:
     solver.mesh.active_cells[:] = True
+    solver.memo_ufl_constitutive_family = "reduced_nonlinear_manufactured"
     solver.memo_constitutive_overrides = exact.constitutive_overrides()
     solver.memo_kernel_backend = "python"
     solver.memo_native_kernels = None

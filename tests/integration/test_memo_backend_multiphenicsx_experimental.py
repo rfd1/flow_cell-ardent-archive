@@ -49,6 +49,7 @@ from flowcell.memo_backend.live_multiphenicsx import (
     assemble_saddle_system_multiphenicsx_d0,
 )
 from flowcell.memo_backend.model import IterationParameters
+from flowcell.memo_backend.solve import _attempt_linearized_step
 
 
 _PRIMARY_Q_FIELDS = ("P", "S", "V_G", "V_S", "T")
@@ -86,6 +87,40 @@ def _perturbed_admissible_q(solver) -> np.ndarray:
     q[solver.q_layout.V_S.start + 1 : solver.q_layout.V_S.stop : 2] -= 5.0e-3
     assert solver.state_is_admissible(q)
     return q
+
+
+def _assert_linearized_step_matches_reference(reference_step, experimental_step) -> None:
+    assert experimental_step.accepted is reference_step.accepted
+    assert experimental_step.armijo_satisfied is reference_step.armijo_satisfied
+    assert experimental_step.rejection == reference_step.rejection
+    np.testing.assert_allclose(experimental_step.solution, reference_step.solution, rtol=1.0e-9, atol=1.0e-9)
+    np.testing.assert_allclose(experimental_step.delta_q, reference_step.delta_q, rtol=1.0e-9, atol=1.0e-9)
+    np.testing.assert_allclose(experimental_step.linear_w, reference_step.linear_w, rtol=1.0e-9, atol=1.0e-9)
+    assert experimental_step.alpha == pytest.approx(reference_step.alpha, rel=1.0e-9, abs=1.0e-9)
+    assert experimental_step.new_residual == pytest.approx(reference_step.new_residual, rel=1.0e-9, abs=1.0e-9)
+    if reference_step.q_new is None:
+        assert experimental_step.q_new is None
+    else:
+        assert experimental_step.q_new is not None
+        np.testing.assert_allclose(experimental_step.q_new, reference_step.q_new, rtol=1.0e-9, atol=1.0e-9)
+
+
+def _run_linearized_step(
+    solver,
+    q: np.ndarray,
+    params: IterationParameters,
+    *,
+    linearization: str,
+):
+    residual_norm = float(np.linalg.norm(solver.residual_array(q)))
+    return _attempt_linearized_step(
+        solver,
+        q.copy(),
+        residual_norm,
+        iteration=0,
+        params=params,
+        linearization=linearization,
+    )
 
 
 def test_multiphenicsx_float64_block_matrix_creation_smoke() -> None:
@@ -349,6 +384,76 @@ def test_experimental_live_saddle_dispatch_sparse_matches_reference_operator_pat
     np.testing.assert_allclose(sparse_dense, reference_matrix, rtol=1.0e-9, atol=1.0e-9)
     np.testing.assert_allclose(experimental_rhs, reference_rhs, rtol=1.0e-9, atol=1.0e-9)
     assert experimental_matrix.getType().lower() == "seqaij"
+
+
+@pytest.mark.parametrize("d", [0, 1])
+def test_experimental_live_sparse_linear_step_matches_reference_full_newton(tmp_path, d: int) -> None:
+    reference_solver = _make_solver(
+        N=1,
+        d=d,
+        varphi=0.1,
+        refinement=0,
+        linear_solver_backend="dense",
+        mesh_output_dir=tmp_path / f"live-step-reference-full-newton-d{d}",
+    )
+    experimental_solver = _make_solver(
+        N=1,
+        d=d,
+        varphi=0.1,
+        refinement=0,
+        linear_solver_backend="sparse",
+        mesh_output_dir=tmp_path / f"live-step-experimental-full-newton-d{d}",
+    )
+    experimental_solver.memo_requested_implementation_backend = "multiphenicsx"
+
+    q = reference_solver.vector_from_state(reference_solver.make_initial_state())
+    params = IterationParameters(theta=1.0, mu=0.0, nu=0.0)
+
+    reference_step = _run_linearized_step(reference_solver, q, params, linearization="full_newton")
+    experimental_step = _run_linearized_step(experimental_solver, q, params, linearization="full_newton")
+
+    _assert_linearized_step_matches_reference(reference_step, experimental_step)
+    assert reference_step.accepted is True
+    assert experimental_step.accepted is True
+    assert reference_step.linear_solve_diagnostics.get("implementation_backend") == "reference"
+    assert experimental_step.linear_solve_diagnostics.get("implementation_backend") == "multiphenicsx"
+    assert reference_step.linear_solve_diagnostics.get("linear_backend_used") == "dense"
+    assert experimental_step.linear_solve_diagnostics.get("linear_backend_used") == "sparse"
+
+
+@pytest.mark.parametrize("d", [0, 1])
+def test_experimental_live_sparse_linear_step_matches_reference_memo_fallback(tmp_path, d: int) -> None:
+    reference_solver = _make_solver(
+        N=1,
+        d=d,
+        varphi=0.1,
+        refinement=0,
+        linear_solver_backend="dense",
+        mesh_output_dir=tmp_path / f"live-step-reference-fallback-d{d}",
+    )
+    experimental_solver = _make_solver(
+        N=1,
+        d=d,
+        varphi=0.1,
+        refinement=0,
+        linear_solver_backend="sparse",
+        mesh_output_dir=tmp_path / f"live-step-experimental-fallback-d{d}",
+    )
+    experimental_solver.memo_requested_implementation_backend = "multiphenicsx"
+
+    q = _perturbed_admissible_q(reference_solver)
+    params = IterationParameters(theta=0.35, mu=7.5e-2, nu=5.0e-2)
+
+    reference_step = _run_linearized_step(reference_solver, q, params, linearization="memo_fallback")
+    experimental_step = _run_linearized_step(experimental_solver, q, params, linearization="memo_fallback")
+
+    _assert_linearized_step_matches_reference(reference_step, experimental_step)
+    assert reference_step.accepted is True
+    assert experimental_step.accepted is True
+    assert reference_step.linear_solve_diagnostics.get("implementation_backend") == "reference"
+    assert experimental_step.linear_solve_diagnostics.get("implementation_backend") == "multiphenicsx"
+    assert reference_step.linear_solve_diagnostics.get("linear_backend_used") == "dense"
+    assert experimental_step.linear_solve_diagnostics.get("linear_backend_used") == "sparse"
 
 
 @pytest.mark.parametrize("d", [0, 1])

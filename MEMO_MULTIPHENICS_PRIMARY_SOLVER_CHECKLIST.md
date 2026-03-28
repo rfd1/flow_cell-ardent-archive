@@ -19,7 +19,7 @@ The current branch has already crossed the feasibility threshold for manufacture
 - [x] Keep the outlet trace assembly and operator parity regressions under test.
 - [x] Confirm the active devcontainer/image runs with `PETSc.ScalarType == np.float64`.
 - [ ] Implement the generic memo residual/Jacobian/saddle assembly for live solves on the multiphenics backend.
-  Started on `2026-03-27`: staged `d=0` and `d=1` operator paths now dispatch through `assemble_saddle_system()` and match the reference backend for exact/full-Newton and memo-fallback (`theta`, `mu`, `nu`) assembly on admissible states; the staged sparse path now assembles a PETSc AIJ operator for small-case parity checks while public live solves remain guarded.
+  Started on `2026-03-27`: staged `d=0` and `d=1` operator paths now dispatch through `assemble_saddle_system()` and match the reference backend for exact/full-Newton and memo-fallback (`theta`, `mu`, `nu`) assembly on admissible states; the staged sparse path now assembles a PETSc AIJ operator and is covered through internal live linear-step parity checks while public live solves remain guarded.
 - [ ] Implement nonlinear manufactured solves on the multiphenics backend.
 - [ ] Run public `MemoFlowCell` solves on the multiphenics backend and compare against the reference backend.
 - [ ] Flip the default implementation backend from `reference` to `multiphenicsx`.
@@ -77,6 +77,7 @@ pytest tests/integration/test_memo_backend_manufactured.py -k "multiphenics or m
   - wall-restricted RT blocks
   - outlet trace couplings
 - [x] Start sparse PETSc AIJ assembly for staged live-operator parity checks on small cases.
+- [x] Promote the staged sparse operator path into internal live linear-step coverage while keeping public `MemoFlowCell.solve()` guarded.
 - [ ] Use a native sparse PETSc operator as the primary multiphenics solve path.
 - [ ] Keep any dense PETSc copy path as a development fallback only, not the final primary mode.
 - [ ] Keep `iterative` on the reference backend until its own manufactured and integration coverage is green.
@@ -132,4 +133,4 @@ pytest tests/integration/test_memo_flow_cell_integration.py -q
 
 ## Suggested Immediate Next Step
 
-- [ ] Promote the staged `d=0`/`d=1` sparse operator path from parity-only assembly into live linear-step coverage, then begin guarded public `MemoFlowCell.solve()` opt-in work.
+- [ ] Add guarded public-solver parity checks on small cases for final state, observables, and diagnostics before relaxing the live multiphenics guard.

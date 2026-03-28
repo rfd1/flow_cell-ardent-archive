@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import matplotlib.tri as mtri
 import numpy as np
 
@@ -23,6 +25,23 @@ from flowcell.memo_backend.model import IterationParameters, MemoState, Paramete
 from flowcell.solver_diagnostics import IterationControls, OutletObservables
 
 _MU_MARGIN_EPS = 1.0e-12
+
+
+@dataclass(frozen=True)
+class _LinearizedStepResult:
+    accepted: bool
+    q_new: np.ndarray | None
+    alpha: float | None
+    new_residual: float | None
+    rejection: int
+    armijo_satisfied: bool
+    solution: np.ndarray
+    delta_q: np.ndarray
+    linear_w: np.ndarray
+    params: IterationParameters
+    linearization: str
+    parameter_diagnostics: dict[str, float | bool]
+    linear_solve_diagnostics: dict[str, float | int | str | bool | None]
 
 
 def _barycentric_coordinates(vertices: np.ndarray, point: np.ndarray) -> np.ndarray:
@@ -1121,6 +1140,80 @@ def _assemble_gateaux_fallback_system(solver, q: np.ndarray) -> tuple[np.ndarray
     return saddle, rhs
 
 
+def _dense_saddle_factory_for_current_implementation(solver, q: np.ndarray, params: IterationParameters):
+    linear_backend = getattr(solver, "memo_linear_solver_backend", "dense")
+    if linear_backend not in ("sparse", "iterative"):
+        return None
+
+    def _assemble_dense_saddle() -> np.ndarray:
+        requested_implementation = getattr(solver, "memo_requested_implementation_backend", "reference")
+        if requested_implementation == "reference":
+            return assemble_saddle_system_dense(solver, q, params)[0]
+
+        original_linear_backend = linear_backend
+        try:
+            solver.memo_linear_solver_backend = "dense"
+            dense_saddle, _ = assemble_saddle_system(solver, q, params)
+        finally:
+            solver.memo_linear_solver_backend = original_linear_backend
+
+        if not isinstance(dense_saddle, np.ndarray):
+            raise RuntimeError(
+                "Implementation-aware dense fallback did not return a dense matrix "
+                f"for backend {requested_implementation!r}."
+            )
+        return dense_saddle
+
+    return _assemble_dense_saddle
+
+
+def _attempt_linearized_step(
+    solver,
+    q: np.ndarray,
+    residual_norm: float,
+    *,
+    iteration: int,
+    params: IterationParameters,
+    linearization: str,
+    parameter_diagnostics: dict[str, float | bool] | None = None,
+) -> _LinearizedStepResult:
+    saddle, rhs = assemble_saddle_system(solver, q, params)
+    solution = solve_linear_system(
+        solver,
+        saddle,
+        rhs,
+        dense_fallback_factory=_dense_saddle_factory_for_current_implementation(solver, q.copy(), params),
+    )
+    linear_solve_diagnostics = dict(solver.latest_linear_solve_diagnostics or {})
+    delta_q = solution[: solver.num_q_dofs]
+    linear_w = solution[solver.num_q_dofs :]
+    accepted, q_new, alpha, new_residual, rejection, armijo_satisfied = backtracking_search(
+        solver,
+        q,
+        delta_q,
+        residual_norm,
+        iteration=iteration,
+        params=params,
+        linearization=linearization,
+        parameter_diagnostics=parameter_diagnostics,
+    )
+    return _LinearizedStepResult(
+        accepted=accepted,
+        q_new=q_new,
+        alpha=alpha,
+        new_residual=new_residual,
+        rejection=rejection,
+        armijo_satisfied=armijo_satisfied,
+        solution=solution,
+        delta_q=delta_q,
+        linear_w=linear_w,
+        params=params,
+        linearization=linearization,
+        parameter_diagnostics=dict(parameter_diagnostics or {}),
+        linear_solve_diagnostics=linear_solve_diagnostics,
+    )
+
+
 def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
     requested_implementation = getattr(solver, "memo_requested_implementation_backend", "reference")
     if requested_implementation != "reference":
@@ -1162,80 +1255,59 @@ def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
             theta_previous=theta_previous,
             theta_increment=solver.theta_increment,
         )
-        saddle, rhs = assemble_saddle_system(solver, q, full_newton_params)
-        solution = solve_linear_system(
-            solver,
-            saddle,
-            rhs,
-            dense_fallback_factory=(
-                lambda q_current=q.copy(), params_current=full_newton_params: assemble_saddle_system_dense(
-                    solver, q_current, params_current
-                )[0]
-                if isinstance(saddle, type(solver.linear_mat))
-                else None
-            ),
-        )
-        linear_solve_diagnostics = dict(solver.latest_linear_solve_diagnostics or {})
-        delta_q = solution[: solver.num_q_dofs]
-        linear_w = solution[solver.num_q_dofs :]
-        accepted, q_new, alpha, new_residual, rejection, armijo_satisfied = backtracking_search(
+        full_newton_step = _attempt_linearized_step(
             solver,
             q,
-            delta_q,
             residual_norm,
             iteration=iteration,
             params=full_newton_params,
             linearization="full_newton",
             parameter_diagnostics=full_newton_parameter_diagnostics,
         )
+        accepted = full_newton_step.accepted
+        q_new = full_newton_step.q_new
+        alpha = full_newton_step.alpha
+        new_residual = full_newton_step.new_residual
+        rejection = full_newton_step.rejection
+        armijo_satisfied = full_newton_step.armijo_satisfied
         used_params = full_newton_params
-        used_solution = solution
-        used_linear_w = linear_w
+        used_solution = full_newton_step.solution
+        used_delta_q = full_newton_step.delta_q
+        used_linear_w = full_newton_step.linear_w
         linearization_used = "full_newton"
         used_parameter_diagnostics = dict(full_newton_parameter_diagnostics)
-        used_linear_solve_diagnostics = dict(linear_solve_diagnostics)
+        used_linear_solve_diagnostics = dict(full_newton_step.linear_solve_diagnostics)
         if not accepted and requested_params.theta < 1.0:
-            fallback_saddle, fallback_rhs = assemble_saddle_system(solver, q, requested_params)
-            fallback_solution = solve_linear_system(
-                solver,
-                fallback_saddle,
-                fallback_rhs,
-                dense_fallback_factory=(
-                    lambda q_current=q.copy(), params_current=requested_params: assemble_saddle_system_dense(
-                        solver, q_current, params_current
-                    )[0]
-                    if isinstance(fallback_saddle, type(solver.linear_mat))
-                    else None
-                ),
-            )
-            fallback_linear_solve_diagnostics = dict(solver.latest_linear_solve_diagnostics or {})
-            fallback_delta_q = fallback_solution[: solver.num_q_dofs]
-            fallback_linear_w = fallback_solution[solver.num_q_dofs :]
-            accepted, q_new, alpha, new_residual, rejection, armijo_satisfied = backtracking_search(
+            fallback_step = _attempt_linearized_step(
                 solver,
                 q,
-                fallback_delta_q,
                 residual_norm,
                 iteration=iteration,
                 params=requested_params,
                 linearization="memo_fallback",
                 parameter_diagnostics=requested_parameter_diagnostics,
             )
+            accepted = fallback_step.accepted
+            q_new = fallback_step.q_new
+            alpha = fallback_step.alpha
+            new_residual = fallback_step.new_residual
+            rejection = fallback_step.rejection
+            armijo_satisfied = fallback_step.armijo_satisfied
             if accepted:
-                delta_q = fallback_delta_q
                 used_params = requested_params
-                used_solution = fallback_solution
-                used_linear_w = fallback_linear_w
+                used_solution = fallback_step.solution
+                used_delta_q = fallback_step.delta_q
+                used_linear_w = fallback_step.linear_w
                 linearization_used = "memo_fallback"
                 used_parameter_diagnostics = requested_parameter_diagnostics
-                used_linear_solve_diagnostics = fallback_linear_solve_diagnostics
+                used_linear_solve_diagnostics = dict(fallback_step.linear_solve_diagnostics)
         if not accepted:
             raise RuntimeError("Backtracking line search failed to find an admissible decreasing step")
 
         assert q_new is not None
         assert alpha is not None
         assert new_residual is not None
-        step_norm = q_norm(solver, alpha * delta_q)
+        step_norm = q_norm(solver, alpha * used_delta_q)
         state_norm = max(q_norm(solver, q), 1.0)
         step_threshold = solver.step_tol * state_norm
         should_stop, stop_reason, residual_converged, step_converged = _termination_status(

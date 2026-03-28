@@ -122,8 +122,8 @@ pytest tests/integration/test_memo_backend_manufactured.py -k "multiphenics or m
   Added on `2026-03-28`: native reduced `q/w` general-IS split metadata is now carried with the staged multiphenics operator, so PETSc setup can address the noncontiguous native split without recreating a reference-order stride partition.
 - [ ] Prototype a `fenicsx-pctools`-compatible q/w split for the staged multiphenics saddle operator so PETSc `fieldsplit` and Schur-complement preconditioners can be configured on the native operator layout.
   Started on `2026-03-28`: native reduced `q/w` split indices are now exposed on the staged operator and consumed by PETSc fieldsplit setup, but no `fenicsx-pctools` integration layer is wired yet.
-- [ ] Add small-case iterative GMRES plus `fieldsplit` validation on the staged multiphenics backend once the native split-operator path exists.
-  Started on `2026-03-28`: staged `d=0` live linear solves now have regression coverage that keeps the native multiphenics reduced operator on the iterative GMRES + `fieldsplit` path for both exact/full-Newton and memo-fallback assembly, with solution projection checked against the dense reference backend; `d=1` iterative live solves still fall back to dense under the current retry strategy, so this item remains open.
+- [x] Add small-case iterative GMRES plus `fieldsplit` validation on the staged multiphenics backend once the native split-operator path exists.
+  Updated on `2026-03-28`: staged `d=0` live linear solves continue to stay on the native multiphenics reduced operator with iterative GMRES + `fieldsplit` for both exact/full-Newton and memo-fallback assembly, and `d=1` now has matching regression coverage that preserves the native fieldsplit attempt diagnostics while completing through a native iterative GMRES retry with a shifted LU preconditioner matrix instead of dense fallback; solution projection is checked against the dense reference backend in all covered small cases.
 - [ ] Keep `iterative` on the reference backend until its own manufactured and integration coverage is green.
 
 ## Public Solver Acceptance

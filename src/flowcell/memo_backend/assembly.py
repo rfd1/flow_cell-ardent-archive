@@ -1032,6 +1032,100 @@ def _augment_native_linear_solve_diagnostics(
     return diagnostics
 
 
+_ITERATIVE_SHIFTED_PRECONDITIONER_DIAGONAL = 1.0e-6
+
+
+def _iterative_linear_solve_diagnostics(
+    solver,
+    *,
+    strategy: str,
+    reason: int | None,
+    iterations: int | None,
+    retry_used: bool,
+    factor_solver_used: str | None = None,
+    fieldsplit_layout: str | None = None,
+    preconditioner_diagonal_shift: float | None = None,
+    exception: str | None = None,
+) -> dict[str, float | int | str | bool | None]:
+    diagnostics: dict[str, float | int | str | bool | None] = {
+        "implementation_backend": getattr(solver, "memo_implementation_backend", "reference"),
+        "linear_backend_used": "iterative",
+        "linear_factor_solver_used": factor_solver_used,
+        "linear_solve_retry_used": retry_used,
+        "linear_ksp_reason": reason,
+        "linear_ksp_reason_name": _ksp_reason_name(reason),
+        "linear_ksp_iterations": iterations,
+        "linear_iterative_strategy": strategy,
+        "dense_fallback_used": False,
+    }
+    if fieldsplit_layout is not None:
+        diagnostics["linear_fieldsplit_layout"] = fieldsplit_layout
+    if preconditioner_diagonal_shift is not None:
+        diagnostics["linear_preconditioner_diagonal_shift"] = float(preconditioner_diagonal_shift)
+    if exception is not None:
+        diagnostics["linear_ksp_exception"] = exception
+    return diagnostics
+
+
+def _merge_iterative_attempt_history(
+    diagnostics: dict[str, float | int | str | bool | None],
+    *,
+    first_attempt: dict[str, float | int | str | bool | None],
+) -> dict[str, float | int | str | bool | None]:
+    merged = dict(diagnostics)
+    field_mapping = {
+        "linear_iterative_strategy": "linear_first_attempt_strategy",
+        "linear_ksp_reason": "linear_first_attempt_ksp_reason",
+        "linear_ksp_reason_name": "linear_first_attempt_ksp_reason_name",
+        "linear_ksp_iterations": "linear_first_attempt_ksp_iterations",
+        "linear_fieldsplit_layout": "linear_first_attempt_fieldsplit_layout",
+        "linear_ksp_exception": "linear_first_attempt_ksp_exception",
+        "linear_preconditioner_diagonal_shift": "linear_first_attempt_preconditioner_diagonal_shift",
+    }
+    for source_key, target_key in field_mapping.items():
+        value = first_attempt.get(source_key)
+        if value is not None:
+            merged[target_key] = value
+    return merged
+
+
+def _merge_iterative_failure_into_dense_diagnostics(
+    dense_diagnostics: dict[str, float | int | str | bool | None],
+    iterative_diagnostics: dict[str, float | int | str | bool | None],
+) -> dict[str, float | int | str | bool | None]:
+    merged = dict(dense_diagnostics)
+    merged["dense_fallback_used"] = True
+    merged["linear_backend_requested"] = "iterative"
+
+    retry_mapping = {
+        "linear_iterative_strategy": "linear_retry_strategy",
+        "linear_ksp_reason": "linear_retry_ksp_reason",
+        "linear_ksp_reason_name": "linear_retry_ksp_reason_name",
+        "linear_ksp_iterations": "linear_retry_ksp_iterations",
+        "linear_ksp_exception": "linear_retry_ksp_exception",
+        "linear_preconditioner_diagonal_shift": "linear_retry_preconditioner_diagonal_shift",
+        "linear_factor_solver_used": "linear_retry_factor_solver_used",
+    }
+    for source_key, target_key in retry_mapping.items():
+        value = iterative_diagnostics.get(source_key)
+        if value is not None:
+            merged[target_key] = value
+
+    for source_key in (
+        "linear_first_attempt_strategy",
+        "linear_first_attempt_ksp_reason",
+        "linear_first_attempt_ksp_reason_name",
+        "linear_first_attempt_ksp_iterations",
+        "linear_first_attempt_fieldsplit_layout",
+        "linear_first_attempt_ksp_exception",
+        "linear_first_attempt_preconditioner_diagonal_shift",
+    ):
+        value = iterative_diagnostics.get(source_key)
+        if value is not None:
+            merged[source_key] = value
+    return merged
+
+
 def _solve_with_petsc_ksp(
     solver,
     matrix,
@@ -1139,11 +1233,12 @@ def _solve_with_iterative_ksp(
     """Solve the saddle-point system using iterative Krylov methods.
 
     We first try the intended GMRES+fieldsplit Schur configuration. Some of the
-    reduced manufactured systems can expose zero diagonal entries in the q-block
-    split, which makes the ILU setup abort before the Krylov method starts. In
-    that case, retry with a simpler full-system BiCGStab+Jacobi configuration
-    so the iterative backend remains usable instead of silently dropping to the
-    dense path.
+    reduced staged live operators, especially on d=1, expose structurally
+    missing diagonals in the native reduced matrix. That can make factor-based
+    block preconditioners abort during setup even though the exact operator is
+    still valid. When that happens, retry on the same exact operator with a
+    shifted preconditioner matrix so the native iterative path remains usable
+    instead of dropping immediately to the dense path.
     """
 
     assert solver.linear_rhs is not None
@@ -1201,27 +1296,31 @@ def _solve_with_iterative_ksp(
             _destroy_petsc_object(w_is)
 
         success = reason is not None and reason > 0 and bool(np.isfinite(solution).all())
-        diagnostics: dict[str, float | int | str | bool | None] = {
-            "implementation_backend": getattr(solver, "memo_implementation_backend", "reference"),
-            "linear_backend_used": "iterative",
-            "linear_factor_solver_used": None,
-            "linear_solve_retry_used": False,
-            "linear_ksp_reason": reason,
-            "linear_ksp_reason_name": _ksp_reason_name(reason),
-            "linear_ksp_iterations": iterations,
-            "linear_iterative_strategy": "gmres_fieldsplit_schur",
-            "linear_fieldsplit_layout": split_layout,
-        }
-        if exception is not None:
-            diagnostics["linear_ksp_exception"] = exception
+        diagnostics = _iterative_linear_solve_diagnostics(
+            solver,
+            strategy="gmres_fieldsplit_schur",
+            reason=reason,
+            iterations=iterations,
+            retry_used=False,
+            fieldsplit_layout=split_layout,
+            exception=exception,
+        )
         return success, solution, diagnostics
 
-    def _run_simple_retry() -> tuple[bool, np.ndarray, dict[str, float | int | str | bool | None]]:
+    def _run_shifted_factor_retry() -> tuple[bool, np.ndarray, dict[str, float | int | str | bool | None]]:
+        preconditioner_matrix = matrix.duplicate(copy=True)
+        preconditioner_matrix.shift(_ITERATIVE_SHIFTED_PRECONDITIONER_DIAGONAL)
+
         ksp = PETSc.KSP().create(PETSc.COMM_SELF)
-        ksp.setOperators(matrix)
-        ksp.setType("bcgs")
-        ksp.setTolerances(rtol=1e-12, atol=1e-14, max_it=10000)
-        ksp.getPC().setType("jacobi")
+        ksp.setOperators(matrix, preconditioner_matrix)
+        ksp.setType("gmres")
+        ksp.setTolerances(rtol=1e-12, atol=1e-14, divtol=1e12, max_it=10000)
+        pc = ksp.getPC()
+        pc.setType("lu")
+
+        explicit_factor = solver.petsc_options.get("pc_factor_mat_solver_type")
+        if explicit_factor is not None:
+            pc.setFactorSolverType(str(explicit_factor))
 
         reason: int | None = None
         exception: str | None = None
@@ -1238,20 +1337,19 @@ def _solve_with_iterative_ksp(
             exception = str(exc)
         finally:
             _destroy_petsc_object(ksp)
+            _destroy_petsc_object(preconditioner_matrix)
 
         success = reason is not None and reason > 0 and bool(np.isfinite(solution).all())
-        diagnostics: dict[str, float | int | str | bool | None] = {
-            "implementation_backend": getattr(solver, "memo_implementation_backend", "reference"),
-            "linear_backend_used": "iterative",
-            "linear_factor_solver_used": None,
-            "linear_solve_retry_used": True,
-            "linear_ksp_reason": reason,
-            "linear_ksp_reason_name": _ksp_reason_name(reason),
-            "linear_ksp_iterations": iterations,
-            "linear_iterative_strategy": "bcgs_jacobi_retry",
-        }
-        if exception is not None:
-            diagnostics["linear_ksp_exception"] = exception
+        diagnostics = _iterative_linear_solve_diagnostics(
+            solver,
+            strategy="gmres_lu_shifted_pmat_retry",
+            reason=reason,
+            iterations=iterations,
+            retry_used=True,
+            factor_solver_used=str(explicit_factor) if explicit_factor is not None else "petsc_lu",
+            preconditioner_diagonal_shift=_ITERATIVE_SHIFTED_PRECONDITIONER_DIAGONAL,
+            exception=exception,
+        )
         return success, solution, diagnostics
 
     success, solution, diagnostics = _run_fieldsplit_attempt()
@@ -1260,15 +1358,14 @@ def _solve_with_iterative_ksp(
 
     rhs_arr[:] = rhs
     sol_vec.set(0.0)
-    retry_success, retry_solution, retry_diagnostics = _run_simple_retry()
+    retry_success, retry_solution, retry_diagnostics = _run_shifted_factor_retry()
+    retry_diagnostics = _merge_iterative_attempt_history(
+        retry_diagnostics,
+        first_attempt=diagnostics,
+    )
     if retry_success:
-        previous_exception = diagnostics.get("linear_ksp_exception")
-        if previous_exception is not None:
-            retry_diagnostics["linear_ksp_exception_first_attempt"] = previous_exception
         return retry_success, retry_solution, retry_diagnostics
 
-    if diagnostics.get("linear_ksp_exception") is not None and retry_diagnostics.get("linear_ksp_exception") is not None:
-        retry_diagnostics["linear_ksp_exception_first_attempt"] = diagnostics["linear_ksp_exception"]
     return retry_success, retry_solution, retry_diagnostics
 
 
@@ -1366,6 +1463,10 @@ def solve_linear_system(
                 retry_used=True,
                 attempt_index=1,
                 use_solver_storage=False,
+            )
+            diagnostics = _merge_iterative_failure_into_dense_diagnostics(
+                diagnostics,
+                solver.latest_linear_solve_diagnostics,
             )
             solver.latest_linear_solve_diagnostics = diagnostics
             return solution

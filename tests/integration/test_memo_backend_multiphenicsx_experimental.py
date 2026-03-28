@@ -189,6 +189,32 @@ def _assert_linearized_step_matches_reference(
         np.testing.assert_allclose(experimental_step.q_new, reference_step.q_new, rtol=rtol, atol=atol)
 
 
+def _assert_native_iterative_diagnostics(
+    diagnostics: dict[str, object],
+    *,
+    retry_used: bool,
+    strategy: str,
+) -> None:
+    assert diagnostics.get("linear_backend_used") == "iterative"
+    assert diagnostics.get("linear_iterative_strategy") == strategy
+    assert diagnostics.get("linear_solve_retry_used") is retry_used
+    assert diagnostics.get("dense_fallback_used") is False
+    assert diagnostics.get("matrix_storage") == "petsc_aij_native_reduced"
+    assert diagnostics.get("linear_operator_ordering") == "multiphenicsx_reduced"
+    assert diagnostics.get("linear_solution_ordering") == "reference_projected_from_multiphenicsx_reduced"
+    assert diagnostics.get("native_split_layout") == "native_qw_general_is"
+    if retry_used:
+        assert diagnostics.get("linear_preconditioner_diagonal_shift") == pytest.approx(1.0e-6)
+        assert diagnostics.get("linear_first_attempt_strategy") == "gmres_fieldsplit_schur"
+        assert diagnostics.get("linear_first_attempt_fieldsplit_layout") == "native_qw_general_is"
+        first_attempt_reason = diagnostics.get("linear_first_attempt_ksp_reason")
+        assert first_attempt_reason is not None
+        assert int(first_attempt_reason) <= 0
+        assert diagnostics.get("linear_first_attempt_ksp_iterations") is not None
+    else:
+        assert diagnostics.get("linear_fieldsplit_layout") == "native_qw_general_is"
+
+
 def _assert_state_matches_reference(
     reference_state,
     experimental_state,
@@ -1088,16 +1114,28 @@ def test_experimental_live_sparse_linear_step_matches_reference_memo_fallback(tm
     )
 
 
-def test_experimental_live_iterative_fieldsplit_solve_projects_native_solution_to_reference_d0(tmp_path) -> None:
+@pytest.mark.parametrize(
+    ("d", "expected_strategy", "expected_retry_used"),
+    [
+        (0, "gmres_fieldsplit_schur", False),
+        (1, "gmres_lu_shifted_pmat_retry", True),
+    ],
+)
+def test_experimental_live_iterative_fieldsplit_solve_projects_native_solution_to_reference(
+    tmp_path,
+    d: int,
+    expected_strategy: str,
+    expected_retry_used: bool,
+) -> None:
     reference_solver = _make_live_solver(
-        d=0,
+        d=d,
         linear_solver_backend="dense",
-        mesh_output_dir=tmp_path / "live-native-solve-reference-iterative-d0",
+        mesh_output_dir=tmp_path / f"live-native-solve-reference-iterative-d{d}",
     )
     experimental_solver = _make_live_solver(
-        d=0,
+        d=d,
         linear_solver_backend="iterative",
-        mesh_output_dir=tmp_path / "live-native-solve-experimental-iterative-d0",
+        mesh_output_dir=tmp_path / f"live-native-solve-experimental-iterative-d{d}",
         petsc_options=_ITERATIVE_FIELDSPLIT_SOLVER_OPTIONS,
     )
     experimental_solver.memo_requested_implementation_backend = "multiphenicsx"
@@ -1112,28 +1150,35 @@ def test_experimental_live_iterative_fieldsplit_solve_projects_native_solution_t
     experimental_solution = solve_linear_system(experimental_solver, experimental_matrix, experimental_rhs)
 
     np.testing.assert_allclose(experimental_solution, reference_solution, rtol=1.0e-8, atol=1.0e-8)
-    assert experimental_solver.latest_linear_solve_diagnostics.get("linear_backend_used") == "iterative"
-    assert experimental_solver.latest_linear_solve_diagnostics.get("linear_iterative_strategy") == "gmres_fieldsplit_schur"
-    assert experimental_solver.latest_linear_solve_diagnostics.get("linear_fieldsplit_layout") == "native_qw_general_is"
-    assert experimental_solver.latest_linear_solve_diagnostics.get("linear_solve_retry_used") is False
-    assert experimental_solver.latest_linear_solve_diagnostics.get("matrix_storage") == "petsc_aij_native_reduced"
-    assert experimental_solver.latest_linear_solve_diagnostics.get("linear_operator_ordering") == "multiphenicsx_reduced"
-    assert (
-        experimental_solver.latest_linear_solve_diagnostics.get("linear_solution_ordering")
-        == "reference_projected_from_multiphenicsx_reduced"
+    _assert_native_iterative_diagnostics(
+        experimental_solver.latest_linear_solve_diagnostics,
+        retry_used=expected_retry_used,
+        strategy=expected_strategy,
     )
 
 
-def test_experimental_live_iterative_fieldsplit_linear_step_matches_reference_full_newton_d0(tmp_path) -> None:
+@pytest.mark.parametrize(
+    ("d", "expected_strategy", "expected_retry_used"),
+    [
+        (0, "gmres_fieldsplit_schur", False),
+        (1, "gmres_lu_shifted_pmat_retry", True),
+    ],
+)
+def test_experimental_live_iterative_fieldsplit_linear_step_matches_reference_full_newton(
+    tmp_path,
+    d: int,
+    expected_strategy: str,
+    expected_retry_used: bool,
+) -> None:
     reference_solver = _make_live_solver(
-        d=0,
+        d=d,
         linear_solver_backend="dense",
-        mesh_output_dir=tmp_path / "live-step-reference-iterative-full-newton-d0",
+        mesh_output_dir=tmp_path / f"live-step-reference-iterative-full-newton-d{d}",
     )
     experimental_solver = _make_live_solver(
-        d=0,
+        d=d,
         linear_solver_backend="iterative",
-        mesh_output_dir=tmp_path / "live-step-experimental-iterative-full-newton-d0",
+        mesh_output_dir=tmp_path / f"live-step-experimental-iterative-full-newton-d{d}",
         petsc_options=_ITERATIVE_FIELDSPLIT_SOLVER_OPTIONS,
     )
     experimental_solver.memo_requested_implementation_backend = "multiphenicsx"
@@ -1146,28 +1191,35 @@ def test_experimental_live_iterative_fieldsplit_linear_step_matches_reference_fu
 
     _assert_linearized_step_matches_reference(reference_step, experimental_step, rtol=1.0e-6, atol=1.0e-7)
     assert experimental_step.linear_solve_diagnostics.get("implementation_backend") == "multiphenicsx"
-    assert experimental_step.linear_solve_diagnostics.get("linear_backend_used") == "iterative"
-    assert experimental_step.linear_solve_diagnostics.get("linear_iterative_strategy") == "gmres_fieldsplit_schur"
-    assert experimental_step.linear_solve_diagnostics.get("linear_fieldsplit_layout") == "native_qw_general_is"
-    assert experimental_step.linear_solve_diagnostics.get("linear_solve_retry_used") is False
-    assert experimental_step.linear_solve_diagnostics.get("matrix_storage") == "petsc_aij_native_reduced"
-    assert experimental_step.linear_solve_diagnostics.get("linear_operator_ordering") == "multiphenicsx_reduced"
-    assert (
-        experimental_step.linear_solve_diagnostics.get("linear_solution_ordering")
-        == "reference_projected_from_multiphenicsx_reduced"
+    _assert_native_iterative_diagnostics(
+        experimental_step.linear_solve_diagnostics,
+        retry_used=expected_retry_used,
+        strategy=expected_strategy,
     )
 
 
-def test_experimental_live_iterative_fieldsplit_linear_step_matches_reference_memo_fallback_d0(tmp_path) -> None:
+@pytest.mark.parametrize(
+    ("d", "expected_strategy", "expected_retry_used"),
+    [
+        (0, "gmres_fieldsplit_schur", False),
+        (1, "gmres_lu_shifted_pmat_retry", True),
+    ],
+)
+def test_experimental_live_iterative_fieldsplit_linear_step_matches_reference_memo_fallback(
+    tmp_path,
+    d: int,
+    expected_strategy: str,
+    expected_retry_used: bool,
+) -> None:
     reference_solver = _make_live_solver(
-        d=0,
+        d=d,
         linear_solver_backend="dense",
-        mesh_output_dir=tmp_path / "live-step-reference-iterative-fallback-d0",
+        mesh_output_dir=tmp_path / f"live-step-reference-iterative-fallback-d{d}",
     )
     experimental_solver = _make_live_solver(
-        d=0,
+        d=d,
         linear_solver_backend="iterative",
-        mesh_output_dir=tmp_path / "live-step-experimental-iterative-fallback-d0",
+        mesh_output_dir=tmp_path / f"live-step-experimental-iterative-fallback-d{d}",
         petsc_options=_ITERATIVE_FIELDSPLIT_SOLVER_OPTIONS,
     )
     experimental_solver.memo_requested_implementation_backend = "multiphenicsx"
@@ -1180,15 +1232,10 @@ def test_experimental_live_iterative_fieldsplit_linear_step_matches_reference_me
 
     _assert_linearized_step_matches_reference(reference_step, experimental_step, rtol=1.0e-6, atol=1.0e-7)
     assert experimental_step.linear_solve_diagnostics.get("implementation_backend") == "multiphenicsx"
-    assert experimental_step.linear_solve_diagnostics.get("linear_backend_used") == "iterative"
-    assert experimental_step.linear_solve_diagnostics.get("linear_iterative_strategy") == "gmres_fieldsplit_schur"
-    assert experimental_step.linear_solve_diagnostics.get("linear_fieldsplit_layout") == "native_qw_general_is"
-    assert experimental_step.linear_solve_diagnostics.get("linear_solve_retry_used") is False
-    assert experimental_step.linear_solve_diagnostics.get("matrix_storage") == "petsc_aij_native_reduced"
-    assert experimental_step.linear_solve_diagnostics.get("linear_operator_ordering") == "multiphenicsx_reduced"
-    assert (
-        experimental_step.linear_solve_diagnostics.get("linear_solution_ordering")
-        == "reference_projected_from_multiphenicsx_reduced"
+    _assert_native_iterative_diagnostics(
+        experimental_step.linear_solve_diagnostics,
+        retry_used=expected_retry_used,
+        strategy=expected_strategy,
     )
 
 

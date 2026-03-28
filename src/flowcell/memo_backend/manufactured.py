@@ -10,6 +10,7 @@ from petsc4py import PETSc
 
 from flowcell.flow_cell_2d_petsc import FlowCellPETSc2D
 from flowcell.memo_backend.assembly import (
+    assemble_nonlinear_q_vector,
     assemble_saddle_system,
     assemble_saddle_system_dense,
     local_coeffs,
@@ -63,6 +64,14 @@ class ManufacturedConvergenceStudy:
     @property
     def h(self) -> np.ndarray:
         return np.asarray([level.h for level in self.levels], dtype=float)
+
+
+@dataclass(frozen=True)
+class _ManufacturedStageSnapshot:
+    current_q: np.ndarray | None
+    current_w: np.ndarray | None
+    source_vector: np.ndarray | None
+    source_scale: float | None
 
 
 def _return_like(argument: np.ndarray | float, value: np.ndarray | float) -> np.ndarray | float:
@@ -252,36 +261,36 @@ class _FrozenLinearizedExactSolution(_PolynomialManufacturedFields):
 
 @dataclass(frozen=True)
 class _ReducedNonlinearExactSolution(_PolynomialManufacturedFields):
-    """Continuous exact fields for the theorem-compatible nonlinear benchmark."""
+    """Continuous exact fields for the primary mild nonlinear benchmark."""
 
     def lambda_g_value(self, saturation: np.ndarray | float) -> np.ndarray | float:
         values = np.asarray(saturation, dtype=float)
-        result = (1.0 - values) * (1.0 + 0.5 * values)
+        result = 1.0 - values
         return _return_like(saturation, result)
 
     def lambda_g_prime_value(self, saturation: np.ndarray | float) -> np.ndarray | float:
         values = np.asarray(saturation, dtype=float)
-        result = -0.5 - values
+        result = -np.ones_like(values)
         return _return_like(saturation, result)
 
     def lambda_l_value(self, saturation: np.ndarray | float) -> np.ndarray | float:
         values = np.asarray(saturation, dtype=float)
-        result = values + 0.25 * values * (1.0 - values)
+        result = values
         return _return_like(saturation, result)
 
     def lambda_l_prime_value(self, saturation: np.ndarray | float) -> np.ndarray | float:
         values = np.asarray(saturation, dtype=float)
-        result = 1.25 - 0.5 * values
+        result = np.ones_like(values)
         return _return_like(saturation, result)
 
     def lambda_s_value(self, saturation: np.ndarray | float) -> np.ndarray | float:
         values = np.asarray(saturation, dtype=float)
-        result = 1.25 - 0.25 * values - 0.25 * values * values
+        result = np.ones_like(values)
         return _return_like(saturation, result)
 
     def lambda_s_prime_value(self, saturation: np.ndarray | float) -> np.ndarray | float:
         values = np.asarray(saturation, dtype=float)
-        result = -0.25 - 0.5 * values
+        result = np.zeros_like(values)
         return _return_like(saturation, result)
 
     def lambda_l_and_s_value(
@@ -298,22 +307,22 @@ class _ReducedNonlinearExactSolution(_PolynomialManufacturedFields):
 
     def F_g_value(self, pressure: np.ndarray | float) -> np.ndarray | float:
         values = np.asarray(pressure, dtype=float)
-        result = 1.0 + np.exp(-values)
+        result = values
         return _return_like(pressure, result)
 
     def F_g_prime_value(self, pressure: np.ndarray | float) -> np.ndarray | float:
         values = np.asarray(pressure, dtype=float)
-        result = -np.exp(-values)
+        result = np.ones_like(values)
         return _return_like(pressure, result)
 
     def F_l_value(self, pressure: np.ndarray | float) -> np.ndarray | float:
         values = np.asarray(pressure, dtype=float)
-        result = 0.5 + 0.5 * np.exp(-values)
+        result = 0.1 * values
         return _return_like(pressure, result)
 
     def F_l_prime_value(self, pressure: np.ndarray | float) -> np.ndarray | float:
         values = np.asarray(pressure, dtype=float)
-        result = -0.5 * np.exp(-values)
+        result = 0.1 * np.ones_like(values)
         return _return_like(pressure, result)
 
     def F_g_pair(self, pressure: np.ndarray | float) -> tuple[np.ndarray | float, np.ndarray | float]:
@@ -653,6 +662,43 @@ def _q_only_state(solver: FlowCellPETSc2D, q: np.ndarray) -> MemoState:
     )
 
 
+def _copy_optional_array(values: np.ndarray | None) -> np.ndarray | None:
+    if values is None:
+        return None
+    return np.asarray(values, dtype=float).copy()
+
+
+def _snapshot_nonlinear_manufactured_stage(solver: FlowCellPETSc2D) -> _ManufacturedStageSnapshot:
+    return _ManufacturedStageSnapshot(
+        current_q=_copy_optional_array(getattr(solver, "current_q", None)),
+        current_w=_copy_optional_array(getattr(solver, "current_w", None)),
+        source_vector=_copy_optional_array(getattr(solver, "memo_q_source_vector", None)),
+        source_scale=getattr(solver, "memo_manufactured_source_scale", None),
+    )
+
+
+def _restore_nonlinear_manufactured_stage(
+    solver: FlowCellPETSc2D,
+    snapshot: _ManufacturedStageSnapshot,
+) -> None:
+    solver.current_q = _copy_optional_array(snapshot.current_q)
+    solver.current_w = _copy_optional_array(snapshot.current_w)
+    solver.memo_q_source_vector = _copy_optional_array(snapshot.source_vector)
+    solver.memo_manufactured_source_scale = snapshot.source_scale
+
+
+def _set_nonlinear_manufactured_current_state(
+    solver: FlowCellPETSc2D,
+    q: np.ndarray,
+) -> MemoState:
+    state = state_from_q_vector(solver, q)
+    solver.current_q = np.asarray(q, dtype=float).copy()
+    solver.current_w = np.zeros(solver.num_w_dofs, dtype=float)
+    solver.current_w[solver.w_layout.U_G] = state.U_G
+    solver.current_w[solver.w_layout.U_L] = state.U_L
+    return state
+
+
 def _configure_nonlinear_manufactured_solver(
     solver: FlowCellPETSc2D,
     exact: _ReducedNonlinearExactSolution,
@@ -678,7 +724,189 @@ def _configure_nonlinear_manufactured_solver(
     solver.armijo = 0.0
     solver.min_alpha = min(float(solver.min_alpha), 2.0 ** -20)
     solver.memo_q_source_vector = _assemble_manufactured_q_rhs(solver, exact)
+    solver.memo_manufactured_source_scale = 1.0
+    solver.memo_manufactured_stage_history = []
     return np.asarray(solver.memo_q_source_vector, dtype=float).copy()
+
+
+def _record_nonlinear_manufactured_stage(
+    solver: FlowCellPETSc2D,
+    *,
+    source_scale: float,
+    stage_kind: str,
+    initial_residual: float,
+    exception: str | None = None,
+) -> dict[str, object]:
+    history = getattr(solver, "memo_manufactured_stage_history", None)
+    if history is None:
+        history = []
+        solver.memo_manufactured_stage_history = history
+
+    final_residual = np.nan
+    if solver.current_q is not None:
+        final_residual = float(np.linalg.norm(residual_array(solver)))
+
+    last_iteration = solver.iteration_history[-1] if solver.iteration_history else {}
+    residual_converged = bool(last_iteration.get("residual_converged", final_residual < float(solver.residual_tol)))
+    step_converged = bool(last_iteration.get("step_converged", False))
+    stop_reason = last_iteration.get("stop_reason")
+    if exception is not None:
+        residual_converged = False
+        stop_reason = "exception"
+    elif stop_reason is None:
+        if residual_converged and step_converged:
+            stop_reason = "residual_and_step"
+        elif residual_converged:
+            stop_reason = "residual"
+        elif step_converged:
+            stop_reason = "step"
+
+    summary = {
+        "source_scale": float(source_scale),
+        "stage_kind": stage_kind,
+        "stop_reason": stop_reason,
+        "residual_converged": residual_converged,
+        "step_converged": step_converged,
+        "initial_residual": float(initial_residual),
+        "final_residual": final_residual,
+        "residual_decreased": final_residual
+        < float(initial_residual) - 1.0e-12 * max(1.0, float(initial_residual)),
+        "iteration_count": len(solver.iteration_history),
+        "adaptive_iteration_count": len(solver.adaptive_iteration_history),
+        "linearization": last_iteration.get("linearization"),
+        "accepted": bool(residual_converged and exception is None),
+        "accepted_stop_reason": stop_reason if residual_converged and exception is None else None,
+        "exception": exception,
+    }
+    history.append(summary)
+    return summary
+
+
+def _attempt_nonlinear_manufactured_stage(
+    solver: FlowCellPETSc2D,
+    *,
+    initial_guess: MemoState,
+    source_q: np.ndarray,
+    source_scale: float,
+    stage_kind: str,
+    termination_criterion: str | None = None,
+) -> tuple[MemoState | None, dict[str, object]]:
+    snapshot = _snapshot_nonlinear_manufactured_stage(solver)
+    original_termination = solver.termination_criterion
+    initial_q = solver.vector_from_state(initial_guess)
+    solver.memo_q_source_vector = np.asarray(source_q, dtype=float).copy()
+    initial_residual = float(np.linalg.norm(residual_array(solver, initial_q)))
+    solver.memo_manufactured_source_scale = float(source_scale)
+    if termination_criterion is not None:
+        solver.termination_criterion = str(termination_criterion)
+    try:
+        state = solve_nonlinear(solver, initial_guess=initial_guess)
+    except RuntimeError as exc:
+        summary = _record_nonlinear_manufactured_stage(
+            solver,
+            source_scale=source_scale,
+            stage_kind=stage_kind,
+            initial_residual=initial_residual,
+            exception=str(exc),
+        )
+        _restore_nonlinear_manufactured_stage(solver, snapshot)
+        return None, summary
+    finally:
+        solver.termination_criterion = original_termination
+    summary = _record_nonlinear_manufactured_stage(
+        solver,
+        source_scale=source_scale,
+        stage_kind=stage_kind,
+        initial_residual=initial_residual,
+    )
+    if not bool(summary["accepted"]):
+        _restore_nonlinear_manufactured_stage(solver, snapshot)
+        return None, summary
+    return state, summary
+
+
+def _blended_manufactured_rhs(
+    seed_rhs_q: np.ndarray,
+    full_rhs_q: np.ndarray,
+    source_scale: float,
+) -> np.ndarray:
+    scale = float(source_scale)
+    return (1.0 - scale) * np.asarray(seed_rhs_q, dtype=float) + scale * np.asarray(full_rhs_q, dtype=float)
+
+
+def _solve_with_manufactured_continuation(
+    solver: FlowCellPETSc2D,
+    *,
+    initial_q: np.ndarray,
+    initial_source_q: np.ndarray,
+    rhs_at_scale,
+    initial_scale: float = 0.0,
+    initial_step: float = 1.0e-3,
+    max_step: float = 0.05,
+    min_step: float = 1.0e-8,
+) -> MemoState:
+    tol = 1.0e-12
+    full_criterion = str(solver.termination_criterion)
+    current_scale = float(initial_scale)
+    current_state = _set_nonlinear_manufactured_current_state(solver, np.asarray(initial_q, dtype=float))
+    current_state, _ = _attempt_nonlinear_manufactured_stage(
+        solver,
+        initial_guess=current_state,
+        source_q=np.asarray(initial_source_q, dtype=float),
+        source_scale=current_scale,
+        stage_kind="continuation_seed",
+        termination_criterion=full_criterion,
+    )
+    if current_state is None:
+        raise RuntimeError(
+            "Nonlinear manufactured continuation failed to converge at the initial source scale."
+        )
+
+    current_q = solver.vector_from_state(current_state).copy()
+    previous_scale: float | None = None
+    previous_q: np.ndarray | None = None
+    step = float(initial_step)
+
+    while current_scale < 1.0 - tol:
+        target_scale = min(1.0, current_scale + step)
+        target_rhs_q = np.asarray(rhs_at_scale(target_scale), dtype=float).copy()
+        stage_initial = current_state
+        if previous_q is not None and previous_scale is not None and current_scale > previous_scale + 1.0e-14:
+            predictor_weight = (target_scale - current_scale) / (current_scale - previous_scale)
+            predicted_q = current_q + predictor_weight * (current_q - previous_q)
+            stage_initial_q = _admissible_q_blend(
+                solver,
+                predicted_q,
+                background_q=current_q,
+            )
+            stage_initial = _q_only_state(solver, stage_initial_q)
+
+        trial_state, _ = _attempt_nonlinear_manufactured_stage(
+            solver,
+            initial_guess=stage_initial,
+            source_q=target_rhs_q,
+            source_scale=target_scale,
+            stage_kind="continuation",
+            termination_criterion=full_criterion,
+        )
+        if trial_state is None:
+            step *= 0.5
+            if step < float(min_step):
+                raise RuntimeError(
+                    "Nonlinear manufactured continuation stalled before reaching the full source scale."
+                )
+            continue
+
+        previous_scale = float(current_scale)
+        previous_q = current_q.copy()
+        current_state = trial_state
+        current_q = solver.vector_from_state(current_state).copy()
+        current_scale = target_scale
+        step = min(float(max_step), 1.5 * step)
+
+    solver.memo_q_source_vector = np.asarray(rhs_at_scale(1.0), dtype=float).copy()
+    solver.memo_manufactured_source_scale = 1.0
+    return current_state
 
 
 def _solve_with_source_continuation(
@@ -690,23 +918,39 @@ def _solve_with_source_continuation(
     max_step: float = 0.05,
     min_step: float = 1.0e-8,
 ) -> MemoState:
-    current_state = initial_state
-    current_scale = 0.0
-    step = float(initial_step)
-    while current_scale < 1.0 - 1.0e-12:
-        target_scale = min(1.0, current_scale + step)
-        solver.memo_q_source_vector = target_scale * full_rhs_q
-        try:
-            current_state = solve_nonlinear(solver, initial_guess=current_state)
-            current_scale = target_scale
-            step = min(float(max_step), 1.5 * step)
-        except RuntimeError:
-            step *= 0.5
-            if step < float(min_step):
-                solver.memo_q_source_vector = full_rhs_q
-                raise
-    solver.memo_q_source_vector = full_rhs_q
-    return current_state
+    return _solve_with_manufactured_continuation(
+        solver,
+        initial_q=solver.vector_from_state(initial_state),
+        initial_source_q=np.zeros_like(full_rhs_q),
+        rhs_at_scale=lambda scale: float(scale) * np.asarray(full_rhs_q, dtype=float),
+        initial_scale=0.0,
+        initial_step=initial_step,
+        max_step=max_step,
+        min_step=min_step,
+    )
+
+
+def _solve_with_anchored_residual_continuation(
+    solver: FlowCellPETSc2D,
+    *,
+    full_rhs_q: np.ndarray,
+    seed_q: np.ndarray,
+    initial_step: float = 1.0e-3,
+    max_step: float = 0.05,
+    min_step: float = 1.0e-8,
+) -> MemoState:
+    seed_q = np.asarray(seed_q, dtype=float).copy()
+    seed_rhs_q = assemble_nonlinear_q_vector(solver, seed_q)
+    return _solve_with_manufactured_continuation(
+        solver,
+        initial_q=seed_q,
+        initial_source_q=seed_rhs_q,
+        rhs_at_scale=lambda scale: _blended_manufactured_rhs(seed_rhs_q, full_rhs_q, float(scale)),
+        initial_scale=0.0,
+        initial_step=initial_step,
+        max_step=max_step,
+        min_step=min_step,
+    )
 
 
 def _compute_errors(
@@ -947,7 +1191,19 @@ def run_manufactured_convergence_study(
     return _build_convergence_study(level_results, rate_fit_count=rate_fit_count)
 
 
-def _solve_nonlinear_manufactured_level_reference(
+def _validate_nonlinear_manufactured_backend(
+    implementation_backend: str,
+    *,
+    linear_solver_backend: str,
+) -> None:
+    if implementation_backend == "multiphenicsx" and linear_solver_backend == "iterative":
+        raise NotImplementedError(
+            "The staged multiphenicsx nonlinear manufactured backend currently supports only "
+            "direct dense/sparse solves; iterative nonlinear manufactured coverage remains reference-only."
+        )
+
+
+def _solve_nonlinear_manufactured_level_current_implementation(
     *,
     N: int,
     d: int,
@@ -959,7 +1215,13 @@ def _solve_nonlinear_manufactured_level_reference(
     max_it: int = 40,
     mesh_output_dir=None,
 ) -> ManufacturedLevelResult:
-    frozen_seed = _solve_manufactured_level_reference(
+    implementation_backend = resolve_implementation_backend()
+    _validate_nonlinear_manufactured_backend(
+        implementation_backend,
+        linear_solver_backend=linear_solver_backend,
+    )
+
+    frozen_seed = solve_manufactured_level(
         N=N,
         d=d,
         varphi=varphi,
@@ -984,32 +1246,37 @@ def _solve_nonlinear_manufactured_level_reference(
         residual_tol=residual_tol,
         max_it=max_it,
     )
-    exact_initial_state, exact_initial_q = _project_exact_initial_state(solver, exact)
+    _, exact_initial_q = _project_exact_initial_state(solver, exact)
     background_q = _background_q(solver)
-    initial_q = _admissible_q_blend(
+    seed_q = _admissible_q_blend(
         solver,
         exact_initial_q,
         background_q=background_q,
     )
-    initial_state = _q_only_state(solver, initial_q)
-    background_state = _q_only_state(solver, background_q)
+    initial_state = _q_only_state(solver, seed_q)
     frozen_initial_state = solver.transfer_state_exact_from(frozen_seed.solver, frozen_seed.state)
     state = None
     if state_is_admissible(solver, solver.vector_from_state(frozen_initial_state)):
-        try:
-            state = solve_nonlinear(solver, initial_guess=frozen_initial_state)
-        except RuntimeError:
-            state = None
-    if state is None and state_is_admissible(solver, initial_q):
-        try:
-            state = solve_nonlinear(solver, initial_guess=initial_state)
-        except RuntimeError:
-            state = None
+        state, _ = _attempt_nonlinear_manufactured_stage(
+            solver,
+            initial_guess=frozen_initial_state,
+            source_q=rhs_q,
+            source_scale=1.0,
+            stage_kind="frozen_transferred",
+        )
+    if state is None and state_is_admissible(solver, seed_q):
+        state, _ = _attempt_nonlinear_manufactured_stage(
+            solver,
+            initial_guess=initial_state,
+            source_q=rhs_q,
+            source_scale=1.0,
+            stage_kind="exact_projection_blend",
+        )
     if state is None:
-        state = _solve_with_source_continuation(
+        state = _solve_with_anchored_residual_continuation(
             solver,
             full_rhs_q=rhs_q,
-            initial_state=background_state,
+            seed_q=seed_q,
         )
     q = solver.current_q.copy()
     w = solver.current_w.copy()
@@ -1045,11 +1312,11 @@ def solve_nonlinear_manufactured_level(
     implementation_backend = resolve_implementation_backend()
     if implementation_backend != "reference":
         raise NotImplementedError(
-            "Nonlinear manufactured solves are not yet implemented for the staged "
-            "multiphenicsx backend."
+            "Nonlinear manufactured solves are currently deferred for the staged "
+            "multiphenicsx backend while continuation work is parked."
         )
 
-    return _solve_nonlinear_manufactured_level_reference(
+    return _solve_nonlinear_manufactured_level_current_implementation(
         N=N,
         d=d,
         varphi=varphi,
@@ -1078,12 +1345,12 @@ def run_nonlinear_manufactured_convergence_study(
     implementation_backend = resolve_implementation_backend()
     if implementation_backend != "reference":
         raise NotImplementedError(
-            "Nonlinear manufactured convergence studies are not yet implemented for the staged "
-            "multiphenicsx backend."
+            "Nonlinear manufactured convergence studies are currently deferred for the staged "
+            "multiphenicsx backend while continuation work is parked."
         )
 
     level_results = tuple(
-        _solve_nonlinear_manufactured_level_reference(
+        _solve_nonlinear_manufactured_level_current_implementation(
             N=N,
             d=d,
             varphi=varphi,

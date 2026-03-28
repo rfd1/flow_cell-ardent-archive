@@ -12,6 +12,14 @@ pytest.importorskip("gmsh")
 pytest.importorskip("petsc4py")
 
 from flowcell.memo_backend.manufactured import (
+    _admissible_q_blend,
+    _attempt_nonlinear_manufactured_stage,
+    _background_q,
+    _configure_nonlinear_manufactured_solver,
+    _make_solver,
+    _nonlinear_exact_solution,
+    _project_exact_initial_state,
+    _q_only_state,
     run_manufactured_convergence_study,
     solve_manufactured_level,
     solve_nonlinear_manufactured_level,
@@ -45,6 +53,8 @@ _RATE_LOWER_BOUNDS = {
         "U_L": 1.25,
     },
 }
+
+
 def _assert_full_newton_only(level) -> None:
     assert len(level.solver.iteration_history) >= 1
     assert all(entry["linearization"] == "full_newton" for entry in level.solver.iteration_history)
@@ -96,7 +106,7 @@ def test_manufactured_dispatches_to_staged_multiphenics_backend(tmp_path, monkey
         assert np.isfinite(level.errors[field_name])
 
 
-@pytest.mark.skip(reason="reduced nonlinear manufactured continuation is still in progress")
+@pytest.mark.skip(reason="reduced nonlinear manufactured continuation is currently deferred")
 def test_manufactured_full_newton_single_level_smoke(tmp_path) -> None:
     level = solve_nonlinear_manufactured_level(
         N=1,
@@ -115,7 +125,7 @@ def test_manufactured_full_newton_single_level_smoke(tmp_path) -> None:
 def test_multiphenics_nonlinear_manufactured_is_not_yet_enabled(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("FLOWCELL_MEMO_IMPLEMENTATION_BACKEND", "multiphenicsx")
 
-    with pytest.raises(NotImplementedError, match="Nonlinear manufactured solves are not yet implemented"):
+    with pytest.raises(NotImplementedError, match="Nonlinear manufactured solves are currently deferred"):
         solve_nonlinear_manufactured_level(
             N=1,
             d=0,
@@ -123,6 +133,53 @@ def test_multiphenics_nonlinear_manufactured_is_not_yet_enabled(tmp_path, monkey
             refinement=0,
             mesh_output_dir=tmp_path / "multiphenics-nonlinear-d0-r0",
         )
+
+
+def test_nonlinear_manufactured_failed_stage_records_exception_and_restores_state(tmp_path) -> None:
+    solver = _make_solver(
+        N=1,
+        d=0,
+        varphi=0.1,
+        refinement=0,
+        mesh_output_dir=tmp_path / "nonlinear-stage-history",
+    )
+    exact = _nonlinear_exact_solution(solver)
+    rhs_q = _configure_nonlinear_manufactured_solver(
+        solver,
+        exact,
+        allow_dense_fallback=True,
+        residual_tol=1.0e-10,
+        max_it=40,
+    )
+    _, exact_initial_q = _project_exact_initial_state(solver, exact)
+    background_q = _background_q(solver)
+    seed_q = _admissible_q_blend(
+        solver,
+        exact_initial_q,
+        background_q=background_q,
+    )
+
+    solver.current_q = background_q.copy()
+    solver.current_w = np.zeros(solver.num_w_dofs, dtype=float)
+    solver.memo_q_source_vector = np.zeros_like(rhs_q)
+    solver.memo_manufactured_source_scale = 0.0
+
+    state, summary = _attempt_nonlinear_manufactured_stage(
+        solver,
+        initial_guess=_q_only_state(solver, seed_q),
+        source_q=rhs_q,
+        source_scale=1.0,
+        stage_kind="exception_probe",
+    )
+
+    assert state is None
+    assert summary["accepted"] is False
+    assert summary["stop_reason"] == "exception"
+    assert summary["exception"]
+    np.testing.assert_allclose(solver.current_q, background_q)
+    np.testing.assert_allclose(solver.current_w, np.zeros(solver.num_w_dofs, dtype=float))
+    np.testing.assert_allclose(solver.memo_q_source_vector, np.zeros_like(rhs_q))
+    assert solver.memo_manufactured_source_scale == pytest.approx(0.0)
 
 
 @pytest.mark.slow
@@ -146,7 +203,7 @@ def test_manufactured_frozen_linearized_convergence_rates_are_positive(tmp_path,
         assert study.slopes[field_name] > _RATE_LOWER_BOUNDS[d][field_name]
 
 
-@pytest.mark.skip(reason="reduced nonlinear manufactured continuation is still in progress")
+@pytest.mark.skip(reason="reduced nonlinear manufactured continuation is currently deferred")
 @pytest.mark.slow
 def test_manufactured_full_newton_finer_level_smoke(tmp_path) -> None:
     level = solve_nonlinear_manufactured_level(

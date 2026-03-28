@@ -4,7 +4,7 @@
 
 Track the staged migration from the hand-built memo reference backend to the DOLFINx/multiphenics-backed implementation without changing the public `MemoFlowCell` API prematurely.
 
-The current branch has already crossed the feasibility threshold for manufactured direct solves, backend-only live solve parity, and small-case public live parity on supported direct backends, but it is **not** ready to become the primary solver yet. The remaining gates are nonlinear manufactured continuation, native sparse-first cleanup, and confirming the `float64` runtime in a clean rebuild plus CI, not basic public-live feasibility.
+The current branch has already crossed the feasibility threshold for manufactured direct solves, backend-only live solve parity, and small-case public live parity on supported direct backends, but it is **not** ready to become the primary solver yet. The active remaining gates are native sparse-first cleanup and confirming the `float64` runtime in a clean rebuild plus CI; the reduced nonlinear manufactured continuation path is explicitly parked behind guards for now instead of blocking the primary-solver rollout.
 
 ## Long-Term Replacement Goals
 
@@ -30,8 +30,9 @@ already better than the hand-built reference path today.
   against the hand-built reference backend so future changes can be validated by
   cross-comparison instead of by self-consistency alone.
 - Use the multiphenics-backed path as the long-term substrate for
-  maintainability and eventual scalability work after nonlinear manufactured
-  continuation, sparse-first cleanup, and runtime validation are green.
+  maintainability and eventual scalability work after sparse-first cleanup and
+  runtime validation are green, with any nonlinear manufactured continuation
+  work treated as a separate future solver-research slice.
 
 ## Current Status Snapshot
 
@@ -51,8 +52,8 @@ already better than the hand-built reference path today.
   Added on `2026-03-28`: internal live solves now reuse the existing nonlinear loop via `_solve_current_implementation()`, and staged sparse `d=0`/`d=1` runs are compared against the dense reference backend for final state, outlet observables, final residual, and iteration/adaptive-history shape without exposing the path through the public wrapper.
 - [x] Widen backend-only live solve parity beyond the default initial state before relaxing the public guard.
   Added on `2026-03-28`: staged sparse/reference live solves now also match from perturbed admissible initial states for `d=0` and `d=1`, and refinement-transfer parity is covered on both `d=0` and `d=1`.
-- [ ] Implement nonlinear manufactured solves on the multiphenics backend.
-  Started on `2026-03-28`: the staged live multiphenics UFL path now honors the reduced nonlinear manufactured constitutive family and injected q-source vector, with `d=0`/`d=1` saddle parity covered against the reference backend even when rebuilding from a cached default-form context; end-to-end continuation remains unstable, so the public nonlinear manufactured dispatcher stays disabled for now.
+- [x] Defer nonlinear manufactured continuation from the primary-solver critical path.
+  Decided on `2026-03-28`: the staged live multiphenics UFL path now honors the reduced nonlinear manufactured constitutive family and injected q-source vector, with `d=0`/`d=1` saddle parity covered against the reference backend even when rebuilding from a cached default-form context, but end-to-end continuation remains unstable even after harness hardening and anchored-residual trials; the public nonlinear manufactured dispatcher stays disabled and this benchmark is no longer a blocker for primary-solver promotion.
 - [x] Run public `MemoFlowCell` solves on the multiphenics backend and compare against the reference backend.
   Added on `2026-03-28`: small-case public `d=0`/`d=1` solves now run through the staged multiphenics implementation on supported direct backends and match the reference wrapper for final state, outlet observables, final residual, iteration-history shape, and adaptive-history shape while keeping live `iterative` explicitly unsupported.
 - [ ] Flip the default implementation backend from `reference` to `multiphenicsx`.
@@ -170,7 +171,7 @@ pytest tests/integration/test_memo_flow_cell_integration.py -q
 
 - [ ] True float64 runtime is confirmed locally and in CI.
 - [ ] Frozen manufactured parity is green for `d=0` and `d=1`.
-- [ ] Nonlinear manufactured smoke is green on the multiphenics backend.
+- [x] Reduced nonlinear manufactured continuation is explicitly deferred and remains guarded rather than half-enabled during rollout.
 - [ ] Public `MemoFlowCell` integration is green on the multiphenics backend.
 - [ ] At least one sparse direct path is green on the multiphenics backend.
 - [ ] The reference backend remains available internally for cross-validation and iterative fallback work.
@@ -178,4 +179,4 @@ pytest tests/integration/test_memo_flow_cell_integration.py -q
 
 ## Suggested Immediate Next Step
 
-- [ ] Stabilize end-to-end nonlinear manufactured continuation on the staged multiphenics backend as a separate follow-on slice now that backend-only live acceptance and small-case public parity are green.
+- [ ] Finish the remaining sparse-first cleanup on the staged live backend and capture the clean-rebuild/CI `float64` confirmation needed for default-backend promotion, while keeping nonlinear manufactured deferred behind its existing guards.

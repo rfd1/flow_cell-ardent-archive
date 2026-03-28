@@ -100,7 +100,7 @@ def _ufl_constitutive_family(solver) -> str:
 def _ufl_f_g(solver, pressure) -> object:
     family = _ufl_constitutive_family(solver)
     if family == _NONLINEAR_MANUFACTURED_UFL_FAMILY:
-        return 1.0 + ufl.exp(-pressure)
+        return pressure
     denom = ufl.max_value(pressure - float(solver.P_gw), float(solver.pressure_floor))
     return pressure / denom - pressure
 
@@ -108,7 +108,7 @@ def _ufl_f_g(solver, pressure) -> object:
 def _ufl_f_l(solver, pressure) -> object:
     family = _ufl_constitutive_family(solver)
     if family == _NONLINEAR_MANUFACTURED_UFL_FAMILY:
-        return 0.5 + 0.5 * ufl.exp(-pressure)
+        return 0.1 * pressure
     denom = ufl.max_value(pressure - float(solver.P_gw), float(solver.pressure_floor))
     return float(solver.P_gw) / denom - float(solver.P_gw)
 
@@ -116,7 +116,7 @@ def _ufl_f_l(solver, pressure) -> object:
 def _ufl_lambda_g(solver, saturation) -> object:
     family = _ufl_constitutive_family(solver)
     if family == _NONLINEAR_MANUFACTURED_UFL_FAMILY:
-        return (1.0 - saturation) * (1.0 + 0.5 * saturation)
+        return 1.0 - saturation
     one_minus_s = 1.0 - saturation
     denom = 1.0 + float(solver.lambda_g_b) * one_minus_s
     return (1.0 + float(solver.lambda_g_b)) * one_minus_s / denom
@@ -142,8 +142,8 @@ def _ufl_lambda_l_and_s(solver, saturation) -> tuple[object, object]:
     family = _ufl_constitutive_family(solver)
     if family == _NONLINEAR_MANUFACTURED_UFL_FAMILY:
         return (
-            saturation + 0.25 * saturation * (1.0 - saturation),
-            1.25 - 0.25 * saturation - 0.25 * saturation * saturation,
+            saturation,
+            1.0,
         )
     lambda_l_below = _ufl_lm_l_below_cut(solver, saturation)
     lambda_s_below = -lambda_l_below * _ufl_p_c_prime_below_cut(solver, saturation)

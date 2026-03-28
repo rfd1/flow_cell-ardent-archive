@@ -8,6 +8,7 @@ import matplotlib.tri as mtri
 import numpy as np
 
 from flowcell.memo_backend.assembly import (
+    assemble_forced_nonlinear_q_residual,
     assemble_gateaux_matrix,
     assemble_gateaux_matrix_fd,
     assemble_nonlinear_q_vector,
@@ -25,6 +26,13 @@ from flowcell.memo_backend.model import IterationParameters, MemoState, Paramete
 from flowcell.solver_diagnostics import IterationControls, OutletObservables
 
 _MU_MARGIN_EPS = 1.0e-12
+
+
+def _iteration_context_diagnostics(solver) -> dict[str, float]:
+    source_scale = getattr(solver, "memo_manufactured_source_scale", None)
+    if source_scale is None:
+        return {}
+    return {"manufactured_source_scale": float(source_scale)}
 
 
 @dataclass(frozen=True)
@@ -390,14 +398,29 @@ def state_from_q_vector(
     )
 
 
+def _set_current_state_from_q(solver, q: np.ndarray) -> MemoState:
+    state = state_from_q_vector(solver, q)
+    solver.current_q = q.copy()
+    solver.current_w = w_vector_from_state(solver, state)
+    return state
+
+
 def residual_array(solver, q: np.ndarray | None = None) -> np.ndarray:
     if q is None:
         if solver.current_q is None:
             raise RuntimeError("No current solution available")
         q = solver.current_q
-    nonlinear_q = assemble_nonlinear_q_vector(solver, q)
-    w = reconstruct_w_from_nonlinear_q(solver, nonlinear_q)
-    reduced_q = nonlinear_q + solver.B.T @ w
+    return _residual_array_from_q(solver, q, include_source=True)
+
+
+def _residual_array_from_q(solver, q: np.ndarray, *, include_source: bool) -> np.ndarray:
+    q_residual = (
+        assemble_forced_nonlinear_q_residual(solver, q)
+        if include_source
+        else assemble_nonlinear_q_vector(solver, q)
+    )
+    w = reconstruct_w_from_nonlinear_q(solver, q_residual)
+    reduced_q = q_residual + solver.B.T @ w
     reduced_w = solver.ell - solver.B @ q
     return np.concatenate([reduced_q, reduced_w])
 
@@ -1080,6 +1103,12 @@ def solver_diagnostics(solver, state: MemoState | None = None) -> dict[str, floa
         diagnostics.update(solver.latest_parameter_diagnostics)
     if solver.latest_linear_solve_diagnostics:
         diagnostics.update(solver.latest_linear_solve_diagnostics)
+    source_scale = getattr(solver, "memo_manufactured_source_scale", None)
+    if source_scale is not None:
+        diagnostics["manufactured_source_scale"] = float(source_scale)
+    stage_history = getattr(solver, "memo_manufactured_stage_history", None)
+    if stage_history is not None:
+        diagnostics["manufactured_stage_count"] = len(stage_history)
     return diagnostics
 
 
@@ -1127,6 +1156,7 @@ def backtracking_search(
                 "nu": params.nu,
                 "linearization": linearization,
                 "armijo_satisfied": False,
+                **_iteration_context_diagnostics(solver),
                 **(parameter_diagnostics or {}),
             }
         )
@@ -1236,11 +1266,10 @@ def _solve_current_implementation(solver, initial_guess: MemoState | None = None
     solver.latest_parameter_diagnostics = None
     solver.latest_linear_solve_diagnostics = None
     theta_previous = solver.theta_initial
+    _set_current_state_from_q(solver, q)
     residual_norm = float(np.linalg.norm(residual_array(solver, q)))
     if residual_norm < solver.residual_tol:
-        state = state_from_q_vector(solver, q)
-        solver.current_q = q.copy()
-        solver.current_w = w_vector_from_state(solver, state)
+        state = _set_current_state_from_q(solver, q)
         compute_dimensionless_outlet_velocities(solver, state.U_G, state.U_L)
         compute_s_out(solver, state.T)
         get_mass_balance_error_mixed(solver, state)
@@ -1345,6 +1374,7 @@ def _solve_current_implementation(solver, initial_guess: MemoState | None = None
                 "linear_w_norm": float(np.linalg.norm(used_linear_w)),
                 "armijo_satisfied": armijo_satisfied,
                 "linearization": linearization_used,
+                **_iteration_context_diagnostics(solver),
                 **used_parameter_diagnostics,
                 **used_linear_solve_diagnostics,
                 **margins,
@@ -1363,11 +1393,13 @@ def _solve_current_implementation(solver, initial_guess: MemoState | None = None
                 "nu": used_params.nu,
                 "linearization": linearization_used,
                 "armijo_satisfied": armijo_satisfied,
+                **_iteration_context_diagnostics(solver),
                 **used_parameter_diagnostics,
                 **used_linear_solve_diagnostics,
             }
         )
         q = q_new
+        _set_current_state_from_q(solver, q)
         residual_norm = new_residual
         theta_previous = requested_params.theta
         if should_stop:
@@ -1375,9 +1407,7 @@ def _solve_current_implementation(solver, initial_guess: MemoState | None = None
     else:
         raise RuntimeError("Memo outer iteration did not converge within the iteration limit")
 
-    state = state_from_q_vector(solver, q)
-    solver.current_q = q.copy()
-    solver.current_w = w_vector_from_state(solver, state)
+    state = _set_current_state_from_q(solver, q)
     compute_dimensionless_outlet_velocities(solver, state.U_G, state.U_L)
     compute_s_out(solver, state.T)
     get_mass_balance_error_mixed(solver, state)

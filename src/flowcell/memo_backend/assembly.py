@@ -1018,6 +1018,74 @@ def _project_native_solution_to_reference(solver, solution: np.ndarray, native_m
     ).reshape(-1)
 
 
+_ITERATIVE_TRUE_RESIDUAL_ATOL = 1.0e-10
+_ITERATIVE_TRUE_RESIDUAL_RTOL = 1.0e-12
+_ITERATIVE_REFINEMENT_MAX_STEPS = 2
+
+
+def _petsc_algebraic_residual(
+    matrix: PETSc.Mat,
+    solution: np.ndarray,
+    rhs: np.ndarray,
+) -> tuple[np.ndarray, float]:
+    x = matrix.createVecRight()
+    y = matrix.createVecLeft()
+    try:
+        x.getArray(readonly=False)[:] = np.asarray(solution, dtype=PETSc.ScalarType)
+        matrix.mult(x, y)
+        residual = np.asarray(rhs, dtype=float) - np.asarray(y.getArray(readonly=True), dtype=float)
+        return residual.copy(), float(np.linalg.norm(residual))
+    finally:
+        _destroy_petsc_object(x)
+        _destroy_petsc_object(y)
+
+
+def _refine_iterative_solution(
+    matrix: PETSc.Mat,
+    rhs: np.ndarray,
+    solution: np.ndarray,
+    diagnostics: dict[str, float | int | str | bool | None],
+    *,
+    solve_correction,
+) -> tuple[np.ndarray, dict[str, float | int | str | bool | None]]:
+    rhs = np.asarray(rhs, dtype=float)
+    refined = np.asarray(solution, dtype=float).copy()
+    target = max(_ITERATIVE_TRUE_RESIDUAL_ATOL, _ITERATIVE_TRUE_RESIDUAL_RTOL * float(np.linalg.norm(rhs)))
+    residual, residual_norm = _petsc_algebraic_residual(matrix, refined, rhs)
+
+    diagnostics = dict(diagnostics)
+    diagnostics["linear_algebraic_residual_target"] = target
+    diagnostics["linear_algebraic_residual_norm"] = residual_norm
+
+    steps = 0
+    while residual_norm > target and steps < _ITERATIVE_REFINEMENT_MAX_STEPS:
+        success, correction, failure_reason = solve_correction(residual)
+        if not success or not bool(np.isfinite(correction).all()):
+            if failure_reason is not None:
+                diagnostics["linear_iterative_refinement_failure_reason"] = str(failure_reason)
+            break
+
+        candidate = refined + correction
+        candidate_residual, candidate_norm = _petsc_algebraic_residual(matrix, candidate, rhs)
+        if not np.isfinite(candidate_norm):
+            diagnostics["linear_iterative_refinement_failure_reason"] = "nonfinite_residual"
+            break
+        if candidate_norm >= residual_norm:
+            diagnostics["linear_iterative_refinement_failure_reason"] = "no_residual_improvement"
+            break
+
+        refined = candidate
+        residual = candidate_residual
+        residual_norm = candidate_norm
+        steps += 1
+
+    diagnostics["linear_iterative_refinement_applied"] = steps > 0
+    diagnostics["linear_iterative_refinement_steps"] = steps
+    diagnostics["linear_iterative_refinement_success"] = residual_norm <= target
+    diagnostics["linear_algebraic_residual_norm"] = residual_norm
+    return refined, diagnostics
+
+
 def _augment_native_linear_solve_diagnostics(
     diagnostics: dict[str, float | int | str | bool | None],
     native_metadata,
@@ -1277,7 +1345,9 @@ def _solve_with_iterative_ksp(
     rhs_arr[:] = rhs
     sol_vec.set(0.0)
 
-    def _run_fieldsplit_attempt() -> tuple[bool, np.ndarray, dict[str, float | int | str | bool | None]]:
+    def _run_fieldsplit_solve(
+        rhs_override: np.ndarray,
+    ) -> tuple[bool, np.ndarray, int | None, int | None, str | None, str]:
         prefix = f"{solver.options_prefix}iterative_"
         q_is, w_is, split_layout = _create_saddle_field_ises(solver)
         ksp = PETSc.KSP().create(PETSc.COMM_SELF)
@@ -1302,6 +1372,8 @@ def _solve_with_iterative_ksp(
         }
         option_keys = _apply_prefixed_petsc_options(prefix, merged_options)
 
+        rhs_arr[:] = rhs_override
+        sol_vec.set(0.0)
         reason: int | None = None
         exception: str | None = None
         iterations: int | None = None
@@ -1323,6 +1395,10 @@ def _solve_with_iterative_ksp(
             _destroy_petsc_object(w_is)
 
         success = reason is not None and reason > 0 and bool(np.isfinite(solution).all())
+        return success, solution, reason, iterations, exception, split_layout
+
+    def _run_fieldsplit_attempt() -> tuple[bool, np.ndarray, dict[str, float | int | str | bool | None]]:
+        success, solution, reason, iterations, exception, split_layout = _run_fieldsplit_solve(rhs)
         diagnostics = _iterative_linear_solve_diagnostics(
             solver,
             strategy="gmres_fieldsplit_schur",
@@ -1332,12 +1408,34 @@ def _solve_with_iterative_ksp(
             fieldsplit_layout=split_layout,
             exception=exception,
         )
+
+        def _solve_fieldsplit_correction(
+            residual: np.ndarray,
+        ) -> tuple[bool, np.ndarray, str | None]:
+            correction_success, correction_solution, correction_reason, _, correction_exception, _ = (
+                _run_fieldsplit_solve(residual)
+            )
+            return (
+                correction_success,
+                correction_solution,
+                correction_exception or _ksp_reason_name(correction_reason),
+            )
+
+        if success:
+            solution, diagnostics = _refine_iterative_solution(
+                matrix,
+                rhs,
+                solution,
+                diagnostics,
+                solve_correction=_solve_fieldsplit_correction,
+            )
         return success, solution, diagnostics
 
-    def _run_shifted_factor_retry() -> tuple[bool, np.ndarray, dict[str, float | int | str | bool | None]]:
+    def _run_shifted_factor_solve(
+        rhs_override: np.ndarray,
+    ) -> tuple[bool, np.ndarray, int | None, int | None, str | None, str]:
         preconditioner_matrix = matrix.duplicate(copy=True)
         preconditioner_matrix.shift(_ITERATIVE_SHIFTED_PRECONDITIONER_DIAGONAL)
-
         ksp = PETSc.KSP().create(PETSc.COMM_SELF)
         ksp.setOperators(matrix, preconditioner_matrix)
         ksp.setType("gmres")
@@ -1349,6 +1447,8 @@ def _solve_with_iterative_ksp(
         if explicit_factor is not None:
             pc.setFactorSolverType(str(explicit_factor))
 
+        rhs_arr[:] = rhs_override
+        sol_vec.set(0.0)
         reason: int | None = None
         exception: str | None = None
         iterations: int | None = None
@@ -1367,16 +1467,42 @@ def _solve_with_iterative_ksp(
             _destroy_petsc_object(preconditioner_matrix)
 
         success = reason is not None and reason > 0 and bool(np.isfinite(solution).all())
+        factor_solver_used = str(explicit_factor) if explicit_factor is not None else "petsc_lu"
+        return success, solution, reason, iterations, exception, factor_solver_used
+
+    def _run_shifted_factor_retry() -> tuple[bool, np.ndarray, dict[str, float | int | str | bool | None]]:
+        success, solution, reason, iterations, exception, factor_solver_used = _run_shifted_factor_solve(rhs)
         diagnostics = _iterative_linear_solve_diagnostics(
             solver,
             strategy="gmres_lu_shifted_pmat_retry",
             reason=reason,
             iterations=iterations,
             retry_used=True,
-            factor_solver_used=str(explicit_factor) if explicit_factor is not None else "petsc_lu",
+            factor_solver_used=factor_solver_used,
             preconditioner_diagonal_shift=_ITERATIVE_SHIFTED_PRECONDITIONER_DIAGONAL,
             exception=exception,
         )
+
+        def _solve_shifted_factor_correction(
+            residual: np.ndarray,
+        ) -> tuple[bool, np.ndarray, str | None]:
+            correction_success, correction_solution, correction_reason, _, correction_exception, _ = (
+                _run_shifted_factor_solve(residual)
+            )
+            return (
+                correction_success,
+                correction_solution,
+                correction_exception or _ksp_reason_name(correction_reason),
+            )
+
+        if success:
+            solution, diagnostics = _refine_iterative_solution(
+                matrix,
+                rhs,
+                solution,
+                diagnostics,
+                solve_correction=_solve_shifted_factor_correction,
+            )
         return success, solution, diagnostics
 
     success, solution, diagnostics = _run_fieldsplit_attempt()

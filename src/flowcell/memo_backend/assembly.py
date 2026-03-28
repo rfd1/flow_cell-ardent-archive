@@ -1067,6 +1067,32 @@ def _iterative_linear_solve_diagnostics(
     return diagnostics
 
 
+def _merge_direct_failure_into_dense_diagnostics(
+    dense_diagnostics: dict[str, float | int | str | bool | None],
+    failed_diagnostics: dict[str, float | int | str | bool | None] | None,
+    *,
+    requested_backend: str,
+) -> dict[str, float | int | str | bool | None]:
+    merged = dict(dense_diagnostics)
+    merged["dense_fallback_used"] = True
+    merged["linear_backend_requested"] = requested_backend
+    if failed_diagnostics is None:
+        return merged
+
+    field_mapping = {
+        "linear_backend_used": "linear_retry_backend_used",
+        "linear_factor_solver_used": "linear_retry_factor_solver_used",
+        "linear_ksp_reason": "linear_retry_ksp_reason",
+        "linear_ksp_reason_name": "linear_retry_ksp_reason_name",
+        "linear_ksp_exception": "linear_retry_ksp_exception",
+    }
+    for source_key, target_key in field_mapping.items():
+        value = failed_diagnostics.get(source_key)
+        if value is not None:
+            merged[target_key] = value
+    return merged
+
+
 def _merge_iterative_attempt_history(
     diagnostics: dict[str, float | int | str | bool | None],
     *,
@@ -1191,6 +1217,7 @@ def _solve_with_petsc_ksp(
         "linear_solve_retry_used": retry_used,
         "linear_ksp_reason": reason,
         "linear_ksp_reason_name": _ksp_reason_name(reason),
+        "dense_fallback_used": False,
     }
     if exception is not None:
         diagnostics["linear_ksp_exception"] = exception
@@ -1507,6 +1534,11 @@ def solve_linear_system(
             retry_used=True,
             attempt_index=len(_sparse_factor_candidates(solver)),
             use_solver_storage=False,
+        )
+        diagnostics = _merge_direct_failure_into_dense_diagnostics(
+            diagnostics,
+            last_diagnostics,
+            requested_backend="sparse",
         )
         solver.latest_linear_solve_diagnostics = diagnostics
         return solution

@@ -42,7 +42,7 @@ from flowcell.memo_backend.manufactured import (
     _configure_nonlinear_manufactured_solver,
     _background_q,
     _frozen_exact_solution,
-    _make_solver,
+    _make_solver as _make_manufactured_solver,
     _nonlinear_exact_solution,
     _project_exact_initial_state,
     solve_manufactured_level,
@@ -59,6 +59,7 @@ from flowcell.memo_backend.model import IterationParameters
 from flowcell.memo_backend.runtime import available_sparse_factor_solvers
 from flowcell.memo_backend.solve import (
     _attempt_linearized_step,
+    _dense_saddle_factory_for_current_implementation,
     _parameter_update_diagnostics,
     _solve_current_implementation,
 )
@@ -86,6 +87,12 @@ def _scaled_live_kwargs() -> dict:
     params = MemoParameters()
     params.scale()
     return params.make_kwargs()
+
+
+def _make_solver(*args, **kwargs):
+    solver = _make_manufactured_solver(*args, **kwargs)
+    solver.memo_requested_implementation_backend = "reference"
+    return solver
 
 
 def _make_live_solver(
@@ -116,6 +123,7 @@ def _make_live_solver(
         mesh_output_dir=mesh_output_dir,
         **_scaled_live_kwargs(),
     )
+    solver.memo_requested_implementation_backend = "reference"
     if linear_solver_backend == "dense":
         solver.memo_linear_solver_backend = "dense"
         solver.memo_factor_solver_type = None
@@ -137,7 +145,7 @@ def _make_live_solver(
         raise ValueError(f"Unsupported live parity linear_solver_backend={linear_solver_backend!r}")
     if petsc_options is not None:
         solver.petsc_options = dict(petsc_options)
-    solver.memo_allow_dense_fallback = True
+    solver.memo_allow_dense_fallback = False
     return solver
 
 
@@ -1112,6 +1120,21 @@ def test_experimental_live_sparse_linear_step_matches_reference_memo_fallback(tm
         experimental_step.linear_solve_diagnostics.get("linear_solution_ordering")
         == "reference_projected_from_multiphenicsx_reduced"
     )
+
+
+@pytest.mark.parametrize("d", [0, 1])
+def test_experimental_live_sparse_path_disables_dense_fallback_factory(tmp_path, d: int) -> None:
+    solver = _make_live_solver(
+        d=d,
+        linear_solver_backend="sparse",
+        mesh_output_dir=tmp_path / f"live-no-dense-fallback-d{d}",
+    )
+    solver.memo_requested_implementation_backend = "multiphenicsx"
+
+    q = _perturbed_admissible_q(solver)
+    params = IterationParameters(theta=1.0, mu=0.0, nu=0.0)
+
+    assert _dense_saddle_factory_for_current_implementation(solver, q, params) is None
 
 
 @pytest.mark.parametrize(

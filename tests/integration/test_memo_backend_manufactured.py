@@ -135,7 +135,8 @@ def test_multiphenics_nonlinear_manufactured_is_not_yet_enabled(tmp_path, monkey
         )
 
 
-def test_nonlinear_manufactured_failed_stage_records_exception_and_restores_state(tmp_path) -> None:
+def test_nonlinear_manufactured_failed_stage_records_exception_and_restores_state(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("FLOWCELL_MEMO_IMPLEMENTATION_BACKEND", "reference")
     solver = _make_solver(
         N=1,
         d=0,
@@ -253,10 +254,11 @@ def test_manufactured_frozen_linearized_sparse_full_ladder_rates(tmp_path, d: in
 
 
 @pytest.mark.slow
-def test_manufactured_frozen_linearized_iterative_single_level(tmp_path) -> None:
+def test_manufactured_frozen_linearized_iterative_single_level(tmp_path, monkeypatch) -> None:
     """Verify the iterative (GMRES + fieldsplit) backend produces a correct
     manufactured solution on a single coarse mesh level."""
 
+    monkeypatch.setenv("FLOWCELL_MEMO_IMPLEMENTATION_BACKEND", "reference")
     level = solve_manufactured_level(
         N=1,
         d=0,
@@ -273,10 +275,11 @@ def test_manufactured_frozen_linearized_iterative_single_level(tmp_path) -> None
 
 
 @pytest.mark.slow
-def test_manufactured_iterative_refinement_reduces_errors(tmp_path) -> None:
+def test_manufactured_iterative_refinement_reduces_errors(tmp_path, monkeypatch) -> None:
     """Verify that mesh refinement under the iterative backend reduces errors,
     confirming convergence behaviour matches the direct-solver path."""
 
+    monkeypatch.setenv("FLOWCELL_MEMO_IMPLEMENTATION_BACKEND", "reference")
     coarse = solve_manufactured_level(
         N=1,
         d=0,

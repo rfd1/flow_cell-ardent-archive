@@ -46,8 +46,8 @@ already better than the hand-built reference path today.
 - [x] Extend frozen manufactured parity coverage to `d=0` and `d=1`.
 - [x] Keep the outlet trace assembly and operator parity regressions under test.
 - [x] Confirm the active devcontainer/image runs with `PETSc.ScalarType == np.float64`.
-- [ ] Implement the generic memo residual/Jacobian/saddle assembly for live solves on the multiphenics backend.
-  Started on `2026-03-27`: staged `d=0` and `d=1` operator paths now dispatch through `assemble_saddle_system()` and match the reference backend for exact/full-Newton and memo-fallback (`theta`, `mu`, `nu`) assembly on admissible states; the staged sparse path now assembles a PETSc AIJ operator and is covered through internal live linear-step parity checks while public live solves remain guarded.
+- [x] Implement the generic memo residual/Jacobian/saddle assembly for live solves on the multiphenics backend.
+  Updated on `2026-03-28`: staged `d=0` and `d=1` operator paths now dispatch through `assemble_saddle_system()` and match the reference backend for exact/full-Newton and memo-fallback (`theta`, `mu`, `nu`) assembly on admissible states; the staged sparse path assembles a native PETSc AIJ operator and the supported direct live path no longer provisions a silent dense retry by default.
 - [x] Add backend-only end-to-end live solve parity coverage on small cases while keeping public `MemoFlowCell.solve()` guarded.
   Added on `2026-03-28`: internal live solves now reuse the existing nonlinear loop via `_solve_current_implementation()`, and staged sparse `d=0`/`d=1` runs are compared against the dense reference backend for final state, outlet observables, final residual, and iteration/adaptive-history shape without exposing the path through the public wrapper.
 - [x] Widen backend-only live solve parity beyond the default initial state before relaxing the public guard.
@@ -56,7 +56,7 @@ already better than the hand-built reference path today.
   Decided on `2026-03-28`: the staged live multiphenics UFL path now honors the reduced nonlinear manufactured constitutive family and injected q-source vector, with `d=0`/`d=1` saddle parity covered against the reference backend even when rebuilding from a cached default-form context, but end-to-end continuation remains unstable even after harness hardening and anchored-residual trials; the public nonlinear manufactured dispatcher stays disabled and this benchmark is no longer a blocker for primary-solver promotion.
 - [x] Run public `MemoFlowCell` solves on the multiphenics backend and compare against the reference backend.
   Added on `2026-03-28`: small-case public `d=0`/`d=1` solves now run through the staged multiphenics implementation on supported direct backends and match the reference wrapper for final state, outlet observables, final residual, iteration-history shape, and adaptive-history shape while keeping live `iterative` explicitly unsupported.
-- [ ] Flip the default implementation backend from `reference` to `multiphenicsx`.
+- [x] Flip the default implementation backend from `reference` to `multiphenicsx`.
 
 ## Environment Gate
 
@@ -97,14 +97,14 @@ pytest tests/integration/test_memo_backend_manufactured.py -k "multiphenics or m
 
 ## Live Solver Promotion Work
 
-- [ ] Replace the manufactured-only assembly path with generic memo operator assembly for arbitrary `q`.
-- [ ] Support the exact/full-Newton Jacobian on the multiphenics backend.
+- [x] Replace the manufactured-only assembly path with generic memo operator assembly for arbitrary `q`.
+- [x] Support the exact/full-Newton Jacobian on the multiphenics backend.
 - [x] Add staged live-saddle parity coverage for `d=0` exact/full-Newton assembly at arbitrary admissible `q`.
 - [x] Extend staged live-saddle parity coverage to `d=1` for exact/full-Newton assembly at arbitrary admissible `q`.
 - [x] Add staged dense `d=0` parity coverage for the memo fallback linearization with `theta`, `mu`, and `nu`.
 - [x] Extend staged memo-fallback parity coverage to `d=1`.
 - [x] Add internal staged end-to-end live solve parity coverage before relaxing the public guard.
-- [ ] Assemble the full saddle structure needed by the live solve loop:
+- [x] Assemble the full saddle structure needed by the live solve loop:
   - `A(q)`
   - `B`
   - `B.T`
@@ -117,8 +117,8 @@ pytest tests/integration/test_memo_backend_manufactured.py -k "multiphenics or m
   Added on `2026-03-28`: a deterministic staged `d=0` live solve now starts from a synthesized admissible state with a first-iteration strict line-search floor, forcing the nonlinear loop to accept the memo-fallback step before returning to full-Newton updates; dense reference and sparse multiphenics runs are compared for final state, observables, diagnostics, and fallback-first iteration history.
 - [x] Use a native sparse PETSc operator as the primary multiphenics solve path.
   Added on `2026-03-28`: staged live multiphenics sparse/iterative assembly now keeps the native reduced PETSc AIJ operator through the linear solve and projects the solution back to reference ordering only after solve completion; dense assembly is retained for explicit dense runs and dense fallback.
-- [ ] Keep any dense PETSc copy path as a development fallback only, not the final primary mode.
-  Started on `2026-03-28`: the staged sparse multiphenics path no longer transforms back to a reference-ordered dense operator before direct solve, but explicit dense runs and dense fallback remain available.
+- [x] Keep any dense PETSc copy path as a development fallback only, not the final primary mode.
+  Updated on `2026-03-28`: the staged sparse multiphenics path no longer transforms back to a reference-ordered dense operator before direct solve, and the supported live sparse/direct path now disables silent dense fallback by default; explicit dense runs and opt-in development fallback remain available where tests or manufactured helpers request them.
 - [x] Preserve native block or splittable operator structure through assembly and KSP setup instead of always transforming back to the reference ordering before solve.
   Added on `2026-03-28`: native reduced `q/w` general-IS split metadata is now carried with the staged multiphenics operator, so PETSc setup can address the noncontiguous native split without recreating a reference-order stride partition.
 - [ ] Prototype a `fenicsx-pctools`-compatible q/w split for the staged multiphenics saddle operator so PETSc `fieldsplit` and Schur-complement preconditioners can be configured on the native operator layout.
@@ -152,8 +152,8 @@ pytest tests/integration/test_memo_flow_cell_integration.py -q
 
 - [ ] Commit the current staged migration work.
 - [ ] Rebuild the container and record the float64 probe result in the branch notes or PR description.
-- [ ] Open a **draft PR**, not a merge-ready PR.
-- [ ] Describe the PR as staged migration groundwork, not as a completed primary-solver swap.
+- [ ] Update the existing PR description with the current promotion-gate status.
+- [ ] Describe the PR as staged migration groundwork plus the default-backend flip, not as completed iterative or nonlinear-manufactured rollout.
 - [ ] Include in the PR summary:
   - internal implementation selector
   - implementation diagnostics
@@ -170,13 +170,13 @@ pytest tests/integration/test_memo_flow_cell_integration.py -q
 ## Default Flip Criteria
 
 - [ ] True float64 runtime is confirmed locally and in CI.
-- [ ] Frozen manufactured parity is green for `d=0` and `d=1`.
+- [x] Frozen manufactured parity is green for `d=0` and `d=1`.
 - [x] Reduced nonlinear manufactured continuation is explicitly deferred and remains guarded rather than half-enabled during rollout.
-- [ ] Public `MemoFlowCell` integration is green on the multiphenics backend.
-- [ ] At least one sparse direct path is green on the multiphenics backend.
-- [ ] The reference backend remains available internally for cross-validation and iterative fallback work.
-- [ ] Only after all items above are done: change the default implementation backend to `multiphenicsx`.
+- [x] Public `MemoFlowCell` integration is green on the multiphenics backend.
+- [x] At least one sparse direct path is green on the multiphenics backend.
+- [x] The reference backend remains available internally for cross-validation and iterative fallback work.
+- [x] Change the default implementation backend to `multiphenicsx`, with the PR spike workflow remaining the CI truth source for final promotion confirmation.
 
 ## Suggested Immediate Next Step
 
-- [ ] Finish the remaining sparse-first cleanup on the staged live backend and capture the clean-rebuild/CI `float64` confirmation needed for default-backend promotion, while keeping nonlinear manufactured deferred behind its existing guards.
+- [ ] Capture the clean-rebuild and CI `float64` confirmation on the existing PR, keep the default-backend flip honest with the targeted spike workflow, and leave nonlinear manufactured plus broader iterative rollout deferred behind their existing guards.

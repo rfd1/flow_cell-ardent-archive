@@ -29,7 +29,11 @@ from flowcell.memo_backend.assembly import (
 from flowcell.memo_backend.constitutive import compute_parameter_estimates
 from flowcell.memo_backend.model import IterationParameters
 from flowcell.memo_backend.solve import fraction_to_boundary_scale
-from flowcell.memo_backend.runtime import resolve_kernel_backend, resolve_linear_solver_backend
+from flowcell.memo_backend.runtime import (
+    resolve_implementation_backend,
+    resolve_kernel_backend,
+    resolve_linear_solver_backend,
+)
 from flowcell.memo_flow_cell import MemoFlowCell, MemoIterationControls, MemoParameters
 
 
@@ -62,13 +66,16 @@ def _build_solver(
 ) -> MemoFlowCell:
     os.environ["FLOWCELL_MEMO_KERNEL_BACKEND"] = backend
     os.environ["FLOWCELL_MEMO_LINEAR_SOLVER_BACKEND"] = linear_backend
-    return MemoFlowCell(
+    solver = MemoFlowCell(
         N=N,
         d=d,
         controls=_controls(nu_fixed=nu_fixed),
         mesh_output_dir=tmp_path / f"{backend}-{linear_backend}-N{N}-d{d}",
         **_scaled_kwargs(),
     )
+    solver.validation_backend.memo_requested_implementation_backend = "reference"
+    solver.validation_backend.memo_allow_dense_fallback = True
+    return solver
 
 
 def _assert_estimates_close(lhs, rhs) -> None:
@@ -280,10 +287,13 @@ def test_runtime_defaults_prefer_native_and_sparse(monkeypatch) -> None:
 
     monkeypatch.delenv("FLOWCELL_MEMO_KERNEL_BACKEND", raising=False)
     monkeypatch.delenv("FLOWCELL_MEMO_LINEAR_SOLVER_BACKEND", raising=False)
+    monkeypatch.delenv("FLOWCELL_MEMO_IMPLEMENTATION_BACKEND", raising=False)
 
+    implementation_backend = resolve_implementation_backend()
     kernel_backend, native_module = resolve_kernel_backend()
     linear_backend, factor_solver = resolve_linear_solver_backend()
 
+    assert implementation_backend == "multiphenicsx"
     assert kernel_backend == "native"
     assert native_module is not None
     assert linear_backend == "sparse"
@@ -305,6 +315,8 @@ def test_default_sparse_runtime_returns_finite_first_step_on_higher_order_refine
         mesh_output_dir=tmp_path / "default-higher-order",
         **_scaled_kwargs(),
     )
+    solver.validation_backend.memo_requested_implementation_backend = "reference"
+    solver.validation_backend.memo_allow_dense_fallback = True
     delta_q, alpha, diagnostics = _first_linear_step(solver.validation_backend)
 
     assert np.isfinite(delta_q).all()
@@ -326,6 +338,8 @@ def test_sparse_runtime_retries_from_mumps_to_superlu_dist_on_reproducer(tmp_pat
         **_scaled_kwargs(),
     )
     backend = solver.validation_backend
+    backend.memo_requested_implementation_backend = "reference"
+    backend.memo_allow_dense_fallback = True
     backend.memo_sparse_factor_solver_candidates = ("mumps", "superlu_dist")
     attempts = _mock_linear_solve_attempts(
         monkeypatch,
@@ -356,6 +370,8 @@ def test_dense_qr_fallback_is_used_when_sparse_factor_candidates_fail(tmp_path, 
         **_scaled_kwargs(),
     )
     backend = solver.validation_backend
+    backend.memo_requested_implementation_backend = "reference"
+    backend.memo_allow_dense_fallback = True
     backend.memo_sparse_factor_solver_candidates = ("mumps",)
     attempts = _mock_linear_solve_attempts(
         monkeypatch,
@@ -372,6 +388,11 @@ def test_dense_qr_fallback_is_used_when_sparse_factor_candidates_fail(tmp_path, 
     assert diagnostics["linear_backend_used"] == "dense"
     assert diagnostics["linear_factor_solver_used"] is None
     assert diagnostics["linear_solve_retry_used"] is True
+    assert diagnostics["dense_fallback_used"] is True
+    assert diagnostics["linear_backend_requested"] == "sparse"
+    assert diagnostics["linear_retry_backend_used"] == "sparse"
+    assert diagnostics["linear_retry_factor_solver_used"] == "mumps"
+    assert diagnostics["linear_retry_ksp_reason_name"] == "DIVERGED_PC_FAILED"
     assert attempts == [("sparse", "mumps", 0), ("dense", None, 1)]
 
 

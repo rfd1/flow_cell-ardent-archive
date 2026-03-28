@@ -25,6 +25,11 @@ from flowcell.memo_backend.spaces import (
 )
 
 
+@pytest.fixture(autouse=True)
+def _force_reference_implementation_backend(monkeypatch) -> None:
+    monkeypatch.setenv("FLOWCELL_MEMO_IMPLEMENTATION_BACKEND", "reference")
+
+
 def _scaled_kwargs() -> dict:
     params = MemoParameters()
     params.scale()

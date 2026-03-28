@@ -32,9 +32,11 @@ At iterate :math:`q_h^n`, the code evaluates the requested frozen linearization
 
 The outer iteration nevertheless attempts the exact mixed Newton step first,
 using the requested ``mu``/``nu`` regularization and recording the requested
-``theta`` only as a diagnostic/fallback control. The implementation is
-intentionally serial, dense, and explicit. It is a reference backend for
-validation and manuscript-aligned development, not a scalable production code.
+``theta`` only as a diagnostic/fallback control. The hand-assembled reference
+assembly in this class remains intentionally serial, dense, and explicit.
+Runtime selection can still dispatch live solves through alternate staged
+implementations, but this class remains the reference backend for validation
+and manuscript-aligned development.
 """
 
 from __future__ import annotations

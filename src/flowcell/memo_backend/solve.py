@@ -1184,6 +1184,8 @@ def _dense_saddle_factory_for_current_implementation(solver, q: np.ndarray, para
     linear_backend = getattr(solver, "memo_linear_solver_backend", "dense")
     if linear_backend not in ("sparse", "iterative"):
         return None
+    if not bool(getattr(solver, "memo_allow_dense_fallback", True)):
+        return None
 
     def _assemble_dense_saddle() -> np.ndarray:
         requested_implementation = getattr(solver, "memo_requested_implementation_backend", "reference")

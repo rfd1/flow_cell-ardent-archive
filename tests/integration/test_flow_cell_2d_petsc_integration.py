@@ -16,6 +16,11 @@ def _scaled_kwargs() -> dict:
     return params.make_kwargs()
 
 
+@pytest.fixture(autouse=True)
+def _force_reference_implementation_backend(monkeypatch) -> None:
+    monkeypatch.setenv("FLOWCELL_MEMO_IMPLEMENTATION_BACKEND", "reference")
+
+
 def _make_solver(tmp_path, *, d: int, nu_fixed: float) -> FlowCellPETSc2D:
     return FlowCellPETSc2D(
         N=1,

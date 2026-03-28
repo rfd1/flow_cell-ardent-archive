@@ -114,10 +114,14 @@ pytest tests/integration/test_memo_backend_manufactured.py -k "multiphenics or m
 - [x] Promote the staged sparse operator path into internal live linear-step coverage while keeping public `MemoFlowCell.solve()` guarded.
 - [x] Add a backend-only nonlinear solve case that actually triggers memo fallback in the live loop, not just the linear-step parity helper.
   Added on `2026-03-28`: a deterministic staged `d=0` live solve now starts from a synthesized admissible state with a first-iteration strict line-search floor, forcing the nonlinear loop to accept the memo-fallback step before returning to full-Newton updates; dense reference and sparse multiphenics runs are compared for final state, observables, diagnostics, and fallback-first iteration history.
-- [ ] Use a native sparse PETSc operator as the primary multiphenics solve path.
+- [x] Use a native sparse PETSc operator as the primary multiphenics solve path.
+  Added on `2026-03-28`: staged live multiphenics sparse/iterative assembly now keeps the native reduced PETSc AIJ operator through the linear solve and projects the solution back to reference ordering only after solve completion; dense assembly is retained for explicit dense runs and dense fallback.
 - [ ] Keep any dense PETSc copy path as a development fallback only, not the final primary mode.
-- [ ] Preserve native block or splittable operator structure through assembly and KSP setup instead of always transforming back to the reference ordering before solve.
+  Started on `2026-03-28`: the staged sparse multiphenics path no longer transforms back to a reference-ordered dense operator before direct solve, but explicit dense runs and dense fallback remain available.
+- [x] Preserve native block or splittable operator structure through assembly and KSP setup instead of always transforming back to the reference ordering before solve.
+  Added on `2026-03-28`: native reduced `q/w` general-IS split metadata is now carried with the staged multiphenics operator, so PETSc setup can address the noncontiguous native split without recreating a reference-order stride partition.
 - [ ] Prototype a `fenicsx-pctools`-compatible q/w split for the staged multiphenics saddle operator so PETSc `fieldsplit` and Schur-complement preconditioners can be configured on the native operator layout.
+  Started on `2026-03-28`: native reduced `q/w` split indices are now exposed on the staged operator and consumed by PETSc fieldsplit setup, but no `fenicsx-pctools` integration layer is wired yet.
 - [ ] Add small-case iterative GMRES plus `fieldsplit` validation on the staged multiphenics backend once the native split-operator path exists.
 - [ ] Keep `iterative` on the reference backend until its own manufactured and integration coverage is green.
 

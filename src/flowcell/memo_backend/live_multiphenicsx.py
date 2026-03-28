@@ -58,6 +58,7 @@ class _LiveAssemblyContext:
     q_reduced_slices: dict[str, slice]
     q_ref_to_reduced: sp.csr_matrix
     saddle_ref_to_reduced: sp.csr_matrix
+    saddle_reduced_to_ref: sp.csr_matrix
     active_indicator: fem.Function
     inlet_measure: object
     outlet_measure: object
@@ -72,6 +73,14 @@ class _LiveAssemblyContext:
     trace_tt_form: object
     mu_form: object
     nu_form: object
+
+
+@dataclass(frozen=True)
+class _NativeReducedLinearSolveMetadata:
+    reduced_to_reference: sp.csr_matrix
+    reference_rhs: np.ndarray
+    q_indices: np.ndarray
+    w_indices: np.ndarray
 
 
 def _polyval_ufl(coeffs_desc: np.ndarray, value) -> object:
@@ -222,7 +231,7 @@ def _build_reference_transforms(
     reference_to_dolfinx_cells: np.ndarray,
     layouts: dict[str, _RestrictedBlockLayout],
     trace_data: _TraceSubmeshData,
-) -> tuple[np.ndarray, dict[str, slice], sp.csr_matrix, sp.csr_matrix]:
+) -> tuple[np.ndarray, dict[str, slice], sp.csr_matrix, sp.csr_matrix, sp.csr_matrix]:
     total_size = _full_reduced_size(layouts, trace_data)
     projection_full = np.zeros((reference_solver.num_dofs, total_size), dtype=_FLOAT64)
     for column in range(total_size):
@@ -252,6 +261,7 @@ def _build_reference_transforms(
         q_reduced_slices,
         _sparsify_dense_matrix(q_ref_to_reduced_dense),
         _sparsify_dense_matrix(saddle_ref_to_reduced_dense),
+        _sparsify_dense_matrix(projection_full),
     )
 
 
@@ -426,12 +436,14 @@ def _build_live_context(reference_solver) -> _LiveAssemblyContext:
         if int(reference_solver.d) == 0
         else None
     )
-    q_reduced_indices, q_reduced_slices, q_ref_to_reduced, saddle_ref_to_reduced = _build_reference_transforms(
-        reference_solver,
-        msh,
-        reference_to_dolfinx_cells,
-        layouts,
-        trace_data,
+    q_reduced_indices, q_reduced_slices, q_ref_to_reduced, saddle_ref_to_reduced, saddle_reduced_to_ref = (
+        _build_reference_transforms(
+            reference_solver,
+            msh,
+            reference_to_dolfinx_cells,
+            layouts,
+            trace_data,
+        )
     )
     inlet_measure, outlet_measure = _boundary_measures(reference_solver, msh)
 
@@ -572,6 +584,7 @@ def _build_live_context(reference_solver) -> _LiveAssemblyContext:
         q_reduced_slices=q_reduced_slices,
         q_ref_to_reduced=q_ref_to_reduced,
         saddle_ref_to_reduced=saddle_ref_to_reduced,
+        saddle_reduced_to_ref=saddle_reduced_to_ref,
         active_indicator=active_indicator,
         inlet_measure=inlet_measure,
         outlet_measure=outlet_measure,
@@ -707,6 +720,53 @@ def _assemble_reduced_saddle_system(
     return matrix.tocsr(), residual
 
 
+def _w_reduced_indices(layouts: dict[str, _RestrictedBlockLayout]) -> np.ndarray:
+    blocks = [
+        np.arange(layouts["U_G"].offset, layouts["U_G"].offset + layouts["U_G"].size, dtype=np.int32),
+        np.arange(layouts["U_L"].offset, layouts["U_L"].offset + layouts["U_L"].size, dtype=np.int32),
+    ]
+    return np.concatenate(blocks, dtype=np.int32)
+
+
+def _native_rhs_with_source(
+    reference_solver,
+    context: _LiveAssemblyContext,
+    reduced_residual: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    rhs = -np.asarray(reduced_residual, dtype=_FLOAT64).copy()
+    source_q = getattr(reference_solver, "memo_q_source_vector", None)
+    if source_q is not None:
+        reduced_source_q = np.asarray(
+            context.q_ref_to_reduced @ np.asarray(source_q, dtype=_FLOAT64),
+            dtype=_FLOAT64,
+        ).reshape(-1)
+        rhs[np.asarray(context.q_reduced_indices, dtype=np.int32)] += reduced_source_q
+
+    reference_rhs = np.asarray(
+        context.saddle_ref_to_reduced.T @ rhs,
+        dtype=_FLOAT64,
+    ).reshape(-1)
+    return rhs, reference_rhs
+
+
+def _set_native_linear_solve_metadata(
+    reference_solver,
+    context: _LiveAssemblyContext,
+    *,
+    reference_rhs: np.ndarray,
+) -> None:
+    reference_solver._memo_multiphenicsx_native_linear_solve_metadata = _NativeReducedLinearSolveMetadata(
+        reduced_to_reference=context.saddle_reduced_to_ref,
+        reference_rhs=np.asarray(reference_rhs, dtype=_FLOAT64).copy(),
+        q_indices=np.asarray(context.q_reduced_indices, dtype=np.int32).copy(),
+        w_indices=_w_reduced_indices(context.layouts),
+    )
+
+
+def _clear_native_linear_solve_metadata(reference_solver) -> None:
+    reference_solver._memo_multiphenicsx_native_linear_solve_metadata = None
+
+
 def _transform_reduced_system_to_reference(
     context: _LiveAssemblyContext,
     reduced_matrix: sp.csr_matrix,
@@ -747,6 +807,12 @@ def assemble_saddle_system_multiphenicsx(
     _update_state_from_reference_q(reference_solver, np.asarray(q, dtype=_FLOAT64), context)
     reduced_matrix, reduced_residual = _assemble_reduced_saddle_system(context, params)
     linear_backend = getattr(reference_solver, "memo_linear_solver_backend", "dense")
+    if linear_backend in ("sparse", "iterative"):
+        rhs, reference_rhs = _native_rhs_with_source(reference_solver, context, reduced_residual)
+        _set_native_linear_solve_metadata(reference_solver, context, reference_rhs=reference_rhs)
+        return _petsc_aij_from_csr(reduced_matrix), rhs
+
+    _clear_native_linear_solve_metadata(reference_solver)
     saddle, rhs = _transform_reduced_system_to_reference(
         context,
         reduced_matrix,

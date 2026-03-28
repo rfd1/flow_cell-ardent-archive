@@ -947,10 +947,15 @@ def assemble_saddle_system_dense(solver, q: np.ndarray, params) -> tuple[np.ndar
     return saddle, rhs
 
 
+def _clear_native_linear_solve_metadata(solver) -> None:
+    solver._memo_multiphenicsx_native_linear_solve_metadata = None
+
+
 def assemble_saddle_system(solver, q: np.ndarray, params) -> tuple[np.ndarray | PETSc.Mat, np.ndarray]:
     if getattr(solver, "memo_requested_implementation_backend", "reference") == "multiphenicsx":
         return _assemble_saddle_system_multiphenicsx(solver, q, params)
 
+    _clear_native_linear_solve_metadata(solver)
     backend = getattr(solver, "memo_linear_solver_backend", "dense")
     if backend in ("sparse", "iterative"):
         return _assemble_saddle_system_sparse(solver, q, params)
@@ -1000,6 +1005,31 @@ def _destroy_petsc_object(obj) -> None:
         obj.destroy()
     except Exception:
         pass
+
+
+def _native_linear_solve_metadata(solver):
+    return getattr(solver, "_memo_multiphenicsx_native_linear_solve_metadata", None)
+
+
+def _project_native_solution_to_reference(solver, solution: np.ndarray, native_metadata) -> np.ndarray:
+    return np.asarray(
+        native_metadata.reduced_to_reference @ np.asarray(solution, dtype=float),
+        dtype=float,
+    ).reshape(-1)
+
+
+def _augment_native_linear_solve_diagnostics(
+    diagnostics: dict[str, float | int | str | bool | None],
+    native_metadata,
+) -> dict[str, float | int | str | bool | None]:
+    if native_metadata is None:
+        return diagnostics
+    diagnostics = dict(diagnostics)
+    diagnostics["matrix_storage"] = "petsc_aij_native_reduced"
+    diagnostics["linear_operator_ordering"] = "multiphenicsx_reduced"
+    diagnostics["linear_solution_ordering"] = "reference_projected_from_multiphenicsx_reduced"
+    diagnostics["native_split_layout"] = "native_qw_general_is"
+    return diagnostics
 
 
 def _solve_with_petsc_ksp(
@@ -1078,15 +1108,27 @@ def _solve_with_petsc_ksp(
     return success, solution, diagnostics
 
 
-def _create_saddle_field_ises(solver) -> tuple[PETSc.IS, PETSc.IS]:
+def _create_saddle_field_ises(solver) -> tuple[PETSc.IS, PETSc.IS, str]:
     """Create PETSc Index Sets for the q-block and w-block of the saddle system.
 
     The caller is responsible for destroying the returned IS objects.
     """
 
+    native_metadata = _native_linear_solve_metadata(solver)
+    if native_metadata is not None:
+        q_is = PETSc.IS().createGeneral(
+            np.asarray(native_metadata.q_indices, dtype=PETSc.IntType),
+            comm=PETSc.COMM_SELF,
+        )
+        w_is = PETSc.IS().createGeneral(
+            np.asarray(native_metadata.w_indices, dtype=PETSc.IntType),
+            comm=PETSc.COMM_SELF,
+        )
+        return q_is, w_is, "native_qw_general_is"
+
     q_is = PETSc.IS().createStride(solver.num_q_dofs, first=0, step=1, comm=PETSc.COMM_SELF)
     w_is = PETSc.IS().createStride(solver.num_w_dofs, first=solver.num_q_dofs, step=1, comm=PETSc.COMM_SELF)
-    return q_is, w_is
+    return q_is, w_is, "reference_qw_stride"
 
 
 def _solve_with_iterative_ksp(
@@ -1115,7 +1157,7 @@ def _solve_with_iterative_ksp(
 
     def _run_fieldsplit_attempt() -> tuple[bool, np.ndarray, dict[str, float | int | str | bool | None]]:
         prefix = f"{solver.options_prefix}iterative_"
-        q_is, w_is = _create_saddle_field_ises(solver)
+        q_is, w_is, split_layout = _create_saddle_field_ises(solver)
         ksp = PETSc.KSP().create(PETSc.COMM_SELF)
         ksp.setOperators(matrix)
         ksp.setOptionsPrefix(prefix)
@@ -1168,6 +1210,7 @@ def _solve_with_iterative_ksp(
             "linear_ksp_reason_name": _ksp_reason_name(reason),
             "linear_ksp_iterations": iterations,
             "linear_iterative_strategy": "gmres_fieldsplit_schur",
+            "linear_fieldsplit_layout": split_layout,
         }
         if exception is not None:
             diagnostics["linear_ksp_exception"] = exception
@@ -1305,17 +1348,21 @@ def solve_linear_system(
         solver.latest_linear_solve_diagnostics = diagnostics
         return solution
 
+    native_metadata = _native_linear_solve_metadata(solver)
     if getattr(solver, "memo_linear_solver_backend", "dense") == "iterative":
         success, solution, diagnostics = _solve_with_iterative_ksp(solver, matrix, rhs)
+        diagnostics = _augment_native_linear_solve_diagnostics(diagnostics, native_metadata)
         solver.latest_linear_solve_diagnostics = diagnostics
         if success:
+            if native_metadata is not None:
+                solution = _project_native_solution_to_reference(solver, solution, native_metadata)
             return solution
         if dense_fallback_factory is not None:
             dense_matrix = dense_fallback_factory()
             solution, diagnostics = _solve_dense_linear_system(
                 solver,
                 dense_matrix,
-                rhs,
+                native_metadata.reference_rhs if native_metadata is not None else rhs,
                 retry_used=True,
                 attempt_index=1,
                 use_solver_storage=False,
@@ -1342,9 +1389,12 @@ def solve_linear_system(
             ignore_user_factor_override=ignore_user_factor_override,
             attempt_index=attempt_index,
         )
+        diagnostics = _augment_native_linear_solve_diagnostics(diagnostics, native_metadata)
         last_diagnostics = diagnostics
         if success:
             solver.latest_linear_solve_diagnostics = diagnostics
+            if native_metadata is not None:
+                solution = _project_native_solution_to_reference(solver, solution, native_metadata)
             return solution
 
     if dense_fallback_factory is not None:
@@ -1352,7 +1402,7 @@ def solve_linear_system(
         solution, diagnostics = _solve_dense_linear_system(
             solver,
             dense_matrix,
-            rhs,
+            native_metadata.reference_rhs if native_metadata is not None else rhs,
             retry_used=True,
             attempt_index=len(_sparse_factor_candidates(solver)),
             use_solver_storage=False,

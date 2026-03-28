@@ -47,7 +47,7 @@ from flowcell.memo_backend.manufactured import (
     _project_exact_initial_state,
     solve_manufactured_level,
 )
-from flowcell.memo_backend.assembly import assemble_saddle_system, assemble_saddle_system_dense
+from flowcell.memo_backend.assembly import assemble_saddle_system, assemble_saddle_system_dense, solve_linear_system
 from flowcell.memo_backend.constitutive import compute_parameter_estimates
 from flowcell.memo_backend.live_multiphenicsx import (
     assemble_exact_full_newton_saddle_system_multiphenicsx,
@@ -938,12 +938,55 @@ def test_experimental_live_saddle_dispatch_sparse_matches_reference_operator_pat
 
     experimental_matrix, experimental_rhs = assemble_saddle_system(solver, q, params)
     reference_matrix, reference_rhs = assemble_saddle_system_dense(solver, q, params)
-    rows = np.arange(solver.num_dofs, dtype=np.int32)
-    sparse_dense = experimental_matrix.getValues(rows, rows)
+    native_metadata = getattr(solver, "_memo_multiphenicsx_native_linear_solve_metadata", None)
 
-    np.testing.assert_allclose(sparse_dense, reference_matrix, rtol=1.0e-9, atol=1.0e-9)
-    np.testing.assert_allclose(experimental_rhs, reference_rhs, rtol=1.0e-9, atol=1.0e-9)
+    assert native_metadata is not None
     assert experimental_matrix.getType().lower() == "seqaij"
+    assert experimental_matrix.getSize() == reference_matrix.shape
+    assert experimental_rhs.shape == reference_rhs.shape
+    np.testing.assert_allclose(native_metadata.reference_rhs, reference_rhs, rtol=1.0e-9, atol=1.0e-9)
+    assert native_metadata.q_indices.shape == (solver.num_q_dofs,)
+    assert native_metadata.w_indices.shape == (solver.num_w_dofs,)
+    assert not np.array_equal(native_metadata.q_indices, np.arange(solver.num_q_dofs, dtype=np.int32))
+
+
+@pytest.mark.parametrize("d", [0, 1])
+def test_experimental_live_sparse_direct_solve_projects_native_solution_to_reference(tmp_path, d: int) -> None:
+    reference_solver = _make_solver(
+        N=1,
+        d=d,
+        varphi=0.1,
+        refinement=0,
+        linear_solver_backend="dense",
+        mesh_output_dir=tmp_path / f"live-native-solve-reference-d{d}",
+    )
+    experimental_solver = _make_solver(
+        N=1,
+        d=d,
+        varphi=0.1,
+        refinement=0,
+        linear_solver_backend="sparse",
+        mesh_output_dir=tmp_path / f"live-native-solve-experimental-d{d}",
+    )
+    experimental_solver.memo_requested_implementation_backend = "multiphenicsx"
+
+    q = _perturbed_admissible_q(reference_solver)
+    params = IterationParameters(theta=0.35, mu=7.5e-2, nu=5.0e-2)
+
+    reference_matrix, reference_rhs = assemble_saddle_system_dense(reference_solver, q, params)
+    reference_solution = solve_linear_system(reference_solver, reference_matrix, reference_rhs)
+
+    experimental_matrix, experimental_rhs = assemble_saddle_system(experimental_solver, q, params)
+    experimental_solution = solve_linear_system(experimental_solver, experimental_matrix, experimental_rhs)
+
+    np.testing.assert_allclose(experimental_solution, reference_solution, rtol=1.0e-9, atol=1.0e-9)
+    assert experimental_solver.latest_linear_solve_diagnostics.get("matrix_storage") == "petsc_aij_native_reduced"
+    assert experimental_solver.latest_linear_solve_diagnostics.get("linear_operator_ordering") == "multiphenicsx_reduced"
+    assert (
+        experimental_solver.latest_linear_solve_diagnostics.get("linear_solution_ordering")
+        == "reference_projected_from_multiphenicsx_reduced"
+    )
+    assert experimental_solver.latest_linear_solve_diagnostics.get("native_split_layout") == "native_qw_general_is"
 
 
 @pytest.mark.parametrize("d", [0, 1])
@@ -979,6 +1022,12 @@ def test_experimental_live_sparse_linear_step_matches_reference_full_newton(tmp_
     assert experimental_step.linear_solve_diagnostics.get("implementation_backend") == "multiphenicsx"
     assert reference_step.linear_solve_diagnostics.get("linear_backend_used") == "dense"
     assert experimental_step.linear_solve_diagnostics.get("linear_backend_used") == "sparse"
+    assert experimental_step.linear_solve_diagnostics.get("matrix_storage") == "petsc_aij_native_reduced"
+    assert experimental_step.linear_solve_diagnostics.get("linear_operator_ordering") == "multiphenicsx_reduced"
+    assert (
+        experimental_step.linear_solve_diagnostics.get("linear_solution_ordering")
+        == "reference_projected_from_multiphenicsx_reduced"
+    )
 
 
 @pytest.mark.parametrize("d", [0, 1])
@@ -1014,6 +1063,12 @@ def test_experimental_live_sparse_linear_step_matches_reference_memo_fallback(tm
     assert experimental_step.linear_solve_diagnostics.get("implementation_backend") == "multiphenicsx"
     assert reference_step.linear_solve_diagnostics.get("linear_backend_used") == "dense"
     assert experimental_step.linear_solve_diagnostics.get("linear_backend_used") == "sparse"
+    assert experimental_step.linear_solve_diagnostics.get("matrix_storage") == "petsc_aij_native_reduced"
+    assert experimental_step.linear_solve_diagnostics.get("linear_operator_ordering") == "multiphenicsx_reduced"
+    assert (
+        experimental_step.linear_solve_diagnostics.get("linear_solution_ordering")
+        == "reference_projected_from_multiphenicsx_reduced"
+    )
 
 
 @pytest.mark.parametrize("d", [0, 1])

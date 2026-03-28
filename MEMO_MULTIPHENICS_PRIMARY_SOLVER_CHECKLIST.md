@@ -4,7 +4,7 @@
 
 Track the staged migration from the hand-built memo reference backend to the DOLFINx/multiphenics-backed implementation without changing the public `MemoFlowCell` API prematurely.
 
-The current branch has already crossed the feasibility threshold for manufactured direct solves and now has small-case backend-only live solve parity, but it is **not** ready to become the primary solver yet. The remaining gates are broader nonlinear/live acceptance and confirming the `float64` runtime in a clean rebuild plus CI, not basic feasibility.
+The current branch has already crossed the feasibility threshold for manufactured direct solves, backend-only live solve parity, and small-case public live parity on supported direct backends, but it is **not** ready to become the primary solver yet. The remaining gates are nonlinear manufactured continuation, native sparse-first cleanup, and confirming the `float64` runtime in a clean rebuild plus CI, not basic public-live feasibility.
 
 ## Current Status Snapshot
 
@@ -14,7 +14,7 @@ The current branch has already crossed the feasibility threshold for manufacture
 - [x] Route frozen manufactured solves through the staged multiphenics backend.
 - [x] Support staged manufactured direct solves for `dense` and `sparse`.
 - [x] Keep staged manufactured `iterative` solves explicitly unsupported.
-- [x] Add a hard guard so live `MemoFlowCell.solve()` rejects premature multiphenics opt-in.
+- [x] Replace the blanket live multiphenics guard with a direct-only staged gate that still rejects unsupported iterative runs.
 - [x] Extend frozen manufactured parity coverage to `d=0` and `d=1`.
 - [x] Keep the outlet trace assembly and operator parity regressions under test.
 - [x] Confirm the active devcontainer/image runs with `PETSc.ScalarType == np.float64`.
@@ -26,7 +26,8 @@ The current branch has already crossed the feasibility threshold for manufacture
   Added on `2026-03-28`: staged sparse/reference live solves now also match from perturbed admissible initial states for `d=0` and `d=1`, and refinement-transfer parity is covered on both `d=0` and `d=1`.
 - [ ] Implement nonlinear manufactured solves on the multiphenics backend.
   Started on `2026-03-28`: the staged live multiphenics UFL path now honors the reduced nonlinear manufactured constitutive family and injected q-source vector, with `d=0`/`d=1` saddle parity covered against the reference backend even when rebuilding from a cached default-form context; end-to-end continuation remains unstable, so the public nonlinear manufactured dispatcher stays disabled for now.
-- [ ] Run public `MemoFlowCell` solves on the multiphenics backend and compare against the reference backend.
+- [x] Run public `MemoFlowCell` solves on the multiphenics backend and compare against the reference backend.
+  Added on `2026-03-28`: small-case public `d=0`/`d=1` solves now run through the staged multiphenics implementation on supported direct backends and match the reference wrapper for final state, outlet observables, final residual, iteration-history shape, and adaptive-history shape while keeping live `iterative` explicitly unsupported.
 - [ ] Flip the default implementation backend from `reference` to `multiphenicsx`.
 
 ## Environment Gate
@@ -96,13 +97,13 @@ pytest tests/integration/test_memo_backend_manufactured.py -k "multiphenics or m
 - [x] Keep the public constructor unchanged during staged rollout.
 - [x] Make a staged multiphenics live solve fail loudly instead of silently downgrading.
 - [x] Keep backend-only live solve parity coverage ahead of any public guard relaxation.
-- [ ] Add and pass public-solver parity checks with the multiphenics implementation on small cases:
+- [x] Add and pass public-solver parity checks with the multiphenics implementation on small cases:
   - final state
   - outlet observables
   - final residual
   - iteration-history shape
   - diagnostics keys
-- [ ] Re-run:
+- [x] Re-run:
 
 ```bash
 pytest tests/unit/test_memo_flow_cell.py -q
@@ -121,7 +122,7 @@ pytest tests/integration/test_memo_flow_cell_integration.py -q
   - internal implementation selector
   - implementation diagnostics
   - manufactured-path dispatch to multiphenics
-  - live-solve guard
+  - public direct-only live enablement plus iterative rejection
   - manufactured parity and sparse direct validation
   - current float64 runtime status
 - [ ] Request review specifically on:
@@ -142,4 +143,4 @@ pytest tests/integration/test_memo_flow_cell_integration.py -q
 
 ## Suggested Immediate Next Step
 
-- [ ] Decide whether the current backend-only live acceptance layer is sufficient to start staged public-solver parity checks, or add one more acceptance case first; keep nonlinear manufactured continuation work separate until the active live path coverage feels complete.
+- [ ] Stabilize end-to-end nonlinear manufactured continuation on the staged multiphenics backend as a separate follow-on slice now that backend-only live acceptance and small-case public parity are green.

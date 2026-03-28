@@ -1225,6 +1225,7 @@ def _attempt_linearized_step(
 
 
 def _solve_current_implementation(solver, initial_guess: MemoState | None = None) -> MemoState:
+    _validate_live_implementation_backend(solver)
     solver.assemble()
     q = vector_from_state(solver, initial_guess) if initial_guess is not None else vector_from_state(solver, make_initial_state(solver))
     if not state_is_admissible(solver, q):
@@ -1383,15 +1384,28 @@ def _solve_current_implementation(solver, initial_guess: MemoState | None = None
     return state
 
 
-def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
+def _validate_live_implementation_backend(solver) -> None:
     requested_implementation = getattr(solver, "memo_requested_implementation_backend", "reference")
-    if requested_implementation != "reference":
-        raise NotImplementedError(
-            "FLOWCELL_MEMO_IMPLEMENTATION_BACKEND="
-            f"{requested_implementation} is not yet supported for live memo solves. "
-            "Use the manufactured benchmark helpers for the staged multiphenicsx validation path."
-        )
+    if requested_implementation == "reference":
+        return
 
+    if requested_implementation == "multiphenicsx":
+        linear_backend = getattr(solver, "memo_linear_solver_backend", "dense")
+        if linear_backend == "iterative":
+            raise NotImplementedError(
+                "FLOWCELL_MEMO_IMPLEMENTATION_BACKEND=multiphenicsx does not yet support "
+                "FLOWCELL_MEMO_LINEAR_SOLVER_BACKEND=iterative for live memo solves. "
+                "Use dense or sparse direct solves instead."
+            )
+        return
+
+    raise NotImplementedError(
+        "FLOWCELL_MEMO_IMPLEMENTATION_BACKEND="
+        f"{requested_implementation} is not yet supported for live memo solves."
+    )
+
+
+def solve(solver, initial_guess: MemoState | None = None) -> MemoState:
     return _solve_current_implementation(solver, initial_guess=initial_guess)
 
 

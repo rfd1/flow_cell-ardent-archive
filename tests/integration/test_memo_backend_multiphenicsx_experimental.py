@@ -18,6 +18,7 @@ from petsc4py import PETSc
 
 from dolfinx import fem, mesh
 
+import flowcell.memo_backend.solve as memo_solve_module
 from flowcell.flow_cell_2d_petsc import FlowCellPETSc2D
 from flowcell.memo_backend.experimental_multiphenicsx import (
     _active_indicator,
@@ -415,6 +416,46 @@ def _staged_fallback_trigger_parameter_update(solver, q, estimates, theta_previo
     return {"theta": 1.0, "mu": 0.0, "nu": 1.0e-10}
 
 
+def _staged_d1_fallback_trigger_parameter_update(solver, q, estimates, theta_previous) -> dict[str, float]:
+    if len(solver.iteration_history) == 0:
+        return {"theta": 0.95, "mu": 0.0, "nu": 1.0e-10}
+    return {"theta": 1.0, "mu": 0.0, "nu": 1.0e-10}
+
+
+def _patched_d1_fallback_backtracking_search(original_backtracking_search):
+    def _patched(
+        solver,
+        q: np.ndarray,
+        delta_q: np.ndarray,
+        residual_norm: float,
+        *,
+        iteration: int,
+        params: IterationParameters,
+        linearization: str,
+        parameter_diagnostics: dict[str, float | bool] | None = None,
+    ):
+        original_min_alpha = solver.min_alpha
+        try:
+            if iteration == 0 and linearization == "full_newton":
+                solver.min_alpha = 0.35
+            elif iteration == 0 and linearization == "memo_fallback":
+                solver.min_alpha = 2.0 ** -16
+            return original_backtracking_search(
+                solver,
+                q,
+                delta_q,
+                residual_norm,
+                iteration=iteration,
+                params=params,
+                linearization=linearization,
+                parameter_diagnostics=parameter_diagnostics,
+            )
+        finally:
+            solver.min_alpha = original_min_alpha
+
+    return _patched
+
+
 @pytest.mark.parametrize("d", [0, 1])
 def test_experimental_live_solve_sparse_matches_reference_on_small_case(tmp_path, d: int) -> None:
     reference_solver = _make_live_solver(
@@ -492,6 +533,46 @@ def test_experimental_live_solve_sparse_matches_reference_with_accepted_memo_fal
     assert experimental_solver.iteration_history[0]["linearization"] == "memo_fallback"
     assert reference_solver.iteration_history[0]["theta_requested"] == pytest.approx(0.1)
     assert experimental_solver.iteration_history[0]["theta_requested"] == pytest.approx(0.1)
+    assert reference_solver.iteration_history[0]["alpha"] == pytest.approx(
+        experimental_solver.iteration_history[0]["alpha"],
+        rel=1.0e-9,
+        abs=1.0e-9,
+    )
+
+
+def test_experimental_live_solve_sparse_matches_reference_with_accepted_memo_fallback_iteration_d1(
+    tmp_path,
+    monkeypatch,
+) -> None:
+    reference_solver = _make_live_solver(
+        d=1,
+        linear_solver_backend="dense",
+        mesh_output_dir=tmp_path / "live-fallback-reference-d1",
+    )
+    experimental_solver = _make_live_solver(
+        d=1,
+        linear_solver_backend="sparse",
+        mesh_output_dir=tmp_path / "live-fallback-experimental-d1",
+    )
+    experimental_solver.memo_requested_implementation_backend = "multiphenicsx"
+
+    for solver in (reference_solver, experimental_solver):
+        solver.parameter_update = _staged_d1_fallback_trigger_parameter_update
+
+    monkeypatch.setattr(
+        memo_solve_module,
+        "backtracking_search",
+        _patched_d1_fallback_backtracking_search(memo_solve_module.backtracking_search),
+    )
+
+    reference_state = _solve_current_implementation(reference_solver)
+    experimental_state = _solve_current_implementation(experimental_solver)
+
+    _assert_live_solve_matches_reference(reference_solver, experimental_solver, reference_state, experimental_state)
+    assert reference_solver.iteration_history[0]["linearization"] == "memo_fallback"
+    assert experimental_solver.iteration_history[0]["linearization"] == "memo_fallback"
+    assert reference_solver.iteration_history[0]["theta_requested"] == pytest.approx(0.95)
+    assert experimental_solver.iteration_history[0]["theta_requested"] == pytest.approx(0.95)
     assert reference_solver.iteration_history[0]["alpha"] == pytest.approx(
         experimental_solver.iteration_history[0]["alpha"],
         rel=1.0e-9,

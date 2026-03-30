@@ -1400,10 +1400,10 @@ class FlowCell:
 
     def compute_dimensionless_outlet_velocities(self, Ug, Ul):
         self.Ug_out = assemble_scalar(form(
-            ufl.dot(Ug, self.n_y)*self.dGt
+            Ug*self.dGt
         ))
         self.Ul_out = assemble_scalar(form(
-            ufl.dot(Ul, self.n_y)*self.dGt
+            Ul*self.dGt
         ))
 
     def compute_s_out(self, L):

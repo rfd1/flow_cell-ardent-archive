@@ -10,11 +10,11 @@ to keep the public surface small and aligned with the memo:
 5. Run the explicit outer iteration.
 6. Inspect outlet observables and diagnostics.
 
-The implementation deliberately delegates the actual algebra and KSP solves to
-the memo-faithful 2D reference backend in ``flow_cell_2d_petsc.py``. That
-backend already follows the memo closely and is much easier to reason about
-than the older legacy solver stack. This wrapper exists so the active codebase
-speaks in memo concepts instead of historical solver names.
+The wrapper delegates assembly and solves to the implementation selected by the
+memo runtime, which defaults to the staged multiphenics-backed path while
+retaining the memo-faithful 2D reference backend in
+``flow_cell_2d_petsc.py`` for cross-validation. This wrapper exists so the
+active codebase speaks in memo concepts instead of historical solver names.
 """
 
 from __future__ import annotations
@@ -50,7 +50,7 @@ class MemoIterationControls:
 
     These fields intentionally mirror the symbols used in the manuscript and
     memo. The wrapper simply translates them into the keyword arguments
-    expected by the low-level PETSc reference backend.
+    expected by the low-level solver backend.
     """
 
     parameter_update: str | Callable[..., dict] = "auto"
@@ -109,6 +109,7 @@ class MemoDiagnostics:
 
     controls: IterationControls
     outlet_observables: OutletObservables
+    implementation_backend: str
     final_residual: float
     used_full_newton: bool
     used_memo_fallback: bool = False
@@ -172,6 +173,7 @@ class MemoDiagnostics:
         return cls(
             controls=solver.current_iteration_controls(),
             outlet_observables=outlet_observables,
+            implementation_backend=str(summary.get("implementation_backend", "reference")),
             final_residual=float(summary["final_residual"]),
             used_full_newton=bool(summary.get("used_full_newton", summary["fallback_to_full_newton"])),
             used_memo_fallback=bool(summary.get("used_memo_fallback", summary.get("fallback_to_memo", False))),
@@ -188,7 +190,7 @@ class MemoFlowCell:
     """Active memo-only solver.
 
     The class exposes a compact public API while delegating assembly and solves
-    to the memo-faithful 2D reference backend. Only the memo model is supported:
+    to the implementation selected by the memo runtime. Only the memo model is supported:
     2D, unstructured triangles, RT/DG spaces, admissible iterates, and the
     safeguarded explicit outer iteration.
     """

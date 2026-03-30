@@ -8,6 +8,10 @@ from petsc4py import PETSc
 from flowcell.memo_backend.constitutive import F_g, F_l, lambda_g, lambda_g_prime, lambda_l_and_s, lambda_l_and_s_prime
 
 
+def _petsc_scalar_array(values) -> np.ndarray:
+    return np.asarray(values, dtype=PETSc.ScalarType)
+
+
 def scatter_vector(
     target: np.ndarray,
     dofs: np.ndarray,
@@ -48,7 +52,7 @@ def scatter_matrix(
         target.setValues(
             row_ids[valid_rows],
             col_ids[valid_cols],
-            contribution[np.ix_(valid_rows, valid_cols)],
+            _petsc_scalar_array(contribution[np.ix_(valid_rows, valid_cols)]),
             addv=PETSc.InsertMode.ADD_VALUES,
         )
         return
@@ -122,7 +126,7 @@ def _ensure_sparse_linear_structure(solver) -> None:
         q_cols = np.flatnonzero(solver.B[local_row])
         global_row = solver.num_q_dofs + local_row
         if q_cols.size:
-            values = np.asarray(solver.B[local_row, q_cols], dtype=float)
+            values = _petsc_scalar_array(solver.B[local_row, q_cols])
             cols = np.asarray(q_cols, dtype=PETSc.IntType)
             bottom_left_rows.append((global_row, cols, values))
             row_sets[global_row].update(int(col) for col in q_cols)
@@ -132,7 +136,7 @@ def _ensure_sparse_linear_structure(solver) -> None:
     for q_row in range(solver.num_q_dofs):
         w_cols = np.flatnonzero(BT[q_row])
         if w_cols.size:
-            values = np.asarray(BT[q_row, w_cols], dtype=float)
+            values = _petsc_scalar_array(BT[q_row, w_cols])
             cols = np.asarray(solver.num_q_dofs + w_cols, dtype=PETSc.IntType)
             top_right_rows.append((q_row, cols, values))
             row_sets[q_row].update(int(col) for col in cols)
@@ -148,14 +152,14 @@ def _insert_dense_block_rows(
     col_offset: int,
     block: np.ndarray,
 ) -> None:
-    for local_row, row_values in enumerate(np.asarray(block, dtype=float)):
+    for local_row, row_values in enumerate(_petsc_scalar_array(block)):
         cols = np.flatnonzero(row_values)
         if cols.size == 0:
             continue
         target.setValues(
             row_offset + local_row,
             np.asarray(col_offset + cols, dtype=PETSc.IntType),
-            np.asarray(row_values[cols], dtype=float),
+            _petsc_scalar_array(row_values[cols]),
             addv=PETSc.InsertMode.INSERT_VALUES,
         )
 
@@ -164,9 +168,9 @@ def _insert_fixed_saddle_blocks_sparse(solver, target: PETSc.Mat) -> None:
     assert solver.linear_fixed_bottom_left_rows is not None
     assert solver.linear_fixed_top_right_rows is not None
     for row, cols, values in solver.linear_fixed_bottom_left_rows:
-        target.setValues(row, cols, values, addv=PETSc.InsertMode.ADD_VALUES)
+        target.setValues(row, cols, _petsc_scalar_array(values), addv=PETSc.InsertMode.ADD_VALUES)
     for row, cols, values in solver.linear_fixed_top_right_rows:
-        target.setValues(row, cols, values, addv=PETSc.InsertMode.ADD_VALUES)
+        target.setValues(row, cols, _petsc_scalar_array(values), addv=PETSc.InsertMode.ADD_VALUES)
 
 
 def _native_module(solver):
@@ -924,6 +928,13 @@ def _assemble_saddle_system_sparse(solver, q: np.ndarray, params) -> tuple[PETSc
     return solver.linear_mat, rhs
 
 
+def _assemble_saddle_system_multiphenicsx(solver, q: np.ndarray, params) -> tuple[np.ndarray | PETSc.Mat, np.ndarray]:
+    from flowcell.memo_backend.live_multiphenicsx import assemble_saddle_system_multiphenicsx
+
+    solver.memo_implementation_backend = "multiphenicsx"
+    return assemble_saddle_system_multiphenicsx(solver, q, params)
+
+
 def assemble_saddle_system_dense(solver, q: np.ndarray, params) -> tuple[np.ndarray, np.ndarray]:
     Aqq = assemble_linearized_q_matrix(solver, q, params)
     rhs_q = -assemble_forced_nonlinear_q_residual(solver, q)
@@ -936,7 +947,15 @@ def assemble_saddle_system_dense(solver, q: np.ndarray, params) -> tuple[np.ndar
     return saddle, rhs
 
 
+def _clear_native_linear_solve_metadata(solver) -> None:
+    solver._memo_multiphenicsx_native_linear_solve_metadata = None
+
+
 def assemble_saddle_system(solver, q: np.ndarray, params) -> tuple[np.ndarray | PETSc.Mat, np.ndarray]:
+    if getattr(solver, "memo_requested_implementation_backend", "reference") == "multiphenicsx":
+        return _assemble_saddle_system_multiphenicsx(solver, q, params)
+
+    _clear_native_linear_solve_metadata(solver)
     backend = getattr(solver, "memo_linear_solver_backend", "dense")
     if backend in ("sparse", "iterative"):
         return _assemble_saddle_system_sparse(solver, q, params)
@@ -986,6 +1005,219 @@ def _destroy_petsc_object(obj) -> None:
         obj.destroy()
     except Exception:
         pass
+
+
+def _native_linear_solve_metadata(solver):
+    return getattr(solver, "_memo_multiphenicsx_native_linear_solve_metadata", None)
+
+
+def _project_native_solution_to_reference(solver, solution: np.ndarray, native_metadata) -> np.ndarray:
+    return np.asarray(
+        native_metadata.reduced_to_reference @ np.asarray(solution, dtype=float),
+        dtype=float,
+    ).reshape(-1)
+
+
+_ITERATIVE_TRUE_RESIDUAL_ATOL = 1.0e-10
+_ITERATIVE_TRUE_RESIDUAL_RTOL = 1.0e-12
+_ITERATIVE_REFINEMENT_MAX_STEPS = 2
+
+
+def _petsc_algebraic_residual(
+    matrix: PETSc.Mat,
+    solution: np.ndarray,
+    rhs: np.ndarray,
+) -> tuple[np.ndarray, float]:
+    x = matrix.createVecRight()
+    y = matrix.createVecLeft()
+    try:
+        x.getArray(readonly=False)[:] = np.asarray(solution, dtype=PETSc.ScalarType)
+        matrix.mult(x, y)
+        residual = np.asarray(rhs, dtype=float) - np.asarray(y.getArray(readonly=True), dtype=float)
+        return residual.copy(), float(np.linalg.norm(residual))
+    finally:
+        _destroy_petsc_object(x)
+        _destroy_petsc_object(y)
+
+
+def _refine_iterative_solution(
+    matrix: PETSc.Mat,
+    rhs: np.ndarray,
+    solution: np.ndarray,
+    diagnostics: dict[str, float | int | str | bool | None],
+    *,
+    solve_correction,
+) -> tuple[np.ndarray, dict[str, float | int | str | bool | None]]:
+    rhs = np.asarray(rhs, dtype=float)
+    refined = np.asarray(solution, dtype=float).copy()
+    target = max(_ITERATIVE_TRUE_RESIDUAL_ATOL, _ITERATIVE_TRUE_RESIDUAL_RTOL * float(np.linalg.norm(rhs)))
+    residual, residual_norm = _petsc_algebraic_residual(matrix, refined, rhs)
+
+    diagnostics = dict(diagnostics)
+    diagnostics["linear_algebraic_residual_target"] = target
+    diagnostics["linear_algebraic_residual_norm"] = residual_norm
+
+    steps = 0
+    while residual_norm > target and steps < _ITERATIVE_REFINEMENT_MAX_STEPS:
+        success, correction, failure_reason = solve_correction(residual)
+        if not success or not bool(np.isfinite(correction).all()):
+            if failure_reason is not None:
+                diagnostics["linear_iterative_refinement_failure_reason"] = str(failure_reason)
+            break
+
+        candidate = refined + correction
+        candidate_residual, candidate_norm = _petsc_algebraic_residual(matrix, candidate, rhs)
+        if not np.isfinite(candidate_norm):
+            diagnostics["linear_iterative_refinement_failure_reason"] = "nonfinite_residual"
+            break
+        if candidate_norm >= residual_norm:
+            diagnostics["linear_iterative_refinement_failure_reason"] = "no_residual_improvement"
+            break
+
+        refined = candidate
+        residual = candidate_residual
+        residual_norm = candidate_norm
+        steps += 1
+
+    diagnostics["linear_iterative_refinement_applied"] = steps > 0
+    diagnostics["linear_iterative_refinement_steps"] = steps
+    diagnostics["linear_iterative_refinement_success"] = residual_norm <= target
+    diagnostics["linear_algebraic_residual_norm"] = residual_norm
+    return refined, diagnostics
+
+
+def _augment_native_linear_solve_diagnostics(
+    diagnostics: dict[str, float | int | str | bool | None],
+    native_metadata,
+) -> dict[str, float | int | str | bool | None]:
+    if native_metadata is None:
+        return diagnostics
+    diagnostics = dict(diagnostics)
+    diagnostics["matrix_storage"] = "petsc_aij_native_reduced"
+    diagnostics["linear_operator_ordering"] = "multiphenicsx_reduced"
+    diagnostics["linear_solution_ordering"] = "reference_projected_from_multiphenicsx_reduced"
+    diagnostics["native_split_layout"] = "native_qw_general_is"
+    return diagnostics
+
+
+_ITERATIVE_SHIFTED_PRECONDITIONER_DIAGONAL = 1.0e-6
+
+
+def _iterative_linear_solve_diagnostics(
+    solver,
+    *,
+    strategy: str,
+    reason: int | None,
+    iterations: int | None,
+    retry_used: bool,
+    factor_solver_used: str | None = None,
+    fieldsplit_layout: str | None = None,
+    preconditioner_diagonal_shift: float | None = None,
+    exception: str | None = None,
+) -> dict[str, float | int | str | bool | None]:
+    diagnostics: dict[str, float | int | str | bool | None] = {
+        "implementation_backend": getattr(solver, "memo_implementation_backend", "reference"),
+        "linear_backend_used": "iterative",
+        "linear_factor_solver_used": factor_solver_used,
+        "linear_solve_retry_used": retry_used,
+        "linear_ksp_reason": reason,
+        "linear_ksp_reason_name": _ksp_reason_name(reason),
+        "linear_ksp_iterations": iterations,
+        "linear_iterative_strategy": strategy,
+        "dense_fallback_used": False,
+    }
+    if fieldsplit_layout is not None:
+        diagnostics["linear_fieldsplit_layout"] = fieldsplit_layout
+    if preconditioner_diagonal_shift is not None:
+        diagnostics["linear_preconditioner_diagonal_shift"] = float(preconditioner_diagonal_shift)
+    if exception is not None:
+        diagnostics["linear_ksp_exception"] = exception
+    return diagnostics
+
+
+def _merge_direct_failure_into_dense_diagnostics(
+    dense_diagnostics: dict[str, float | int | str | bool | None],
+    failed_diagnostics: dict[str, float | int | str | bool | None] | None,
+    *,
+    requested_backend: str,
+) -> dict[str, float | int | str | bool | None]:
+    merged = dict(dense_diagnostics)
+    merged["dense_fallback_used"] = True
+    merged["linear_backend_requested"] = requested_backend
+    if failed_diagnostics is None:
+        return merged
+
+    field_mapping = {
+        "linear_backend_used": "linear_retry_backend_used",
+        "linear_factor_solver_used": "linear_retry_factor_solver_used",
+        "linear_ksp_reason": "linear_retry_ksp_reason",
+        "linear_ksp_reason_name": "linear_retry_ksp_reason_name",
+        "linear_ksp_exception": "linear_retry_ksp_exception",
+    }
+    for source_key, target_key in field_mapping.items():
+        value = failed_diagnostics.get(source_key)
+        if value is not None:
+            merged[target_key] = value
+    return merged
+
+
+def _merge_iterative_attempt_history(
+    diagnostics: dict[str, float | int | str | bool | None],
+    *,
+    first_attempt: dict[str, float | int | str | bool | None],
+) -> dict[str, float | int | str | bool | None]:
+    merged = dict(diagnostics)
+    field_mapping = {
+        "linear_iterative_strategy": "linear_first_attempt_strategy",
+        "linear_ksp_reason": "linear_first_attempt_ksp_reason",
+        "linear_ksp_reason_name": "linear_first_attempt_ksp_reason_name",
+        "linear_ksp_iterations": "linear_first_attempt_ksp_iterations",
+        "linear_fieldsplit_layout": "linear_first_attempt_fieldsplit_layout",
+        "linear_ksp_exception": "linear_first_attempt_ksp_exception",
+        "linear_preconditioner_diagonal_shift": "linear_first_attempt_preconditioner_diagonal_shift",
+    }
+    for source_key, target_key in field_mapping.items():
+        value = first_attempt.get(source_key)
+        if value is not None:
+            merged[target_key] = value
+    return merged
+
+
+def _merge_iterative_failure_into_dense_diagnostics(
+    dense_diagnostics: dict[str, float | int | str | bool | None],
+    iterative_diagnostics: dict[str, float | int | str | bool | None],
+) -> dict[str, float | int | str | bool | None]:
+    merged = dict(dense_diagnostics)
+    merged["dense_fallback_used"] = True
+    merged["linear_backend_requested"] = "iterative"
+
+    retry_mapping = {
+        "linear_iterative_strategy": "linear_retry_strategy",
+        "linear_ksp_reason": "linear_retry_ksp_reason",
+        "linear_ksp_reason_name": "linear_retry_ksp_reason_name",
+        "linear_ksp_iterations": "linear_retry_ksp_iterations",
+        "linear_ksp_exception": "linear_retry_ksp_exception",
+        "linear_preconditioner_diagonal_shift": "linear_retry_preconditioner_diagonal_shift",
+        "linear_factor_solver_used": "linear_retry_factor_solver_used",
+    }
+    for source_key, target_key in retry_mapping.items():
+        value = iterative_diagnostics.get(source_key)
+        if value is not None:
+            merged[target_key] = value
+
+    for source_key in (
+        "linear_first_attempt_strategy",
+        "linear_first_attempt_ksp_reason",
+        "linear_first_attempt_ksp_reason_name",
+        "linear_first_attempt_ksp_iterations",
+        "linear_first_attempt_fieldsplit_layout",
+        "linear_first_attempt_ksp_exception",
+        "linear_first_attempt_preconditioner_diagonal_shift",
+    ):
+        value = iterative_diagnostics.get(source_key)
+        if value is not None:
+            merged[source_key] = value
+    return merged
 
 
 def _solve_with_petsc_ksp(
@@ -1045,13 +1277,15 @@ def _solve_with_petsc_ksp(
     finally:
         _clear_prefixed_petsc_options(prefix, option_keys)
 
-    success = reason is not None and reason >= 0 and bool(np.isfinite(solution).all())
+    success = reason is not None and reason > 0 and bool(np.isfinite(solution).all())
     diagnostics: dict[str, float | int | str | bool | None] = {
+        "implementation_backend": getattr(solver, "memo_implementation_backend", "reference"),
         "linear_backend_used": backend,
         "linear_factor_solver_used": factor_solver,
         "linear_solve_retry_used": retry_used,
         "linear_ksp_reason": reason,
         "linear_ksp_reason_name": _ksp_reason_name(reason),
+        "dense_fallback_used": False,
     }
     if exception is not None:
         diagnostics["linear_ksp_exception"] = exception
@@ -1063,15 +1297,27 @@ def _solve_with_petsc_ksp(
     return success, solution, diagnostics
 
 
-def _create_saddle_field_ises(solver) -> tuple[PETSc.IS, PETSc.IS]:
+def _create_saddle_field_ises(solver) -> tuple[PETSc.IS, PETSc.IS, str]:
     """Create PETSc Index Sets for the q-block and w-block of the saddle system.
 
     The caller is responsible for destroying the returned IS objects.
     """
 
+    native_metadata = _native_linear_solve_metadata(solver)
+    if native_metadata is not None:
+        q_is = PETSc.IS().createGeneral(
+            np.asarray(native_metadata.q_indices, dtype=PETSc.IntType),
+            comm=PETSc.COMM_SELF,
+        )
+        w_is = PETSc.IS().createGeneral(
+            np.asarray(native_metadata.w_indices, dtype=PETSc.IntType),
+            comm=PETSc.COMM_SELF,
+        )
+        return q_is, w_is, "native_qw_general_is"
+
     q_is = PETSc.IS().createStride(solver.num_q_dofs, first=0, step=1, comm=PETSc.COMM_SELF)
     w_is = PETSc.IS().createStride(solver.num_w_dofs, first=solver.num_q_dofs, step=1, comm=PETSc.COMM_SELF)
-    return q_is, w_is
+    return q_is, w_is, "reference_qw_stride"
 
 
 def _solve_with_iterative_ksp(
@@ -1079,15 +1325,15 @@ def _solve_with_iterative_ksp(
     matrix: PETSc.Mat,
     rhs: np.ndarray,
 ) -> tuple[bool, np.ndarray, dict[str, float | int | str | bool | None]]:
-    """Solve the saddle-point system using an iterative Krylov method with
-    fieldsplit preconditioner exploiting the q/w block structure.
+    """Solve the saddle-point system using iterative Krylov methods.
 
-    The approach follows the same pattern used by ``_solve_with_petsc_ksp``:
-    configure types programmatically, then let ``ksp.solve()`` call
-    ``setUp()`` internally so that sub-KSPs are initialised consistently.
-    Sub-KSP types (PREONLY+ILU for the A₀₀ block, PREONLY+Jacobi for the
-    Schur complement) are injected via the options database so they are
-    consumed during the internal setUp triggered by ``solve()``.
+    We first try the intended GMRES+fieldsplit Schur configuration. Some of the
+    reduced staged live operators, especially on d=1, expose structurally
+    missing diagonals in the native reduced matrix. That can make factor-based
+    block preconditioners abort during setup even though the exact operator is
+    still valid. When that happens, retry on the same exact operator with a
+    shifted preconditioner matrix so the native iterative path remains usable
+    instead of dropping immediately to the dense path.
     """
 
     assert solver.linear_rhs is not None
@@ -1095,78 +1341,185 @@ def _solve_with_iterative_ksp(
     rhs_vec = solver.linear_rhs
     sol_vec = solver.linear_sol
 
-    prefix = f"{solver.options_prefix}iterative_"
-    ksp = PETSc.KSP().create(PETSc.COMM_SELF)
-    ksp.setOperators(matrix)
-    ksp.setOptionsPrefix(prefix)
-
-    # Configure KSP and PC types programmatically (matching the pattern used
-    # by the sparse solver in _solve_with_petsc_ksp).
-    ksp.setType("gmres")
-    ksp.setTolerances(rtol=1e-10, atol=1e-12, max_it=1000)
-
-    q_is, w_is = _create_saddle_field_ises(solver)
-    pc = ksp.getPC()
-    pc.setType("fieldsplit")
-    pc.setFieldSplitIS(("0", q_is), ("1", w_is))
-    pc.setFieldSplitType(PETSc.PC.CompositeType.SCHUR)
-    pc.setFieldSplitSchurFactType(PETSc.PC.FieldSplitSchurFactType.FULL)
-    pc.setFieldSplitSchurPreType(PETSc.PC.SchurPreType.SELFP, None)
-
-    # Sub-KSP configuration: inject via PETSc options database so they are
-    # consumed during the internal setUp triggered by solve().
-    # The fieldsplit names "0" and "1" match the IS labels above.
-    sub_ksp_options: dict[str, object] = {
-        "fieldsplit_0_ksp_type": "preonly",
-        "fieldsplit_0_pc_type": "ilu",
-        "fieldsplit_1_ksp_type": "preonly",
-        "fieldsplit_1_pc_type": "jacobi",
-    }
-
-    # Merge user overrides (user options take precedence).
-    merged_options = dict(sub_ksp_options)
-    merged_options.update(solver.petsc_options)
-    option_keys = _apply_prefixed_petsc_options(prefix, merged_options)
-
     rhs_arr = rhs_vec.getArray(readonly=False)
     rhs_arr[:] = rhs
     sol_vec.set(0.0)
 
-    reason: int | None = None
-    exception: str | None = None
-    iterations: int | None = None
-    try:
-        ksp.setFromOptions()
-        # Do NOT call ksp.setUp() explicitly — let solve() trigger the
-        # internal setUp so that sub-KSP options are consumed consistently.
-        ksp.solve(rhs_vec, sol_vec)
-        reason = int(ksp.getConvergedReason())
-        iterations = int(ksp.getIterationNumber())
-        solution = sol_vec.getArray(readonly=True).copy()
-    except PETSc.Error as exc:
-        reason = int(ksp.getConvergedReason()) if ksp.getConvergedReason() is not None else None
-        iterations = int(ksp.getIterationNumber()) if ksp.getIterationNumber() is not None else None
-        solution = sol_vec.getArray(readonly=True).copy()
-        exception = str(exc)
-    finally:
-        _clear_prefixed_petsc_options(prefix, option_keys)
+    def _run_fieldsplit_solve(
+        rhs_override: np.ndarray,
+    ) -> tuple[bool, np.ndarray, int | None, int | None, str | None, str]:
+        prefix = f"{solver.options_prefix}iterative_"
+        q_is, w_is, split_layout = _create_saddle_field_ises(solver)
+        ksp = PETSc.KSP().create(PETSc.COMM_SELF)
+        ksp.setOperators(matrix)
+        ksp.setOptionsPrefix(prefix)
+        ksp.setType("gmres")
+        ksp.setTolerances(rtol=1e-10, atol=1e-12, max_it=1000)
 
-    success = reason is not None and reason >= 0 and bool(np.isfinite(solution).all())
-    diagnostics: dict[str, float | int | str | bool | None] = {
-        "linear_backend_used": "iterative",
-        "linear_factor_solver_used": None,
-        "linear_solve_retry_used": False,
-        "linear_ksp_reason": reason,
-        "linear_ksp_reason_name": _ksp_reason_name(reason),
-        "linear_ksp_iterations": iterations,
-    }
-    if exception is not None:
-        diagnostics["linear_ksp_exception"] = exception
+        pc = ksp.getPC()
+        pc.setType("fieldsplit")
+        pc.setFieldSplitIS(("0", q_is), ("1", w_is))
+        pc.setFieldSplitType(PETSc.PC.CompositeType.SCHUR)
+        pc.setFieldSplitSchurFactType(PETSc.PC.FieldSplitSchurFactType.FULL)
+        pc.setFieldSplitSchurPreType(PETSc.PC.SchurPreType.SELFP, None)
 
-    _destroy_petsc_object(ksp)
-    _destroy_petsc_object(q_is)
-    _destroy_petsc_object(w_is)
-    return success, solution, diagnostics
+        merged_options = {
+            "fieldsplit_0_ksp_type": "preonly",
+            "fieldsplit_0_pc_type": "ilu",
+            "fieldsplit_1_ksp_type": "preonly",
+            "fieldsplit_1_pc_type": "jacobi",
+            **solver.petsc_options,
+        }
+        option_keys = _apply_prefixed_petsc_options(prefix, merged_options)
+
+        rhs_arr[:] = rhs_override
+        sol_vec.set(0.0)
+        reason: int | None = None
+        exception: str | None = None
+        iterations: int | None = None
+        try:
+            ksp.setFromOptions()
+            ksp.solve(rhs_vec, sol_vec)
+            reason = int(ksp.getConvergedReason())
+            iterations = int(ksp.getIterationNumber())
+            solution = sol_vec.getArray(readonly=True).copy()
+        except PETSc.Error as exc:
+            reason = int(ksp.getConvergedReason()) if ksp.getConvergedReason() is not None else None
+            iterations = int(ksp.getIterationNumber()) if ksp.getIterationNumber() is not None else None
+            solution = sol_vec.getArray(readonly=True).copy()
+            exception = str(exc)
+        finally:
+            _clear_prefixed_petsc_options(prefix, option_keys)
+            _destroy_petsc_object(ksp)
+            _destroy_petsc_object(q_is)
+            _destroy_petsc_object(w_is)
+
+        success = reason is not None and reason > 0 and bool(np.isfinite(solution).all())
+        return success, solution, reason, iterations, exception, split_layout
+
+    def _run_fieldsplit_attempt() -> tuple[bool, np.ndarray, dict[str, float | int | str | bool | None]]:
+        success, solution, reason, iterations, exception, split_layout = _run_fieldsplit_solve(rhs)
+        diagnostics = _iterative_linear_solve_diagnostics(
+            solver,
+            strategy="gmres_fieldsplit_schur",
+            reason=reason,
+            iterations=iterations,
+            retry_used=False,
+            fieldsplit_layout=split_layout,
+            exception=exception,
+        )
+
+        def _solve_fieldsplit_correction(
+            residual: np.ndarray,
+        ) -> tuple[bool, np.ndarray, str | None]:
+            correction_success, correction_solution, correction_reason, _, correction_exception, _ = (
+                _run_fieldsplit_solve(residual)
+            )
+            return (
+                correction_success,
+                correction_solution,
+                correction_exception or _ksp_reason_name(correction_reason),
+            )
+
+        if success:
+            solution, diagnostics = _refine_iterative_solution(
+                matrix,
+                rhs,
+                solution,
+                diagnostics,
+                solve_correction=_solve_fieldsplit_correction,
+            )
+        return success, solution, diagnostics
+
+    def _run_shifted_factor_solve(
+        rhs_override: np.ndarray,
+    ) -> tuple[bool, np.ndarray, int | None, int | None, str | None, str]:
+        preconditioner_matrix = matrix.duplicate(copy=True)
+        preconditioner_matrix.shift(_ITERATIVE_SHIFTED_PRECONDITIONER_DIAGONAL)
+        ksp = PETSc.KSP().create(PETSc.COMM_SELF)
+        ksp.setOperators(matrix, preconditioner_matrix)
+        ksp.setType("gmres")
+        ksp.setTolerances(rtol=1e-12, atol=1e-14, divtol=1e12, max_it=10000)
+        pc = ksp.getPC()
+        pc.setType("lu")
+
+        explicit_factor = solver.petsc_options.get("pc_factor_mat_solver_type")
+        if explicit_factor is not None:
+            pc.setFactorSolverType(str(explicit_factor))
+
+        rhs_arr[:] = rhs_override
+        sol_vec.set(0.0)
+        reason: int | None = None
+        exception: str | None = None
+        iterations: int | None = None
+        try:
+            ksp.solve(rhs_vec, sol_vec)
+            reason = int(ksp.getConvergedReason())
+            iterations = int(ksp.getIterationNumber())
+            solution = sol_vec.getArray(readonly=True).copy()
+        except PETSc.Error as exc:
+            reason = int(ksp.getConvergedReason()) if ksp.getConvergedReason() is not None else None
+            iterations = int(ksp.getIterationNumber()) if ksp.getIterationNumber() is not None else None
+            solution = sol_vec.getArray(readonly=True).copy()
+            exception = str(exc)
+        finally:
+            _destroy_petsc_object(ksp)
+            _destroy_petsc_object(preconditioner_matrix)
+
+        success = reason is not None and reason > 0 and bool(np.isfinite(solution).all())
+        factor_solver_used = str(explicit_factor) if explicit_factor is not None else "petsc_lu"
+        return success, solution, reason, iterations, exception, factor_solver_used
+
+    def _run_shifted_factor_retry() -> tuple[bool, np.ndarray, dict[str, float | int | str | bool | None]]:
+        success, solution, reason, iterations, exception, factor_solver_used = _run_shifted_factor_solve(rhs)
+        diagnostics = _iterative_linear_solve_diagnostics(
+            solver,
+            strategy="gmres_lu_shifted_pmat_retry",
+            reason=reason,
+            iterations=iterations,
+            retry_used=True,
+            factor_solver_used=factor_solver_used,
+            preconditioner_diagonal_shift=_ITERATIVE_SHIFTED_PRECONDITIONER_DIAGONAL,
+            exception=exception,
+        )
+
+        def _solve_shifted_factor_correction(
+            residual: np.ndarray,
+        ) -> tuple[bool, np.ndarray, str | None]:
+            correction_success, correction_solution, correction_reason, _, correction_exception, _ = (
+                _run_shifted_factor_solve(residual)
+            )
+            return (
+                correction_success,
+                correction_solution,
+                correction_exception or _ksp_reason_name(correction_reason),
+            )
+
+        if success:
+            solution, diagnostics = _refine_iterative_solution(
+                matrix,
+                rhs,
+                solution,
+                diagnostics,
+                solve_correction=_solve_shifted_factor_correction,
+            )
+        return success, solution, diagnostics
+
+    success, solution, diagnostics = _run_fieldsplit_attempt()
+    if success:
+        return success, solution, diagnostics
+
+    rhs_arr[:] = rhs
+    sol_vec.set(0.0)
+    retry_success, retry_solution, retry_diagnostics = _run_shifted_factor_retry()
+    retry_diagnostics = _merge_iterative_attempt_history(
+        retry_diagnostics,
+        first_attempt=diagnostics,
+    )
+    if retry_success:
+        return retry_success, retry_solution, retry_diagnostics
+
+    return retry_success, retry_solution, retry_diagnostics
 
 
 def _sparse_factor_candidates(solver) -> tuple[str, ...]:
@@ -1245,20 +1598,28 @@ def solve_linear_system(
         solver.latest_linear_solve_diagnostics = diagnostics
         return solution
 
+    native_metadata = _native_linear_solve_metadata(solver)
     if getattr(solver, "memo_linear_solver_backend", "dense") == "iterative":
         success, solution, diagnostics = _solve_with_iterative_ksp(solver, matrix, rhs)
+        diagnostics = _augment_native_linear_solve_diagnostics(diagnostics, native_metadata)
         solver.latest_linear_solve_diagnostics = diagnostics
         if success:
+            if native_metadata is not None:
+                solution = _project_native_solution_to_reference(solver, solution, native_metadata)
             return solution
         if dense_fallback_factory is not None:
             dense_matrix = dense_fallback_factory()
             solution, diagnostics = _solve_dense_linear_system(
                 solver,
                 dense_matrix,
-                rhs,
+                native_metadata.reference_rhs if native_metadata is not None else rhs,
                 retry_used=True,
                 attempt_index=1,
                 use_solver_storage=False,
+            )
+            diagnostics = _merge_iterative_failure_into_dense_diagnostics(
+                diagnostics,
+                solver.latest_linear_solve_diagnostics,
             )
             solver.latest_linear_solve_diagnostics = diagnostics
             return solution
@@ -1282,9 +1643,12 @@ def solve_linear_system(
             ignore_user_factor_override=ignore_user_factor_override,
             attempt_index=attempt_index,
         )
+        diagnostics = _augment_native_linear_solve_diagnostics(diagnostics, native_metadata)
         last_diagnostics = diagnostics
         if success:
             solver.latest_linear_solve_diagnostics = diagnostics
+            if native_metadata is not None:
+                solution = _project_native_solution_to_reference(solver, solution, native_metadata)
             return solution
 
     if dense_fallback_factory is not None:
@@ -1292,10 +1656,15 @@ def solve_linear_system(
         solution, diagnostics = _solve_dense_linear_system(
             solver,
             dense_matrix,
-            rhs,
+            native_metadata.reference_rhs if native_metadata is not None else rhs,
             retry_used=True,
             attempt_index=len(_sparse_factor_candidates(solver)),
             use_solver_storage=False,
+        )
+        diagnostics = _merge_direct_failure_into_dense_diagnostics(
+            diagnostics,
+            last_diagnostics,
+            requested_backend="sparse",
         )
         solver.latest_linear_solve_diagnostics = diagnostics
         return solution

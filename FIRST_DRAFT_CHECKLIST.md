@@ -33,8 +33,8 @@ Create a phased submission tracker for turning `research/papers/manuscripts/flow
 - [x] Track memo-native diagnostics during development: residual norm, accepted step length, line-search rejections, chosen `theta/mu/nu`, admissibility margins, outlet-coupling margin, mass-balance errors, and fallback-to-full-Newton usage.
 - [x] Rewrite the abstract, introduction, numerical-experiments overview, and parameter-identification transition so the paper no longer relies on near-optimal full nonlinear refinement claims as the main accuracy story.
 - [x] Replace the main manuscript convergence story with the 2D manufactured frozen-linearization benchmark on the memo discretization.
-- [ ] Decide whether the reduced smooth nonlinear manufactured benchmark should appear as a companion solver-path validation result alongside the frozen manufactured discretization benchmark.
-- [ ] If the reduced nonlinear manufactured benchmark remains in the paper, frame it explicitly as validation of the exact residual/Jacobian/backtracking path under smooth admissible data rather than as production-constitutive convergence evidence.
+- [x] Defer the reduced smooth nonlinear manufactured benchmark from the current manuscript scope; keep the frozen manufactured discretization benchmark as the primary validation story.
+- [x] If the reduced nonlinear manufactured benchmark is revisited later, frame it explicitly as validation of the exact residual/Jacobian/backtracking path under smooth admissible data rather than as production-constitutive convergence evidence.
 - [ ] Decide which full nonlinear refinement plots, if any, remain in the paper after the manufactured-validation reframe.
 - [ ] If any full nonlinear refinement plots remain, relabel them as mesh-sensitivity or empirical consistency checks rather than asymptotic-rate evidence.
 - [x] Regenerate only the figure set that matches the chosen validation story, rather than automatically carrying forward the full nonlinear refinement panels.
@@ -73,7 +73,7 @@ Create a phased submission tracker for turning `research/papers/manuscripts/flow
 - [x] Add unit coverage for memo parameter selection and update logic, plus outlet-flow computation.
 - [x] Add cross-checks on tiny meshes between `MemoFlowCell` and the memo-reference 2D PETSc solver.
 - [x] Keep the manufactured frozen-linearization benchmark under regression coverage and use it as the primary numerical validation gate for discretization claims.
-- [ ] Decide whether the reduced smooth nonlinear manufactured benchmark should remain smoke-only solver-path validation or gain its own stronger regression gate.
+- [x] Keep the reduced smooth nonlinear manufactured benchmark parked as deferred solver-path validation rather than promoting it to a current regression gate.
 - [x] Keep or extend integration tests that require converged admissible states, finite outlet quantities, and reasonable residual reduction.
 - [x] Add regression coverage for the convergence-study entry point.
 - [ ] Add regression coverage for the parameter-fit entry point.

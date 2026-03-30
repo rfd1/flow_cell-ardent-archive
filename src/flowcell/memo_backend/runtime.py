@@ -9,9 +9,11 @@ from functools import lru_cache
 
 _VALID_KERNEL_BACKENDS = {"auto", "python", "native"}
 _VALID_LINEAR_SOLVER_BACKENDS = {"auto", "dense", "sparse", "iterative"}
+_VALID_IMPLEMENTATION_BACKENDS = {"reference", "multiphenicsx"}
 _SPARSE_FACTOR_SOLVER_CANDIDATES = ("mumps", "superlu_dist")
 _DEFAULT_KERNEL_BACKEND = "native"
 _DEFAULT_LINEAR_SOLVER_BACKEND = "sparse"
+_DEFAULT_IMPLEMENTATION_BACKEND = "multiphenicsx"
 
 
 def resolve_kernel_backend() -> tuple[str, object | None]:
@@ -37,6 +39,17 @@ def resolve_kernel_backend() -> tuple[str, object | None]:
         return "python", None
 
     return "native", native_module
+
+
+def resolve_implementation_backend() -> str:
+    env_requested = os.environ.get("FLOWCELL_MEMO_IMPLEMENTATION_BACKEND")
+    requested = (env_requested or _DEFAULT_IMPLEMENTATION_BACKEND).strip().lower()
+    if requested not in _VALID_IMPLEMENTATION_BACKENDS:
+        raise ValueError(
+            "FLOWCELL_MEMO_IMPLEMENTATION_BACKEND must be one of "
+            f"{sorted(_VALID_IMPLEMENTATION_BACKENDS)}, got {requested!r}"
+        )
+    return requested
 
 
 @lru_cache(maxsize=None)
@@ -99,6 +112,10 @@ def resolve_linear_solver_backend() -> tuple[str, str | None]:
 
 
 def configure_solver_runtime(solver) -> None:
+    solver.memo_requested_implementation_backend = resolve_implementation_backend()
+    solver.memo_implementation_backend = "reference"
+    solver.memo_allow_dense_fallback = solver.memo_requested_implementation_backend == "reference"
+
     kernel_backend_name, native_module = resolve_kernel_backend()
     solver.memo_kernel_backend = kernel_backend_name
     solver.memo_native_kernels = native_module

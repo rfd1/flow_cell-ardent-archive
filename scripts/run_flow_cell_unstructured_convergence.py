@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import csv
 from dataclasses import dataclass
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -23,6 +24,8 @@ from flowcell.memo_flow_cell import (
     MemoIterationControls,
     MemoParameters,
     MemoState,
+    build_iterative_fieldsplit_petsc_options,
+    iterative_fieldsplit_preset_names,
 )
 from flowcell.paths import FIGURE_ARTIFACTS_DIR, SIMULATION_ARTIFACTS_DIR, ensure_dir
 
@@ -39,6 +42,9 @@ THEORY_GUIDED_MIN_ALPHA = 2.0 ** -16
 DEFAULT_SOLVER_POLICY = "auto"
 EXACT_NEWTON_NU_ONLY_POLICY = "exact-newton-nu-only"
 DEFAULT_EXACT_NEWTON_NU_ONLY = 1.0e-3
+DEFAULT_IMPLEMENTATION_BACKEND = "multiphenicsx"
+DEFAULT_LINEAR_BACKEND = "sparse"
+DEFAULT_ITERATIVE_PRECONDITIONER_PRESET = "default"
 
 
 @dataclass
@@ -171,6 +177,64 @@ class FieldErrorReport:
         return flat
 
 
+@dataclass(frozen=True)
+class RuntimeRequest:
+    implementation_backend: str = DEFAULT_IMPLEMENTATION_BACKEND
+    linear_backend: str = DEFAULT_LINEAR_BACKEND
+    iterative_preconditioner_preset: str = DEFAULT_ITERATIVE_PRECONDITIONER_PRESET
+    iterative_q_pc_type: str | None = None
+    iterative_w_pc_type: str | None = None
+    factor_solver_type: str | None = None
+
+    def petsc_options(self) -> dict[str, str]:
+        if self.linear_backend == "iterative":
+            return build_iterative_fieldsplit_petsc_options(
+                preset=self.iterative_preconditioner_preset,
+                q_pc_type=self.iterative_q_pc_type,
+                w_pc_type=self.iterative_w_pc_type,
+                factor_solver_type=self.factor_solver_type,
+            )
+        options: dict[str, str] = {}
+        if self.factor_solver_type is not None:
+            options["pc_factor_mat_solver_type"] = str(self.factor_solver_type)
+        return options
+
+    def resolved_iterative_q_pc_type(self) -> str | None:
+        if self.linear_backend != "iterative":
+            return None
+        return str(self.petsc_options()["fieldsplit_0_pc_type"])
+
+    def resolved_iterative_w_pc_type(self) -> str | None:
+        if self.linear_backend != "iterative":
+            return None
+        return str(self.petsc_options()["fieldsplit_1_pc_type"])
+
+    def metadata(self) -> dict[str, str | None]:
+        return {
+            "implementation_backend_requested": self.implementation_backend,
+            "linear_backend_requested": self.linear_backend,
+            "iterative_preconditioner_preset": (
+                self.iterative_preconditioner_preset if self.linear_backend == "iterative" else None
+            ),
+            "iterative_fieldsplit_0_pc_type_requested": self.resolved_iterative_q_pc_type(),
+            "iterative_fieldsplit_1_pc_type_requested": self.resolved_iterative_w_pc_type(),
+            "pc_factor_mat_solver_type_requested": self.factor_solver_type,
+        }
+
+
+def _safe_token(value: str) -> str:
+    return "".join(ch if ch.isalnum() or ch in {"_", "."} else "_" for ch in value)
+
+
+def _default_runtime_request() -> RuntimeRequest:
+    return RuntimeRequest(
+        implementation_backend=os.environ.get("FLOWCELL_MEMO_IMPLEMENTATION_BACKEND", DEFAULT_IMPLEMENTATION_BACKEND)
+        .strip()
+        .lower(),
+        linear_backend=os.environ.get("FLOWCELL_MEMO_LINEAR_SOLVER_BACKEND", DEFAULT_LINEAR_BACKEND).strip().lower(),
+    )
+
+
 def _solver_policy_suffix(*, policy: str, nu_fixed: float | None) -> str:
     if policy == DEFAULT_SOLVER_POLICY:
         return ""
@@ -180,9 +244,36 @@ def _solver_policy_suffix(*, policy: str, nu_fixed: float | None) -> str:
     raise ValueError(f"Unknown solver policy {policy!r}")
 
 
-def _convergence_output_base(*, varphi: float, k: int, policy: str, nu_fixed: float | None) -> Path:
+def _runtime_suffix(runtime_request: RuntimeRequest) -> str:
+    parts: list[str] = []
+    include_runtime = (
+        runtime_request.implementation_backend != DEFAULT_IMPLEMENTATION_BACKEND
+        or runtime_request.linear_backend != DEFAULT_LINEAR_BACKEND
+    )
+    if include_runtime:
+        parts.append(f"impl={_safe_token(runtime_request.implementation_backend)}")
+        parts.append(f"linear={_safe_token(runtime_request.linear_backend)}")
+    if runtime_request.linear_backend == "iterative":
+        if not any(part.startswith("linear=") for part in parts):
+            parts.append(f"linear={_safe_token(runtime_request.linear_backend)}")
+        parts.append(f"pc0={_safe_token(runtime_request.resolved_iterative_q_pc_type() or 'none')}")
+        parts.append(f"pc1={_safe_token(runtime_request.resolved_iterative_w_pc_type() or 'none')}")
+    if runtime_request.factor_solver_type is not None:
+        parts.append(f"factor={_safe_token(runtime_request.factor_solver_type)}")
+    return "" if not parts else "-" + "-".join(parts)
+
+
+def _convergence_output_base(
+    *,
+    varphi: float,
+    k: int,
+    policy: str,
+    nu_fixed: float | None,
+    runtime_request: RuntimeRequest,
+) -> Path:
     suffix = _solver_policy_suffix(policy=policy, nu_fixed=nu_fixed)
-    return SIMULATION_DIR / f"output-flowcell-phi={varphi:0.2f}-k={k}-unstructured{suffix}"
+    runtime_suffix = _runtime_suffix(runtime_request)
+    return SIMULATION_DIR / f"output-flowcell-phi={varphi:0.2f}-k={k}-unstructured{suffix}{runtime_suffix}"
 
 
 def convergence_refinement_window(k: int) -> tuple[int, int]:
@@ -202,6 +293,7 @@ def _make_solver(
     params: MemoParameters,
     policy: str,
     nu_fixed: float | None,
+    runtime_request: RuntimeRequest,
 ) -> MemoFlowCell:
     controls = _controls(
         residual_tol=1.0e-3,
@@ -216,6 +308,9 @@ def _make_solver(
         varphi=varphi,
         num_refinements=refinement,
         controls=controls,
+        implementation_backend=runtime_request.implementation_backend,
+        linear_solver_backend=runtime_request.linear_backend,
+        petsc_options=runtime_request.petsc_options(),
         **params.make_kwargs(),
     )
 
@@ -520,7 +615,9 @@ def solve_levels(
     num_refinements_max: int,
     policy: str = DEFAULT_SOLVER_POLICY,
     nu_fixed: float | None = None,
+    runtime_request: RuntimeRequest | None = None,
 ) -> list[SolvedLevel]:
+    resolved_runtime_request = _default_runtime_request() if runtime_request is None else runtime_request
     params = MemoParameters()
     params.scale()
     solved_levels: list[SolvedLevel] = []
@@ -536,6 +633,7 @@ def solve_levels(
             params=params,
             policy=policy,
             nu_fixed=nu_fixed,
+            runtime_request=resolved_runtime_request,
         )
         solver.assemble()
         if refinement == num_refinements_min:
@@ -605,8 +703,11 @@ def _cache_solved_level(solved: SolvedLevel, cache_dir: Path) -> CachedSolvedLev
 
 def _diagnostic_summary_rows(
     solved_levels: list[SolvedLevelSummary | SolvedLevel],
+    *,
+    runtime_request: RuntimeRequest,
 ) -> list[dict[str, float | int | str | bool | None]]:
     rows: list[dict[str, float | int | str | bool | None]] = []
+    runtime_metadata = runtime_request.metadata()
     for solved in solved_levels:
         if isinstance(solved, SolvedLevelSummary):
             diagnostics = solved.diagnostics
@@ -640,6 +741,7 @@ def _diagnostic_summary_rows(
             termination_reason = final.get("stop_reason")
         rows.append(
             {
+                **runtime_metadata,
                 "refinement": refinement,
                 "h-min": h_min,
                 "Nv": num_dofs,
@@ -660,6 +762,10 @@ def _diagnostic_summary_rows(
                 "final_linear_backend_used": final.get("linear_backend_used"),
                 "final_linear_factor_solver_used": final.get("linear_factor_solver_used"),
                 "final_linear_ksp_reason_name": final.get("linear_ksp_reason_name"),
+                "final_linear_ksp_iterations": final.get("linear_ksp_iterations"),
+                "final_linear_iterative_strategy": final.get("linear_iterative_strategy"),
+                "final_linear_fieldsplit_layout": final.get("linear_fieldsplit_layout"),
+                "final_linear_preconditioner_diagonal_shift": final.get("linear_preconditioner_diagonal_shift"),
                 "final_linear_solve_retry_used": final.get("linear_solve_retry_used"),
                 "final_alpha": final.get("alpha"),
                 "final_rejections": final.get("rejections"),
@@ -679,8 +785,11 @@ def _diagnostic_summary_rows(
 
 def _diagnostic_iteration_rows(
     solved_levels: list[SolvedLevelSummary | SolvedLevel],
+    *,
+    runtime_request: RuntimeRequest,
 ) -> list[dict[str, float | int | str | bool | None]]:
     rows: list[dict[str, float | int | str | bool | None]] = []
+    runtime_metadata = runtime_request.metadata()
     for solved in solved_levels:
         if isinstance(solved, SolvedLevelSummary):
             refinement = solved.refinement
@@ -695,6 +804,7 @@ def _diagnostic_iteration_rows(
         for entry in iteration_history:
             rows.append(
                 {
+                    **runtime_metadata,
                     "refinement": refinement,
                     "h-min": h_min,
                     "Nv": num_dofs,
@@ -716,6 +826,10 @@ def _diagnostic_iteration_rows(
                     "linear_backend_used": entry.get("linear_backend_used"),
                     "linear_factor_solver_used": entry.get("linear_factor_solver_used"),
                     "linear_ksp_reason_name": entry.get("linear_ksp_reason_name"),
+                    "linear_ksp_iterations": entry.get("linear_ksp_iterations"),
+                    "linear_iterative_strategy": entry.get("linear_iterative_strategy"),
+                    "linear_fieldsplit_layout": entry.get("linear_fieldsplit_layout"),
+                    "linear_preconditioner_diagonal_shift": entry.get("linear_preconditioner_diagonal_shift"),
                     "linear_solve_retry_used": entry.get("linear_solve_retry_used"),
                 }
             )
@@ -750,14 +864,21 @@ def _write_diagnostics_sidecars(
     *,
     base_path: Path,
     solved_levels: list[SolvedLevelSummary | SolvedLevel],
+    runtime_request: RuntimeRequest,
 ) -> tuple[str, str]:
     summary_file = base_path.with_name(f"{base_path.name}-diagnostics.csv")
     iteration_file = base_path.with_name(f"{base_path.name}-iterations.csv")
 
-    summary_rows = _diagnostic_summary_rows(solved_levels)
-    iteration_rows = _diagnostic_iteration_rows(solved_levels)
+    summary_rows = _diagnostic_summary_rows(solved_levels, runtime_request=runtime_request)
+    iteration_rows = _diagnostic_iteration_rows(solved_levels, runtime_request=runtime_request)
 
     summary_header = [
+        "implementation_backend_requested",
+        "linear_backend_requested",
+        "iterative_preconditioner_preset",
+        "iterative_fieldsplit_0_pc_type_requested",
+        "iterative_fieldsplit_1_pc_type_requested",
+        "pc_factor_mat_solver_type_requested",
         "refinement",
         "h-min",
         "Nv",
@@ -778,6 +899,10 @@ def _write_diagnostics_sidecars(
         "final_linear_backend_used",
         "final_linear_factor_solver_used",
         "final_linear_ksp_reason_name",
+        "final_linear_ksp_iterations",
+        "final_linear_iterative_strategy",
+        "final_linear_fieldsplit_layout",
+        "final_linear_preconditioner_diagonal_shift",
         "final_linear_solve_retry_used",
         "final_alpha",
         "final_rejections",
@@ -797,6 +922,12 @@ def _write_diagnostics_sidecars(
         writer.writerows(summary_rows)
 
     iteration_header = [
+        "implementation_backend_requested",
+        "linear_backend_requested",
+        "iterative_preconditioner_preset",
+        "iterative_fieldsplit_0_pc_type_requested",
+        "iterative_fieldsplit_1_pc_type_requested",
+        "pc_factor_mat_solver_type_requested",
         "refinement",
         "h-min",
         "Nv",
@@ -818,6 +949,10 @@ def _write_diagnostics_sidecars(
         "linear_backend_used",
         "linear_factor_solver_used",
         "linear_ksp_reason_name",
+        "linear_ksp_iterations",
+        "linear_iterative_strategy",
+        "linear_fieldsplit_layout",
+        "linear_preconditioner_diagonal_shift",
         "linear_solve_retry_used",
     ]
     with iteration_file.open("w", encoding="utf-8", newline="") as handle:
@@ -887,13 +1022,21 @@ def write_convergence_csv(
     num_refinements_max: int | None = None,
     policy: str = DEFAULT_SOLVER_POLICY,
     nu_fixed: float | None = None,
+    runtime_request: RuntimeRequest | None = None,
 ) -> str:
+    resolved_runtime_request = _default_runtime_request() if runtime_request is None else runtime_request
     if num_refinements_min is None or num_refinements_max is None:
         num_refinements_min, num_refinements_max = convergence_refinement_window(k)
     rows: list[dict[str, float | int]] = []
     error_reports: list[tuple[SolvedLevelSummary, FieldErrorReport]] = []
     diagnostic_levels: list[SolvedLevelSummary] = []
-    base_path = _convergence_output_base(varphi=varphi, k=k, policy=policy, nu_fixed=nu_fixed)
+    base_path = _convergence_output_base(
+        varphi=varphi,
+        k=k,
+        policy=policy,
+        nu_fixed=nu_fixed,
+        runtime_request=resolved_runtime_request,
+    )
     params = MemoParameters()
     params.scale()
 
@@ -915,6 +1058,7 @@ def write_convergence_csv(
                 params=params,
                 policy=policy,
                 nu_fixed=nu_fixed,
+                runtime_request=resolved_runtime_request,
             )
             solver.assemble()
             if refinement == num_refinements_min:
@@ -945,6 +1089,7 @@ def write_convergence_csv(
                 params=params,
                 policy=policy,
                 nu_fixed=nu_fixed,
+                runtime_request=resolved_runtime_request,
             )
             coarse_solver.assemble()
             coarse_state = _load_state(cached.state_path)
@@ -976,7 +1121,11 @@ def write_convergence_csv(
         writer = csv.DictWriter(handle, fieldnames=header)
         writer.writeheader()
         writer.writerows(rows)
-    _write_diagnostics_sidecars(base_path=base_path, solved_levels=diagnostic_levels)
+    _write_diagnostics_sidecars(
+        base_path=base_path,
+        solved_levels=diagnostic_levels,
+        runtime_request=resolved_runtime_request,
+    )
     _write_field_error_sidecar(base_path=base_path, reference=reference_summary, reports=error_reports)
     return str(file_name)
 
@@ -1027,9 +1176,50 @@ def main() -> None:
             "Ignored by the default auto policy."
         ),
     )
+    parser.add_argument(
+        "--implementation-backend",
+        choices=("reference", "multiphenicsx"),
+        default=DEFAULT_IMPLEMENTATION_BACKEND,
+        help="Live implementation backend for the public memo solver.",
+    )
+    parser.add_argument(
+        "--linear-backend",
+        choices=("dense", "sparse", "iterative"),
+        default=DEFAULT_LINEAR_BACKEND,
+        help="Linear backend for the public memo solver.",
+    )
+    parser.add_argument(
+        "--iterative-pc-preset",
+        choices=iterative_fieldsplit_preset_names(),
+        default=DEFAULT_ITERATIVE_PRECONDITIONER_PRESET,
+        help="Named iterative fieldsplit preconditioner preset used when --linear-backend=iterative.",
+    )
+    parser.add_argument(
+        "--iterative-q-pc-type",
+        default=None,
+        help="Optional PETSc PC type override for the q block when --linear-backend=iterative.",
+    )
+    parser.add_argument(
+        "--iterative-w-pc-type",
+        default=None,
+        help="Optional PETSc PC type override for the w block when --linear-backend=iterative.",
+    )
+    parser.add_argument(
+        "--factor-solver-type",
+        default=None,
+        help="Optional PETSc factor solver override, used for sparse direct solves and iterative retry factorization.",
+    )
     args = parser.parse_args()
 
     ks = tuple(int(value.strip()) for value in args.ks.split(",") if value.strip())
+    runtime_request = RuntimeRequest(
+        implementation_backend=args.implementation_backend,
+        linear_backend=args.linear_backend,
+        iterative_preconditioner_preset=args.iterative_pc_preset,
+        iterative_q_pc_type=args.iterative_q_pc_type,
+        iterative_w_pc_type=args.iterative_w_pc_type,
+        factor_solver_type=args.factor_solver_type,
+    )
     for k in ks:
         csv_file = write_convergence_csv(
             N=args.N,
@@ -1039,6 +1229,7 @@ def main() -> None:
             num_refinements_max=args.refinement_max,
             policy=args.solver_policy,
             nu_fixed=args.nu_fixed,
+            runtime_request=runtime_request,
         )
         print(f"Wrote {csv_file}")
         print(f"Wrote {Path(csv_file).with_name(Path(csv_file).stem + '-diagnostics.csv')}")
@@ -1048,8 +1239,9 @@ def main() -> None:
         from plot_flowcell import build_manuscript_plots
 
         suffix = _solver_policy_suffix(policy=args.solver_policy, nu_fixed=args.nu_fixed)
+        runtime_suffix = _runtime_suffix(runtime_request)
         build_manuscript_plots(
-            file_template=f"output-flowcell-phi={args.varphi:0.2f}-k={{k}}-unstructured{suffix}.csv",
+            file_template=f"output-flowcell-phi={args.varphi:0.2f}-k={{k}}-unstructured{suffix}{runtime_suffix}.csv",
             ks=ks,
         )
 

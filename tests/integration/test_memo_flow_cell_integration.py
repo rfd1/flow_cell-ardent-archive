@@ -11,7 +11,12 @@ pytest.importorskip("petsc4py")
 
 from flowcell.flow_cell_2d_petsc import FlowCellPETSc2D
 from flowcell.memo_backend.runtime import available_sparse_factor_solvers
-from flowcell.memo_flow_cell import MemoFlowCell, MemoIterationControls, MemoParameters
+from flowcell.memo_flow_cell import (
+    MemoFlowCell,
+    MemoIterationControls,
+    MemoParameters,
+    build_iterative_fieldsplit_petsc_options,
+)
 
 
 _ALL_FIELDS = ("P", "S", "V_G", "V_S", "T", "U_G", "U_L")
@@ -323,3 +328,50 @@ def test_public_solver_supports_refinement_transfer(tmp_path) -> None:
     assert np.isfinite(observables.ug_out)
     assert np.isfinite(observables.ul_out)
     assert np.isfinite(observables.s_out)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize(
+    ("d", "expected_strategy", "expected_retry_used"),
+    [
+        (0, "gmres_fieldsplit_schur", False),
+        (1, "gmres_lu_shifted_pmat_retry", True),
+    ],
+)
+def test_public_solver_supports_live_iterative_backend_and_reports_preconditioner_diagnostics(
+    tmp_path,
+    d: int,
+    expected_strategy: str,
+    expected_retry_used: bool,
+) -> None:
+    pytest.importorskip("multiphenicsx")
+
+    solver = MemoFlowCell(
+        N=1,
+        d=d,
+        controls=_controls(),
+        mesh_output_dir=tmp_path / f"iterative-d{d}",
+        implementation_backend="multiphenicsx",
+        linear_solver_backend="iterative",
+        petsc_options=build_iterative_fieldsplit_petsc_options(preset="q-jacobi-w-ilu"),
+        **_scaled_kwargs(),
+    )
+
+    solver.assemble()
+    state = solver.solve()
+    diagnostics = solver.solver_diagnostics(state)
+    final = solver.iteration_history[-1]
+
+    assert solver.requested_implementation_backend == "multiphenicsx"
+    assert solver.requested_linear_solver_backend == "iterative"
+    assert diagnostics.implementation_backend == "multiphenicsx"
+    assert final["linear_backend_used"] == "iterative"
+    assert final["linear_iterative_strategy"] == expected_strategy
+    assert final["linear_solve_retry_used"] is expected_retry_used
+    assert "linear_ksp_iterations" in final
+    if expected_retry_used:
+        assert final["linear_preconditioner_diagonal_shift"] == pytest.approx(1.0e-6)
+        assert final["linear_first_attempt_strategy"] == "gmres_fieldsplit_schur"
+        assert final["linear_first_attempt_fieldsplit_layout"] == "native_qw_general_is"
+    else:
+        assert final["linear_fieldsplit_layout"] == "native_qw_general_is"

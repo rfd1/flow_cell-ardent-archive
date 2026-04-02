@@ -25,6 +25,7 @@ from typing import Callable
 import numpy as np
 
 from flowcell.memo_backend.model import MemoParameters, MemoState
+from flowcell.memo_backend.runtime import apply_solver_runtime_overrides
 from flowcell.flow_cell_2d_petsc import (
     DEFAULT_ARMIJO,
     DEFAULT_LINE_SEARCH_BETA,
@@ -42,6 +43,48 @@ from flowcell.flow_cell_2d_petsc import (
     FlowCellPETSc2D,
 )
 from flowcell.solver_diagnostics import IterationControls, OutletObservables
+
+
+_ITERATIVE_FIELDSPLIT_PRESETS = {
+    "default": {
+        "fieldsplit_0_pc_type": "ilu",
+        "fieldsplit_1_pc_type": "jacobi",
+    },
+    "q-jacobi-w-ilu": {
+        "fieldsplit_0_pc_type": "jacobi",
+        "fieldsplit_1_pc_type": "ilu",
+    },
+}
+
+
+def iterative_fieldsplit_preset_names() -> tuple[str, ...]:
+    """Return the supported public presets for live iterative memo solves."""
+
+    return tuple(_ITERATIVE_FIELDSPLIT_PRESETS)
+
+
+def build_iterative_fieldsplit_petsc_options(
+    *,
+    preset: str = "default",
+    q_pc_type: str | None = None,
+    w_pc_type: str | None = None,
+    factor_solver_type: str | None = None,
+) -> dict[str, str]:
+    """Build PETSc option overrides for the supported iterative fieldsplit path."""
+
+    if preset not in _ITERATIVE_FIELDSPLIT_PRESETS:
+        raise ValueError(
+            f"Unknown iterative fieldsplit preset {preset!r}; "
+            f"expected one of {sorted(_ITERATIVE_FIELDSPLIT_PRESETS)}."
+        )
+    options = dict(_ITERATIVE_FIELDSPLIT_PRESETS[preset])
+    if q_pc_type is not None:
+        options["fieldsplit_0_pc_type"] = str(q_pc_type)
+    if w_pc_type is not None:
+        options["fieldsplit_1_pc_type"] = str(w_pc_type)
+    if factor_solver_type is not None:
+        options["pc_factor_mat_solver_type"] = str(factor_solver_type)
+    return options
 
 
 @dataclass(frozen=True)
@@ -208,6 +251,8 @@ class MemoFlowCell:
         trace_quadrature_degree: int | None = None,
         mesh_output_dir=None,
         petsc_options: dict | None = None,
+        implementation_backend: str | None = None,
+        linear_solver_backend: str | None = None,
         **model_kwargs,
     ) -> None:
         if structured:
@@ -226,6 +271,12 @@ class MemoFlowCell:
             **self.controls.solver_kwargs(),
             **model_kwargs,
         )
+        if implementation_backend is not None or linear_solver_backend is not None:
+            apply_solver_runtime_overrides(
+                self._solver,
+                implementation_backend=implementation_backend,
+                linear_solver_backend=linear_solver_backend,
+            )
         self._current_state: MemoState | None = None
 
     @property
@@ -251,6 +302,18 @@ class MemoFlowCell:
     @property
     def num_dofs(self) -> int:
         return self._solver.num_dofs
+
+    @property
+    def requested_implementation_backend(self) -> str:
+        return str(getattr(self._solver, "memo_requested_implementation_backend", "reference"))
+
+    @property
+    def requested_linear_solver_backend(self) -> str:
+        return str(getattr(self._solver, "memo_linear_solver_backend", "dense"))
+
+    @property
+    def petsc_options(self) -> dict:
+        return dict(self._solver.petsc_options)
 
     def assemble(self) -> None:
         """Assemble the memo finite element operators once for this mesh."""

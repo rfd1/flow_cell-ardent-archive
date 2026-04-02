@@ -1422,13 +1422,6 @@ def _validate_live_implementation_backend(solver) -> None:
         return
 
     if requested_implementation == "multiphenicsx":
-        linear_backend = getattr(solver, "memo_linear_solver_backend", "dense")
-        if linear_backend == "iterative":
-            raise NotImplementedError(
-                "FLOWCELL_MEMO_IMPLEMENTATION_BACKEND=multiphenicsx does not yet support "
-                "FLOWCELL_MEMO_LINEAR_SOLVER_BACKEND=iterative for live memo solves. "
-                "Use dense or sparse direct solves instead."
-            )
         return
 
     raise NotImplementedError(

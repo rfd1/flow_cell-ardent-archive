@@ -413,6 +413,7 @@ def _make_solver(
     varphi: float,
     refinement: int,
     linear_solver_backend: str = "dense",
+    petsc_options: dict[str, object] | None = None,
     mesh_output_dir=None,
 ) -> FlowCellPETSc2D:
     solver = FlowCellPETSc2D(
@@ -421,9 +422,11 @@ def _make_solver(
         varphi=varphi,
         structured=False,
         num_refinements=refinement,
+        petsc_options=petsc_options,
         mesh_output_dir=mesh_output_dir,
         **_benchmark_kwargs(),
     )
+    solver.memo_requested_implementation_backend = "reference"
     if linear_solver_backend == "dense":
         solver.memo_linear_solver_backend = "dense"
         solver.memo_factor_solver_type = None
@@ -1063,6 +1066,7 @@ def _solve_manufactured_level_reference(
     refinement: int,
     linear_solver_backend: str = "dense",
     allow_dense_fallback: bool = True,
+    petsc_options: dict[str, object] | None = None,
     mesh_output_dir=None,
 ) -> ManufacturedLevelResult:
     solver = _make_solver(
@@ -1071,6 +1075,7 @@ def _solve_manufactured_level_reference(
         varphi=varphi,
         refinement=refinement,
         linear_solver_backend=linear_solver_backend,
+        petsc_options=petsc_options,
         mesh_output_dir=mesh_output_dir,
     )
     exact = _frozen_exact_solution(solver)
@@ -1113,9 +1118,11 @@ def solve_manufactured_level(
     refinement: int,
     linear_solver_backend: str = "dense",
     allow_dense_fallback: bool = True,
+    implementation_backend: str | None = None,
+    petsc_options: dict[str, object] | None = None,
     mesh_output_dir=None,
 ) -> ManufacturedLevelResult:
-    implementation_backend = resolve_implementation_backend()
+    implementation_backend = resolve_implementation_backend(implementation_backend)
     if implementation_backend == "multiphenicsx":
         if linear_solver_backend == "iterative":
             raise NotImplementedError(
@@ -1141,6 +1148,7 @@ def solve_manufactured_level(
         refinement=refinement,
         linear_solver_backend=linear_solver_backend,
         allow_dense_fallback=allow_dense_fallback,
+        petsc_options=petsc_options,
         mesh_output_dir=mesh_output_dir,
     )
 
@@ -1154,9 +1162,11 @@ def run_manufactured_convergence_study(
     rate_fit_count: int = 3,
     linear_solver_backend: str = "dense",
     allow_dense_fallback: bool = True,
+    implementation_backend: str | None = None,
+    petsc_options: dict[str, object] | None = None,
     mesh_output_dir=None,
 ) -> ManufacturedConvergenceStudy:
-    implementation_backend = resolve_implementation_backend()
+    implementation_backend = resolve_implementation_backend(implementation_backend)
     if implementation_backend == "multiphenicsx":
         if linear_solver_backend == "iterative":
             raise NotImplementedError(
@@ -1184,6 +1194,7 @@ def run_manufactured_convergence_study(
             refinement=int(refinement),
             linear_solver_backend=linear_solver_backend,
             allow_dense_fallback=allow_dense_fallback,
+            petsc_options=petsc_options,
             mesh_output_dir=mesh_output_dir,
         )
         for refinement in refinements
@@ -1211,11 +1222,13 @@ def _solve_nonlinear_manufactured_level_current_implementation(
     refinement: int,
     linear_solver_backend: str = "dense",
     allow_dense_fallback: bool = True,
+    implementation_backend: str | None = None,
+    petsc_options: dict[str, object] | None = None,
     residual_tol: float = 1.0e-10,
     max_it: int = 40,
     mesh_output_dir=None,
 ) -> ManufacturedLevelResult:
-    implementation_backend = resolve_implementation_backend()
+    implementation_backend = resolve_implementation_backend(implementation_backend)
     _validate_nonlinear_manufactured_backend(
         implementation_backend,
         linear_solver_backend=linear_solver_backend,
@@ -1228,6 +1241,8 @@ def _solve_nonlinear_manufactured_level_current_implementation(
         refinement=refinement,
         linear_solver_backend=linear_solver_backend,
         allow_dense_fallback=allow_dense_fallback,
+        implementation_backend=implementation_backend,
+        petsc_options=petsc_options,
         mesh_output_dir=mesh_output_dir,
     )
     solver = _make_solver(
@@ -1236,6 +1251,7 @@ def _solve_nonlinear_manufactured_level_current_implementation(
         varphi=varphi,
         refinement=refinement,
         linear_solver_backend=linear_solver_backend,
+        petsc_options=petsc_options,
         mesh_output_dir=mesh_output_dir,
     )
     exact = _nonlinear_exact_solution(solver)
@@ -1305,11 +1321,13 @@ def solve_nonlinear_manufactured_level(
     refinement: int,
     linear_solver_backend: str = "dense",
     allow_dense_fallback: bool = True,
+    implementation_backend: str | None = None,
+    petsc_options: dict[str, object] | None = None,
     residual_tol: float = 1.0e-10,
     max_it: int = 40,
     mesh_output_dir=None,
 ) -> ManufacturedLevelResult:
-    implementation_backend = resolve_implementation_backend()
+    implementation_backend = resolve_implementation_backend(implementation_backend)
     if implementation_backend != "reference":
         raise NotImplementedError(
             "Nonlinear manufactured solves are currently deferred for the staged "
@@ -1323,6 +1341,8 @@ def solve_nonlinear_manufactured_level(
         refinement=refinement,
         linear_solver_backend=linear_solver_backend,
         allow_dense_fallback=allow_dense_fallback,
+        implementation_backend=implementation_backend,
+        petsc_options=petsc_options,
         residual_tol=residual_tol,
         max_it=max_it,
         mesh_output_dir=mesh_output_dir,
@@ -1338,11 +1358,13 @@ def run_nonlinear_manufactured_convergence_study(
     rate_fit_count: int = 3,
     linear_solver_backend: str = "dense",
     allow_dense_fallback: bool = True,
+    implementation_backend: str | None = None,
+    petsc_options: dict[str, object] | None = None,
     residual_tol: float = 1.0e-10,
     max_it: int = 40,
     mesh_output_dir=None,
 ) -> ManufacturedConvergenceStudy:
-    implementation_backend = resolve_implementation_backend()
+    implementation_backend = resolve_implementation_backend(implementation_backend)
     if implementation_backend != "reference":
         raise NotImplementedError(
             "Nonlinear manufactured convergence studies are currently deferred for the staged "
@@ -1357,6 +1379,8 @@ def run_nonlinear_manufactured_convergence_study(
             refinement=int(refinement),
             linear_solver_backend=linear_solver_backend,
             allow_dense_fallback=allow_dense_fallback,
+            implementation_backend=implementation_backend,
+            petsc_options=petsc_options,
             residual_tol=residual_tol,
             max_it=max_it,
             mesh_output_dir=mesh_output_dir,

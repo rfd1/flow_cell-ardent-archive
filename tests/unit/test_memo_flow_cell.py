@@ -22,6 +22,7 @@ from flowcell.memo_flow_cell import (
     MemoIterationControls,
     MemoParameters,
     MemoState,
+    build_iterative_fieldsplit_petsc_options,
 )
 
 
@@ -133,18 +134,28 @@ def test_public_wrapper_matches_internal_reference_initial_state(tmp_path) -> No
     np.testing.assert_allclose(public_state.V_S, reference_state.V_S)
 
 
-def test_public_solver_rejects_iterative_staged_multiphenics_live_backend(tmp_path, monkeypatch) -> None:
-    monkeypatch.setenv("FLOWCELL_MEMO_IMPLEMENTATION_BACKEND", "multiphenicsx")
-    monkeypatch.setenv("FLOWCELL_MEMO_LINEAR_SOLVER_BACKEND", "iterative")
+def test_public_solver_exposes_explicit_live_iterative_runtime_configuration(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("FLOWCELL_MEMO_IMPLEMENTATION_BACKEND", "reference")
+    monkeypatch.setenv("FLOWCELL_MEMO_LINEAR_SOLVER_BACKEND", "dense")
     controls = MemoIterationControls(parameter_update="fixed", theta_fixed=1.0, mu_fixed=0.0, nu_fixed=1.0e-3)
-    solver = MemoFlowCell(N=1, d=0, controls=controls, mesh_output_dir=tmp_path / "multiphenics-live", **_scaled_kwargs())
+    solver = MemoFlowCell(
+        N=1,
+        d=0,
+        controls=controls,
+        mesh_output_dir=tmp_path / "multiphenics-live",
+        implementation_backend="multiphenicsx",
+        linear_solver_backend="iterative",
+        petsc_options=build_iterative_fieldsplit_petsc_options(preset="q-jacobi-w-ilu"),
+        **_scaled_kwargs(),
+    )
 
     assert solver.validation_backend.memo_implementation_backend == "reference"
     assert solver.validation_backend.memo_requested_implementation_backend == "multiphenicsx"
     assert solver.validation_backend.memo_linear_solver_backend == "iterative"
-
-    with pytest.raises(NotImplementedError, match="FLOWCELL_MEMO_LINEAR_SOLVER_BACKEND=iterative"):
-        solver.solve()
+    assert solver.requested_implementation_backend == "multiphenicsx"
+    assert solver.requested_linear_solver_backend == "iterative"
+    assert solver.petsc_options["fieldsplit_0_pc_type"] == "jacobi"
+    assert solver.petsc_options["fieldsplit_1_pc_type"] == "ilu"
 
 
 def test_active_paper_scripts_use_theory_guided_auto_controls() -> None:
@@ -295,6 +306,11 @@ def test_convergence_script_writes_diagnostics_sidecars(tmp_path) -> None:
     summary_file, iteration_file = convergence._write_diagnostics_sidecars(
         base_path=base_path,
         solved_levels=solved_levels,
+        runtime_request=convergence.RuntimeRequest(
+            implementation_backend="multiphenicsx",
+            linear_backend="iterative",
+            iterative_preconditioner_preset="q-jacobi-w-ilu",
+        ),
     )
 
     with Path(summary_file).open(newline="", encoding="utf-8") as handle:
@@ -303,6 +319,10 @@ def test_convergence_script_writes_diagnostics_sidecars(tmp_path) -> None:
         iteration_rows = list(csv.DictReader(handle))
 
     assert len(summary_rows) == 1
+    assert summary_rows[0]["implementation_backend_requested"] == "multiphenicsx"
+    assert summary_rows[0]["linear_backend_requested"] == "iterative"
+    assert summary_rows[0]["iterative_fieldsplit_0_pc_type_requested"] == "jacobi"
+    assert summary_rows[0]["iterative_fieldsplit_1_pc_type_requested"] == "ilu"
     assert summary_rows[0]["used_full_newton"] == "True"
     assert summary_rows[0]["used_memo_fallback"] == "True"
     assert summary_rows[0]["fallback_to_full_newton"] == "True"

@@ -41,9 +41,9 @@ def resolve_kernel_backend() -> tuple[str, object | None]:
     return "native", native_module
 
 
-def resolve_implementation_backend() -> str:
-    env_requested = os.environ.get("FLOWCELL_MEMO_IMPLEMENTATION_BACKEND")
-    requested = (env_requested or _DEFAULT_IMPLEMENTATION_BACKEND).strip().lower()
+def resolve_implementation_backend(requested: str | None = None) -> str:
+    env_requested = os.environ.get("FLOWCELL_MEMO_IMPLEMENTATION_BACKEND") if requested is None else None
+    requested = (requested or env_requested or _DEFAULT_IMPLEMENTATION_BACKEND).strip().lower()
     if requested not in _VALID_IMPLEMENTATION_BACKENDS:
         raise ValueError(
             "FLOWCELL_MEMO_IMPLEMENTATION_BACKEND must be one of "
@@ -82,9 +82,10 @@ def available_sparse_factor_solvers() -> tuple[str, ...]:
     )
 
 
-def resolve_linear_solver_backend() -> tuple[str, str | None]:
-    env_requested = os.environ.get("FLOWCELL_MEMO_LINEAR_SOLVER_BACKEND")
-    requested = (env_requested or _DEFAULT_LINEAR_SOLVER_BACKEND).strip().lower()
+def resolve_linear_solver_backend(requested: str | None = None) -> tuple[str, str | None]:
+    env_requested = os.environ.get("FLOWCELL_MEMO_LINEAR_SOLVER_BACKEND") if requested is None else None
+    explicit_request = requested is not None or env_requested is not None
+    requested = (requested or env_requested or _DEFAULT_LINEAR_SOLVER_BACKEND).strip().lower()
     if requested not in _VALID_LINEAR_SOLVER_BACKENDS:
         raise ValueError(
             "FLOWCELL_MEMO_LINEAR_SOLVER_BACKEND must be one of "
@@ -101,7 +102,7 @@ def resolve_linear_solver_backend() -> tuple[str, str | None]:
     if available:
         return "sparse", available[0]
 
-    if requested == "sparse" and env_requested is not None:
+    if requested == "sparse" and explicit_request:
         raise RuntimeError(
             "Requested sparse memo linear solver backend, but no supported PETSc "
             "factor solver is available. Tried: "
@@ -121,6 +122,36 @@ def configure_solver_runtime(solver) -> None:
     solver.memo_native_kernels = native_module
 
     linear_backend_name, factor_solver = resolve_linear_solver_backend()
+    solver.memo_linear_solver_backend = linear_backend_name
+    solver.memo_factor_solver_type = factor_solver
+    if linear_backend_name == "iterative":
+        solver.memo_sparse_factor_solver_candidates = ()
+    else:
+        solver.memo_sparse_factor_solver_candidates = (
+            available_sparse_factor_solvers() if linear_backend_name == "sparse" else ()
+        )
+
+
+def apply_solver_runtime_overrides(
+    solver,
+    *,
+    implementation_backend: str | None = None,
+    linear_solver_backend: str | None = None,
+) -> None:
+    """Override the runtime-selected live solver configuration on one solver.
+
+    ``FlowCellPETSc2D`` still initializes from environment defaults so existing
+    entry points remain stable. The public ``MemoFlowCell`` wrapper uses this
+    helper to expose explicit backend choices without forcing the whole process
+    to share one environment-level setting.
+    """
+
+    implementation_backend_name = resolve_implementation_backend(implementation_backend)
+    linear_backend_name, factor_solver = resolve_linear_solver_backend(linear_solver_backend)
+
+    solver.memo_requested_implementation_backend = implementation_backend_name
+    solver.memo_implementation_backend = "reference"
+    solver.memo_allow_dense_fallback = implementation_backend_name == "reference"
     solver.memo_linear_solver_backend = linear_backend_name
     solver.memo_factor_solver_type = factor_solver
     if linear_backend_name == "iterative":

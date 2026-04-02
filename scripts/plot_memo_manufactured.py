@@ -21,6 +21,7 @@ if str(SRC_DIR) not in sys.path:
 
 from flowcell.paths import FIGURE_ARTIFACTS_DIR, SIMULATION_ARTIFACTS_DIR, ensure_dir
 from flowcell.plot_convergence import compute_rate_and_plot
+from flowcell.memo_flow_cell import build_iterative_fieldsplit_petsc_options, iterative_fieldsplit_preset_names
 
 
 SIMULATION_DIR = ensure_dir(SIMULATION_ARTIFACTS_DIR)
@@ -48,43 +49,150 @@ _FIELD_COLORS = {
     "U_G": "C0",
     "U_L": "C1",
 }
+DEFAULT_IMPLEMENTATION_BACKEND = "multiphenicsx"
+DEFAULT_LINEAR_BACKEND = "dense"
+DEFAULT_ITERATIVE_PRECONDITIONER_PRESET = "default"
 
 
-def _output_base(*, kind: str, varphi: float, k: int, linear_backend: str, allow_dense_fallback: bool) -> Path:
+def _safe_token(value: str) -> str:
+    return "".join(ch if ch.isalnum() or ch in {"_", "."} else "_" for ch in value)
+
+
+def _runtime_suffix(
+    *,
+    implementation_backend: str,
+    linear_backend: str,
+    iterative_preconditioner_preset: str,
+    iterative_q_pc_type: str | None,
+    iterative_w_pc_type: str | None,
+    factor_solver_type: str | None,
+) -> str:
+    parts: list[str] = []
+    if implementation_backend != DEFAULT_IMPLEMENTATION_BACKEND:
+        parts.append(f"impl={_safe_token(implementation_backend)}")
+    if linear_backend == "iterative":
+        options = build_iterative_fieldsplit_petsc_options(
+            preset=iterative_preconditioner_preset,
+            q_pc_type=iterative_q_pc_type,
+            w_pc_type=iterative_w_pc_type,
+            factor_solver_type=factor_solver_type,
+        )
+        parts.append(f"pc0={_safe_token(str(options['fieldsplit_0_pc_type']))}")
+        parts.append(f"pc1={_safe_token(str(options['fieldsplit_1_pc_type']))}")
+    if factor_solver_type is not None:
+        parts.append(f"factor={_safe_token(factor_solver_type)}")
+    return "" if not parts else "-" + "-".join(parts)
+
+
+def _output_base(
+    *,
+    kind: str,
+    varphi: float,
+    k: int,
+    implementation_backend: str,
+    linear_backend: str,
+    iterative_preconditioner_preset: str,
+    iterative_q_pc_type: str | None,
+    iterative_w_pc_type: str | None,
+    factor_solver_type: str | None,
+    allow_dense_fallback: bool,
+) -> Path:
     fallback_tag = "allow-dense-fallback" if allow_dense_fallback else "no-dense-fallback"
+    runtime_suffix = _runtime_suffix(
+        implementation_backend=implementation_backend,
+        linear_backend=linear_backend,
+        iterative_preconditioner_preset=iterative_preconditioner_preset,
+        iterative_q_pc_type=iterative_q_pc_type,
+        iterative_w_pc_type=iterative_w_pc_type,
+        factor_solver_type=factor_solver_type,
+    )
     return SIMULATION_DIR / (
         f"output-memo-manufactured-{kind}-phi={varphi:0.2f}"
-        f"-k={k}-linear={linear_backend}-{fallback_tag}"
+        f"-k={k}-linear={linear_backend}-{fallback_tag}{runtime_suffix}"
     )
 
 
-def _default_level_csv(*, kind: str, varphi: float, k: int, linear_backend: str, allow_dense_fallback: bool) -> Path:
+def _default_level_csv(
+    *,
+    kind: str,
+    varphi: float,
+    k: int,
+    implementation_backend: str,
+    linear_backend: str,
+    iterative_preconditioner_preset: str,
+    iterative_q_pc_type: str | None,
+    iterative_w_pc_type: str | None,
+    factor_solver_type: str | None,
+    allow_dense_fallback: bool,
+) -> Path:
     base = _output_base(
         kind=kind,
         varphi=varphi,
         k=k,
+        implementation_backend=implementation_backend,
         linear_backend=linear_backend,
+        iterative_preconditioner_preset=iterative_preconditioner_preset,
+        iterative_q_pc_type=iterative_q_pc_type,
+        iterative_w_pc_type=iterative_w_pc_type,
+        factor_solver_type=factor_solver_type,
         allow_dense_fallback=allow_dense_fallback,
     )
     return base.with_name(f"{base.name}.csv")
 
 
-def _default_rates_csv(*, kind: str, varphi: float, k: int, linear_backend: str, allow_dense_fallback: bool) -> Path:
+def _default_rates_csv(
+    *,
+    kind: str,
+    varphi: float,
+    k: int,
+    implementation_backend: str,
+    linear_backend: str,
+    iterative_preconditioner_preset: str,
+    iterative_q_pc_type: str | None,
+    iterative_w_pc_type: str | None,
+    factor_solver_type: str | None,
+    allow_dense_fallback: bool,
+) -> Path:
     base = _output_base(
         kind=kind,
         varphi=varphi,
         k=k,
+        implementation_backend=implementation_backend,
         linear_backend=linear_backend,
+        iterative_preconditioner_preset=iterative_preconditioner_preset,
+        iterative_q_pc_type=iterative_q_pc_type,
+        iterative_w_pc_type=iterative_w_pc_type,
+        factor_solver_type=factor_solver_type,
         allow_dense_fallback=allow_dense_fallback,
     )
     return base.with_name(f"{base.name}-rates.csv")
 
 
-def _default_output_path(*, kind: str, varphi: float, k: int, linear_backend: str, allow_dense_fallback: bool) -> Path:
+def _default_output_path(
+    *,
+    kind: str,
+    varphi: float,
+    k: int,
+    implementation_backend: str,
+    linear_backend: str,
+    iterative_preconditioner_preset: str,
+    iterative_q_pc_type: str | None,
+    iterative_w_pc_type: str | None,
+    factor_solver_type: str | None,
+    allow_dense_fallback: bool,
+) -> Path:
     fallback_tag = "allow-dense-fallback" if allow_dense_fallback else "no-dense-fallback"
+    runtime_suffix = _runtime_suffix(
+        implementation_backend=implementation_backend,
+        linear_backend=linear_backend,
+        iterative_preconditioner_preset=iterative_preconditioner_preset,
+        iterative_q_pc_type=iterative_q_pc_type,
+        iterative_w_pc_type=iterative_w_pc_type,
+        factor_solver_type=factor_solver_type,
+    )
     return FIGURE_DIR / (
         f"convergence-memo-manufactured-{kind}-phi={varphi:0.2f}"
-        f"-k={k}-linear={linear_backend}-{fallback_tag}.png"
+        f"-k={k}-linear={linear_backend}-{fallback_tag}{runtime_suffix}.png"
     )
 
 
@@ -184,7 +292,20 @@ def main() -> None:
     parser.add_argument("--kind", choices=("frozen", "nonlinear", "both"), default="frozen")
     parser.add_argument("--k", type=int, default=1)
     parser.add_argument("--varphi", type=float, default=0.1)
-    parser.add_argument("--linear-backend", choices=("dense", "sparse"), default="dense")
+    parser.add_argument(
+        "--implementation-backend",
+        choices=("reference", "multiphenicsx"),
+        default=DEFAULT_IMPLEMENTATION_BACKEND,
+    )
+    parser.add_argument("--linear-backend", choices=("dense", "sparse", "iterative"), default=DEFAULT_LINEAR_BACKEND)
+    parser.add_argument(
+        "--iterative-pc-preset",
+        choices=iterative_fieldsplit_preset_names(),
+        default=DEFAULT_ITERATIVE_PRECONDITIONER_PRESET,
+    )
+    parser.add_argument("--iterative-q-pc-type", default=None)
+    parser.add_argument("--iterative-w-pc-type", default=None)
+    parser.add_argument("--factor-solver-type", default=None)
     parser.add_argument("--no-dense-fallback", action="store_true")
     parser.add_argument(
         "--level-csv",
@@ -218,14 +339,24 @@ def main() -> None:
             kind=kind,
             varphi=args.varphi,
             k=args.k,
+            implementation_backend=args.implementation_backend,
             linear_backend=args.linear_backend,
+            iterative_preconditioner_preset=args.iterative_pc_preset,
+            iterative_q_pc_type=args.iterative_q_pc_type,
+            iterative_w_pc_type=args.iterative_w_pc_type,
+            factor_solver_type=args.factor_solver_type,
             allow_dense_fallback=allow_dense_fallback,
         )
         rate_csv = args.rates_csv or _default_rates_csv(
             kind=kind,
             varphi=args.varphi,
             k=args.k,
+            implementation_backend=args.implementation_backend,
             linear_backend=args.linear_backend,
+            iterative_preconditioner_preset=args.iterative_pc_preset,
+            iterative_q_pc_type=args.iterative_q_pc_type,
+            iterative_w_pc_type=args.iterative_w_pc_type,
+            factor_solver_type=args.factor_solver_type,
             allow_dense_fallback=allow_dense_fallback,
         )
         output = args.output
@@ -234,7 +365,12 @@ def main() -> None:
                 kind=kind,
                 varphi=args.varphi,
                 k=args.k,
+                implementation_backend=args.implementation_backend,
                 linear_backend=args.linear_backend,
+                iterative_preconditioner_preset=args.iterative_pc_preset,
+                iterative_q_pc_type=args.iterative_q_pc_type,
+                iterative_w_pc_type=args.iterative_w_pc_type,
+                factor_solver_type=args.factor_solver_type,
                 allow_dense_fallback=allow_dense_fallback,
             )
         elif args.kind == "both":

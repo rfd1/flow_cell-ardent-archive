@@ -213,15 +213,16 @@
 
     \section{Abstract Two-Dimensional Model}
     \label{sec:scaling}
-    Let $\Omega \subset \mathbb{R}^2$ denote the flow domain, with inlet,
-    outlet, and wall portions $\Gamma_\text{in}$, $\Gamma_\text{out}$, and
-    $\Gamma_\text{wall}$ of the boundary, outward unit normal $\vect{n}$, and
-    region $A\subseteq \Omega$ through which gas permeates. We write
-    $\mathbf{1}_A$ for the characteristic function of $A$. The unknowns are
-    the gas pressure $P$, the liquid saturation $S$, the phase fluxes
-    $\vect{U}_\text{G}$ and $\vect{U}_\text{L}$, and the auxiliary gradients
-    $\vect{V}_\text{G}$ and $\vect{V}_\text{S}$.
-    We study
+    Let $\Omega \subset \mathbb{R}^2$ denote the permeate-side flow domain,
+    with inlet, outlet, and wall portions of the boundary denoted by
+    $\Gamma_\text{in}$, $\Gamma_\text{out}$, and $\Gamma_\text{wall}$,
+    respectively. Let $A\subseteq \Omega$ be the membrane-active region,
+    $\mathbf{1}_A$ its characteristic function, and $\vect{n}$ the outward
+    unit normal on $\partial\Omega$. The unknowns are the gas pressure $P$,
+    the liquid saturation $S$, the scaled phase molar fluxes $\vect{U}_\text{G}$ and
+    $\vect{U}_\text{L}$, and the auxiliary gradients
+    $\vect{V}_\text{G}$ and $\vect{V}_\text{S}$. The abstract two-phase model
+    is
     \begin{subequations}
         \label{eq:20}
         \begin{align}
@@ -229,6 +230,18 @@
             \mathbf{1}_{A} F_G\left(P\right), \\
             \vect{U}_\text{G} =& \Lambda_G\left(P, S\right)\mat{K}_\text{G}\vect{V}_\text{G}, \\
             \vect{V}_\text{G} =& - \nabla P,
+        \end{align}
+    \end{subequations}
+    in $\Omega$ subject to the boundary conditions
+    \begin{subequations}
+        \label{eq:22}
+        \begin{align}
+            \vect{U}_\text{G}\cdot\vect{n} =& 0,
+            &\text{on }& \Gamma_{\text{wall}}, \\
+            P =& P_\text{in},
+            &\text{on }& \Gamma_\text{in}, \\
+            P =& P_\text{out},
+            &\text{on }& \Gamma_\text{out},
         \end{align}
     \end{subequations}
     and
@@ -244,19 +257,7 @@
             \vect{V}_\text{S} =& - \nabla S,
         \end{align}
     \end{subequations}
-    in $\Omega$ with boundary conditions
-    \begin{subequations}
-        \label{eq:22}
-        \begin{align}
-            \vect{U}_\text{G}\cdot\vect{n} =& 0,
-            &\text{on }& \Gamma_{\text{wall}}, \\
-            P =& P_\text{in},
-            &\text{on }& \Gamma_\text{in}, \\
-            P =& P_\text{out},
-            &\text{on }& \Gamma_\text{out},
-        \end{align}
-    \end{subequations}
-    where $P_\text{in}$ and $P_\text{out}<P_\text{in}$ are prescribed, and
+    with boundary conditions
     \begin{subequations}
         \label{eqs:23}
         \begin{align}
@@ -269,17 +270,18 @@
             &\text{on }& \Gamma_\text{out},
         \end{align}
     \end{subequations}
-    for some $\delta_S \ll 1$.
+    for some $\delta_S \ll 1$, where $P_\text{in} > P_\text{out}$ are
+    prescribed constants.
 
     \begin{assumption}[Constitutive data]
-        Let $I_P\subset (0,\infty)$ be an interval containing
+        Let $I_P\subset(0,\infty)$ be an interval containing
         $\left[\underline{P}, \overline{P}\right]$, $P_\text{in}$, and
         $P_\text{out}$. We assume that
         \[
             F_\alpha \in C^2\left(I_P\right), \qquad
             F_\alpha\left(p\right) > 0, \qquad
             F_\alpha^\prime\left(p\right) < 0,
-            \qquad \alpha\in\{\mathrm{L},\mathrm{G}\},
+            \qquad \alpha\in\{\text{G},\text{L}\},
         \]
         for every $p\in I_P$, and that
         \[
@@ -297,40 +299,52 @@
         The map $s\mapsto \Lambda_\text{L}\left(s\right)$ is strictly
         increasing on $[0,1]$ with
         $\Lambda_\text{L}\left(0\right)=0$ and
-        $\Lambda_\text{L}\left(1\right)=1$, and satisfies
-        $\Lambda_\text{L}^\prime\left(s\right)>0$ for every $s\in[0,1]$, while
+        $\Lambda_\text{L}\left(1\right)=1$, while
         $s\mapsto \Lambda_\text{S}\left(s\right)$ is strictly decreasing and
-        positive on $[0,1]$. $\mat{K}_\text{G}$ and $\mat{K}_\text{L}$ are fixed
-        diagonal matrices with positive entries, and
-        $P_\text{in} > P_\text{out}$ are constants.
+        positive on $[0,1]$. The matrices $\mat{K}_\text{G}$ and
+        $\mat{K}_\text{L}$ are fixed diagonal matrices with positive entries.
     \end{assumption}
 
-    The source terms $F_\text{G}$ and $F_\text{L}$ quantify transfer through
-    the membrane-active region $A$, while
-    $\Lambda_\text{G}$, $\Lambda_\text{L}$, and $\Lambda_\text{S}$ encode the
-    gas mobility, liquid--gas coupling, and liquid diffusion response.
-    The diagonal tensors $\mat{K}_\text{G}$ and $\mat{K}_\text{L}$ collect the
-    effective directional permeabilities in the phase-flux laws.
+    The source terms $F_\text{G}$ and $F_\text{L}$ quantify gas permeation
+    through the membrane-active region and the associated liquid transfer,
+    while $\Lambda_\text{G}$, $\Lambda_\text{L}$, and $\Lambda_\text{S}$
+    encode the gas mobility, liquid coupling to the gas-pressure gradient, and
+    liquid diffusive response, respectively. The diagonal tensors
+    $\mat{K}_\text{G}$ and $\mat{K}_\text{L}$ collect the effective
+    directional permeabilities in the phase-flux laws.
+    \textbf{
+        TODO: talk about how
+        for miscible flow,
+        it is challenging to reformulate the problem into a pressure-saturation form where the
+        second-order terms with respect to pressure and saturation each
+        are present in separate equations.
+    }
 
-    The outlet flow-rates used for comparison to experiment are
+    The outlet observables used for comparison with experiment are
     \begin{equation}
         \label{eq:24}
-        \mathcal{Q}_\text{G} = \int_{\Gamma_\text{out}} \vect{U}_\text{G}\cdot\vect{n}\, ds,
+        \mathcal{Q}_\text{G} =
+        \int_{\Gamma_\text{out}} \vect{U}_\text{G}\cdot\vect{n}\, ds,
     \end{equation}
     and
     \begin{equation}
         \label{eq:25}
-        \mathcal{Q}_\text{L} = \int_{\Gamma_\text{out}} \vect{U}_\text{L}\cdot\vect{n}\, ds.
+        \mathcal{Q}_\text{L} =
+        \int_{\Gamma_\text{out}} \vect{U}_\text{L}\cdot\vect{n}\, ds.
     \end{equation}
-    For the flow-cell measurements considered below, $\Omega$ is the
-    permeate-side channel, $A$ is the membrane-active portion of that channel,
-    and the comparison to experiment is carried out through the outlet
-    quantities~\eqref{eq:24}--\eqref{eq:25}. This abstract formulation is the
-    primary object of study in the main text because it is the level at which
-    the mixed finite element discretization, nonlinear linearization, and
-    parameter-identification procedure are posed. A measurement-specific
-    specialization of this model is recorded in
-    Appendix~\ref{app:scaled-derivation}.
+
+    Appendix~\ref{app:scaled-derivation} records the measurement-specific
+    specialization used for the flow-cell experiments. In that setting,
+    $\Omega = \left(0, \beta\right)\times \left(0, 1\right)$,
+    $A = \left(0, \beta\right) \times \left(0, \varphi\right)$,
+    $\Gamma_\text{in} = \left(0, \beta\right)\times\left\{0\right\}$,
+    $\Gamma_\text{out} = \left(0, \beta\right)\times\left\{1\right\}$,
+    and $\Gamma_\text{wall} =
+    \partial\Omega \setminus \left(\Gamma_\text{in}\cup \Gamma_\text{out}\right)$.
+    We keep the abstract formulation in the main text because the mixed finite
+    element discretization, frozen linearization, and parameter-identification
+    procedure are posed at this level and extend directly to more general
+    permeate-side geometries (e.g.,~\cite{DeJaco2025}).
 
 
 \section{Mixed Finite Element Method and Nonlinear Solver}\label{sec:fem}

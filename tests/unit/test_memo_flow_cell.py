@@ -169,6 +169,24 @@ def test_active_paper_scripts_use_theory_guided_auto_controls() -> None:
     assert convergence_controls.termination_criterion == "residual_and_step"
 
 
+def test_convergence_script_supports_exact_newton_nu_only_policy() -> None:
+    convergence = _load_module("test_convergence_script_nu_only", "scripts/run_flow_cell_unstructured_convergence.py")
+
+    controls = convergence._controls(
+        residual_tol=1.0e-3,
+        step_tol=1.0e-2,
+        max_it=40,
+        policy=convergence.EXACT_NEWTON_NU_ONLY_POLICY,
+        nu_fixed=2.5e-4,
+    )
+
+    assert controls.parameter_update == "fixed"
+    assert controls.theta_fixed == pytest.approx(1.0)
+    assert controls.mu_fixed == pytest.approx(0.0)
+    assert controls.nu_fixed == pytest.approx(2.5e-4)
+    assert controls.termination_criterion == "residual_and_step"
+
+
 def test_convergence_script_roundtrips_cached_state(tmp_path) -> None:
     convergence = _load_module("test_convergence_state_cache_script", "scripts/run_flow_cell_unstructured_convergence.py")
     path = tmp_path / "state-r0.npz"

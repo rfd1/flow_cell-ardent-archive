@@ -28,30 +28,33 @@ Create a phased submission tracker for turning `research/papers/manuscripts/flow
 - [x] Clean up notation in the practical solver discussion so scalar solver controls and iterate-dependent symbols such as `\mu_h^n` and `\nu_h^n` are documented as algorithmic controls rather than implicit constitutive data.
 - [x] Revise the manuscript solver narrative, diagnostics table, and surrounding prose so the checked-in unstructured study is described as a full-Newton-first workflow with optional memo fallback, not as an exact-Jacobian fallback regime.
 
-- [ ] Phase 3: Numerical validation and evidence.
+- [ ] Phase 3: Numerical validation and evidence. See [Regularization Plan: Stage 0](REGULARIZATION_EXPERIMENT_PLAN.md#stage-0-lock-the-baseline-and-outputs), [Performance And Scaling Track](REGULARIZATION_EXPERIMENT_PLAN.md#performance-and-scaling-track), [Stage 1](REGULARIZATION_EXPERIMENT_PLAN.md#stage-1-compare-existing-controls-before-adding-tau), and [Manuscript Selection Rule](REGULARIZATION_EXPERIMENT_PLAN.md#manuscript-selection-rule).
 - [x] Retire the old main-text emphasis on `t_1^k`, `t_2^k`, `t_3^k`, and `t_4^k`; keep them only if they remain useful as development diagnostics.
 - [x] Track memo-native diagnostics during development: residual norm, accepted step length, line-search rejections, chosen `theta/mu/nu`, admissibility margins, outlet-coupling margin, mass-balance errors, and fallback-to-full-Newton usage.
 - [x] Rewrite the abstract, introduction, numerical-experiments overview, and parameter-identification transition so the paper no longer relies on near-optimal full nonlinear refinement claims as the main accuracy story.
 - [x] Replace the main manuscript convergence story with the 2D manufactured frozen-linearization benchmark on the memo discretization.
 - [x] Defer the reduced smooth nonlinear manufactured benchmark from the current manuscript scope; keep the frozen manufactured discretization benchmark as the primary validation story.
 - [x] If the reduced nonlinear manufactured benchmark is revisited later, frame it explicitly as validation of the exact residual/Jacobian/backtracking path under smooth admissible data rather than as production-constitutive convergence evidence.
-- [ ] Decide which full nonlinear refinement plots, if any, remain in the paper after the manufactured-validation reframe.
-- [ ] If any full nonlinear refinement plots remain, relabel them as mesh-sensitivity or empirical consistency checks rather than asymptotic-rate evidence.
+- [ ] Decide which full nonlinear refinement plots, if any, remain in the paper after the manufactured-validation reframe. See [Regularization Plan: Stage 1](REGULARIZATION_EXPERIMENT_PLAN.md#stage-1-compare-existing-controls-before-adding-tau) and [Manuscript Selection Rule](REGULARIZATION_EXPERIMENT_PLAN.md#manuscript-selection-rule).
+- [ ] If any full nonlinear refinement plots remain, relabel them as mesh-sensitivity or empirical consistency checks rather than asymptotic-rate evidence. See [Regularization Plan: Manuscript Selection Rule](REGULARIZATION_EXPERIMENT_PLAN.md#manuscript-selection-rule).
 - [x] Regenerate only the figure set that matches the chosen validation story, rather than automatically carrying forward the full nonlinear refinement panels.
 - [x] Build the manuscript-facing manufactured-benchmark plotting path rather than relying only on the legacy proxy-reference full nonlinear convergence plot builder.
 - [x] Decide whether the retained main-text figures should emphasize manufactured validation, solver diagnostics, or a reduced nonlinear mesh-sensitivity panel instead of the current bottom-gas-velocity emphasis.
 - [x] Refresh convergence-section prose, captions, and cited refinement windows so the manuscript only refers to ranges and artifacts that match the checked-in active outputs.
+- [ ] Promote a supported preconditioned iterative backend for live memo solves before using large regularization-study runs as manuscript evidence. See [Regularization Plan: Performance And Scaling Track](REGULARIZATION_EXPERIMENT_PLAN.md#performance-and-scaling-track).
+- [ ] Record backend, preconditioner, wall-clock, and memory diagnostics alongside the regularization-policy outputs used in the comparison study. See [Regularization Plan: Performance And Scaling Track](REGULARIZATION_EXPERIMENT_PLAN.md#performance-and-scaling-track).
+- [ ] Decide explicitly whether the manuscript-facing sweep can remain single-rank with better preconditioning or whether a separate distributed-memory scaling task is required. See [Regularization Plan: Performance And Scaling Track](REGULARIZATION_EXPERIMENT_PLAN.md#performance-and-scaling-track).
 
-- [ ] Phase 4: Local nonlinear solver theory.
-- [ ] Keep the current mesh-uniform well-posedness theorem as a conditional sufficient regime for the regularized frozen mixed Newton subproblem, not as the headline explanation of active computed states.
+- [ ] Phase 4: Local nonlinear solver theory. See [Regularization Plan: Stage 1](REGULARIZATION_EXPERIMENT_PLAN.md#stage-1-compare-existing-controls-before-adding-tau), [Stage 2](REGULARIZATION_EXPERIMENT_PLAN.md#stage-2-add-tau-only-if-existing-controls-fail), and [Manuscript Selection Rule](REGULARIZATION_EXPERIMENT_PLAN.md#manuscript-selection-rule).
+- [ ] Keep the current mesh-uniform well-posedness theorem as a conditional sufficient regime for the regularized frozen mixed Newton subproblem, not as the headline explanation of active computed states. See [Regularization Plan: Manuscript Selection Rule](REGULARIZATION_EXPERIMENT_PLAN.md#manuscript-selection-rule).
 - [ ] If the current Brezzi-style theorem is sharpened rather than retargeted, replace global `L^\infty` worst-case coupling bounds by cellwise or weighted bounds.
 - [ ] If the current Brezzi-style theorem is sharpened rather than retargeted, use coefficient-dependent norms centered on the current iterate instead of fixed diagonal margins.
 - [ ] If the current Brezzi-style theorem is sharpened rather than retargeted, aim for an a posteriori Jacobian nonsingularity criterion on the assembled discrete matrix rather than global `\gamma > B` inequalities.
-- [ ] Revise the manuscript framing so it no longer implies that the mesh-uniform small-coupling theorem explains the checked-in active flow-cell runs.
-- [ ] Integrate the exact full-Newton descent and admissible backtracking results into the main solver-theory narrative.
+- [ ] Revise the manuscript framing so it no longer implies that the mesh-uniform small-coupling theorem explains the checked-in active flow-cell runs. See [Regularization Plan: Manuscript Selection Rule](REGULARIZATION_EXPERIMENT_PLAN.md#manuscript-selection-rule).
+- [ ] Integrate the exact full-Newton descent and admissible backtracking results into the main solver-theory narrative. See [Regularization Plan: Stage 1](REGULARIZATION_EXPERIMENT_PLAN.md#stage-1-compare-existing-controls-before-adding-tau) and [Manuscript Selection Rule](REGULARIZATION_EXPERIMENT_PLAN.md#manuscript-selection-rule).
 - [ ] Develop and integrate a local Newton/Kantorovich theorem as the main useful nonlinear solver theorem for the submission path.
-- [ ] Align theorem statements, remarks, and surrounding prose so the paper clearly separates frozen-subproblem well-posedness from nonlinear iteration convergence claims.
-- [ ] Rewrite the memo note roadmap and introduction so the local solver-theory track is no longer presented as subordinate to a headline mesh-uniform frozen-subproblem theorem.
+- [ ] Align theorem statements, remarks, and surrounding prose so the paper clearly separates frozen-subproblem well-posedness from nonlinear iteration convergence claims. See [Regularization Plan: Manuscript Selection Rule](REGULARIZATION_EXPERIMENT_PLAN.md#manuscript-selection-rule).
+- [ ] Rewrite the memo note roadmap and introduction so the local solver-theory track is no longer presented as subordinate to a headline mesh-uniform frozen-subproblem theorem. See [Regularization Plan: Manuscript Selection Rule](REGULARIZATION_EXPERIMENT_PLAN.md#manuscript-selection-rule).
 
 - [ ] Phase 5: Parameter identification and experiment comparison.
 - [ ] Rerun the parameter-identification workflow with the new outlet calculation and record the updated optimal parameters.
@@ -64,7 +67,8 @@ Create a phased submission tracker for turning `research/papers/manuscripts/flow
 - [x] Manuscript front matter, experiment-overview text, and the bridge into parameter identification should match the manufactured-validation plus local-theory split.
 - [x] The manuscript and figure workflow should distinguish manufactured 2D validation from optional full nonlinear mesh-sensitivity plots.
 - [x] The figure pipeline should include manufactured-benchmark outputs rather than only the proxy-reference nonlinear convergence plots.
-- [ ] Manuscript references to theorem scope should distinguish conditional frozen-subproblem well-posedness from local nonlinear solver convergence theory.
+- [ ] Solver-facing scripts and public memo entry points should expose the chosen linear backend and preconditioner configuration for manuscript-facing runs. See [Regularization Plan: Performance And Scaling Track](REGULARIZATION_EXPERIMENT_PLAN.md#performance-and-scaling-track).
+- [ ] Manuscript references to theorem scope should distinguish conditional frozen-subproblem well-posedness from local nonlinear solver convergence theory. See [Regularization Plan: Manuscript Selection Rule](REGULARIZATION_EXPERIMENT_PLAN.md#manuscript-selection-rule).
 - [x] Manuscript references to spaces, unknown ordering, solver steps, and control updates should match the implementation actually used for figures and fitting.
 - [x] Solver notes retained in `research/papers/manuscripts/` should either match the active memo solver story or be clearly marked as archival.
 
@@ -76,7 +80,9 @@ Create a phased submission tracker for turning `research/papers/manuscripts/flow
 - [x] Keep the reduced smooth nonlinear manufactured benchmark parked as deferred solver-path validation rather than promoting it to a current regression gate.
 - [x] Keep or extend integration tests that require converged admissible states, finite outlet quantities, and reasonable residual reduction.
 - [x] Add regression coverage for the convergence-study entry point.
-- [ ] Add regression coverage for the parameter-fit entry point.
+- [ ] Add regression coverage for the parameter-fit entry point. See [Regularization Plan: Stage 0](REGULARIZATION_EXPERIMENT_PLAN.md#stage-0-lock-the-baseline-and-outputs) and [Deliverables](REGULARIZATION_EXPERIMENT_PLAN.md#deliverables).
+- [ ] Add integration coverage for the supported live iterative backend and its reported preconditioner diagnostics before using it for the main experiment sweep. See [Regularization Plan: Performance And Scaling Track](REGULARIZATION_EXPERIMENT_PLAN.md#performance-and-scaling-track).
+- [ ] Add a reproducible backend benchmark or smoke gate that tracks time and memory for the manuscript-facing solver configurations. See [Regularization Plan: Performance And Scaling Track](REGULARIZATION_EXPERIMENT_PLAN.md#performance-and-scaling-track).
 - [x] Rebuild the manuscript with `make latex-flow-cell` after each major paper rewrite stage.
 
 ## Assumptions

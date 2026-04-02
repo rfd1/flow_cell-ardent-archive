@@ -36,6 +36,9 @@ THEORY_GUIDED_THETA_INCREMENT = 0.2
 THEORY_GUIDED_MU_MIN = 0.0
 THEORY_GUIDED_NU_MIN = 1.0e-10
 THEORY_GUIDED_MIN_ALPHA = 2.0 ** -16
+DEFAULT_SOLVER_POLICY = "auto"
+EXACT_NEWTON_NU_ONLY_POLICY = "exact-newton-nu-only"
+DEFAULT_EXACT_NEWTON_NU_ONLY = 1.0e-3
 
 
 @dataclass
@@ -168,8 +171,18 @@ class FieldErrorReport:
         return flat
 
 
-def _convergence_output_base(*, varphi: float, k: int) -> Path:
-    return SIMULATION_DIR / f"output-flowcell-phi={varphi:0.2f}-k={k}-unstructured"
+def _solver_policy_suffix(*, policy: str, nu_fixed: float | None) -> str:
+    if policy == DEFAULT_SOLVER_POLICY:
+        return ""
+    if policy == EXACT_NEWTON_NU_ONLY_POLICY:
+        assert nu_fixed is not None
+        return f"-policy={policy}-nu={nu_fixed:.0e}"
+    raise ValueError(f"Unknown solver policy {policy!r}")
+
+
+def _convergence_output_base(*, varphi: float, k: int, policy: str, nu_fixed: float | None) -> Path:
+    suffix = _solver_policy_suffix(policy=policy, nu_fixed=nu_fixed)
+    return SIMULATION_DIR / f"output-flowcell-phi={varphi:0.2f}-k={k}-unstructured{suffix}"
 
 
 def convergence_refinement_window(k: int) -> tuple[int, int]:
@@ -187,11 +200,15 @@ def _make_solver(
     refinement: int,
     varphi: float,
     params: MemoParameters,
+    policy: str,
+    nu_fixed: float | None,
 ) -> MemoFlowCell:
     controls = _controls(
         residual_tol=1.0e-3,
         step_tol=1.0e-2,
         max_it=40,
+        policy=policy,
+        nu_fixed=nu_fixed,
     )
     return MemoFlowCell(
         N=N,
@@ -203,23 +220,47 @@ def _make_solver(
     )
 
 
-def _controls(*, residual_tol: float, step_tol: float, max_it: int) -> MemoIterationControls:
-    return MemoIterationControls(
-        parameter_update="auto",
-        sigma_theta=THEORY_GUIDED_SIGMA_THETA,
-        rho=THEORY_GUIDED_RHO,
-        theta_initial=THEORY_GUIDED_THETA_INITIAL,
-        theta_increment=THEORY_GUIDED_THETA_INCREMENT,
-        mu_min=THEORY_GUIDED_MU_MIN,
-        nu_min=THEORY_GUIDED_NU_MIN,
-        min_alpha=THEORY_GUIDED_MIN_ALPHA,
-        residual_tol=residual_tol,
-        step_tol=step_tol,
-        termination_criterion="residual_and_step",
-        max_it=max_it,
-        line_search_beta=0.25,
-        armijo=0.0,
-    )
+def _controls(
+    *,
+    residual_tol: float,
+    step_tol: float,
+    max_it: int,
+    policy: str = DEFAULT_SOLVER_POLICY,
+    nu_fixed: float | None = None,
+) -> MemoIterationControls:
+    if policy == DEFAULT_SOLVER_POLICY:
+        return MemoIterationControls(
+            parameter_update="auto",
+            sigma_theta=THEORY_GUIDED_SIGMA_THETA,
+            rho=THEORY_GUIDED_RHO,
+            theta_initial=THEORY_GUIDED_THETA_INITIAL,
+            theta_increment=THEORY_GUIDED_THETA_INCREMENT,
+            mu_min=THEORY_GUIDED_MU_MIN,
+            nu_min=THEORY_GUIDED_NU_MIN,
+            min_alpha=THEORY_GUIDED_MIN_ALPHA,
+            residual_tol=residual_tol,
+            step_tol=step_tol,
+            termination_criterion="residual_and_step",
+            max_it=max_it,
+            line_search_beta=0.25,
+            armijo=0.0,
+        )
+    if policy == EXACT_NEWTON_NU_ONLY_POLICY:
+        resolved_nu = DEFAULT_EXACT_NEWTON_NU_ONLY if nu_fixed is None else float(nu_fixed)
+        return MemoIterationControls(
+            parameter_update="fixed",
+            theta_fixed=1.0,
+            mu_fixed=0.0,
+            nu_fixed=resolved_nu,
+            residual_tol=residual_tol,
+            step_tol=step_tol,
+            termination_criterion="residual_and_step",
+            max_it=max_it,
+            line_search_beta=0.25,
+            armijo=0.0,
+            min_alpha=THEORY_GUIDED_MIN_ALPHA,
+        )
+    raise ValueError(f"Unknown solver policy {policy!r}")
 
 
 def _transfer_to_reference(
@@ -477,6 +518,8 @@ def solve_levels(
     varphi: float,
     num_refinements_min: int,
     num_refinements_max: int,
+    policy: str = DEFAULT_SOLVER_POLICY,
+    nu_fixed: float | None = None,
 ) -> list[SolvedLevel]:
     params = MemoParameters()
     params.scale()
@@ -491,6 +534,8 @@ def solve_levels(
             refinement=refinement,
             varphi=varphi,
             params=params,
+            policy=policy,
+            nu_fixed=nu_fixed,
         )
         solver.assemble()
         if refinement == num_refinements_min:
@@ -840,13 +885,15 @@ def write_convergence_csv(
     varphi: float,
     num_refinements_min: int | None = None,
     num_refinements_max: int | None = None,
+    policy: str = DEFAULT_SOLVER_POLICY,
+    nu_fixed: float | None = None,
 ) -> str:
     if num_refinements_min is None or num_refinements_max is None:
         num_refinements_min, num_refinements_max = convergence_refinement_window(k)
     rows: list[dict[str, float | int]] = []
     error_reports: list[tuple[SolvedLevelSummary, FieldErrorReport]] = []
     diagnostic_levels: list[SolvedLevelSummary] = []
-    base_path = _convergence_output_base(varphi=varphi, k=k)
+    base_path = _convergence_output_base(varphi=varphi, k=k, policy=policy, nu_fixed=nu_fixed)
     params = MemoParameters()
     params.scale()
 
@@ -866,6 +913,8 @@ def write_convergence_csv(
                 refinement=refinement,
                 varphi=varphi,
                 params=params,
+                policy=policy,
+                nu_fixed=nu_fixed,
             )
             solver.assemble()
             if refinement == num_refinements_min:
@@ -894,6 +943,8 @@ def write_convergence_csv(
                 refinement=cached.summary.refinement,
                 varphi=varphi,
                 params=params,
+                policy=policy,
+                nu_fixed=nu_fixed,
             )
             coarse_solver.assemble()
             coarse_state = _load_state(cached.state_path)
@@ -957,6 +1008,25 @@ def main() -> None:
         action="store_true",
         help="Only write the convergence CSVs.",
     )
+    parser.add_argument(
+        "--solver-policy",
+        choices=(DEFAULT_SOLVER_POLICY, EXACT_NEWTON_NU_ONLY_POLICY),
+        default=DEFAULT_SOLVER_POLICY,
+        help=(
+            "Nonlinear iteration policy. "
+            "'auto' keeps the current theory-guided controls; "
+            "'exact-newton-nu-only' uses fixed theta=1, mu=0, and a fixed nu."
+        ),
+    )
+    parser.add_argument(
+        "--nu-fixed",
+        type=float,
+        default=DEFAULT_EXACT_NEWTON_NU_ONLY,
+        help=(
+            "Outlet regularization used by --solver-policy=exact-newton-nu-only. "
+            "Ignored by the default auto policy."
+        ),
+    )
     args = parser.parse_args()
 
     ks = tuple(int(value.strip()) for value in args.ks.split(",") if value.strip())
@@ -967,6 +1037,8 @@ def main() -> None:
             varphi=args.varphi,
             num_refinements_min=args.refinement_min,
             num_refinements_max=args.refinement_max,
+            policy=args.solver_policy,
+            nu_fixed=args.nu_fixed,
         )
         print(f"Wrote {csv_file}")
         print(f"Wrote {Path(csv_file).with_name(Path(csv_file).stem + '-diagnostics.csv')}")
@@ -975,8 +1047,9 @@ def main() -> None:
     if not args.skip_plots:
         from plot_flowcell import build_manuscript_plots
 
+        suffix = _solver_policy_suffix(policy=args.solver_policy, nu_fixed=args.nu_fixed)
         build_manuscript_plots(
-            file_template=f"output-flowcell-phi={args.varphi:0.2f}-k={{k}}-unstructured.csv",
+            file_template=f"output-flowcell-phi={args.varphi:0.2f}-k={{k}}-unstructured{suffix}.csv",
             ks=ks,
         )
 

@@ -15,6 +15,9 @@ solver class can stay small and read like the memo:
 from flowcell.memo_backend.model import (
     CellData,
     IterationParameters,
+    LocalCellParameterEstimate,
+    LocalizedParameterEstimates,
+    LocalOutletEdgeParameterEstimate,
     MemoParameters,
     MemoState,
     ParameterEstimates,
@@ -31,6 +34,9 @@ from flowcell.memo_backend.runtime import (
 __all__ = [
     "CellData",
     "IterationParameters",
+    "LocalCellParameterEstimate",
+    "LocalizedParameterEstimates",
+    "LocalOutletEdgeParameterEstimate",
     "MemoParameters",
     "MemoState",
     "ParameterEstimates",

@@ -692,74 +692,89 @@ for all $\left(\widehat{q}, \widehat{w}\right) \in Q_h\times W_h$.
     classes of iterates satisfying this assumption.
 \end{assumption}
 
-\begin{theorem}[Mesh-uniform well-posedness of the regularized full mixed Newton subproblem in $\|\cdot\|_{Q_{h,\Gamma}}$ under an iterate-coefficient regime]
-    \label{thm:memo-linearized-wellposed}
-    Fix an iterate pair $(q^n,w^n)\in\widetilde{Q}_h\times W_h$ and parameters
-    $\nu_h^n>0$ and $\kappa^n\in(0,1)$. Assume that
-    Assumption~\ref{ass:memo-coefficient-regime} holds for the family of
-    iterates under consideration, that the quantities defined in
-    Proposition~\ref{prop:memo-regularized-newton-coercive} satisfy
+\begin{theorem}[Iterate-local assembled discrete well-posedness criterion]
+    \label{thm:memo-local-discrete-wellposed}
+    Fix an iterate pair $(q^n,w^n)\in \widetilde{Q}_h\times W_h$ and
+    parameters $\nu_h^n>0$ and $\kappa^n\in(0,1)$. Let
+    $\mat{A}_{\nu_h}^n$ denote the assembled matrix of the regularized frozen
+    $q$-block $a_{\nu_h}^n$ in any basis of $Q_h$, let $\mat{B}$ denote the
+    assembled mixed-constraint matrix for $b$, let
+    $\mat{G}_{Q,\Gamma}$ be the symmetric positive definite Gram matrix of the
+    discrete norm $\|\cdot\|_{Q_{h,\Gamma}}$, and let the columns of
+    $\mat{Z}$ form a basis of $\ker(\mat{B})$. Define the iterate-local
+    discrete coercivity constant
     \[
-        \delta_{\mathrm{G}}^n
-        \ge
-        \underline{\delta}_{\mathrm{G}}
-        >0,
-        \qquad
-        \widetilde{\delta}_{\mathrm{S},\nu}^n
-        \ge
-        \underline{\delta}_{\mathrm{S},\nu}
-        >0,
+        \alpha_{h,\Gamma}^{n,\mathrm{loc}}
+        \coloneqq
+        \lambda_{\min}\!\left(
+            \mat{Z}^{\top}
+            \frac{
+                \mat{A}_{\nu_h}^n + \left(\mat{A}_{\nu_h}^n\right)^{\top}
+            }{2}
+            \mat{Z},
+            \mat{Z}^{\top}\mat{G}_{Q,\Gamma}\mat{Z}
+        \right).
     \]
+    If $\alpha_{h,\Gamma}^{n,\mathrm{loc}}>0$, then the mixed frozen Newton
+    subproblem \eqref{eqs:linearized-subproblem-augmented} has a unique
+    discrete solution. Moreover, there exists a stability constant
+    $C_{\mathrm{wp},\Gamma}^{n,\mathrm{loc}}>0$, depending only on
+    $\alpha_{h,\Gamma}^{n,\mathrm{loc}}$, on the continuity constant
+    $C_{\nu,\Gamma}^n$ from Lemma~\ref{lem:memo-a-nu-trace-cont}, and on the
+    discrete inf-sup constant $\beta_{h,\Gamma}$ from
+    Lemma~\ref{lem:memo-infsup-trace}, such that
     \[
-        (1-\kappa^n)\nu_h^n
-        \ge
-        \underline{\delta}_{\Gamma}
-        >0,
-    \]
-    with the three lower bounds independent of $h$, and that
-    $\nu_h^n\le \overline{\nu}$ for some constant $\overline{\nu}>0$
-    independent of $h$. Suppose in addition that
-    \[
-        \left(
-            \mat{K}_\mathrm{L}
-            \Lambda_\mathrm{L}^\prime(T^n)
-            \vect{V}_\mathrm{G}^n
-        \right)\cdot\vect{n}
-        \ge 0
-        \qquad\text{a.e.~on }\Gamma_\mathrm{out},
-    \]
-    so the frozen outlet derivative contributes no negative $T$-term. Then the
-    regularized full mixed Newton subproblem
-    \eqref{eqs:linearized-subproblem-augmented} has a unique solution.
-    Moreover, there exists a constant
-    $C_{\mathrm{wp},\Gamma}^n>0$, depending only on the
-    $h$-independent envelopes from
-    Assumption~\ref{ass:memo-coefficient-regime}, on $\overline{\nu}$, and on
-    the lower bounds
-    $\underline{\delta}_{\mathrm{G},1}$,
-    $\underline{\delta}_{\mathrm{S},1,\nu}$, and
-    $\underline{\delta}_{\Gamma}$ together with the mesh-uniform mixed
-    constants, but independent of $h$, such that
-    \begin{equation}
-        \label{eq:memo-wellposed-bound}
         \|\delta q\|_{Q_{h,\Gamma}} + \|\delta w\|_{W_h}
         \le
-        C_{\mathrm{wp},\Gamma}^n
+        C_{\mathrm{wp},\Gamma}^{n,\mathrm{loc}}
         \left(
-            \|\mathcal{A}(q^n;\cdot) + b(\cdot,w^n)\|_{Q_{h,\Gamma}^\ast}
+            \|\mathcal{A}(q^n;\cdot)-b(\cdot,w^n)\|_{Q_{h,\Gamma}^{\ast}}
             +
-            \|\ell - b(q^n,\cdot)\|_{W_h^\ast}
+            \|\ell-b(q^n,\cdot)\|_{W_h^{\ast}}
         \right).
-    \end{equation}
+    \]
 \end{theorem}
 
-The remainder of the section first records the mixed-constraint ingredients for
-the form $b$, then verifies the continuity, kernel, and coercivity hypotheses
-entering Theorem~\ref{thm:memo-linearized-wellposed}, and finally returns to
-its proof. Local full-Newton backtracking and descent statements are recorded
-afterward as algorithmic companion results rather than as the headline
-well-posedness theory.
-\subsection{Mixed-Constraint Ingredients for Theorem~\ref{thm:memo-linearized-wellposed}}
+The theorem above is the manuscript's headline linear well-posedness result:
+it matches the assembled discrete operator used in computation and asks only
+for positivity of the restricted coercivity constant on
+$Z_h=\ker(\mat{B})$. The remainder of the section first records the
+mixed-constraint ingredients entering
+Theorem~\ref{thm:memo-local-discrete-wellposed}. It then develops the more
+conservative mesh-uniform sufficient route based on
+Assumption~\ref{ass:memo-coefficient-regime} and the scalar margins
+$\delta_{\mathrm{G}}^n$ and $\widetilde{\delta}_{\mathrm{S},\nu}^n$, culminating
+in a supplementary theorem near the end of the section. Local full-Newton
+backtracking and descent statements are recorded afterward as algorithmic
+companion results rather than as the headline well-posedness theory.
+
+\begin{remark}[Pedagogical interpretation]
+    Abstractly, Theorem~\ref{thm:memo-local-discrete-wellposed} is the standard
+    mixed saddle-point or KKT principle specialized to the present frozen
+    flow-cell operator. If the assembled system is written in block form as
+    \[
+        \begin{bmatrix}
+            \mat{A}_{\nu_h}^n & \mat{B}^{\top} \\
+            \mat{B} & 0
+        \end{bmatrix},
+    \]
+    then the multiplier block controls only the directions transverse to
+    $Z_h=\ker(\mat{B})$. The potentially dangerous directions are therefore the
+    constraint-compatible ones in $Z_h$, because on that subspace the
+    multiplier cannot repair a loss of coercivity in the $q$-block. The
+    generalized eigenvalue
+    $\alpha_{h,\Gamma}^{n,\mathrm{loc}}$ is precisely the smallest
+    $Q_{h,\Gamma}$-energy of the symmetric part of
+    $\mat{A}_{\nu_h}^n$ on $Z_h$. Positivity of this number says that there is
+    no zero or negative mode left in the constrained subspace. Once that is
+    combined with the discrete inf-sup property for $\mat{B}$, the usual
+    Brezzi theory yields existence, uniqueness, and stability. The
+    manuscript-level value of the theorem is therefore not a new abstract
+    saddle-point principle, but the identification of the correct discrete norm
+    and the resulting computable certificate for the assembled frozen operator
+    used by the solver.
+\end{remark}
+\subsection{Mixed-Constraint Ingredients for Theorem~\ref{thm:memo-local-discrete-wellposed}}
 \label{subsec:mixed-constraint}
 We first collect the proof-support material associated with the constraint form
 $b$: the kernel $Z_h=\ker b$, its concrete characterization, a standard RT
@@ -1034,13 +1049,13 @@ For future reference, we define
     stated lower bound.
 \end{proof}
 
-\subsection{Supporting Estimates for Theorem~\ref{thm:memo-linearized-wellposed}}
+\subsection{Supporting Estimates for the Mesh-Uniform Sufficient Route}
 \label{subsec:kernel-coercivity}
 With the mixed-constraint ingredients for $b$ in place, we next record the
-supporting estimates that feed directly into the proof of
-Theorem~\ref{thm:memo-linearized-wellposed}: continuity of the frozen blocks,
-the auxiliary kernel estimate on $Z_h=\ker b$, and the outlet sign observation
-that identifies the only possible loss in the liquid margin.
+supporting estimates that feed directly into the later mesh-uniform sufficient
+theorem: continuity of the frozen blocks, the auxiliary kernel estimate on
+$Z_h=\ker b$, and the outlet sign observation that identifies the only
+possible loss in the liquid margin.
 
 \begin{lemma}[Continuity of the $a_L^n$ block in $\|\cdot\|_{Q_{h,\Gamma}}$]
     \label{lem:memo-aL-cont}
@@ -1551,7 +1566,7 @@ $\|\cdot\|_{Q_h}$ theorem.
     formulation below.
 \end{remark}
 
-\subsection{Coercivity Ingredients for Theorem~\ref{thm:memo-linearized-wellposed}}
+\subsection{Coercivity Ingredients for the Mesh-Uniform Sufficient Route}
 \label{subsec:trace-strengthened}
 The kernel estimate above controls the bulk state on $Z_h$, but it does not
 uniformly control the outlet trace of $\vect{V}_\mathrm{G}$. From this point
@@ -1935,8 +1950,122 @@ estimate and coercivity criterion that complete the proof of the main theorem.
     = \widetilde{\delta}_{\nu,\Gamma}^n/C_{Z,\Gamma}$.
 \end{proof}
 
-\subsection{Proof of Theorem~\ref{thm:memo-linearized-wellposed}}
+\subsection{Proof of Theorem~\ref{thm:memo-local-discrete-wellposed}}
 We can now return to the headline result.
+
+\begin{proof}[Proof of Theorem~\ref{thm:memo-local-discrete-wellposed}]
+    The definition of $\alpha_{h,\Gamma}^{n,\mathrm{loc}}$ is exactly the
+    statement that
+    \[
+        a_{\nu_h}^n(q,q)
+        =
+        q^{\top}
+        \frac{
+            \mat{A}_{\nu_h}^n + \left(\mat{A}_{\nu_h}^n\right)^{\top}
+        }{2}
+        q
+        \ge
+        \alpha_{h,\Gamma}^{n,\mathrm{loc}}\|q\|_{Q_{h,\Gamma}}^2
+        \qquad \forall\,q\in Z_h.
+    \]
+    Thus $a_{\nu_h}^n$ is coercive on $Z_h$ in the discrete
+    $\|\cdot\|_{Q_{h,\Gamma}}$ norm. Lemma~\ref{lem:memo-a-nu-trace-cont}
+    supplies continuity of $a_{\nu_h}^n$, while
+    Lemma~\ref{lem:memo-infsup-trace} gives the discrete inf-sup constant for
+    $b$. The finite-dimensional Brezzi theorem therefore applies directly to
+    \eqref{eqs:linearized-subproblem-augmented}, yielding existence,
+    uniqueness, and the stated stability bound with a constant controlled by
+    $\alpha_{h,\Gamma}^{n,\mathrm{loc}}$, $C_{\nu,\Gamma}^n$, and
+    $\beta_{h,\Gamma}$.
+\end{proof}
+
+\begin{remark}[Relation to the supplementary mesh-uniform theorem]
+    The margin route through
+    $\delta_{\mathrm{G}}^n>0$,
+    $\widetilde{\delta}_{\mathrm{S},\nu}^n>0$, and
+    $(1-\kappa^n)\nu_h^n>0$ remains a sufficient way to prove
+    $\alpha_{h,\Gamma}^{n,\mathrm{loc}}>0$, but it is not the only such route.
+    In particular, the supplementary
+    Theorem~\ref{thm:memo-linearized-wellposed} below supplies a conservative
+    mesh-uniform envelope, whereas
+    Theorem~\ref{thm:memo-local-discrete-wellposed} is tailored to the
+    assembled discrete operator at one iterate.
+\end{remark}
+
+\begin{remark}[Intended role in the manuscript-facing manufactured study]
+    For the Gate-3 manufactured frozen benchmark we treat the positivity of
+    $\alpha_{h,\Gamma}^{n,\mathrm{loc}}$ as the intended
+    \textit{a posteriori} explanation of the successful $k=1,2$ runs. The
+    reciprocal of this local discrete coercivity constant, combined with the
+    discrete inf-sup bound, is the inverse-Jacobian input intended for the
+    later local contraction or Newton--Kantorovich analysis in Phase~4b.
+\end{remark}
+
+\subsection{Supplementary Mesh-Uniform Sufficient Theorem}
+We now record the more conservative analytic theorem that guarantees the
+headline local criterion through mesh-uniform coefficient envelopes and scalar
+margin bounds.
+
+\begin{theorem}[Mesh-uniform well-posedness of the regularized full mixed Newton subproblem in $\|\cdot\|_{Q_{h,\Gamma}}$ under an iterate-coefficient regime]
+    \label{thm:memo-linearized-wellposed}
+    Fix an iterate pair $(q^n,w^n)\in\widetilde{Q}_h\times W_h$ and parameters
+    $\nu_h^n>0$ and $\kappa^n\in(0,1)$. Assume that
+    Assumption~\ref{ass:memo-coefficient-regime} holds for the family of
+    iterates under consideration, that the quantities defined in
+    Proposition~\ref{prop:memo-regularized-newton-coercive} satisfy
+    \[
+        \delta_{\mathrm{G}}^n
+        \ge
+        \underline{\delta}_{\mathrm{G}}
+        >0,
+        \qquad
+        \widetilde{\delta}_{\mathrm{S},\nu}^n
+        \ge
+        \underline{\delta}_{\mathrm{S},\nu}
+        >0,
+    \]
+    \[
+        (1-\kappa^n)\nu_h^n
+        \ge
+        \underline{\delta}_{\Gamma}
+        >0,
+    \]
+    with the three lower bounds independent of $h$, and that
+    $\nu_h^n\le \overline{\nu}$ for some constant $\overline{\nu}>0$
+    independent of $h$. Suppose in addition that
+    \[
+        \left(
+            \mat{K}_\mathrm{L}
+            \Lambda_\mathrm{L}^\prime(T^n)
+            \vect{V}_\mathrm{G}^n
+        \right)\cdot\vect{n}
+        \ge 0
+        \qquad\text{a.e.~on }\Gamma_\mathrm{out},
+    \]
+    so the frozen outlet derivative contributes no negative $T$-term. Then the
+    regularized full mixed Newton subproblem
+    \eqref{eqs:linearized-subproblem-augmented} has a unique solution.
+    Moreover, there exists a constant
+    $C_{\mathrm{wp},\Gamma}^n>0$, depending only on the
+    $h$-independent envelopes from
+    Assumption~\ref{ass:memo-coefficient-regime}, on $\overline{\nu}$, and on
+    the lower bounds
+    $\underline{\delta}_{\mathrm{G},1}$,
+    $\underline{\delta}_{\mathrm{S},1,\nu}$, and
+    $\underline{\delta}_{\Gamma}$ together with the mesh-uniform mixed
+    constants, but independent of $h$, such that
+    \begin{equation}
+        \label{eq:memo-wellposed-bound}
+        \|\delta q\|_{Q_{h,\Gamma}} + \|\delta w\|_{W_h}
+        \le
+        C_{\mathrm{wp},\Gamma}^n
+        \left(
+            \|\mathcal{A}(q^n;\cdot) + b(\cdot,w^n)\|_{Q_{h,\Gamma}^\ast}
+            +
+            \|\ell - b(q^n,\cdot)\|_{W_h^\ast}
+        \right).
+    \end{equation}
+\end{theorem}
 
 \begin{proof}[Proof of Theorem~\ref{thm:memo-linearized-wellposed}]
     By Lemma~\ref{lem:memo-a-nu-trace-cont}, the bilinear form
@@ -1985,11 +2114,19 @@ We can now return to the headline result.
     same is true of $C_{\mathrm{wp},\Gamma}^n$.
 \end{proof}
 
+Theorem~\ref{thm:memo-linearized-wellposed} should therefore be read as a
+mesh-uniform sufficient regime for the regularized frozen mixed Newton
+subproblem. Its constants are designed to be uniform over admissible iterate
+families, so the route through
+$\delta_{\mathrm{G}}^n$ and $\widetilde{\delta}_{\mathrm{S},\nu}^n$ is
+deliberately conservative rather than an \textit{a posteriori} description of
+every successful computed state.
+
 \subsection{Algorithmic Companion Results}
 \label{subsec:admissibility-line-search}
 \label{subsec:parameter-wellposedness}
 The results in this subsection are not used in the proof of
-Theorem~\ref{thm:memo-linearized-wellposed}. They describe how the computed
+Theorem~\ref{thm:memo-local-discrete-wellposed}. They describe how the computed
 linearized correction can be used in an admissibility-preserving damped Newton
 scheme for the full mixed iterate pair.
 

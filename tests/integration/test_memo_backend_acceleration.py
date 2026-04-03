@@ -605,9 +605,11 @@ def test_manufactured_script_smoke_writes_policy_traceable_sidecars(tmp_path, mo
         diagnostics_path = csv_path.with_name(f"{csv_path.stem}{module.DIAGNOSTICS_SUFFIX}")
         iteration_history_path = csv_path.with_name(f"{csv_path.stem}{module.ITERATION_HISTORY_SUFFIX}")
         field_errors_path = csv_path.with_name(f"{csv_path.stem}{module.FIELD_ERRORS_SUFFIX}")
+        stability_path = csv_path.with_name(f"{csv_path.stem}{module.STABILITY_CERTIFICATE_SUFFIX}")
         assert diagnostics_path.exists()
         assert iteration_history_path.exists()
         assert field_errors_path.exists()
+        assert stability_path.exists()
         with diagnostics_path.open(newline="", encoding="utf-8") as handle:
             diagnostics_reader = csv.DictReader(handle)
             diagnostics_rows = list(diagnostics_reader)
@@ -620,16 +622,26 @@ def test_manufactured_script_smoke_writes_policy_traceable_sidecars(tmp_path, mo
             field_error_reader = csv.DictReader(handle)
             field_error_rows = list(field_error_reader)
             field_error_header = field_error_reader.fieldnames or []
+        with stability_path.open(newline="", encoding="utf-8") as handle:
+            stability_reader = csv.DictReader(handle)
+            stability_rows = list(stability_reader)
+            stability_header = stability_reader.fieldnames or []
 
         assert diagnostics_rows
         assert iteration_rows
         assert field_error_rows
+        assert stability_rows
         for header in (diagnostics_header, iteration_header, field_error_header):
             assert "policy_name" in header
             assert "theta_requested" in header
             assert "theta_applied" in header
             assert "nu_requested" in header
             assert "nu_applied" in header
+        assert "certificate_kind" in stability_header
+        assert "restricted_coercivity_lambda_min" in stability_header
+        assert "certificate_passed" in stability_header
+        assert "localized_bad_actors" in stability_header
+        assert "witness_localization" in stability_header
         assert "wall_clock_seconds" in diagnostics_header
         assert "resident_memory_mb" in diagnostics_header
         assert "resident_memory_delta_mb" in diagnostics_header

@@ -160,6 +160,7 @@ class MemoDiagnostics:
     accepted_step_lengths: list[float] = field(default_factory=list)
     line_search_rejections: list[int] = field(default_factory=list)
     admissibility_margins: list[dict[str, float]] = field(default_factory=list)
+    stability_certificate_summary: dict[str, float | int | str | bool | None] | None = None
     raw_iteration_history: list[dict] = field(default_factory=list)
     raw_line_search_history: list[dict] = field(default_factory=list)
 
@@ -213,6 +214,7 @@ class MemoDiagnostics:
             }
             for entry in raw_iteration_history
         ]
+        stability_certificate_summary = getattr(solver, "latest_stability_certificate_summary", None)
         return cls(
             controls=solver.current_iteration_controls(),
             outlet_observables=outlet_observables,
@@ -224,6 +226,7 @@ class MemoDiagnostics:
             accepted_step_lengths=step_lengths,
             line_search_rejections=rejections,
             admissibility_margins=admissibility_margins,
+            stability_certificate_summary=None if stability_certificate_summary is None else dict(stability_certificate_summary),
             raw_iteration_history=raw_iteration_history,
             raw_line_search_history=raw_line_search_history,
         )

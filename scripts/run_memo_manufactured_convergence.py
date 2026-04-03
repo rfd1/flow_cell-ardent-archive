@@ -28,6 +28,7 @@ if str(SRC_DIR) not in sys.path:
 
 from flowcell.memo_backend.manufactured import (
     ManufacturedConvergenceStudy,
+    compute_manufactured_level_stability_certificate,
     run_manufactured_convergence_study,
     run_nonlinear_manufactured_convergence_study,
 )
@@ -58,6 +59,7 @@ DEFAULT_EXACT_NEWTON_NU_ONLY = DEFAULT_LEGACY_EXACT_NEWTON_NU_ONLY
 DIAGNOSTICS_SUFFIX = "-diagnostics.csv"
 ITERATION_HISTORY_SUFFIX = "-iteration-history.csv"
 FIELD_ERRORS_SUFFIX = "-field-errors.csv"
+STABILITY_CERTIFICATE_SUFFIX = "-stability-certificate.csv"
 RATES_SUFFIX = "-rates.csv"
 SCORECARD_SUFFIX = "-scorecard.csv"
 SIMULATION_DIR = ensure_dir(SIMULATION_ARTIFACTS_DIR)
@@ -503,6 +505,66 @@ def _iteration_rows(
     return rows
 
 
+def _stability_certificate_rows(
+    *,
+    study: ManufacturedConvergenceStudy,
+    kind: str,
+    N: int,
+    k: int,
+    d: int,
+    varphi: float,
+    policy: str,
+    implementation_backend: str,
+    linear_backend: str,
+    iterative_preconditioner_preset: str,
+    iterative_q_pc_type: str | None,
+    iterative_w_pc_type: str | None,
+    factor_solver_type: str | None,
+    allow_dense_fallback: bool,
+) -> list[dict[str, float | int | str | bool | None]]:
+    rows: list[dict[str, float | int | str | bool | None]] = []
+    runtime_metadata = _runtime_metadata(
+        implementation_backend=implementation_backend,
+        linear_backend=linear_backend,
+        iterative_preconditioner_preset=iterative_preconditioner_preset,
+        iterative_q_pc_type=iterative_q_pc_type,
+        iterative_w_pc_type=iterative_w_pc_type,
+        factor_solver_type=factor_solver_type,
+    )
+    policy_metadata = _policy_metadata(policy=policy)
+    for level in study.levels:
+        certificate = compute_manufactured_level_stability_certificate(level, kind=kind)
+        summary = certificate.summary_dict()
+        row = {
+            **runtime_metadata,
+            **policy_metadata,
+            **_level_control_metadata(level, kind=kind),
+            "benchmark": kind,
+            "N": N,
+            "k": k,
+            "d": d,
+            "varphi": varphi,
+            "refinement": level.refinement,
+            "h": level.h,
+            "allow_dense_fallback": allow_dense_fallback,
+            **summary,
+            "delta_G": certificate.margin_breakdown.get("delta_G"),
+            "delta_G_bulk": certificate.margin_breakdown.get("delta_G_bulk"),
+            "delta_G_theta_coupling": certificate.margin_breakdown.get("delta_G_theta_coupling"),
+            "delta_tilde_S_nu": certificate.margin_breakdown.get("delta_tilde_S_nu"),
+            "delta_tilde_S_bulk": certificate.margin_breakdown.get("delta_tilde_S_bulk"),
+            "delta_tilde_S_outlet_sign_penalty": certificate.margin_breakdown.get("delta_tilde_S_outlet_sign_penalty"),
+            "delta_tilde_S_theta_coupling": certificate.margin_breakdown.get("delta_tilde_S_theta_coupling"),
+            "delta_tilde_S_trace_young_penalty": certificate.margin_breakdown.get("delta_tilde_S_trace_young_penalty"),
+            "delta_trace_penalty": certificate.margin_breakdown.get("delta_trace_penalty"),
+            "theorem_hypotheses_satisfied": certificate.margin_breakdown.get("theorem_hypotheses_satisfied"),
+            "localized_bad_actors": compact_json(certificate.bad_actors_summary),
+            "witness_localization": compact_json(certificate.witness_localization_summary),
+        }
+        rows.append(row)
+    return rows
+
+
 def _rate_rows(
     *,
     study: ManufacturedConvergenceStudy,
@@ -572,11 +634,13 @@ def _write_sidecars(
     diagnostics_rows: list[dict[str, float | int | str | bool | None]],
     iteration_rows: list[dict[str, float | int | str | bool | None]],
     field_error_rows: list[dict[str, float | int | str | bool | None]],
-) -> tuple[Path, Path, Path]:
+    stability_rows: list[dict[str, float | int | str | bool | None]],
+) -> tuple[Path, Path, Path, Path]:
     diagnostics_csv = _write_csv(_artifact_path(base=base, suffix=DIAGNOSTICS_SUFFIX), diagnostics_rows)
     iteration_history_csv = _write_csv(_artifact_path(base=base, suffix=ITERATION_HISTORY_SUFFIX), iteration_rows)
     field_errors_csv = _write_csv(_artifact_path(base=base, suffix=FIELD_ERRORS_SUFFIX), field_error_rows)
-    return diagnostics_csv, iteration_history_csv, field_errors_csv
+    stability_csv = _write_csv(_artifact_path(base=base, suffix=STABILITY_CERTIFICATE_SUFFIX), stability_rows)
+    return diagnostics_csv, iteration_history_csv, field_errors_csv, stability_csv
 
 
 def _optional_float(value) -> float | None:
@@ -933,6 +997,22 @@ def write_manufactured_convergence_csv(
         factor_solver_type=factor_solver_type,
         allow_dense_fallback=allow_dense_fallback,
     )
+    stability_rows = _stability_certificate_rows(
+        study=study,
+        kind=kind,
+        N=N,
+        k=k,
+        d=d,
+        varphi=varphi,
+        policy=policy,
+        implementation_backend=implementation_backend,
+        linear_backend=linear_backend,
+        iterative_preconditioner_preset=iterative_preconditioner_preset,
+        iterative_q_pc_type=iterative_q_pc_type,
+        iterative_w_pc_type=iterative_w_pc_type,
+        factor_solver_type=factor_solver_type,
+        allow_dense_fallback=allow_dense_fallback,
+    )
     rate_rows = _rate_rows(
         study=study,
         kind=kind,
@@ -957,6 +1037,7 @@ def write_manufactured_convergence_csv(
         diagnostics_rows=diagnostics_rows,
         iteration_rows=iteration_rows,
         field_error_rows=field_error_rows,
+        stability_rows=stability_rows,
     )
     _write_scorecard_sidecar(
         base=base,

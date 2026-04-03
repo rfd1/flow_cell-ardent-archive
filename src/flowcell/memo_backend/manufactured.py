@@ -17,9 +17,17 @@ from flowcell.memo_backend.assembly import (
     scatter_vector,
     solve_linear_system,
 )
-from flowcell.memo_backend.constitutive import F_g, F_l, compute_parameter_estimates, lambda_g, lambda_l_and_s
+from flowcell.memo_backend.constitutive import (
+    F_g,
+    F_l,
+    compute_localized_parameter_estimates,
+    compute_parameter_estimates,
+    lambda_g,
+    lambda_l_and_s,
+)
 from flowcell.memo_backend.model import IterationParameters, MemoParameters, MemoState
 from flowcell.memo_backend.runtime import available_sparse_factor_solvers, resolve_implementation_backend
+from flowcell.memo_backend.stability import StabilityCertificate, compute_discrete_stability_certificate
 from flowcell.memo_backend.solve import (
     _parameter_update_diagnostics,
     residual_array,
@@ -636,6 +644,31 @@ def _assemble_manufactured_saddle_system(
     rhs_w = np.zeros(solver.num_w_dofs, dtype=float)
     rhs = np.concatenate([rhs_q, rhs_w])
     return saddle, rhs, q_bar
+
+
+def compute_manufactured_level_stability_certificate(
+    level: ManufacturedLevelResult,
+    *,
+    kind: str,
+) -> StabilityCertificate:
+    solver = level.solver
+    params = getattr(solver, "latest_parameters", None)
+    if params is None:
+        raise RuntimeError("Manufactured stability certificate requires resolved iteration parameters")
+    if kind == "frozen":
+        q_linearization = _background_q(solver)
+    else:
+        q_linearization = np.asarray(level.q, dtype=float).copy()
+    localized = compute_localized_parameter_estimates(solver, q_linearization)
+    certificate = compute_discrete_stability_certificate(
+        solver,
+        q_linearization,
+        params,
+        localized_estimates=localized,
+    )
+    solver.latest_localized_estimates = localized
+    solver.latest_stability_certificate_summary = certificate.summary_dict(prefix="stability_")
+    return certificate
 
 
 def _project_exact_q(solver: FlowCellPETSc2D, exact: _PolynomialManufacturedFields) -> np.ndarray:
@@ -1559,6 +1592,7 @@ def run_nonlinear_manufactured_convergence_study(
 
 
 __all__ = [
+    "compute_manufactured_level_stability_certificate",
     "ManufacturedConvergenceStudy",
     "ManufacturedLevelResult",
     "run_manufactured_convergence_study",

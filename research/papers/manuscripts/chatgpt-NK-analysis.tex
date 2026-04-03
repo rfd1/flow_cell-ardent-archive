@@ -89,6 +89,18 @@ Let $x_0$ denote an initial guess, $J_0 := J(x_0)$, and define
     \qquad
     h_0 := \gamma \eta .
 \]
+For the memo submission path, the quantity $\|J_0^{-1}\|$ is not intended to
+come only from the conservative mesh-uniform margin theorem. The Phase~4a
+track instead targets an iterate-local discrete well-posedness certificate for
+the assembled frozen Newton operator, yielding a computable local inverse bound
+\[
+    \|J_0^{-1}\| \le C_{\mathrm{wp},\Gamma}^{\mathrm{loc}} .
+\]
+The later contraction or Newton--Kantorovich theorem should take
+$C_{\mathrm{wp},\Gamma}^{\mathrm{loc}}$ as the inverse-Jacobian input, rather
+than reusing the coarsest global bound when the assembled discrete operator is
+much better behaved than the worst-case estimate.
+
 The following theorem is a direct specialization of the
 Newton--Kantorovich theorem to the present finite--dimensional setting.
 
@@ -139,14 +151,18 @@ Theorem~\ref{thm:NK} as follows:
 \begin{enumerate}
     \item Compute $\eta = \| J_0^{-1} F(x_0) \|$ by solving
     $J_0 z = F(x_0)$ and taking $\eta = \|z\|$.
-    \item Estimate $\| J_0^{-1} \|$ using one iteration of the power
-    method on $(J_0^\top J_0)^{-1}$ or any available condition--number
-    estimator.
+    \item Use the Phase~4a iterate-local discrete well-posedness certificate to
+    bound $\| J_0^{-1} \|$ by
+    $C_{\mathrm{wp},\Gamma}^{\mathrm{loc}}$; if desired, compare this bound
+    against a condition-number or power-method estimate as a numerical check.
     \item Bound $L$ using the maximal derivatives of
     $\lambda_g, \lambda_\ell, D$ on the admissible interval and discrete
     norm equivalences.
 \end{enumerate}
-Then $\gamma = L \|J_0^{-1}\|$ and $h_0 = \gamma \eta$ can be evaluated.
+Then $\gamma = L \|J_0^{-1}\|$ and $h_0 = \gamma \eta$ can be evaluated. In
+the memo setting, the local discrete inverse estimate from Phase~4a is the
+intended entry point to this calculation; tightening the Lipschitz bound and
+the contraction radius remains a later Phase~4b task.
 If $h_0 \le \tfrac12$, the convergence of the discrete Newton iteration and
 local uniqueness of the solution are rigorously certified.
 

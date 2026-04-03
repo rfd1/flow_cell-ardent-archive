@@ -12,7 +12,10 @@ The Gate 1 requirement is that each compared solver policy can be traced from
 script inputs to non-overwriting output filenames, and that every `(k, policy)`
 run writes the policy-traceable sidecars needed to populate the shared
 scorecard. Gate 3 later extends the artifact set with a dedicated
-`-scorecard.csv` sidecar while retaining the Gate-1 naming contract.
+`-scorecard.csv` sidecar while retaining the Gate-1 naming contract. The
+Track-A Gate 3b follow-up further adds a manufactured-study
+`-stability-certificate.csv` sidecar without changing the base filename
+pattern.
 
 ## Solver policy naming
 
@@ -51,6 +54,7 @@ Per run, the following CSV artifacts are required:
 - `<base>-iteration-history.csv`
 - `<base>-field-errors.csv`
 - `<base>-scorecard.csv`
+- `<base>-stability-certificate.csv`
 
 The mesh-output directory also carries the policy suffix:
 

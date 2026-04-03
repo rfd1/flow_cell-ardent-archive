@@ -280,6 +280,7 @@ def assemble_constant_operators(solver) -> None:
     solver.outlet_trace_integral = np.zeros(solver.space_dimensions["T"], dtype=float)
     solver.M_rt_wall = np.zeros((solver.space_dimensions["U_G"], solver.space_dimensions["U_G"]), dtype=float)
     solver.M_rt_outletzero = np.zeros((solver.num_rt_outletzero_dofs, solver.num_rt_outletzero_dofs), dtype=float)
+    solver.M_vg_outlet_trace = np.zeros((solver.space_dimensions["V_G"], solver.space_dimensions["V_G"]), dtype=float)
 
     for cell, data in enumerate(solver.cell_data):
         P_dofs = solver.q_layout.P.start + solver.scalar_cell_dofs[cell]
@@ -417,6 +418,7 @@ def assemble_constant_operators(solver) -> None:
                 outlet_dofs = solver.q_layout.T.start + trace_dofs
                 t_ul = np.zeros((solver.rt_dim, solver.trace_dim), dtype=float)
                 trace_mass = np.zeros((solver.trace_dim, solver.trace_dim), dtype=float)
+                vg_trace_mass = np.zeros((solver.rt_dim, solver.rt_dim), dtype=float)
                 outlet_flux = np.zeros(solver.rt_dim, dtype=float)
                 trace_integral = np.zeros(solver.trace_dim, dtype=float)
                 for q_idx, weight in enumerate(weights):
@@ -424,6 +426,7 @@ def assemble_constant_operators(solver) -> None:
                     rt_n = rt_trace[q_idx]
                     t_ul -= weight * np.outer(rt_n, psi)
                     trace_mass += weight * np.outer(psi, psi)
+                    vg_trace_mass += weight * np.outer(rt_n, rt_n)
                     outlet_flux += weight * rt_n
                     trace_integral += weight * psi
                 solver.scatter_matrix(
@@ -439,6 +442,14 @@ def assemble_constant_operators(solver) -> None:
                     trace_dofs,
                     solver.rt_wall_dofs[cell],
                     -t_ul.T,
+                    col_transform=data.rt_transform,
+                )
+                solver.scatter_matrix(
+                    solver.M_vg_outlet_trace,
+                    solver.rt_full_dofs[cell],
+                    solver.rt_full_dofs[cell],
+                    vg_trace_mass,
+                    row_transform=data.rt_transform,
                     col_transform=data.rt_transform,
                 )
                 solver.scatter_vector(
@@ -478,6 +489,8 @@ def assemble_constant_operators(solver) -> None:
                     transform=data.rt_transform,
                 )
     solver.bt_pinv = np.linalg.pinv(solver.B.T)
+    solver.M_q_gamma = solver.M_q.copy()
+    solver.M_q_gamma[solver.q_layout.V_G, solver.q_layout.V_G] += solver.M_vg_outlet_trace
 
 
 def _estimate_discrete_constants_reference_values(solver) -> tuple[float, float, float, float]:

@@ -326,6 +326,8 @@ class FlowCellPETSc2D:
         self.latest_parameter_diagnostics: dict[str, float | bool] | None = None
         self.latest_linear_solve_diagnostics: dict[str, float | int | str | bool | None] | None = None
         self.latest_estimates: ParameterEstimates | None = None
+        self.latest_localized_estimates = None
+        self.latest_stability_certificate_summary: dict[str, float | int | str | bool | None] | None = None
         self.bt_pinv = getattr(self, "bt_pinv", None)
         self._triangulation = None
         self._trifinder = None

@@ -939,11 +939,28 @@ submission workflow.
     audited level. In particular,
     $\gamma_\mathrm{S}^n-B_\mathrm{S}^n<0$ everywhere, so no positive choice of
     the outlet regularization $\nu_h^n$ can restore the theorem regime. The
-    theorem therefore remains a sufficient analytic regime rather than an
-    \textit{a posteriori} explanation of the observed solver behavior on this
-    active flow-cell case. Nevertheless, we keep $\nu_h^n>0$ in the practical
-    solver because it regularizes the mixed Newton matrix in the same direction
-    identified by the frozen-subproblem theory, even when the full theorem
+    mesh-uniform theorem therefore remains a conservative sufficient analytic
+    regime rather than the main \textit{a posteriori} explanation of the
+    observed solver behavior on this active flow-cell case.
+
+    For the manufactured Gate-3 frozen benchmark we instead take the
+    iterate-local discrete certificate as the headline theorem story:
+    positivity of the symmetric assembled frozen $q$-block on
+    $Z_h=\ker(\mat{B})$ in the discrete $\|\cdot\|_{Q_{h,\Gamma}}$ norm,
+    together with the existing discrete inf-sup constant. This matrix-based
+    criterion is the manuscript-facing explanation of the successful $k=1,2$
+    manufactured runs. Abstractly this is the familiar Brezzi or KKT condition
+    for a mixed saddle-point matrix: inf-sup for the constraint block together
+    with coercivity of the state block on $Z_h=\ker(\mat{B})$. The point here
+    is not abstract novelty, but that the flow-cell discretization identifies
+    the correct norm and turns that criterion into a computable assembled
+    certificate for the frozen Newton operator used in practice. The older
+    mesh-uniform theorem is retained only as a conservative sufficient route
+    that implies the local criterion under stronger coefficient envelopes. The
+    nonlinear convergence layer remains deferred to the later local contraction
+    or Newton--Kantorovich analysis. We nevertheless keep $\nu_h^n>0$ in the
+    practical solver because it regularizes the mixed Newton matrix in the same
+    direction identified by the frozen-subproblem theory, even when the full mesh-uniform theorem
     hypotheses are not met on the physical study.
 
 		    \begin{table}
@@ -1092,7 +1109,17 @@ submission workflow.
 
     \begin{figure}[h]
         \centering
-        \includegraphics{parameter-identification.png}
+        \IfFileExists{parameter-identification.png}{%
+            \includegraphics{parameter-identification.png}%
+        }{%
+            \fbox{%
+                \parbox{0.82\textwidth}{%
+                    \centering
+                    Parameter-identification figure omitted in this build because
+                    \texttt{parameter-identification.png} is unavailable.
+                }%
+            }%
+        }
         \caption{
             Experimental (open blue circles)
             and simulated (orange diamonds connected

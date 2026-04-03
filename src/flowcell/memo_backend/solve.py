@@ -23,6 +23,7 @@ from flowcell.memo_backend.assembly import (
 )
 from flowcell.memo_backend.constitutive import F_g, F_l, compute_parameter_estimates, lambda_l_and_s
 from flowcell.memo_backend.model import IterationParameters, MemoState, ParameterEstimates
+from flowcell.memo_backend.stability import parameter_margin_breakdown
 from flowcell.solver_diagnostics import IterationControls, OutletObservables
 
 _MU_MARGIN_EPS = 1.0e-12
@@ -554,59 +555,17 @@ def _parameter_update_diagnostics(
     theta_increment: float,
     mu_margin_eps: float = _MU_MARGIN_EPS,
 ) -> dict[str, float | bool | None]:
-    c_lgamma_sq = float(estimates.C_LGamma * estimates.C_LGamma)
-    default_liquid_margin = float(estimates.gamma_S - estimates.eta_T * c_lgamma_sq)
-    effective_eta_t = max(float(estimates.eta_T) - float(mu), 0.0)
-    effective_liquid_margin = float(estimates.gamma_S - effective_eta_t * c_lgamma_sq)
-    theta_bound_g = np.inf
-    theta_bound_s = np.inf
-    if estimates.B_G > 0.0:
-        theta_bound_g = float(sigma_theta * estimates.gamma_G / estimates.B_G)
-    if estimates.B_S > 0.0:
-        theta_bound_s = float(sigma_theta * effective_liquid_margin / estimates.B_S)
-    theta_bar = float(max(0.0, min(1.0, theta_bound_g, theta_bound_s)))
-    theta_increment_cap = float(min(theta_previous + theta_increment, 1.0))
-    m_s_theta = float(effective_liquid_margin - theta * estimates.B_S)
-    full_newton_liquid_margin = float(effective_liquid_margin - estimates.B_S)
-    mu_activated = bool(mu > mu_margin_eps)
-    mu_saturated = bool(estimates.eta_T > 0.0 and mu >= float(estimates.eta_T) - mu_margin_eps)
-    delta_g = float(estimates.gamma_G - theta * estimates.B_G)
-    delta_tilde_s_nu: float | None = None
-    delta_trace_penalty: float | None = None
-    if nu is not None:
-        delta_trace_penalty = float((1.0 - float(rho)) * float(nu))
-        if float(nu) > mu_margin_eps and float(rho) > mu_margin_eps:
-            delta_tilde_s_nu = float(
-                effective_liquid_margin
-                - theta * estimates.B_S
-                - (float(estimates.M_Gamma) ** 2) * c_lgamma_sq / (4.0 * float(rho) * float(nu))
-            )
-    theorem_hypotheses_satisfied = bool(
-        delta_tilde_s_nu is not None
-        and delta_trace_penalty is not None
-        and delta_g > 0.0
-        and delta_tilde_s_nu > 0.0
-        and delta_trace_penalty > 0.0
+    return parameter_margin_breakdown(
+        estimates,
+        theta=theta,
+        mu=mu,
+        nu=nu,
+        rho=rho,
+        sigma_theta=sigma_theta,
+        theta_previous=theta_previous,
+        theta_increment=theta_increment,
+        mu_margin_eps=mu_margin_eps,
     )
-    return {
-        "default_liquid_margin": default_liquid_margin,
-        "effective_liquid_margin": effective_liquid_margin,
-        "effective_eta_T": effective_eta_t,
-        "theta_bound_g": float(theta_bound_g),
-        "theta_bound_s": float(theta_bound_s),
-        "theta_bar": theta_bar,
-        "theta_increment_cap": theta_increment_cap,
-        "m_S_theta": m_s_theta,
-        "m_S_theta_safe": float(max(m_s_theta, mu_margin_eps)),
-        "full_newton_liquid_margin": full_newton_liquid_margin,
-        "full_newton_liquid_margin_safe": float(max(full_newton_liquid_margin, mu_margin_eps)),
-        "mu_activated": mu_activated,
-        "mu_saturated": mu_saturated,
-        "delta_G": delta_g,
-        "delta_tilde_S_nu": delta_tilde_s_nu,
-        "delta_trace_penalty": delta_trace_penalty,
-        "theorem_hypotheses_satisfied": theorem_hypotheses_satisfied,
-    }
 
 
 def _theory_guided_parameter_update(
@@ -1135,6 +1094,9 @@ def solver_diagnostics(solver, state: MemoState | None = None) -> dict[str, floa
         diagnostics.update(solver.latest_parameter_diagnostics)
     if solver.latest_linear_solve_diagnostics:
         diagnostics.update(solver.latest_linear_solve_diagnostics)
+    stability_summary = getattr(solver, "latest_stability_certificate_summary", None)
+    if stability_summary:
+        diagnostics.update(stability_summary)
     source_scale = getattr(solver, "memo_manufactured_source_scale", None)
     if source_scale is not None:
         diagnostics["manufactured_source_scale"] = float(source_scale)

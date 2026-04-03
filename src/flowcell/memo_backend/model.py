@@ -67,6 +67,36 @@ class ParameterEstimates:
     C_Z0: float
 
 
+@dataclass(frozen=True)
+class LocalCellParameterEstimate:
+    cell: int
+    gamma_G: float
+    gamma_S: float
+    M_GP: float
+    M_GS: float
+    M_LS: float
+    M_LG: float
+    M_F: float
+
+
+@dataclass(frozen=True)
+class LocalOutletEdgeParameterEstimate:
+    cell: int
+    edge: int
+    eta_T: float
+    M_Gamma: float
+
+
+@dataclass(frozen=True)
+class LocalizedParameterEstimates:
+    global_estimates: ParameterEstimates
+    cells: tuple[LocalCellParameterEstimate, ...]
+    outlet_edges: tuple[LocalOutletEdgeParameterEstimate, ...]
+
+    def collapsed(self) -> ParameterEstimates:
+        return self.global_estimates
+
+
 @dataclass
 class MemoState:
     """Discrete memo state in manuscript order.

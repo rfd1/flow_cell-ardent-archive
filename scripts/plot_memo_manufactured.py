@@ -198,6 +198,38 @@ def _default_rates_csv(
     return base.with_name(f"{base.name}-rates.csv")
 
 
+def _default_diagnostics_csv(
+    *,
+    kind: str,
+    varphi: float,
+    k: int,
+    policy: str,
+    nu_fixed: float | None,
+    implementation_backend: str,
+    linear_backend: str,
+    iterative_preconditioner_preset: str,
+    iterative_q_pc_type: str | None,
+    iterative_w_pc_type: str | None,
+    factor_solver_type: str | None,
+    allow_dense_fallback: bool,
+) -> Path:
+    base = _output_base(
+        kind=kind,
+        varphi=varphi,
+        k=k,
+        policy=policy,
+        nu_fixed=nu_fixed,
+        implementation_backend=implementation_backend,
+        linear_backend=linear_backend,
+        iterative_preconditioner_preset=iterative_preconditioner_preset,
+        iterative_q_pc_type=iterative_q_pc_type,
+        iterative_w_pc_type=iterative_w_pc_type,
+        factor_solver_type=factor_solver_type,
+        allow_dense_fallback=allow_dense_fallback,
+    )
+    return base.with_name(f"{base.name}-diagnostics.csv")
+
+
 def _default_output_path(
     *,
     kind: str,
@@ -275,16 +307,20 @@ def _plot_group(ax, level_df: pd.DataFrame, rates: dict[str, tuple[float, float]
 
 def _plot_solver_panel(ax, level_df: pd.DataFrame, kind: str) -> None:
     x = level_df["refinement"].to_numpy(dtype=float)
-    residual = np.abs(level_df["residual_norm"].to_numpy(dtype=float))
-    ax.plot(x, residual, "o-", color="C3", label="Residual norm")
-    ax.set_yscale("log", base=10)
     ax.set_title("Solver Diagnostics")
     ax.set_xlabel("Standard refinements, $r$")
-    ax.set_ylabel("Residual norm")
     ax.grid()
+    if "residual_norm" in level_df:
+        residual = np.abs(level_df["residual_norm"].to_numpy(dtype=float))
+        ax.plot(x, residual, "o-", color="C3", label="Residual norm")
+        ax.set_yscale("log", base=10)
+        ax.set_ylabel("Residual norm")
+    else:
+        ax.text(0.5, 0.5, "Residual diagnostics unavailable", transform=ax.transAxes, ha="center", va="center")
+        ax.set_ylabel("Diagnostic value")
 
-    iterations = level_df["num_iterations"].to_numpy(dtype=float)
-    if kind == "nonlinear" and np.any(iterations > 0.0):
+    iterations = level_df["num_iterations"].to_numpy(dtype=float) if "num_iterations" in level_df else np.zeros_like(x)
+    if kind == "nonlinear" and "num_iterations" in level_df and np.any(iterations > 0.0):
         twin = ax.twinx()
         twin.plot(x, iterations, "s--", color="C7", label="Iterations")
         twin.set_ylabel("Nonlinear iterations")
@@ -300,10 +336,19 @@ def plot_manufactured_convergence(
     kind: str,
     level_csv: Path,
     rate_csv: Path,
+    diagnostics_csv: Path | None,
     output: Path,
     title: str | None = None,
 ) -> Path:
     level_df = pd.read_csv(level_csv)
+    if diagnostics_csv is not None and diagnostics_csv.exists():
+        missing_solver_fields = [field for field in ("residual_norm", "num_iterations") if field not in level_df.columns]
+        if missing_solver_fields:
+            diagnostics_df = pd.read_csv(diagnostics_csv)
+            keep_fields = ["refinement", *missing_solver_fields]
+            available = [field for field in keep_fields if field in diagnostics_df.columns]
+            if len(available) > 1:
+                level_df = level_df.merge(diagnostics_df[available], on="refinement", how="left")
     rates = _load_rates(rate_csv, level_df)
 
     fig, axs = plt.subplots(figsize=(10.0, 8.0), nrows=2, ncols=2, sharex=False)
@@ -424,6 +469,22 @@ def main() -> None:
                 factor_solver_type=args.factor_solver_type,
                 allow_dense_fallback=allow_dense_fallback,
             )
+            diagnostics_csv = None
+            if args.level_csv is None:
+                diagnostics_csv = _default_diagnostics_csv(
+                    kind=kind,
+                    varphi=args.varphi,
+                    k=k,
+                    policy=args.solver_policy,
+                    nu_fixed=args.nu_fixed,
+                    implementation_backend=args.implementation_backend,
+                    linear_backend=args.linear_backend,
+                    iterative_preconditioner_preset=args.iterative_pc_preset,
+                    iterative_q_pc_type=args.iterative_q_pc_type,
+                    iterative_w_pc_type=args.iterative_w_pc_type,
+                    factor_solver_type=args.factor_solver_type,
+                    allow_dense_fallback=allow_dense_fallback,
+                )
             output = args.output
             if output is None:
                 output = _default_output_path(
@@ -446,6 +507,7 @@ def main() -> None:
                 kind=kind,
                 level_csv=level_csv,
                 rate_csv=rate_csv,
+                diagnostics_csv=diagnostics_csv,
                 output=output,
                 title=args.title,
             )

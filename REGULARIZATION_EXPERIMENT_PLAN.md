@@ -24,7 +24,8 @@ This requires two complementary theory layers:
    converges, with a computable convergence radius and rate. This requires
    bounding the inverse-Jacobian norm (from layer 1) and the Lipschitz constant
    of the Jacobian, then verifying the NK discriminant h₀ = β·γ ≤ ½ on the
-   initial iterate. The regularization parameters (θ, μ, ν) enter the NK story
+   initial iterate (where β = ‖J(x₀)⁻¹ F(x₀)‖ is the initial residual
+   reduction and γ = L·‖J(x₀)⁻¹‖ with L the Lipschitz constant of J). The regularization parameters (θ, μ, ν) enter the NK story
    directly because they change the Jacobian, which changes both the
    well-posedness constant and the Lipschitz constant.
 
@@ -347,9 +348,13 @@ Next-step rule:
   `hypothesis_verifiable = true` and `nk_story_viable = true`, stop here and
   write the paper around that policy;
 - if a policy has `hypothesis_verifiable = true` but `nk_story_viable = false`,
-  the nonlinear convergence story needs Phase 4 theory work but the policy is
-  still a candidate — proceed to Phase 4 with a note that the NK theorem may
-  require tighter assumptions or a different convergence argument;
+  select that policy provisionally and proceed directly to Phase 4 (not Gate 4)
+  — the well-posedness story is intact but the NK convergence proof needs work.
+  Phase 4b should determine whether the observed convergence is explainable by
+  tighter NK assumptions, a modified convergence argument, or whether the
+  policy's regularization needs adjustment. This does NOT trigger Gate 4
+  escalation, which is reserved for named failure classes where the existing
+  controls themselves are insufficient;
 - only move to Gate 4 if a named failure class shows that the current controls
   are not enough.
 
@@ -604,8 +609,9 @@ Required changes:
 
 3. For each policy, compute and record nonlinear convergence diagnostics:
    - `residual_contraction_ratios`: per-iterate r_k = ||F(x_{k+1})|| / ||F(x_k)||
-   - `observed_convergence_order`: estimated from the last 3+ iterates
-     (quadratic ≈ 2, linear ≈ 1, or erratic)
+   - `observed_convergence_order`: estimated from the last 3+ iterates using
+     the standard formula p ≈ log(||r_{k+1}||/||r_k||) / log(||r_k||/||r_{k-1}||)
+     where r_k are the residual norms (quadratic ≈ 2, linear ≈ 1, or erratic)
    - `nk_convergence_observed`: true if the residual history shows at least
      linear contraction and the contraction ratios decrease monotonically in
      the final phase

@@ -12,12 +12,13 @@ solver centered on `src/flowcell/memo_flow_cell.py`. The submission should
 present two complementary theory layers: (1) linearized well-posedness of the
 frozen Newton subproblem under checkable margin hypotheses, and (2) local
 nonlinear convergence via a Newton–Kantorovich or contraction argument whose
-quantities (inverse-Jacobian bound from layer 1, Jacobian Lipschitz constant,
-NK discriminant h₀ ≤ ½) are verifiable against per-iterate solver
-diagnostics. The solver theory should emphasize exact-Newton descent,
-admissible damping, and a local NK result. The proof assumptions should be
-strict enough that the numerical simulations can verify them, and the
-regularization parameters should be chosen to make both theory layers cleanly
+quantities (inverse-Jacobian bound from layer 1, Jacobian Lipschitz constant L,
+NK discriminant h₀ = β·γ ≤ ½ where β = ‖J⁻¹F(x₀)‖ and γ = L·‖J⁻¹‖) are
+verifiable against per-iterate solver diagnostics. The solver theory should
+emphasize exact-Newton descent, admissible damping, and a local NK result.
+The proof assumptions should be strict enough that the numerical simulations
+can verify them, and the regularization parameters should be chosen to make
+both theory layers cleanly
 satisfied rather than to minimize the regularization.
 
 ## Decision Log

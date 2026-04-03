@@ -9,14 +9,34 @@ linearization used by the manuscript path built around
 
 The goal is to choose the manuscript solver story only after the
 manuscript-facing runs satisfy explicit gates. The target is the regularization
-policy whose well-posedness hypotheses are numerically verifiable on the
-computed iterates, while still giving:
+policy that supports a complete theory-to-computation loop: linearized
+well-posedness under checkable hypotheses, and nonlinear convergence backed by
+a Newton–Kantorovich (NK) or local contraction argument whose quantities are
+verifiable on the computed iterates.
 
-- a coercive or well-posed linearized subproblem whose proof hypotheses can be
-  checked directly against per-iterate margin diagnostics;
-- strong manufactured-validation evidence;
-- robust nonlinear behavior on the active physical flow-cell study; and
-- a manuscript narrative that does not read like uncontrolled Jacobian tuning.
+This requires two complementary theory layers:
+
+1. **Linearized well-posedness (Theorem 3.1):** the frozen Newton subproblem at
+   each iterate is well-posed under three margin conditions (δ_G > 0,
+   δ̃_{S,ν} > 0, (1−κ)ν > 0) that the code can check per iterate.
+
+2. **Nonlinear convergence (Newton–Kantorovich):** the sequence of iterates
+   converges, with a computable convergence radius and rate. This requires
+   bounding the inverse-Jacobian norm (from layer 1) and the Lipschitz constant
+   of the Jacobian, then verifying the NK discriminant h₀ = β·γ ≤ ½ on the
+   initial iterate. The regularization parameters (θ, μ, ν) enter the NK story
+   directly because they change the Jacobian, which changes both the
+   well-posedness constant and the Lipschitz constant.
+
+The plan must:
+
+- select a policy whose well-posedness hypotheses are verifiable;
+- verify that the same policy also admits a clean NK convergence story
+  (observed residual contraction consistent with quadratic convergence,
+  computable NK quantities, reasonable convergence basin); and
+- produce a manuscript narrative that presents the regularization as a
+  deliberate choice making both the linearized well-posedness and the
+  nonlinear convergence provable under checkable conditions.
 
 ## Defaults Fixed By This Note
 
@@ -131,9 +151,19 @@ minimum scorecard:
   margin), minimum `delta_tilde_S_nu` (trace-coupled saturation margin), and
   whether every iterate satisfied all three Theorem 3.1 hypotheses
   (`margins_all_positive`);
-- a named failure class if the policy does not pass; and
 - `hypothesis_verifiable`: whether the well-posedness proof hypotheses were
-  satisfied on all computed iterates (true/false).
+  satisfied on all computed iterates (true/false);
+- nonlinear convergence diagnostics: per-iterate residual contraction ratios
+  `r_k = ||F(x_{k+1})|| / ||F(x_k)||` for evaluating convergence speed,
+  observed convergence order estimate from the final iterates, and whether
+  the contraction history is consistent with local quadratic convergence
+  (`nk_convergence_observed`);
+- a named failure class if the policy does not pass; and
+- `nk_story_viable`: whether the policy admits a viable Newton–Kantorovich
+  manuscript story — requires `hypothesis_verifiable = true` (so the
+  linearized well-posedness bound supplies the inverse-Jacobian norm) AND
+  the observed residual contraction is consistent with at least linear, and
+  ideally quadratic, convergence on the manuscript-facing runs.
 
 The required Stage-3 policy-comparison table should use one row per
 policy-and-problem-suite pair with these columns:
@@ -158,6 +188,10 @@ policy-and-problem-suite pair with these columns:
 - `min_delta_tilde_S_nu`;
 - `margins_all_positive`;
 - `hypothesis_verifiable`;
+- `residual_contraction_ratios`;
+- `observed_convergence_order`;
+- `nk_convergence_observed`;
+- `nk_story_viable`;
 - `manufactured_or_physical_acceptance_summary`;
 - `failure_class`; and
 - `recommendation`.
@@ -274,16 +308,23 @@ Decision rules:
 
 - eliminate any policy that fails required runs, depends on off-plan manual
   rescue, or only succeeds on tiny windows that remain blocked by Gate 2;
-- among the surviving policies, prefer the one whose well-posedness hypotheses
-  are verified on every computed iterate (i.e., `hypothesis_verifiable = true`
-  in the scorecard), while also converging robustly and keeping cost reasonable;
+- among the surviving policies, prefer the one that satisfies both theory
+  layers: `hypothesis_verifiable = true` (linearized well-posedness) AND
+  `nk_story_viable = true` (observed nonlinear convergence consistent with a
+  provable NK result);
 - do not automatically prefer the policy with the fewest controls: if a policy
   with moderate regularization (e.g., `nu = 1e-3` or `theta = 0.5`) produces
-  verifiable margins and a cleaner manuscript theorem story, it is preferred
-  over a barely-passing minimal policy;
-- if multiple constant-value policies produce verifiable margins, prefer the one
-  closest to exact Newton (theta=1) that still keeps the margins cleanly
-  positive, since this makes the strongest approximation-quality claim;
+  verifiable margins, clean observed quadratic convergence, and a cleaner
+  manuscript theorem story, it is preferred over a barely-passing minimal
+  policy;
+- if multiple constant-value policies satisfy both theory layers, prefer the
+  one closest to exact Newton (theta=1) that still keeps both the
+  well-posedness margins and the observed convergence order cleanly positive,
+  since this makes the strongest approximation-quality claim;
+- a policy that satisfies linearized well-posedness but shows poor nonlinear
+  convergence (e.g., only linear contraction, or erratic residual history) is
+  flagged with `nk_story_viable = false` and is not preferred unless no other
+  candidate survives;
 - treat `stress-unregularized` as diagnostic-only: it shows what fails without
   regularization but it is not a candidate; and
 - drop full nonlinear refinement plots by default at the manuscript stage,
@@ -294,14 +335,21 @@ Decision rules:
 Exit condition:
 
 - the Stage-3 policy-comparison table exists for the required policy-and-problem
-  pairs; and
-- either one existing-control policy is selected as the manuscript path or a
-  named failure class is recorded that opens Gate 4.
+  pairs, including both well-posedness margin columns and NK convergence
+  diagnostics; and
+- either one existing-control policy is selected as the manuscript path (with
+  `nk_story_viable = true`) or a named failure class is recorded that opens
+  Gate 4.
 
 Next-step rule:
 
-- if an existing-control policy survives Gate 3, stop here and write the paper
-  around that policy;
+- if an existing-control policy survives Gate 3 with both
+  `hypothesis_verifiable = true` and `nk_story_viable = true`, stop here and
+  write the paper around that policy;
+- if a policy has `hypothesis_verifiable = true` but `nk_story_viable = false`,
+  the nonlinear convergence story needs Phase 4 theory work but the policy is
+  still a candidate — proceed to Phase 4 with a note that the NK theorem may
+  require tighter assumptions or a different convergence argument;
 - only move to Gate 4 if a named failure class shows that the current controls
   are not enough.
 
@@ -366,57 +414,70 @@ Choose the manuscript policy only after Gate 3, and Gate 4 if needed.
 
 Selection rule:
 
-- choose the policy whose well-posedness hypotheses are numerically verifiable
-  on the computed iterates; a policy that keeps `delta_G > 0`,
-  `delta_tilde_S_nu > 0`, and `(1 - kappa) * nu > 0` on every iterate, with
-  room to spare, is preferred over a minimal policy that barely satisfies or
-  violates these conditions;
+- choose the policy that supports the full theory-to-computation loop: both
+  linearized well-posedness (Theorem 3.1 margins verifiable on computed
+  iterates) and nonlinear convergence (observed residual contraction consistent
+  with a provable Newton–Kantorovich or local contraction result);
 - the proof assumptions may be tightened so they match what the code computes
   at each iterate (e.g., replacing global `L^\infty` worst-case bounds with
-  cellwise or iterate-aware bounds); if the selected policy motivates stricter
-  assumptions, update the theorem statement and proof to match as part of the
-  Phase 4 theory work;
+  cellwise or iterate-aware bounds, or adding iterate-proximity hypotheses
+  needed for the NK convergence radius); if the selected policy motivates
+  stricter assumptions, update both the well-posedness and convergence theorem
+  statements and proofs as part of the Phase 4 theory work;
 - choose the policy that passes the manufactured benchmark with a defensible
   validation story;
 - choose the policy that is robust on the physical study once Gate 2 is
   closed;
 - do not reject a policy with moderate regularization solely because a less
   regularized variant also converges; the theory-verifiability criterion takes
-  precedence over minimality; and
+  precedence over minimality — moderate regularization may be needed to make
+  the NK convergence radius large enough to be practically useful; and
 - do not promote extra controls into the main story unless the comparison table
-  shows that they clearly improve margin satisfaction or robustness.
+  shows that they clearly improve margin satisfaction, convergence behavior, or
+  robustness.
 
 Default writing preference:
 
 - present the selected policy's regularization as a deliberate choice that
-  makes the linearized subproblem provably well-posed under checkable
-  conditions, not as a minimal perturbation that happens to work;
-- if `nu`-only at a moderate value works, make the outlet trace regularization
-  and its verifiable margin the main story;
+  makes the linearized subproblem provably well-posed AND the nonlinear
+  iteration provably convergent under checkable conditions, not as a minimal
+  perturbation that happens to work;
+- the manuscript theory section should present two complementary results:
+  (a) a frozen-subproblem well-posedness theorem with checkable margin
+  hypotheses, and (b) a local Newton–Kantorovich or contraction result that
+  uses the well-posedness bound to control the inverse-Jacobian norm and adds
+  a Lipschitz or Jacobian-variation hypothesis verifiable from the solver
+  diagnostics;
+- if `nu`-only at a moderate value works for both layers, make the outlet trace
+  regularization and its role in both the well-posedness bound and the NK
+  convergence radius the main story;
 - if `mu` is needed to keep the effective liquid margin positive, present `mu`
   as part of the primary regularization rather than a secondary safeguard;
-- if `theta < 1` gives the cleanest margin story, present the memo
-  linearization as a deliberate coercivity-widening choice rather than a
+- if `theta < 1` gives the cleanest margin and convergence story, present the
+  memo linearization as a deliberate coercivity-widening choice rather than a
   fallback from Newton;
 - if `tau` is needed, present it as a deliberate bulk Jacobian regularization
   added only after simpler controls proved insufficient;
-- keep the mesh-uniform frozen-subproblem theorem separate from the nonlinear
-  convergence claims used to explain the selected policy; and
 - tighten the proof assumptions to match the selected policy so the theorem
-  hypotheses are directly verifiable from the per-iterate margin diagnostics
-  recorded in the scorecard.
+  hypotheses are directly verifiable from the per-iterate margin and
+  convergence diagnostics recorded in the scorecard; and
+- present the NK convergence result with quantitative diagnostics (observed
+  convergence order, residual contraction ratios) that readers can check
+  against the computed output.
 
 ## Deliverables
 
 - a Gate-1 artifact manifest with stable policy-specific output naming;
 - a Gate-2 runtime and memory summary for the candidate
   solver-backend-preconditioner combinations;
-- a Stage-3 policy-comparison table using the common scorecard columns;
+- a Stage-3 policy-comparison table using the common scorecard columns,
+  including both well-posedness margin columns and NK convergence diagnostics;
 - a Gate-4 trigger note if `tau` work becomes necessary;
 - a short recommendation note stating which policy should become the submission
-  path and why; and
+  path and why, addressing both the linearized well-posedness and nonlinear
+  convergence stories; and
 - a manuscript rewrite plan matching the selected policy, plot set, and theorem
-  framing.
+  framing, with explicit scope for the Phase 4 NK theorem development.
 
 ## Checklist Crosswalk
 
@@ -511,8 +572,15 @@ requires three positive margins on each iterate:
 
 The solver already computes and records these margins in its per-iterate
 diagnostics (see `_parameter_update_diagnostics()` in solve.py). The goal is
-to find the policy whose proof hypotheses are numerically verified by the
-simulation, not necessarily the policy with the fewest controls.
+to find the policy that supports the full theory-to-computation loop: both
+linearized well-posedness under checkable hypotheses, AND nonlinear
+convergence consistent with a Newton–Kantorovich or local contraction result.
+
+The solver also records per-iterate residual norms (`fnorm_before`,
+`fnorm_after`), step norms, and line-search diagnostics. These allow
+computing residual contraction ratios r_k = ||F(x_{k+1})|| / ||F(x_k)||
+and estimating the observed convergence order — key diagnostics for
+evaluating whether the nonlinear iteration admits a clean NK story.
 
 Task: Close Gate 3 from `REGULARIZATION_EXPERIMENT_PLAN.md`.
 
@@ -534,27 +602,41 @@ Required changes:
    `margins_all_positive`, and `hypothesis_verifiable` (true if all three
    Theorem 3.1 margins were positive on every iterate).
 
-3. Produce the Stage-3 policy-comparison table as a CSV with the columns
+3. For each policy, compute and record nonlinear convergence diagnostics:
+   - `residual_contraction_ratios`: per-iterate r_k = ||F(x_{k+1})|| / ||F(x_k)||
+   - `observed_convergence_order`: estimated from the last 3+ iterates
+     (quadratic ≈ 2, linear ≈ 1, or erratic)
+   - `nk_convergence_observed`: true if the residual history shows at least
+     linear contraction and the contraction ratios decrease monotonically in
+     the final phase
+   - `nk_story_viable`: true if `hypothesis_verifiable = true` AND
+     `nk_convergence_observed = true`
+
+4. Produce the Stage-3 policy-comparison table as a CSV with the columns
    listed in the `Common Scorecard And Output Contract` section of
    `REGULARIZATION_EXPERIMENT_PLAN.md`. One row per (policy, problem suite,
    k) combination.
 
-4. Add a smoke integration test that validates the required scorecard columns
-   (including the margin columns) are present in the CSV outputs for at least
-   one policy and k=1.
+5. Add a smoke integration test that validates the required scorecard columns
+   (including the margin and NK columns) are present in the CSV outputs for
+   at least one policy and k=1.
 
-5. If any policy fails required runs, record the named failure class in the
+6. If any policy fails required runs, record the named failure class in the
    comparison table. If the well-posedness margins are violated on the
    computed iterates for a policy, record `hypothesis_verifiable = false` but
    do not treat this as a run failure — it means the policy is not suitable
-   for the manuscript theorem story.
+   for the manuscript theorem story. Similarly, poor nonlinear convergence
+   is recorded as `nk_story_viable = false`, not as a failure.
 
 Exit condition: the Stage-3 policy-comparison table exists for all
-policy-and-problem pairs; among the policies with
-`hypothesis_verifiable = true`, select the one closest to exact Newton that
-also converges robustly; if no policy passes, record the named failure class
-and decide whether Gate 4 should open. The proof assumptions may be tightened
-to match the selected policy as part of Phase 4 theory work.
+policy-and-problem pairs; among the policies with `nk_story_viable = true`,
+select the one closest to exact Newton that also converges robustly; if no
+policy has `nk_story_viable = true` but some have
+`hypothesis_verifiable = true`, the NK story needs Phase 4 theory work but
+the well-posedness story is intact; if no policy passes either criterion,
+record the named failure class and decide whether Gate 4 should open. The
+proof assumptions may be tightened to match the selected policy as part of
+Phase 4 theory work.
 ```
 
 ### Gate 4 Prompt: Tau Escalation (Only If Gate 3 Produces A Named Failure)

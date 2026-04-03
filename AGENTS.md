@@ -9,20 +9,25 @@
 
 - `REGULARIZATION_EXPERIMENT_PLAN.md` is the authoritative submission-decision memo for gate order, regularization-policy selection, and escalation rules.
 - `FIRST_DRAFT_CHECKLIST.md` is the phased execution tracker for manuscript alignment, validation evidence, theory framing, and archival cleanup.
+- `MEMO_MULTIPHENICS_PRIMARY_SOLVER_CHECKLIST.md` is the migration tracker for the staged rollout of the DOLFINx/multiphenicsx-backed implementation.
+- Phase 1 (manuscript restructuring) and Phase 2 (solver migration) are complete. Phase 3 (numerical validation and evidence) is in progress; Phases 4 and 5 open only after Phase 3 names the manuscript policy.
 - Follow Gate 1, then Gate 2, then Gate 3, and only then Gate 4 if a named failure class opens it.
 - Gate 2 is a hard prerequisite before manuscript policy selection counts as decisive evidence.
-- Prefer the smallest exact-Newton control set that survives the gates.
+- Prefer the smallest exact-Newton control set that survives the gates. Policy hierarchy: (1) exact Newton with fixed or theory-guided `nu` only; (2) exact Newton with `mu + nu`, only if the trace-margin story actually needs `mu`; (3) `theta + nu`, only as a diagnostic comparison unless every exact-Newton existing-control variant fails; (4) `tau`-based variants, only after Gate 4 opens.
 - `tau` stays out of scope unless Gate 4 opens.
 - The manufactured frozen-linearization benchmark is the primary validation track; the unstructured physical study is the secondary solver-diagnostics track.
-- Until Gate 2 closes, sparse or dense direct solves are the checked manuscript default and the iterative fieldsplit route remains performance-track work.
+- Until Gate 2 closes, sparse or dense direct solves are the checked manuscript default and the iterative fieldsplit route remains performance-track work. The live iterative GMRES plus fieldsplit-Schur route is documented and has integration coverage, but is not yet the checked submission default.
+- Every compared policy on every required problem suite must record the common scorecard defined in `REGULARIZATION_EXPERIMENT_PLAN.md` (policy name, applied controls, convergence, iterations, line-search rejections, residual, fallback usage, linear backend, preconditioner profile, Krylov diagnostics, wall-clock, memory proxy, acceptance summary, failure class). Preserve policy-specific artifact names so comparison runs do not overwrite one another.
 
 ## Active Solver Surface
 
 - `flowcell.memo_flow_cell` (`MemoFlowCell`, `MemoParameters`, `MemoIterationControls`, `MemoState`, `MemoDiagnostics`) is the **primary public API**.
+- The default implementation backend is `multiphenicsx` (changed from `reference`). Override via the `FLOWCELL_MEMO_IMPLEMENTATION_BACKEND` environment variable (`reference` or `multiphenicsx`). Only dense and sparse direct solves are supported on the multiphenics backend; public iterative solves are still guarded.
 - `flowcell.flow_cell_2d_petsc` is the internal memo-faithful reference backend used for cross-validation; it is not the recommended public entry point.
 - Legacy modules (`flow_cell.py`, `flow_cell_2d.py`, `flow_cell_petsc.py`) are retained for historical reference only — do not treat them as the recommended starting point.
 - `scripts/run_memo_manufactured_convergence.py` and `scripts/plot_memo_manufactured.py` are the primary manuscript-validation workflow and the Gate-3 manufactured-validation path.
 - `scripts/run_flow_cell_unstructured_convergence.py` and `scripts/plot_flowcell.py` are the active physical-study mesh-sensitivity and solver-diagnostics workflow and the Gate-3 physical-study diagnostics path.
+- `scripts/benchmark_linear_backends.py` benchmarks sparse-direct versus iterative solver configurations and records backend, preconditioner, Krylov, wall-clock, and memory diagnostics (Gate-2 work).
 
 ## LaTeX Build
 

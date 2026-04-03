@@ -587,6 +587,10 @@ outputs of the previous one.
 
 #### Gate 3a Prompt: Policy-Sweep Infrastructure
 
+Status: complete on 2026-04-03. Both manuscript-facing workflows now accept
+the full Gate-3 policy set, emit policy-specific scorecard CSVs, and include
+smoke coverage for the shared scorecard columns.
+
 ```
 Context: This repository implements a 2D two-phase flow-cell solver. The
 primary public API is `MemoFlowCell` in `src/flowcell/memo_flow_cell.py`. The

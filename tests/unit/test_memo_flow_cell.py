@@ -198,6 +198,34 @@ def test_convergence_script_supports_exact_newton_nu_only_policy() -> None:
     assert controls.termination_criterion == "residual_and_step"
 
 
+@pytest.mark.parametrize(
+    ("policy", "theta", "mu", "nu"),
+    [
+        ("exact-newton-nu-1e-2", 1.0, 0.0, 1.0e-2),
+        ("exact-newton-nu-1e-3", 1.0, 0.0, 1.0e-3),
+        ("exact-newton-nu-1e-4", 1.0, 0.0, 1.0e-4),
+        ("exact-newton-mu-nu", 1.0, 1.0e-2, 1.0e-3),
+        ("memo-theta-nu", 0.5, 0.0, 1.0e-3),
+        ("stress-unregularized", 1.0, 0.0, 0.0),
+    ],
+)
+def test_convergence_script_supports_gate3_fixed_policy_table(policy: str, theta: float, mu: float, nu: float) -> None:
+    convergence = _load_module(f"test_convergence_script_{policy}", "scripts/run_flow_cell_unstructured_convergence.py")
+
+    controls = convergence._controls(
+        residual_tol=1.0e-3,
+        step_tol=1.0e-2,
+        max_it=40,
+        policy=policy,
+    )
+
+    assert controls.parameter_update == "fixed"
+    assert controls.theta_fixed == pytest.approx(theta)
+    assert controls.mu_fixed == pytest.approx(mu)
+    assert controls.nu_fixed == pytest.approx(nu)
+    assert controls.termination_criterion == "residual_and_step"
+
+
 def test_convergence_script_roundtrips_cached_state(tmp_path) -> None:
     convergence = _load_module("test_convergence_state_cache_script", "scripts/run_flow_cell_unstructured_convergence.py")
     path = tmp_path / "state-r0.npz"

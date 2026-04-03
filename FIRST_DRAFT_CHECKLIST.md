@@ -281,7 +281,7 @@ satisfied rather than to minimize the regularization.
   runs, and the physical-study script should match the manufactured-study
   reproducibility surface. See Gate 2 in
   `REGULARIZATION_EXPERIMENT_PLAN.md`.
-- [ ] Manuscript-facing manufactured and physical-study outputs should share the
+- [x] Manuscript-facing manufactured and physical-study outputs should share the
   common scorecard fields used by the Gate-3 policy-comparison table. See
   Gate 2 and Gate 3 in `REGULARIZATION_EXPERIMENT_PLAN.md`.
 - [x] Manuscript solver prose now distinguishes the checked sparse or direct
@@ -312,7 +312,7 @@ satisfied rather than to minimize the regularization.
 - [x] Keep or extend integration tests that require converged admissible states,
   finite outlet quantities, and reasonable residual reduction.
 - [x] Add regression coverage for the convergence-study entry point.
-- [ ] Add a smoke gate that validates the shared scorecard columns for the
+- [x] Add a smoke gate that validates the shared scorecard columns for the
   manuscript-facing manufactured and physical-study CSV outputs. See Gate 1,
   Gate 2, and Gate 3 in `REGULARIZATION_EXPERIMENT_PLAN.md`.
 - [ ] Add regression coverage for the parameter-fit entry point. See Gate 1 and

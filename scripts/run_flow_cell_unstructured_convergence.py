@@ -34,6 +34,18 @@ from flowcell.memo_flow_cell import (
     build_iterative_fieldsplit_petsc_options,
     iterative_fieldsplit_preset_names,
 )
+from flowcell.policy_sweep import (
+    COMMON_SCORECARD_COLUMNS,
+    DEFAULT_LEGACY_EXACT_NEWTON_NU_ONLY,
+    DEFAULT_SOLVER_POLICY,
+    LEGACY_EXACT_NEWTON_NU_ONLY_POLICY,
+    compact_json,
+    resolve_solver_policy,
+    solver_policy_choices,
+    solver_policy_suffix as shared_solver_policy_suffix,
+    summarize_margin_diagnostics,
+    summarize_nk_diagnostics,
+)
 from flowcell.performance import measure_call
 from flowcell.paths import FIGURE_ARTIFACTS_DIR, SIMULATION_ARTIFACTS_DIR, ensure_dir
 
@@ -47,9 +59,8 @@ THEORY_GUIDED_THETA_INCREMENT = 0.2
 THEORY_GUIDED_MU_MIN = 0.0
 THEORY_GUIDED_NU_MIN = 1.0e-10
 THEORY_GUIDED_MIN_ALPHA = 2.0 ** -16
-DEFAULT_SOLVER_POLICY = "auto"
-EXACT_NEWTON_NU_ONLY_POLICY = "exact-newton-nu-only"
-DEFAULT_EXACT_NEWTON_NU_ONLY = 1.0e-3
+EXACT_NEWTON_NU_ONLY_POLICY = LEGACY_EXACT_NEWTON_NU_ONLY_POLICY
+DEFAULT_EXACT_NEWTON_NU_ONLY = DEFAULT_LEGACY_EXACT_NEWTON_NU_ONLY
 DEFAULT_IMPLEMENTATION_BACKEND = "multiphenicsx"
 DEFAULT_LINEAR_BACKEND = "sparse"
 DEFAULT_ITERATIVE_PRECONDITIONER_PRESET = "default"
@@ -58,6 +69,7 @@ DEFAULT_ITERATIVE_PRECONDITIONER_PRESET = "default"
 DIAGNOSTICS_SUFFIX = "-diagnostics.csv"
 ITERATION_HISTORY_SUFFIX = "-iteration-history.csv"
 FIELD_ERRORS_SUFFIX = "-field-errors.csv"
+SCORECARD_SUFFIX = "-scorecard.csv"
 
 
 @dataclass
@@ -250,19 +262,14 @@ def _default_runtime_request() -> RuntimeRequest:
 
 
 def _resolved_nu_fixed(*, policy: str, nu_fixed: float | None) -> float | None:
-    if policy != EXACT_NEWTON_NU_ONLY_POLICY:
+    resolved = resolve_solver_policy(policy, nu_fixed=nu_fixed)
+    if resolved.name != EXACT_NEWTON_NU_ONLY_POLICY:
         return None
-    return DEFAULT_EXACT_NEWTON_NU_ONLY if nu_fixed is None else float(nu_fixed)
+    return resolved.nu_fixed
 
 
 def _solver_policy_suffix(*, policy: str, nu_fixed: float | None) -> str:
-    if policy == DEFAULT_SOLVER_POLICY:
-        return "-policy=auto"
-    if policy == EXACT_NEWTON_NU_ONLY_POLICY:
-        resolved_nu = _resolved_nu_fixed(policy=policy, nu_fixed=nu_fixed)
-        assert resolved_nu is not None
-        return f"-policy={policy}-nu={resolved_nu:.0e}"
-    raise ValueError(f"Unknown solver policy {policy!r}")
+    return shared_solver_policy_suffix(policy=policy, nu_fixed=nu_fixed)
 
 
 def _runtime_suffix(runtime_request: RuntimeRequest) -> str:
@@ -349,7 +356,8 @@ def _controls(
     policy: str = DEFAULT_SOLVER_POLICY,
     nu_fixed: float | None = None,
 ) -> MemoIterationControls:
-    if policy == DEFAULT_SOLVER_POLICY:
+    resolved_policy = resolve_solver_policy(policy, nu_fixed=nu_fixed)
+    if resolved_policy.parameter_update == "auto":
         return MemoIterationControls(
             parameter_update="auto",
             sigma_theta=THEORY_GUIDED_SIGMA_THETA,
@@ -366,23 +374,19 @@ def _controls(
             line_search_beta=0.25,
             armijo=0.0,
         )
-    if policy == EXACT_NEWTON_NU_ONLY_POLICY:
-        resolved_nu = _resolved_nu_fixed(policy=policy, nu_fixed=nu_fixed)
-        assert resolved_nu is not None
-        return MemoIterationControls(
-            parameter_update="fixed",
-            theta_fixed=1.0,
-            mu_fixed=0.0,
-            nu_fixed=resolved_nu,
-            residual_tol=residual_tol,
-            step_tol=step_tol,
-            termination_criterion="residual_and_step",
-            max_it=max_it,
-            line_search_beta=0.25,
-            armijo=0.0,
-            min_alpha=THEORY_GUIDED_MIN_ALPHA,
-        )
-    raise ValueError(f"Unknown solver policy {policy!r}")
+    return MemoIterationControls(
+        parameter_update=resolved_policy.parameter_update,
+        theta_fixed=resolved_policy.theta_fixed,
+        mu_fixed=resolved_policy.mu_fixed,
+        nu_fixed=resolved_policy.nu_fixed,
+        residual_tol=residual_tol,
+        step_tol=step_tol,
+        termination_criterion="residual_and_step",
+        max_it=max_it,
+        line_search_beta=0.25,
+        armijo=0.0,
+        min_alpha=THEORY_GUIDED_MIN_ALPHA,
+    )
 
 
 def _transfer_to_reference(
@@ -749,7 +753,7 @@ def _policy_metadata(*, policy: str) -> dict[str, str]:
 
 
 def _parameter_update_requested(*, policy: str) -> str:
-    return "auto" if policy == DEFAULT_SOLVER_POLICY else "fixed"
+    return resolve_solver_policy(policy).parameter_update
 
 
 def _control_columns(
@@ -1149,6 +1153,213 @@ def _write_field_error_sidecar(
     return str(file_name)
 
 
+def _optional_float(value) -> float | None:
+    if value is None:
+        return None
+    try:
+        result = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not np.isfinite(result):
+        return None
+    return result
+
+
+def _level_diagnostics_dict(level: SolvedLevelSummary | SolvedLevel) -> dict[str, float | int | str | bool | None]:
+    if isinstance(level, SolvedLevelSummary):
+        return level.diagnostics
+    diagnostics = level.solver.solver_diagnostics(level.state)
+    return diagnostics if isinstance(diagnostics, dict) else diagnostics.__dict__
+
+
+def _level_iteration_history(level: SolvedLevelSummary | SolvedLevel) -> tuple[dict[str, float | int | str | bool | None], ...]:
+    if isinstance(level, SolvedLevelSummary):
+        return level.iteration_history
+    return tuple(level.solver.iteration_history)
+
+
+def _final_iteration(level: SolvedLevelSummary | SolvedLevel) -> dict[str, float | int | str | bool | None]:
+    history = _level_iteration_history(level)
+    return dict(history[-1]) if history else {}
+
+
+def _controls_payload(controls, *, parameter_update: str) -> dict[str, float | str]:
+    return {
+        "parameter_update": parameter_update,
+        "theta": float(controls.theta),
+        "mu": float(controls.mu),
+        "nu": float(controls.nu),
+    }
+
+
+def _factor_solver_or_preconditioner_summary(
+    *,
+    runtime_request: RuntimeRequest,
+    solved_levels: list[SolvedLevelSummary | SolvedLevel],
+) -> str:
+    if runtime_request.linear_backend == "iterative":
+        return compact_json(
+            {
+                "preset": runtime_request.iterative_preconditioner_preset,
+                "fieldsplit_0_pc_type": runtime_request.resolved_iterative_q_pc_type(),
+                "fieldsplit_1_pc_type": runtime_request.resolved_iterative_w_pc_type(),
+                "factor_solver_type": runtime_request.factor_solver_type,
+            }
+        )
+    factor_solvers = sorted(
+        {
+            str(_final_iteration(level).get("linear_factor_solver_used"))
+            for level in solved_levels
+            if _final_iteration(level).get("linear_factor_solver_used") not in (None, "")
+        }
+    )
+    return compact_json(
+        {
+            "requested_factor_solver_type": runtime_request.factor_solver_type,
+            "applied_factor_solvers": factor_solvers,
+        }
+    )
+
+
+def _krylov_reason_and_iterations_summary(
+    solved_levels: list[SolvedLevelSummary | SolvedLevel],
+) -> str:
+    payload: list[dict[str, float | int | str | bool | None]] = []
+    for level in solved_levels:
+        final = _final_iteration(level)
+        payload.append(
+            {
+                "refinement": level.refinement,
+                "reason": final.get("linear_ksp_reason_name"),
+                "iterations": final.get("linear_ksp_iterations"),
+            }
+        )
+    return compact_json(payload)
+
+
+def _physical_acceptance_summary(
+    *,
+    reference: SolvedLevelSummary | SolvedLevel,
+    reports: list[tuple[SolvedLevelSummary | SolvedLevel, FieldErrorReport]],
+) -> str:
+    q_total_rel = [report.q_total.relative for _, report in reports]
+    w_total_rel = [report.w_total.relative for _, report in reports]
+    return compact_json(
+        {
+            "reference_refinement": reference.refinement,
+            "num_compared_levels": len(reports),
+            "single_level_run": len(reports) == 0,
+            "all_field_errors_finite": all(
+                np.isfinite(metric)
+                for metric in (
+                    q_total_rel
+                    + w_total_rel
+                    + [metric.relative for _, report in reports for metric in report.q_fields.values()]
+                    + [metric.relative for _, report in reports for metric in report.w_fields.values()]
+                )
+            ),
+            "max_q_total_rel": max(q_total_rel) if q_total_rel else None,
+            "max_w_total_rel": max(w_total_rel) if w_total_rel else None,
+        }
+    )
+
+
+def _write_scorecard_sidecar(
+    *,
+    base_path: Path,
+    reference: SolvedLevelSummary | SolvedLevel,
+    solved_levels: list[SolvedLevelSummary | SolvedLevel],
+    reports: list[tuple[SolvedLevelSummary | SolvedLevel, FieldErrorReport]],
+    runtime_request: RuntimeRequest,
+    policy: str,
+    nu_fixed: float | None,
+    k: int,
+    varphi: float,
+    refinement_min: int,
+    refinement_max: int,
+    converged: bool = True,
+    failure_class: str = "",
+    recommendation: str = "pending Gate 3d",
+) -> str:
+    resolved_policy = resolve_solver_policy(policy, nu_fixed=nu_fixed)
+    finest = max(solved_levels, key=lambda level: level.refinement)
+    finest_diagnostics = _level_diagnostics_dict(finest)
+    finest_controls = finest_diagnostics["controls"]
+    finest_final = _final_iteration(finest)
+    all_iterations = [entry for level in solved_levels for entry in _level_iteration_history(level)]
+    margin_summary = summarize_margin_diagnostics(all_iterations if all_iterations else [finest_diagnostics])
+    nk_summary = summarize_nk_diagnostics(_level_iteration_history(finest))
+    wall_clock_values = [
+        _optional_float(_level_diagnostics_dict(level).get("wall_clock_seconds"))
+        for level in solved_levels
+    ]
+    memory_values = [
+        _optional_float(_level_diagnostics_dict(level).get("memory_peak_proxy_mb"))
+        for level in solved_levels
+    ]
+    row = {
+        "policy_name": resolved_policy.name,
+        "problem_suite": "unstructured-flow-cell",
+        "k": k,
+        "varphi": varphi,
+        "refinement_min": refinement_min,
+        "refinement_max": refinement_max,
+        "num_levels": len(solved_levels),
+        "requested_controls": compact_json(resolved_policy.requested_controls()),
+        "applied_controls_final": compact_json(
+            _controls_payload(finest_controls, parameter_update=_parameter_update_requested(policy=policy))
+        ),
+        "converged": converged,
+        "accepted_nonlinear_iterations": sum(len(_level_iteration_history(level)) for level in solved_levels),
+        "line_search_rejections": sum(
+            int(entry.get("rejections", 0) or 0)
+            for level in solved_levels
+            for entry in _level_iteration_history(level)
+        ),
+        "final_residual": finest_diagnostics.get("final_residual"),
+        "used_full_newton": any(bool(_level_diagnostics_dict(level).get("used_full_newton")) for level in solved_levels),
+        "used_memo_fallback": any(bool(_level_diagnostics_dict(level).get("used_memo_fallback")) for level in solved_levels),
+        "linear_backend": runtime_request.linear_backend,
+        "factor_solver_or_preconditioner": _factor_solver_or_preconditioner_summary(
+            runtime_request=runtime_request,
+            solved_levels=solved_levels,
+        ),
+        "krylov_reason_and_iterations": _krylov_reason_and_iterations_summary(solved_levels),
+        "linear_retry_used": any(
+            bool(entry.get("linear_solve_retry_used"))
+            for level in solved_levels
+            for entry in _level_iteration_history(level)
+        ),
+        "wall_clock_seconds": sum(value for value in wall_clock_values if value is not None),
+        "memory_peak_proxy": max((value for value in memory_values if value is not None), default=None),
+        "min_delta_G": margin_summary["min_delta_G"],
+        "min_delta_tilde_S_nu": margin_summary["min_delta_tilde_S_nu"],
+        "margins_all_positive": margin_summary["margins_all_positive"],
+        "hypothesis_verifiable": margin_summary["hypothesis_verifiable"],
+        "residual_contraction_ratios": nk_summary["residual_contraction_ratios"],
+        "observed_convergence_order": nk_summary["observed_convergence_order"],
+        "nk_convergence_observed": nk_summary["nk_convergence_observed"],
+        "nk_story_viable": bool(margin_summary["hypothesis_verifiable"] and nk_summary["linear_contraction_observed"]),
+        "manufactured_or_physical_acceptance_summary": _physical_acceptance_summary(
+            reference=reference,
+            reports=reports,
+        ),
+        "failure_class": failure_class,
+        "recommendation": recommendation,
+        "implementation_backend_requested": runtime_request.implementation_backend,
+        "solver_policy_requested": policy,
+        "final_linearization": _normalized_linearization_label(finest_final.get("linearization")),
+    }
+    scorecard_path = _artifact_path(base=base_path, suffix=SCORECARD_SUFFIX)
+    with scorecard_path.open("w", encoding="utf-8", newline="") as handle:
+        fieldnames = [*COMMON_SCORECARD_COLUMNS]
+        fieldnames.extend(key for key in row.keys() if key not in fieldnames)
+        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerow(row)
+    return str(scorecard_path)
+
+
 def write_convergence_csv(
     *,
     N: int,
@@ -1274,6 +1485,19 @@ def write_convergence_csv(
         reports=error_reports,
         policy=policy,
     )
+    _write_scorecard_sidecar(
+        base_path=base_path,
+        reference=reference_summary,
+        solved_levels=diagnostic_levels,
+        reports=error_reports,
+        runtime_request=resolved_runtime_request,
+        policy=policy,
+        nu_fixed=nu_fixed,
+        k=k,
+        varphi=varphi,
+        refinement_min=num_refinements_min,
+        refinement_max=num_refinements_max,
+    )
     return str(file_name)
 
 
@@ -1306,12 +1530,13 @@ def main() -> None:
     )
     parser.add_argument(
         "--solver-policy",
-        choices=(DEFAULT_SOLVER_POLICY, EXACT_NEWTON_NU_ONLY_POLICY),
+        choices=solver_policy_choices(include_legacy_alias=True),
         default=DEFAULT_SOLVER_POLICY,
         help=(
-            "Nonlinear iteration policy. "
-            "'auto' keeps the current theory-guided controls; "
-            "'exact-newton-nu-only' uses fixed theta=1, mu=0, and a fixed nu."
+            "Gate-3 nonlinear iteration policy. "
+            "The fixed policies resolve theta, mu, and nu from REGULARIZATION_EXPERIMENT_PLAN.md; "
+            "'auto' keeps the theory-guided adaptive controls. "
+            "'exact-newton-nu-only' remains as a legacy Gate-1 alias."
         ),
     )
     parser.add_argument(
@@ -1319,8 +1544,8 @@ def main() -> None:
         type=float,
         default=DEFAULT_EXACT_NEWTON_NU_ONLY,
         help=(
-            "Outlet regularization used by --solver-policy=exact-newton-nu-only. "
-            "Ignored by the default auto policy."
+            "Legacy fixed-nu value used only by --solver-policy=exact-newton-nu-only. "
+            "Ignored by the Gate-3 named policies."
         ),
     )
     parser.add_argument(
@@ -1383,6 +1608,7 @@ def main() -> None:
         print(f"Wrote {_artifact_path(base=base, suffix=DIAGNOSTICS_SUFFIX)}")
         print(f"Wrote {_artifact_path(base=base, suffix=ITERATION_HISTORY_SUFFIX)}")
         print(f"Wrote {_artifact_path(base=base, suffix=FIELD_ERRORS_SUFFIX)}")
+        print(f"Wrote {_artifact_path(base=base, suffix=SCORECARD_SUFFIX)}")
     if not args.skip_plots:
         from plot_flowcell import build_manuscript_plots
 

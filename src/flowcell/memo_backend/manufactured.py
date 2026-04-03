@@ -17,10 +17,11 @@ from flowcell.memo_backend.assembly import (
     scatter_vector,
     solve_linear_system,
 )
-from flowcell.memo_backend.constitutive import F_g, F_l, lambda_g, lambda_l_and_s
+from flowcell.memo_backend.constitutive import F_g, F_l, compute_parameter_estimates, lambda_g, lambda_l_and_s
 from flowcell.memo_backend.model import IterationParameters, MemoParameters, MemoState
 from flowcell.memo_backend.runtime import available_sparse_factor_solvers, resolve_implementation_backend
 from flowcell.memo_backend.solve import (
+    _parameter_update_diagnostics,
     residual_array,
     select_iteration_parameters,
     solve as solve_nonlinear,
@@ -517,7 +518,20 @@ def _resolve_frozen_iteration_parameters(
         solver.theta_fixed = float(params.theta)
         solver.mu_fixed = float(params.mu)
         solver.nu_fixed = float(params.nu)
-        return _store_resolved_iteration_parameters(solver, params=params)
+        q_bar = _background_q(solver)
+        estimates = compute_parameter_estimates(solver, q_bar)
+        solver.latest_estimates = estimates
+        diagnostics = _parameter_update_diagnostics(
+            estimates,
+            theta=params.theta,
+            mu=params.mu,
+            nu=params.nu,
+            rho=solver.rho,
+            sigma_theta=solver.sigma_theta,
+            theta_previous=solver.theta_initial,
+            theta_increment=solver.theta_increment,
+        )
+        return _store_resolved_iteration_parameters(solver, params=params, diagnostics=diagnostics)
     raise ValueError(f"Unsupported manufactured parameter_update {parameter_update!r}")
 
 

@@ -676,6 +676,46 @@ def test_manufactured_script_smoke_records_runtime_and_memory_diagnostics(tmp_pa
     assert float(rows[0]["memory_peak_proxy_mb"]) >= 0.0
 
 
+def test_manufactured_script_smoke_writes_gate3_scorecard(tmp_path, monkeypatch) -> None:
+    scripts_dir = Path(__file__).resolve().parents[2] / "scripts"
+    if str(scripts_dir) not in sys.path:
+        sys.path.insert(0, str(scripts_dir))
+    module = importlib.import_module("run_memo_manufactured_convergence")
+
+    monkeypatch.setattr(module, "SIMULATION_DIR", tmp_path / "simulations")
+    monkeypatch.setattr(module, "MESH_DIR", tmp_path / "meshes")
+
+    csv_path, _ = module.write_manufactured_convergence_csv(
+        kind="frozen",
+        N=1,
+        k=1,
+        varphi=0.1,
+        refinement_min=0,
+        refinement_max=0,
+        rate_fit_count=1,
+        implementation_backend="reference",
+        linear_backend="dense",
+        iterative_preconditioner_preset=module.DEFAULT_ITERATIVE_PRECONDITIONER_PRESET,
+        iterative_q_pc_type=None,
+        iterative_w_pc_type=None,
+        factor_solver_type=None,
+        policy=module.DEFAULT_SOLVER_POLICY,
+        nu_fixed=module.DEFAULT_EXACT_NEWTON_NU_ONLY,
+    )
+
+    scorecard_path = csv_path.with_name(f"{csv_path.stem}{module.SCORECARD_SUFFIX}")
+    with scorecard_path.open(newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        rows = list(reader)
+        header = reader.fieldnames or []
+
+    assert scorecard_path.exists()
+    assert len(rows) == 1
+    assert set(module.COMMON_SCORECARD_COLUMNS).issubset(header)
+    assert rows[0]["policy_name"] == module.DEFAULT_SOLVER_POLICY
+    assert rows[0]["problem_suite"] == "memo-manufactured-frozen"
+
+
 def test_unstructured_script_smoke_writes_policy_traceable_sidecars(tmp_path, monkeypatch) -> None:
     scripts_dir = Path(__file__).resolve().parents[2] / "scripts"
     if str(scripts_dir) not in sys.path:
@@ -757,3 +797,39 @@ def test_unstructured_script_smoke_writes_policy_traceable_sidecars(tmp_path, mo
         assert "resident_memory_mb" in diagnostics_header
         assert "resident_memory_delta_mb" in diagnostics_header
         assert "memory_peak_proxy_mb" in diagnostics_header
+
+
+def test_unstructured_script_smoke_writes_gate3_scorecard(tmp_path, monkeypatch) -> None:
+    scripts_dir = Path(__file__).resolve().parents[2] / "scripts"
+    if str(scripts_dir) not in sys.path:
+        sys.path.insert(0, str(scripts_dir))
+    module = importlib.import_module("run_flow_cell_unstructured_convergence")
+
+    monkeypatch.setenv("FLOWCELL_MEMO_KERNEL_BACKEND", "python")
+    monkeypatch.setattr(module, "SIMULATION_DIR", tmp_path / "simulations")
+    runtime_request = module.RuntimeRequest(implementation_backend="reference", linear_backend="dense")
+
+    csv_path = Path(
+        module.write_convergence_csv(
+            N=1,
+            k=1,
+            varphi=0.1,
+            num_refinements_min=0,
+            num_refinements_max=0,
+            policy=module.DEFAULT_SOLVER_POLICY,
+            nu_fixed=module.DEFAULT_EXACT_NEWTON_NU_ONLY,
+            runtime_request=runtime_request,
+        )
+    )
+
+    scorecard_path = csv_path.with_name(f"{csv_path.stem}{module.SCORECARD_SUFFIX}")
+    with scorecard_path.open(newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        rows = list(reader)
+        header = reader.fieldnames or []
+
+    assert scorecard_path.exists()
+    assert len(rows) == 1
+    assert set(module.COMMON_SCORECARD_COLUMNS).issubset(header)
+    assert rows[0]["policy_name"] == module.DEFAULT_SOLVER_POLICY
+    assert rows[0]["problem_suite"] == "unstructured-flow-cell"

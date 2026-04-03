@@ -547,11 +547,13 @@ def _parameter_update_diagnostics(
     *,
     theta: float,
     mu: float,
+    nu: float | None,
+    rho: float,
     sigma_theta: float,
     theta_previous: float,
     theta_increment: float,
     mu_margin_eps: float = _MU_MARGIN_EPS,
-) -> dict[str, float | bool]:
+) -> dict[str, float | bool | None]:
     c_lgamma_sq = float(estimates.C_LGamma * estimates.C_LGamma)
     default_liquid_margin = float(estimates.gamma_S - estimates.eta_T * c_lgamma_sq)
     effective_eta_t = max(float(estimates.eta_T) - float(mu), 0.0)
@@ -568,6 +570,24 @@ def _parameter_update_diagnostics(
     full_newton_liquid_margin = float(effective_liquid_margin - estimates.B_S)
     mu_activated = bool(mu > mu_margin_eps)
     mu_saturated = bool(estimates.eta_T > 0.0 and mu >= float(estimates.eta_T) - mu_margin_eps)
+    delta_g = float(estimates.gamma_G - theta * estimates.B_G)
+    delta_tilde_s_nu: float | None = None
+    delta_trace_penalty: float | None = None
+    if nu is not None:
+        delta_trace_penalty = float((1.0 - float(rho)) * float(nu))
+        if float(nu) > mu_margin_eps and float(rho) > mu_margin_eps:
+            delta_tilde_s_nu = float(
+                effective_liquid_margin
+                - theta * estimates.B_S
+                - (float(estimates.M_Gamma) ** 2) * c_lgamma_sq / (4.0 * float(rho) * float(nu))
+            )
+    theorem_hypotheses_satisfied = bool(
+        delta_tilde_s_nu is not None
+        and delta_trace_penalty is not None
+        and delta_g > 0.0
+        and delta_tilde_s_nu > 0.0
+        and delta_trace_penalty > 0.0
+    )
     return {
         "default_liquid_margin": default_liquid_margin,
         "effective_liquid_margin": effective_liquid_margin,
@@ -582,6 +602,10 @@ def _parameter_update_diagnostics(
         "full_newton_liquid_margin_safe": float(max(full_newton_liquid_margin, mu_margin_eps)),
         "mu_activated": mu_activated,
         "mu_saturated": mu_saturated,
+        "delta_G": delta_g,
+        "delta_tilde_S_nu": delta_tilde_s_nu,
+        "delta_trace_penalty": delta_trace_penalty,
+        "theorem_hypotheses_satisfied": theorem_hypotheses_satisfied,
     }
 
 
@@ -617,6 +641,8 @@ def _theory_guided_parameter_update(
         estimates,
         theta=0.0,
         mu=mu,
+        nu=None,
+        rho=rho,
         sigma_theta=sigma_theta,
         theta_previous=theta_previous,
         theta_increment=theta_increment,
@@ -650,6 +676,8 @@ def _theory_guided_parameter_update(
         estimates,
         theta=params.theta,
         mu=params.mu,
+        nu=params.nu,
+        rho=rho,
         sigma_theta=sigma_theta,
         theta_previous=theta_previous,
         theta_increment=theta_increment,
@@ -679,6 +707,8 @@ def select_iteration_parameters(
             estimates,
             theta=params.theta,
             mu=params.mu,
+            nu=params.nu,
+            rho=solver.rho,
             sigma_theta=solver.sigma_theta,
             theta_previous=theta_previous,
             theta_increment=solver.theta_increment,
@@ -697,6 +727,8 @@ def select_iteration_parameters(
             estimates,
             theta=params.theta,
             mu=params.mu,
+            nu=params.nu,
+            rho=solver.rho,
             sigma_theta=solver.sigma_theta,
             theta_previous=theta_previous,
             theta_increment=solver.theta_increment,
@@ -1285,6 +1317,8 @@ def _solve_current_implementation(solver, initial_guess: MemoState | None = None
             solver.latest_estimates,
             theta=full_newton_params.theta,
             mu=full_newton_params.mu,
+            nu=full_newton_params.nu,
+            rho=solver.rho,
             sigma_theta=solver.sigma_theta,
             theta_previous=theta_previous,
             theta_increment=solver.theta_increment,

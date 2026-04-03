@@ -10,7 +10,9 @@ manuscript-facing convergence workflows:
 
 The Gate 1 requirement is that each compared solver policy can be traced from
 script inputs to non-overwriting output filenames, and that every `(k, policy)`
-run writes the three CSV sidecars needed to populate the shared scorecard.
+run writes the policy-traceable sidecars needed to populate the shared
+scorecard. Gate 3 later extends the artifact set with a dedicated
+`-scorecard.csv` sidecar while retaining the Gate-1 naming contract.
 
 ## Solver policy naming
 
@@ -18,6 +20,11 @@ Gate 1 locks two policy labels at the script surface:
 
 - `auto`
 - `exact-newton-nu-only`
+
+Gate 3 expands the accepted policy set to the named fixed-parameter policies in
+`REGULARIZATION_EXPERIMENT_PLAN.md`, while retaining
+`exact-newton-nu-only` as a legacy alias for the original Gate-1 fixed-`nu`
+family.
 
 The exact-Newton policy is serialized with its resolved fixed `nu` value so
 comparison runs remain distinct:
@@ -43,6 +50,7 @@ Per run, the following CSV artifacts are required:
 - `<base>-diagnostics.csv`
 - `<base>-iteration-history.csv`
 - `<base>-field-errors.csv`
+- `<base>-scorecard.csv`
 
 The mesh-output directory also carries the policy suffix:
 
@@ -65,12 +73,13 @@ Per run, the following CSV artifacts are required:
 - `<base>-diagnostics.csv`
 - `<base>-iteration-history.csv`
 - `<base>-field-errors.csv`
+- `<base>-scorecard.csv`
 
 ## Required traceability fields
 
-The Gate 1 smoke contract requires each of the three sidecar CSVs to expose at
-least the policy and requested-versus-applied control columns needed to trace a
-run back to its inputs:
+The Gate 1 smoke contract requires the diagnostics, iteration-history, and
+field-error sidecars to expose at least the policy and requested-versus-applied
+control columns needed to trace a run back to its inputs:
 
 - `policy_name`
 - `solver_policy_requested`
@@ -91,3 +100,8 @@ These tests confirm that:
 - `auto` and `exact-newton-nu-only` write distinct base filenames;
 - each run writes diagnostics, iteration-history, and field-error CSV sidecars;
 - the sidecars contain policy-traceability columns.
+
+Gate 3 scorecard smoke coverage is provided by:
+
+- `tests/integration/test_memo_backend_acceleration.py::test_manufactured_script_smoke_writes_gate3_scorecard`
+- `tests/integration/test_memo_backend_acceleration.py::test_unstructured_script_smoke_writes_gate3_scorecard`

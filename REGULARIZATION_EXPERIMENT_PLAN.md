@@ -8,10 +8,12 @@ linearization used by the manuscript path built around
 `src/flowcell/memo_flow_cell.py`.
 
 The goal is to choose the manuscript solver story only after the
-manuscript-facing runs satisfy explicit gates. The target is the simplest
-regularization story that still gives:
+manuscript-facing runs satisfy explicit gates. The target is the regularization
+policy whose well-posedness hypotheses are numerically verifiable on the
+computed iterates, while still giving:
 
-- a coercive or well-posed linearized subproblem worth analyzing;
+- a coercive or well-posed linearized subproblem whose proof hypotheses can be
+  checked directly against per-iterate margin diagnostics;
 - strong manufactured-validation evidence;
 - robust nonlinear behavior on the active physical flow-cell study; and
 - a manuscript narrative that does not read like uncontrolled Jacobian tuning.
@@ -60,17 +62,49 @@ regularization story that still gives:
 
 ## Policy Hierarchy
 
-Prefer the smallest exact-Newton control set that survives the gates.
+Prefer the policy whose well-posedness hypotheses can be verified numerically
+by the simulation itself, while still surviving the gates. Do not
+automatically prefer the smallest or least-regularized control set: the
+linearized subproblem must be provably well-posed under conditions that the
+code can check at each iterate, and a moderate amount of regularization may
+make those conditions cleanly satisfiable even on the physical study.
 
-1. Exact Newton with fixed or theory-guided `nu` only.
-2. Exact Newton with `mu + nu`, only if the trace-margin story actually needs
-   `mu`.
-3. `theta + nu`, only as a diagnostic comparison unless every exact-Newton
-   existing-control variant fails.
-4. `tau`-based variants, only after Gate 4 opens.
+1. Exact Newton with fixed `nu`, using a value large enough that the
+   trace-coupled saturation margin `delta_tilde_S_nu > 0` is verifiable on the
+   computed iterates. Candidate fixed values: `nu = 1e-2`, `nu = 1e-3`,
+   `nu = 1e-4`.
+2. Exact Newton with `mu + nu`, if `mu > 0` is needed to keep
+   `effective_liquid_margin > 0` when `eta_T * C_LGamma^2` is large.
+   Candidate constant values: `mu = 1e-2`, `nu = 1e-3`.
+3. Memo linearization with `theta + nu` at a moderate theta where the
+   coercivity margins `gamma_G - theta * B_G > 0` and
+   `gamma_S - theta * B_S - (M_Gamma^2 / (4 * kappa * nu)) * C_LGamma^2 > 0`
+   hold with room to spare. Candidate constant values: `theta = 0.5`,
+   `nu = 1e-3`.
+4. Theory-guided adaptive (`auto`) as a reference that adjusts parameters per
+   iterate based on computed margins.
+5. `tau`-based variants, only after Gate 4 opens.
 
-`mu=0`, `nu=0` may still be useful as a stress test, but it is not a preferred
-manuscript candidate.
+`mu=0`, `nu=0` is useful as a stress test to expose how much the
+regularization is doing, but it is not a manuscript candidate because the
+well-posedness proof requires `nu > 0` for the trace-margin bound.
+
+### Constant-Parameter Policies To Test
+
+The following table lists concrete constant-parameter policies for Gate 3.
+Each uses `parameter_update = "fixed"` so the values do not change across
+iterations, making the well-posedness hypotheses directly checkable against
+the recorded per-iterate margin diagnostics.
+
+| Policy name               | theta | mu   | nu   | Rationale                                       |
+|---------------------------|-------|------|------|-------------------------------------------------|
+| `exact-newton-nu-1e-2`    | 1.0   | 0.0  | 1e-2 | Large nu; easiest trace-margin bound             |
+| `exact-newton-nu-1e-3`    | 1.0   | 0.0  | 1e-3 | Moderate nu; tighter but still verifiable        |
+| `exact-newton-nu-1e-4`    | 1.0   | 0.0  | 1e-4 | Small nu; stress test for trace margin           |
+| `exact-newton-mu-nu`      | 1.0   | 1e-2 | 1e-3 | Non-zero mu for outlet penalty rescue            |
+| `memo-theta-nu`           | 0.5   | 0.0  | 1e-3 | Reduced theta; wider coercivity margin           |
+| `auto`                    | adapt | adapt| adapt| Theory-guided baseline                          |
+| `stress-unregularized`    | 1.0   | 0.0  | 0.0  | Diagnostic only: no regularization               |
 
 ## Common Scorecard And Output Contract
 
@@ -92,8 +126,14 @@ minimum scorecard:
 - resident memory or a stable peak-memory proxy;
 - manufactured-rate acceptance summary when the problem suite is manufactured;
 - physical-study field-error acceptance summary when the problem suite is the
-  unstructured flow-cell study; and
-- a named failure class if the policy does not pass.
+  unstructured flow-cell study;
+- per-iterate well-posedness margin summary: minimum `delta_G` (gas coercivity
+  margin), minimum `delta_tilde_S_nu` (trace-coupled saturation margin), and
+  whether every iterate satisfied all three Theorem 3.1 hypotheses
+  (`margins_all_positive`);
+- a named failure class if the policy does not pass; and
+- `hypothesis_verifiable`: whether the well-posedness proof hypotheses were
+  satisfied on all computed iterates (true/false).
 
 The required Stage-3 policy-comparison table should use one row per
 policy-and-problem-suite pair with these columns:
@@ -114,6 +154,10 @@ policy-and-problem-suite pair with these columns:
 - `linear_retry_used`;
 - `wall_clock_seconds`;
 - `memory_peak_proxy`;
+- `min_delta_G`;
+- `min_delta_tilde_S_nu`;
+- `margins_all_positive`;
+- `hypothesis_verifiable`;
 - `manufactured_or_physical_acceptance_summary`;
 - `failure_class`; and
 - `recommendation`.
@@ -208,29 +252,40 @@ Required problem suites:
 The reduced nonlinear manufactured benchmark stays parked unless it is
 explicitly revived as a solver-path diagnostic.
 
-Required policy set:
+Required policy set (using the constant-parameter policies from the Policy
+Hierarchy table):
 
-- `auto`, as the current theory-guided baseline;
-- exact Newton with fixed `nu` only, as the first manuscript simplification
-  target;
-- exact Newton with fixed or theory-guided `mu + nu`, only if `mu` is actually
-  needed to rescue the trace-margin story;
-- `theta + nu`, only as a diagnostic comparison unless every exact-Newton
-  existing-control variant fails; and
-- exact Newton with `mu=0`, `nu=0` only if a stress test is needed to expose how
-  much regularization is actually doing.
+- `auto`, as the current theory-guided adaptive baseline;
+- `exact-newton-nu-1e-2` (theta=1, mu=0, nu=1e-2): large nu for the easiest
+  trace-margin verification;
+- `exact-newton-nu-1e-3` (theta=1, mu=0, nu=1e-3): moderate nu, tighter but
+  still verifiable;
+- `exact-newton-nu-1e-4` (theta=1, mu=0, nu=1e-4): small nu stress test for
+  trace-margin satisfaction;
+- `exact-newton-mu-nu` (theta=1, mu=1e-2, nu=1e-3): non-zero mu to rescue the
+  outlet penalty margin if needed;
+- `memo-theta-nu` (theta=0.5, mu=0, nu=1e-3): reduced theta giving wider
+  coercivity margins `gamma_G - theta * B_G` and `gamma_S - theta * B_S`;
+  and
+- `stress-unregularized` (theta=1, mu=0, nu=0): diagnostic only, to expose
+  how much the regularization contributes.
 
 Decision rules:
 
 - eliminate any policy that fails required runs, depends on off-plan manual
   rescue, or only succeeds on tiny windows that remain blocked by Gate 2;
-- among the surviving exact-Newton policies, prefer the one that needs the fewest
-  controls, avoids memo fallback when possible, keeps accepted iterations and
-  line-search rejections low, and does not impose avoidable cost or memory
-  penalties;
-- treat `mu + nu` as a conditional safeguard path, not a coequal first choice;
-- treat `theta + nu` as diagnostic-only unless every exact-Newton existing-control
-  variant fails; and
+- among the surviving policies, prefer the one whose well-posedness hypotheses
+  are verified on every computed iterate (i.e., `hypothesis_verifiable = true`
+  in the scorecard), while also converging robustly and keeping cost reasonable;
+- do not automatically prefer the policy with the fewest controls: if a policy
+  with moderate regularization (e.g., `nu = 1e-3` or `theta = 0.5`) produces
+  verifiable margins and a cleaner manuscript theorem story, it is preferred
+  over a barely-passing minimal policy;
+- if multiple constant-value policies produce verifiable margins, prefer the one
+  closest to exact Newton (theta=1) that still keeps the margins cleanly
+  positive, since this makes the strongest approximation-quality claim;
+- treat `stress-unregularized` as diagnostic-only: it shows what fails without
+  regularization but it is not a candidate; and
 - drop full nonlinear refinement plots by default at the manuscript stage,
   reintroducing at most one reduced panel only if Gate 3 shows that it conveys
   something not already covered by the manufactured benchmark and solver
@@ -311,26 +366,45 @@ Choose the manuscript policy only after Gate 3, and Gate 4 if needed.
 
 Selection rule:
 
-- choose the simplest policy that supports a clean well-posedness or coercivity
-  statement for the linearized subproblem;
-- choose the simplest policy that passes the manufactured benchmark with a
-  defensible validation story;
-- choose the simplest policy that is robust on the physical study once Gate 2 is
-  closed; and
+- choose the policy whose well-posedness hypotheses are numerically verifiable
+  on the computed iterates; a policy that keeps `delta_G > 0`,
+  `delta_tilde_S_nu > 0`, and `(1 - kappa) * nu > 0` on every iterate, with
+  room to spare, is preferred over a minimal policy that barely satisfies or
+  violates these conditions;
+- the proof assumptions may be tightened so they match what the code computes
+  at each iterate (e.g., replacing global `L^\infty` worst-case bounds with
+  cellwise or iterate-aware bounds); if the selected policy motivates stricter
+  assumptions, update the theorem statement and proof to match as part of the
+  Phase 4 theory work;
+- choose the policy that passes the manufactured benchmark with a defensible
+  validation story;
+- choose the policy that is robust on the physical study once Gate 2 is
+  closed;
+- do not reject a policy with moderate regularization solely because a less
+  regularized variant also converges; the theory-verifiability criterion takes
+  precedence over minimality; and
 - do not promote extra controls into the main story unless the comparison table
-  shows that they clearly matter.
+  shows that they clearly improve margin satisfaction or robustness.
 
 Default writing preference:
 
-- if `nu`-only works, make outlet regularization the main story;
-- if `mu` is occasionally needed, keep `mu` as a secondary safeguard or
-  appendix-level fallback;
-- if `theta` remains only a weak or failed comparison mode, say so briefly and
-  do not center the paper on it;
+- present the selected policy's regularization as a deliberate choice that
+  makes the linearized subproblem provably well-posed under checkable
+  conditions, not as a minimal perturbation that happens to work;
+- if `nu`-only at a moderate value works, make the outlet trace regularization
+  and its verifiable margin the main story;
+- if `mu` is needed to keep the effective liquid margin positive, present `mu`
+  as part of the primary regularization rather than a secondary safeguard;
+- if `theta < 1` gives the cleanest margin story, present the memo
+  linearization as a deliberate coercivity-widening choice rather than a
+  fallback from Newton;
 - if `tau` is needed, present it as a deliberate bulk Jacobian regularization
-  added only after simpler controls proved insufficient; and
+  added only after simpler controls proved insufficient;
 - keep the mesh-uniform frozen-subproblem theorem separate from the nonlinear
-  convergence claims used to explain the selected policy.
+  convergence claims used to explain the selected policy; and
+- tighten the proof assumptions to match the selected policy so the theorem
+  hypotheses are directly verifiable from the per-iterate margin diagnostics
+  recorded in the scorecard.
 
 ## Deliverables
 
@@ -428,26 +502,59 @@ manuscript-facing workflows are `scripts/run_memo_manufactured_convergence.py`
 and `scripts/run_flow_cell_unstructured_convergence.py`. Gates 1 and 2 are
 closed.
 
+The well-posedness theorem (Theorem 3.1 in memo-new-linearization.tex)
+requires three positive margins on each iterate:
+  - delta_G = gamma_G - B_G > 0  (gas coercivity)
+  - delta_tilde_S_nu = gamma_S - B_S - (M_Gamma^2 / (4*kappa*nu)) * C_LGamma^2 > 0
+    (trace-coupled saturation margin; larger nu makes this easier to satisfy)
+  - (1-kappa)*nu > 0  (trace penalty bound)
+
+The solver already computes and records these margins in its per-iterate
+diagnostics (see `_parameter_update_diagnostics()` in solve.py). The goal is
+to find the policy whose proof hypotheses are numerically verified by the
+simulation, not necessarily the policy with the fewest controls.
+
 Task: Close Gate 3 from `REGULARIZATION_EXPERIMENT_PLAN.md`.
 
 Required changes:
-1. Run the required policy set (`auto`, `exact-newton-nu-only`, and
-   `exact-newton-mu-nu` if needed) on both problem suites (manufactured frozen
-   benchmark with k=1,2,3 and the unstructured physical flow-cell study with
-   k=1,2,3) and write the results to policy-specific artifact files.
-2. Produce the Stage-3 policy-comparison table as a CSV with the columns
+1. Run the full constant-parameter policy set from the Policy Hierarchy table
+   on both problem suites (manufactured frozen benchmark with k=1,2,3 and the
+   unstructured physical flow-cell study with k=1,2,3):
+   - `auto` (adaptive baseline)
+   - `exact-newton-nu-1e-2` (theta=1, mu=0, nu=1e-2)
+   - `exact-newton-nu-1e-3` (theta=1, mu=0, nu=1e-3)
+   - `exact-newton-nu-1e-4` (theta=1, mu=0, nu=1e-4)
+   - `exact-newton-mu-nu`   (theta=1, mu=1e-2, nu=1e-3)
+   - `memo-theta-nu`        (theta=0.5, mu=0, nu=1e-3)
+   - `stress-unregularized` (theta=1, mu=0, nu=0) — diagnostic only
+   Write results to policy-specific artifact files.
+
+2. For each policy, extract the per-iterate margin diagnostics and record in
+   the scorecard: `min_delta_G`, `min_delta_tilde_S_nu`,
+   `margins_all_positive`, and `hypothesis_verifiable` (true if all three
+   Theorem 3.1 margins were positive on every iterate).
+
+3. Produce the Stage-3 policy-comparison table as a CSV with the columns
    listed in the `Common Scorecard And Output Contract` section of
    `REGULARIZATION_EXPERIMENT_PLAN.md`. One row per (policy, problem suite,
    k) combination.
-3. Add a smoke integration test that validates the required scorecard columns
-   are present in the manufactured and physical-study CSV outputs for at least
-   one policy and k=1.
-4. If any policy fails required runs, record the named failure class in the
-   comparison table and explain in a short note whether Gate 4 should open.
 
-Exit condition: the Stage-3 policy-comparison table exists for the required
-policy-and-problem pairs; either one existing-control policy is selected as
-the manuscript path or a named failure class is recorded that opens Gate 4.
+4. Add a smoke integration test that validates the required scorecard columns
+   (including the margin columns) are present in the CSV outputs for at least
+   one policy and k=1.
+
+5. If any policy fails required runs, record the named failure class in the
+   comparison table. If the well-posedness margins are violated on the
+   computed iterates for a policy, record `hypothesis_verifiable = false` but
+   do not treat this as a run failure — it means the policy is not suitable
+   for the manuscript theorem story.
+
+Exit condition: the Stage-3 policy-comparison table exists for all
+policy-and-problem pairs; among the policies with
+`hypothesis_verifiable = true`, select the one closest to exact Newton that
+also converges robustly; if no policy passes, record the named failure class
+and decide whether Gate 4 should open. The proof assumptions may be tightened
+to match the selected policy as part of Phase 4 theory work.
 ```
 
 ### Gate 4 Prompt: Tau Escalation (Only If Gate 3 Produces A Named Failure)

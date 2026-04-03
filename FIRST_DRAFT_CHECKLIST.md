@@ -157,6 +157,13 @@ frozen subproblem, not as the main explanation of the active computed states.
 - [ ] Phase 4: Local nonlinear solver theory. Begin only after Phase 3 selects
   the manuscript policy. See Gate 3, Gate 4, and the manuscript selection rule
   in `REGULARIZATION_EXPERIMENT_PLAN.md`.
+- [ ] Tighten the well-posedness proof assumptions so they match what the
+  solver computes and records at each iterate; done when the theorem hypotheses
+  (coercivity margins, trace-coupling bounds, regularization bounds) are stated
+  in terms that can be checked directly against the per-iterate margin
+  diagnostics (`delta_G`, `delta_tilde_S_nu`, `effective_liquid_margin`) from
+  the solver output CSVs. See the manuscript selection rule in
+  `REGULARIZATION_EXPERIMENT_PLAN.md`.
 - [ ] Keep the current mesh-uniform well-posedness theorem as a conditional
   sufficient regime for the regularized frozen mixed Newton subproblem, not as
   the headline explanation of active computed states; done when the theorem
@@ -175,6 +182,11 @@ frozen subproblem, not as the main explanation of the active computed states.
   discrete matrix rather than global `\gamma > B` inequalities; done when the
   chosen sharpened route states a matrix-based or assembled-discrete criterion
   explicitly.
+- [ ] Confirm that the selected policy's regularization parameter values make
+  the tightened proof hypotheses hold on the manuscript-facing runs; done when
+  the per-iterate margin diagnostics from Gate 3 demonstrate
+  `hypothesis_verifiable = true` for the selected policy across all tested k
+  values and refinement levels.
 - [ ] Revise the manuscript framing so it no longer implies that the
   mesh-uniform small-coupling theorem explains the checked-in active flow-cell
   runs; done when the introduction, solver section, and numerical experiments

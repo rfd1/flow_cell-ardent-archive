@@ -1,0 +1,93 @@
+# Gate 1 Artifact Manifest
+
+Status: closed on 2026-04-03
+
+This note records the stable Gate 1 artifact-naming contract for the
+manuscript-facing convergence workflows:
+
+- `scripts/run_memo_manufactured_convergence.py`
+- `scripts/run_flow_cell_unstructured_convergence.py`
+
+The Gate 1 requirement is that each compared solver policy can be traced from
+script inputs to non-overwriting output filenames, and that every `(k, policy)`
+run writes the three CSV sidecars needed to populate the shared scorecard.
+
+## Solver policy naming
+
+Gate 1 locks two policy labels at the script surface:
+
+- `auto`
+- `exact-newton-nu-only`
+
+The exact-Newton policy is serialized with its resolved fixed `nu` value so
+comparison runs remain distinct:
+
+- `auto` -> `-policy=auto`
+- `exact-newton-nu-only` -> `-policy=exact-newton-nu-only-nu=<resolved_nu>`
+
+Current formatting uses scientific notation with zero decimal places, for
+example `-policy=exact-newton-nu-only-nu=1e-03`.
+
+## Manufactured workflow
+
+Base output filenames are written under `artifacts/simulations/` with the
+pattern implemented in `scripts/run_memo_manufactured_convergence.py`:
+
+```text
+output-memo-manufactured-<kind>-phi=<varphi>-k=<k><policy_suffix>-linear=<linear_backend>-<fallback_tag><runtime_suffix>
+```
+
+Per run, the following CSV artifacts are required:
+
+- `<base>.csv`
+- `<base>-diagnostics.csv`
+- `<base>-iterations.csv`
+- `<base>-field-errors.csv`
+
+The mesh-output directory also carries the policy suffix:
+
+```text
+artifacts/meshes/memo-manufactured/<kind>/phi=<varphi>-k=<k>-<policy_suffix>/
+```
+
+## Unstructured physical-study workflow
+
+Base output filenames are written under `artifacts/simulations/` with the
+pattern implemented in `scripts/run_flow_cell_unstructured_convergence.py`:
+
+```text
+output-flowcell-phi=<varphi>-k=<k>-unstructured<policy_suffix><runtime_suffix>
+```
+
+Per run, the following CSV artifacts are required:
+
+- `<base>.csv`
+- `<base>-diagnostics.csv`
+- `<base>-iterations.csv`
+- `<base>-field-errors.csv`
+
+## Required traceability fields
+
+The Gate 1 smoke contract requires each of the three sidecar CSVs to expose at
+least the policy and requested-versus-applied control columns needed to trace a
+run back to its inputs:
+
+- `policy_name`
+- `solver_policy_requested`
+- `theta_requested`
+- `theta_applied`
+- `nu_requested`
+- `nu_applied`
+
+## Verification
+
+Gate 1 smoke coverage is provided by:
+
+- `tests/integration/test_memo_backend_acceleration.py::test_manufactured_script_writes_policy_traceable_sidecars`
+- `tests/integration/test_memo_backend_acceleration.py::test_unstructured_script_writes_policy_traceable_sidecars`
+
+These tests confirm that:
+
+- `auto` and `exact-newton-nu-only` write distinct base filenames;
+- each run writes diagnostics, iteration-history, and field-error CSV sidecars;
+- the sidecars contain policy-traceability columns.

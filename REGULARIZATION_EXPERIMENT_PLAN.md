@@ -45,7 +45,9 @@ The plan must:
 - Keep the phased structure in `FIRST_DRAFT_CHECKLIST.md`.
 - Treat live iterative-backend support plus runtime and memory diagnostics as a
   hard prerequisite before physical-study policy comparisons count as decisive
-  manuscript evidence.
+  manuscript evidence for manuscript-scale windows and final policy selection;
+  smaller physical-study runs before Gate 2 may still be useful as supporting
+  diagnostics.
 - Drop full nonlinear refinement plots by default; only reintroduce one reduced
   panel if Gate 3 shows that it adds unique manuscript value beyond the
   manufactured benchmark and solver diagnostics.
@@ -162,10 +164,13 @@ minimum scorecard:
   (`nk_convergence_observed`);
 - a named failure class if the policy does not pass; and
 - `nk_story_viable`: whether the policy admits a viable Newton–Kantorovich
-  manuscript story — requires `hypothesis_verifiable = true` (so the
-  linearized well-posedness bound supplies the inverse-Jacobian norm) AND
-  the observed residual contraction is consistent with at least linear, and
-  ideally quadratic, convergence on the manuscript-facing runs.
+  manuscript story at the Gate-3 evidence level — requires
+  `hypothesis_verifiable = true` (so the linearized well-posedness bound
+  supplies the inverse-Jacobian norm) AND observed residual contraction
+  consistent with at least linear, and ideally quadratic, convergence on the
+  manuscript-facing runs. This is an empirical compatibility check for the
+  intended Phase-4 local theorem, not a claim that the theorem is already
+  closed inside Gate 3.
 
 The required Stage-3 policy-comparison table should use one row per
 policy-and-problem-suite pair with these columns:
@@ -202,13 +207,18 @@ policy-and-problem-suite pair with these columns:
 
 Entry condition:
 
-- the current `auto` policy and script-level `exact-newton-nu-only` comparison
-  mode exist in the manuscript-facing workflows.
+- the current `auto` policy and a script-level `exact-newton-nu-only`
+  comparison mode exist in the manuscript-facing workflows. For Gate 1 this
+  name means "exact Newton with fixed `nu` and no `mu` or `theta` reduction"
+  as a family label for the first comparison path; Gate 3 later expands that
+  family into concrete fixed-`nu` policies such as `exact-newton-nu-1e-3`.
 
 Required runs and artifacts:
 
 - keep `auto` as the baseline policy;
-- keep `exact-newton-nu-only` as the first direct comparison mode;
+- keep `exact-newton-nu-only` as the first direct comparison mode, with the
+  understanding that Gate 3 will split it into policy-specific fixed-`nu`
+  names for the full sweep;
 - preserve policy-specific output names so comparison runs do not overwrite one
   another; and
 - record diagnostics CSV, iteration-history CSV, and field-error CSV artifacts
@@ -266,7 +276,8 @@ Exit condition:
 Next-step rule:
 
 - if Gate 2 is not closed, physical-study policy comparisons may still be
-  exploratory but they do not count as decisive manuscript evidence;
+  exploratory and scientifically useful, but they do not count as decisive
+  manuscript evidence for manuscript-scale policy selection;
 - if Gate 2 closes, proceed to Gate 3; and
 - until Gate 2 closes, manuscript prose should describe the iterative
   fieldsplit-GMRES route as performance-track work rather than as the checked
@@ -285,8 +296,10 @@ Required problem suites:
 - active physical unstructured flow-cell study as the solver-diagnostics and
   mesh-sensitivity track.
 
-The reduced nonlinear manufactured benchmark stays parked unless it is
-explicitly revived as a solver-path diagnostic.
+The reduced nonlinear manufactured benchmark stays parked for the main
+validation story unless it is explicitly revived as a solver-path diagnostic.
+It may still be retained in a tiny appendix-level or debugging role as a
+direct check on the residual, Jacobian, and backtracking path.
 
 Required policy set (using the constant-parameter policies from the Policy
 Hierarchy table):
@@ -311,9 +324,9 @@ Decision rules:
 - eliminate any policy that fails required runs, depends on off-plan manual
   rescue, or only succeeds on tiny windows that remain blocked by Gate 2;
 - among the surviving policies, prefer the one that satisfies both theory
-  layers: `hypothesis_verifiable = true` (linearized well-posedness) AND
-  `nk_story_viable = true` (observed nonlinear convergence consistent with a
-  provable NK result);
+  layers at the current evidence level: `hypothesis_verifiable = true`
+  (linearized well-posedness) AND `nk_story_viable = true` (observed nonlinear
+  convergence empirically consistent with the intended Phase-4 NK result);
 - do not automatically prefer the policy with the fewest controls: if a policy
   with moderate regularization (e.g., `nu = 1e-3` or `theta = 0.5`) produces
   verifiable margins, clean observed quadratic convergence, and a cleaner
@@ -346,8 +359,9 @@ Exit condition:
 Next-step rule:
 
 - if an existing-control policy survives Gate 3 with both
-  `hypothesis_verifiable = true` and `nk_story_viable = true`, stop here and
-  write the paper around that policy;
+  `hypothesis_verifiable = true` and `nk_story_viable = true`, stop the policy
+  search here, carry that policy into Phase 4, and write the remaining paper
+  around it while Phase 4 closes the theorem details;
 - if a policy has `hypothesis_verifiable = true` but `nk_story_viable = false`,
   select that policy provisionally and proceed directly to Phase 4 (not Gate 4)
   — the well-posedness story is intact but the NK convergence proof needs work.
@@ -420,10 +434,11 @@ Choose the manuscript policy only after Gate 3, and Gate 4 if needed.
 
 Selection rule:
 
-- choose the policy that supports the full theory-to-computation loop: both
-  linearized well-posedness (Theorem 3.1 margins verifiable on computed
-  iterates) and nonlinear convergence (observed residual contraction consistent
-  with a provable Newton–Kantorovich or local contraction result);
+- choose the policy that best supports the full theory-to-computation loop:
+  both linearized well-posedness (Theorem 3.1 margins verifiable on computed
+  iterates) and nonlinear convergence (Gate-3 residual contraction evidence
+  compatible with a provable Newton–Kantorovich or local contraction result
+  that Phase 4 will then formalize);
 - the proof assumptions may be tightened so they match what the code computes
   at each iterate (e.g., replacing global `L^\infty` worst-case bounds with
   cellwise or iterate-aware bounds, or adding iterate-proximity hypotheses
@@ -473,7 +488,8 @@ Default writing preference:
 
 ## Deliverables
 
-- a Gate-1 artifact manifest with stable policy-specific output naming;
+- a Gate-1 artifact manifest with stable policy-specific output naming (see
+  `GATE1_ARTIFACT_MANIFEST.md`);
 - a Gate-2 runtime and memory summary for the candidate
   solver-backend-preconditioner combinations;
 - a Stage-3 policy-comparison table using the common scorecard columns,
@@ -517,7 +533,9 @@ Task: Close Gate 1 from `REGULARIZATION_EXPERIMENT_PLAN.md`.
 Required changes:
 1. Ensure `scripts/run_flow_cell_unstructured_convergence.py` and
    `scripts/run_memo_manufactured_convergence.py` support a `--solver-policy`
-   argument that accepts at least `auto` and `exact-newton-nu-only`, and that
+   argument that accepts at least `auto` and `exact-newton-nu-only`, where
+   `exact-newton-nu-only` is the Gate-1 family label for the fixed-`nu`
+   exact-Newton path, and that
    each policy writes output artifacts with policy-specific names so that
    comparison runs cannot overwrite each other.
 2. Verify that each run produces three traceable output files per (k, policy)
@@ -594,7 +612,9 @@ Required changes:
    diagnostics (`min_delta_G`, `min_delta_tilde_S_nu`,
    `margins_all_positive`, `hypothesis_verifiable`) and NK convergence
    diagnostics (`residual_contraction_ratios`, `observed_convergence_order`,
-   `nk_convergence_observed`, `nk_story_viable`).
+   `nk_convergence_observed`, `nk_story_viable`). Treat `nk_story_viable` as a
+   Gate-3 empirical compatibility flag for the intended Phase-4 theorem, not
+   as proof closure by itself.
 4. Add a smoke integration test that runs a single policy (`auto`) on k=1
    at a coarse refinement level and validates that the required scorecard
    columns are present in the CSV output.
@@ -704,7 +724,8 @@ Required changes:
      linear contraction and the contraction ratios decrease monotonically in
      the final phase
    - `nk_story_viable`: true if `hypothesis_verifiable = true` AND
-     `nk_convergence_observed = true`
+     `nk_convergence_observed = true`, meaning the run is empirically
+     compatible with the intended Phase-4 local NK story
 
 3. Produce the Stage-3 policy-comparison table as a CSV with the columns
    listed in the `Common Scorecard And Output Contract` section of
@@ -725,8 +746,8 @@ policy has `nk_story_viable = true` but some have
 `hypothesis_verifiable = true`, the NK story needs Phase 4 theory work but
 the well-posedness story is intact; if no policy passes either criterion,
 record the named failure class and decide whether Gate 4 should open. The
-proof assumptions may be tightened to match the selected policy as part of
-Phase 4 theory work.
+selected policy should be carried into Phase 4 so the theorem assumptions can
+be tightened to match the computed evidence.
 ```
 
 ### Gate 4 Prompt: Tau Escalation (Only If Gate 3 Produces A Named Failure)

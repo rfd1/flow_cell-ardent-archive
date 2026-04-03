@@ -29,7 +29,9 @@ satisfied rather than to minimize the regularization.
   engineering roadmap.
 - [x] Treat the performance gate in
   `REGULARIZATION_EXPERIMENT_PLAN.md` as a hard prerequisite before
-  physical-study policy comparisons count as decisive manuscript evidence.
+  physical-study policy comparisons count as decisive manuscript evidence for
+  manuscript-scale windows and final policy selection; smaller runs may still
+  contribute supporting diagnostics.
 - [x] Drop full nonlinear refinement plots by default; only reintroduce one
   reduced panel if Gate 3 in `REGULARIZATION_EXPERIMENT_PLAN.md` shows unique
   manuscript value.
@@ -110,10 +112,11 @@ satisfied rather than to minimize the regularization.
 - [x] Replace the main manuscript convergence story with the 2D manufactured
   frozen-linearization benchmark on the memo discretization.
 - [x] Defer the reduced smooth nonlinear manufactured benchmark from the current
-  manuscript scope; keep the frozen manufactured discretization benchmark as the
-  primary validation story.
+  main-text manuscript scope; keep the frozen manufactured discretization
+  benchmark as the primary validation story, while allowing a tiny
+  appendix-level nonlinear case if a direct solver-path check becomes useful.
 - [x] If the reduced nonlinear manufactured benchmark is revisited later, frame
-  it explicitly as validation of the exact residual and Jacobian and
+  it explicitly as validation of the exact residual, Jacobian, and
   backtracking path under smooth admissible data rather than as
   production-constitutive convergence evidence.
 - [x] Regenerate only the figure set that matches the chosen validation story,
@@ -128,10 +131,11 @@ satisfied rather than to minimize the regularization.
 - [x] Refresh convergence-section prose, captions, and cited refinement windows
   so the manuscript only refers to ranges and artifacts that match the checked-in
   active outputs.
-- [ ] Lock baseline policy naming and policy-specific artifacts across the
+- [x] Lock baseline policy naming and policy-specific artifacts across the
   manufactured and physical-study workflows; done when each compared policy
   writes traceable diagnostics, iteration-history, and field-error CSVs without
-  overwrite. See Gate 1 in `REGULARIZATION_EXPERIMENT_PLAN.md`.
+  overwrite. See Gate 1 in `REGULARIZATION_EXPERIMENT_PLAN.md` and
+  `GATE1_ARTIFACT_MANIFEST.md`.
 - [x] Surface supported backend and preconditioner inputs on the
   manuscript-facing physical-study workflow and public memo entry points; done
   when runs can be reproduced from documented backend and preconditioner
@@ -302,9 +306,9 @@ satisfied rather than to minimize the regularization.
 - [x] Keep the manufactured frozen-linearization benchmark under regression
   coverage and use it as the primary numerical validation gate for
   discretization claims.
-- [x] Keep the reduced smooth nonlinear manufactured benchmark parked as
-  deferred solver-path validation rather than promoting it to a current
-  regression gate.
+- [x] Keep the reduced smooth nonlinear manufactured benchmark parked as a
+  deferred appendix-level or debugging solver-path validation case rather than
+  promoting it to a current regression gate.
 - [x] Keep or extend integration tests that require converged admissible states,
   finite outlet quantities, and reasonable residual reduction.
 - [x] Add regression coverage for the convergence-study entry point.

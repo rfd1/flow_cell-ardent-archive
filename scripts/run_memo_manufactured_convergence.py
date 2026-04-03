@@ -426,7 +426,11 @@ def main() -> None:
         default=1,
         help="Shared 1D Y-mesh parameter: N active-layer intervals before uniform refinement.",
     )
-    parser.add_argument("--k", type=int, default=1, help="Manuscript polynomial index; backend degree is d=k-1.")
+    parser.add_argument(
+        "--ks",
+        default="1",
+        help="Comma-separated manuscript k-values; backend degree is d=k-1. Example: --ks 1,2,3.",
+    )
     parser.add_argument("--varphi", type=float, default=0.1, help="Active-width fraction.")
     parser.add_argument("--refinement-min", type=int, default=0, help="Minimum refinement level.")
     parser.add_argument("--refinement-max", type=int, default=3, help="Maximum refinement level.")
@@ -491,31 +495,33 @@ def main() -> None:
 
     kinds = ("frozen", "nonlinear") if args.kind == "both" else (args.kind,)
     allow_dense_fallback = not args.no_dense_fallback
+    ks = tuple(int(value.strip()) for value in args.ks.split(",") if value.strip())
     for kind in kinds:
-        mesh_output_dir = args.mesh_output_dir
-        if mesh_output_dir is not None and args.kind == "both":
-            mesh_output_dir = mesh_output_dir / kind
-        level_csv, rate_csv = run_and_write(
-            kind=kind,
-            N=args.N,
-            k=args.k,
-            varphi=args.varphi,
-            refinement_min=args.refinement_min,
-            refinement_max=args.refinement_max,
-            rate_fit_count=args.rate_fit_count,
-            implementation_backend=args.implementation_backend,
-            linear_backend=args.linear_backend,
-            iterative_preconditioner_preset=args.iterative_pc_preset,
-            iterative_q_pc_type=args.iterative_q_pc_type,
-            iterative_w_pc_type=args.iterative_w_pc_type,
-            factor_solver_type=args.factor_solver_type,
-            allow_dense_fallback=allow_dense_fallback,
-            residual_tol=args.residual_tol,
-            max_it=args.max_it,
-            mesh_output_dir=mesh_output_dir,
-        )
-        print(f"Wrote {level_csv}")
-        print(f"Wrote {rate_csv}")
+        for k in ks:
+            mesh_output_dir = args.mesh_output_dir
+            if mesh_output_dir is not None and args.kind == "both":
+                mesh_output_dir = mesh_output_dir / kind
+            level_csv, rate_csv = run_and_write(
+                kind=kind,
+                N=args.N,
+                k=k,
+                varphi=args.varphi,
+                refinement_min=args.refinement_min,
+                refinement_max=args.refinement_max,
+                rate_fit_count=args.rate_fit_count,
+                implementation_backend=args.implementation_backend,
+                linear_backend=args.linear_backend,
+                iterative_preconditioner_preset=args.iterative_pc_preset,
+                iterative_q_pc_type=args.iterative_q_pc_type,
+                iterative_w_pc_type=args.iterative_w_pc_type,
+                factor_solver_type=args.factor_solver_type,
+                allow_dense_fallback=allow_dense_fallback,
+                residual_tol=args.residual_tol,
+                max_it=args.max_it,
+                mesh_output_dir=mesh_output_dir,
+            )
+            print(f"Wrote {level_csv}")
+            print(f"Wrote {rate_csv}")
 
 
 if __name__ == "__main__":

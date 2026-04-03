@@ -9,12 +9,17 @@ Create a phased submission tracker for turning
 numerical method is the 2D memo formulation from
 `research/papers/manuscripts/memo-new-linearization.tex`, with the production
 solver centered on `src/flowcell/memo_flow_cell.py`. The submission should
-treat numerical validation and local nonlinear solver theory as separate
-tracks: 2D manufactured validation is the primary convergence story, while the
-solver theory should emphasize exact-Newton descent, admissible damping, and a
-local Newton/Kantorovich result. The current mesh-uniform well-posedness
-theorem remains useful as a conditional sufficient regime for the regularized
-frozen subproblem, not as the main explanation of the active computed states.
+present two complementary theory layers: (1) linearized well-posedness of the
+frozen Newton subproblem under checkable margin hypotheses, and (2) local
+nonlinear convergence via a Newton–Kantorovich or contraction argument whose
+quantities (inverse-Jacobian bound from layer 1, Jacobian Lipschitz constant L,
+NK discriminant h₀ = β·γ ≤ ½ where β = ‖J⁻¹F(x₀)‖ and γ = L·‖J⁻¹‖) are
+verifiable against per-iterate solver diagnostics. The solver theory should
+emphasize exact-Newton descent, admissible damping, and a local NK result.
+The proof assumptions should be strict enough that the numerical simulations
+can verify them, and the regularization parameters should be chosen to make
+both theory layers cleanly
+satisfied rather than to minimize the regularization.
 
 ## Decision Log
 
@@ -82,10 +87,17 @@ frozen subproblem, not as the main explanation of the active computed states.
   submission path today: sparse or dense direct solves are the current default,
   while the fieldsplit-GMRES route is described as performance-track work until
   the regularization performance gate closes.
+- [x] Flip the default implementation backend to `multiphenicsx`; direct-solve
+  (dense and sparse) parity is green for `d=0` and `d=1`. The float64 CI gate
+  and spike-workflow gate in `MEMO_MULTIPHENICS_PRIMARY_SOLVER_CHECKLIST.md`
+  are now closed (run 23928822288, 2026-04-03). Both Gate-2 infrastructure
+  prerequisites are satisfied.
 
 - [ ] Phase 3: Numerical validation and evidence. Follow Gate 1, then Gate 2,
   then Gate 3, and only then the manuscript selection rule from
-  `REGULARIZATION_EXPERIMENT_PLAN.md`.
+  `REGULARIZATION_EXPERIMENT_PLAN.md`. The float64 CI gate and spike-workflow
+  gate in `MEMO_MULTIPHENICS_PRIMARY_SOLVER_CHECKLIST.md` are now closed
+  (run 23928822288, 2026-04-03); Gate 2 entry conditions are satisfied.
 - [x] Retire the old main-text emphasis on `t_1^k`, `t_2^k`, `t_3^k`, and
   `t_4^k`; keep them only if they remain useful as development diagnostics.
 - [x] Track memo-native diagnostics during development: residual norm, accepted
@@ -148,8 +160,19 @@ frozen subproblem, not as the main explanation of the active computed states.
   `REGULARIZATION_EXPERIMENT_PLAN.md`.
 
 - [ ] Phase 4: Local nonlinear solver theory. Begin only after Phase 3 selects
-  the manuscript policy. See Gate 3, Gate 4, and the manuscript selection rule
+  the manuscript policy. The theory must close the loop from linearized
+  well-posedness to nonlinear convergence so both layers are supported by
+  verifiable diagnostics. See Gate 3, Gate 4, and the manuscript selection rule
   in `REGULARIZATION_EXPERIMENT_PLAN.md`.
+
+  Phase 4a: Tighten linearized well-posedness proof.
+- [ ] Tighten the well-posedness proof assumptions so they match what the
+  solver computes and records at each iterate; done when the theorem hypotheses
+  (coercivity margins, trace-coupling bounds, regularization bounds) are stated
+  in terms that can be checked directly against the per-iterate margin
+  diagnostics (`delta_G`, `delta_tilde_S_nu`, `effective_liquid_margin`) from
+  the solver output CSVs. See the manuscript selection rule in
+  `REGULARIZATION_EXPERIMENT_PLAN.md`.
 - [ ] Keep the current mesh-uniform well-posedness theorem as a conditional
   sufficient regime for the regularized frozen mixed Newton subproblem, not as
   the headline explanation of active computed states; done when the theorem
@@ -168,6 +191,40 @@ frozen subproblem, not as the main explanation of the active computed states.
   discrete matrix rather than global `\gamma > B` inequalities; done when the
   chosen sharpened route states a matrix-based or assembled-discrete criterion
   explicitly.
+- [ ] Confirm that the selected policy's regularization parameter values make
+  the tightened proof hypotheses hold on the manuscript-facing runs; done when
+  the per-iterate margin diagnostics from Gate 3 demonstrate
+  `hypothesis_verifiable = true` for the selected policy across all tested k
+  values and refinement levels.
+
+  Phase 4b: Newton–Kantorovich nonlinear convergence theorem.
+- [ ] Develop a local Newton–Kantorovich or contraction theorem for the
+  nonlinear memo iteration with the selected regularization policy; done when
+  the theorem statement gives convergence conditions in terms of: (a) the
+  inverse-Jacobian norm bound from the Theorem 3.1 well-posedness constant,
+  (b) a computable Lipschitz constant or Jacobian variation bound, and (c) a
+  Newton–Kantorovich discriminant h₀ = β·γ ≤ ½ that can be checked on the
+  initial iterate. The regularization parameters (θ, μ, ν) should appear
+  explicitly in the NK hypotheses so the effect of the policy on the
+  convergence radius is clear.
+- [ ] Tighten the NK theorem assumptions to make them verifiable by the
+  numerical simulations; done when the NK conditions are stated in terms that
+  the solver can check per-iterate (e.g., residual contraction ratios,
+  per-iterate Jacobian variation estimates, or a posteriori contractivity
+  bounds) rather than relying on global a priori estimates that are not
+  computable.
+- [ ] Confirm that the Gate 3 NK diagnostics (`residual_contraction_ratios`,
+  `observed_convergence_order`, `nk_convergence_observed`) are consistent with
+  the NK theorem for the selected policy; done when the observed convergence
+  behavior on the manuscript-facing runs matches the predicted order and
+  convergence basin from the theorem.
+- [ ] Extract the auxiliary NK analysis from
+  `research/papers/manuscripts/chatgpt-NK-analysis.tex` and integrate the
+  applicable parts into the main `memo-new-linearization.tex` theory section;
+  done when the NK result is stated as a main theorem rather than an auxiliary
+  document.
+
+  Phase 4c: Integration and manuscript alignment.
 - [ ] Revise the manuscript framing so it no longer implies that the
   mesh-uniform small-coupling theorem explains the checked-in active flow-cell
   runs; done when the introduction, solver section, and numerical experiments
@@ -176,10 +233,12 @@ frozen subproblem, not as the main explanation of the active computed states.
 - [ ] Integrate the exact full-Newton descent and admissible backtracking
   results into the main solver-theory narrative; done when the selected-policy
   discussion makes these results primary rather than appendix-only background.
-- [ ] Develop and integrate a local Newton or Kantorovich theorem as the main
-  useful nonlinear solver theorem for the submission path; done when the main
-  nonlinear convergence theorem is stated for the selected policy rather than a
-  fallback-centered regime.
+- [ ] Present the linearized well-posedness theorem and the NK convergence
+  theorem as two complementary layers of the same story: layer 1 guarantees
+  each linear solve is well-posed, layer 2 uses the layer-1 bound to control
+  the inverse-Jacobian norm and proves the nonlinear iteration converges; done
+  when the theory section reads as a single coherent argument rather than two
+  separate unconnected results.
 - [ ] Align theorem statements, remarks, and surrounding prose so the paper
   clearly separates frozen-subproblem well-posedness from nonlinear iteration
   convergence claims; done when each theorem-level claim is labeled by role with
@@ -188,6 +247,10 @@ frozen subproblem, not as the main explanation of the active computed states.
   track is no longer presented as subordinate to a headline mesh-uniform frozen
   subproblem theorem; done when the roadmap and introduction describe the local
   solver theory as a primary submission contribution for the selected policy.
+- [ ] Present quantitative NK convergence diagnostics (observed convergence
+  order, residual contraction ratios) in the numerical experiments section
+  alongside the well-posedness margin diagnostics; done when the reader can
+  verify both theory layers against the same computed output.
 
 - [ ] Phase 5: Parameter identification and experiment comparison.
 - [ ] Rerun the parameter-identification workflow with the new outlet

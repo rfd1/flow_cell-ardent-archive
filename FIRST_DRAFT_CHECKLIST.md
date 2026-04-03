@@ -152,6 +152,12 @@ satisfied rather than to minimize the regularization.
   iterations, line-search rejections, residuals, fallback usage, cost and
   memory, and manufactured and physical acceptance checks for each policy. See
   Gate 3 in `REGULARIZATION_EXPERIMENT_PLAN.md`.
+- [ ] Record the post-Gate-3b follow-up decision; done when the repo carries a
+  versioned note that states the dual-track response to the manufactured dense
+  results: sharpen the theorem hypotheses toward a local or a posteriori route,
+  and pivot back to the Gate-2 backend or preconditioning track for a
+  reproducible `k=3`-capable path. See
+  `GATE3B_FOLLOWUP_RECOMMENDATION.md`.
 - [ ] Decide the retained main-text plot set after Gate 3; done when the
   manuscript either drops full nonlinear refinement plots or keeps one reduced
   panel relabeled as mesh-sensitivity or empirical consistency evidence. See

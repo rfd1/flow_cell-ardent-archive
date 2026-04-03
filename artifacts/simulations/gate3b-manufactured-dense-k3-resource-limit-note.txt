@@ -1,0 +1,15 @@
+Gate 3b dense k=3 failure note
+
+Observed failure:
+- auto, k=3, dense manufactured frozen benchmark was killed with exit code 137
+- Wall clock at kill: about 31m34s on 2026-04-03
+
+Reason for classifying the full dense k=3 policy slice as resource-limit failure:
+- At fixed kind=frozen, N=1, refinement window 0:3, k=3, and linear-backend=dense,
+  the dense direct memory footprint is dominated by the algebraic system size,
+  which is unchanged across the Gate 3b regularization policies.
+- The policy values change matrix coefficients and convergence diagnostics,
+  but not the dense factorization dimension that drives the container kill.
+
+Therefore the remaining dense k=3 policies are recorded as named
+resource-limit failures rather than rerun individually in the same container.

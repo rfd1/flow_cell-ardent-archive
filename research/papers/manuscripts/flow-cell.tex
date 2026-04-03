@@ -216,7 +216,13 @@
     Let $\Omega \subset \mathbb{R}^2$ denote the permeate-side flow domain,
     with inlet, outlet, and wall portions of the boundary denoted by
     $\Gamma_\text{in}$, $\Gamma_\text{out}$, and $\Gamma_\text{wall}$,
-    respectively. Let $A\subseteq \Omega$ be the membrane-active region,
+    respectively, and assumed to satisfy
+    $\partial\Omega
+    = \Gamma_\text{in}\cup\Gamma_\text{out}\cup\Gamma_\text{wall}$,
+    with any two distinct portions meeting, if at all, only at shared
+    endpoints. Let $A\subseteq \Omega$ be a measurable membrane-active
+    region of positive measure, assumed to satisfy
+    $\Gamma_\text{in}\subseteq \partial A\cap\partial\Omega$, with
     $\mathbf{1}_A$ its characteristic function, and $\vect{n}$ the outward
     unit normal on $\partial\Omega$. The unknowns are the gas pressure $P$,
     the liquid saturation $S$, the scaled phase molar fluxes $\vect{U}_\text{G}$ and
@@ -274,6 +280,19 @@
     prescribed constants.
 
     \begin{assumption}[Constitutive data]
+        Fix admissible bounds
+        \[
+            0 < \underline{P} < \overline{P},
+            \qquad
+            0 < \underline{S} < \overline{S} < 1,
+        \]
+        such that
+        \[
+            P_\text{in}, P_\text{out}\in
+            \left[\underline{P}, \overline{P}\right],
+            \qquad
+            1-\delta_S\in \left[\underline{S}, \overline{S}\right].
+        \]
         Let $I_P\subset(0,\infty)$ be an interval containing
         $\left[\underline{P}, \overline{P}\right]$, $P_\text{in}$, and
         $P_\text{out}$. We assume that
@@ -347,15 +366,11 @@
     permeate-side geometries (e.g.,~\cite{DeJaco2025}).
 
 
-\section{Mixed Finite Element Method and Nonlinear Solver}\label{sec:fem}
+\section{Expanded Mixed Finite Element Method and Nonlinear Solver}\label{sec:fem}
 
-    We discretize the abstract model from Section~\ref{sec:scaling}
-    with a two-dimensional mixed formulation that combines
-    Raviart--Thomas velocity spaces with discontinuous scalar spaces.
-    This is the level at which the numerical method is intended to be
-    reusable: the flow-cell experiment is one specialization of the
-    outlet-coupled pressure--saturation framework, not the only target
-    application.
+In this section, we present an expanded mixed finite-element discretization
+of the problem~\eqref{eq:20},~\eqref{eq:22},~\eqref{eq:21},~\eqref{eqs:23}
+as well as an iterative solution scheme.
 
 \subsection{Discrete Spaces and Mesh Assumptions}
 \begin{assumption}[Mesh family]
@@ -363,18 +378,23 @@
     polygonal domain and that $\{\mathcal{T}_h\}_h$ is a shape-regular
     family of conforming affine triangular meshes of $\Omega$. We also
     assume that $\Gamma_\text{in}$, $\Gamma_\text{out}$, and
-    $\Gamma_\text{wall}$ are unions of mesh edges for every mesh in the
+    $\Gamma_\text{wall}$ are unions of boundary edges of $\mathcal{T}_h$
+    for every mesh in the family, and that $A$ is a polygonal subdomain
+    whose boundary is resolved by the mesh, equivalently,
+    $A$ is a union of elements of $\mathcal{T}_h$ for every mesh in the
     family.
 \end{assumption}
 For a given mesh $\mathcal{T}_h$, let
+$\mathcal{E}_h^\text{out}$ denote the outlet edges,
+defined as
 \[
     \mathcal{E}_h^\text{out}
-    := \left\{E \subset \partial K :
+    = \left\{E \subset \partial K :
     K\in \mathcal{T}_h,\;
     E \text{ is an edge of } K,\;
-    E\subseteq \Gamma_\text{out}\right\}
+    E\subseteq \Gamma_\text{out}\right\}.
 \]
-denote the outlet edges. We then define the Raviart--Thomas space
+We then define the Raviart--Thomas space
 \[
     \mathrm{RT}_d\left(\mathcal{T}_h\right)
     = \left\{\vect{v}_h\in H\left(\mathrm{div};\Omega\right) :
@@ -391,13 +411,13 @@ the discontinuous scalar space
 the wall-homogeneous velocity space
 \[
     \mathrm{RT}^{\mathrm{wall}}_d\left(\mathcal{T}_h\right)
-    := \left\{\vect{v}_h\in \mathrm{RT}_d\left(\mathcal{T}_h\right) :
+    = \left\{\vect{v}_h\in \mathrm{RT}_d\left(\mathcal{T}_h\right) :
     \vect{v}_h\cdot\vect{n}=0 \text{ on } \Gamma_\text{wall}\right\},
 \]
 and the broken outlet-edge space
 \[
     \mathcal{M}_d\left(\mathcal{E}_h^\text{out}\right)
-    := \left\{\mu_h\in L^2\left(\Gamma_\text{out}\right) :
+    = \left\{\mu_h\in L^2\left(\Gamma_\text{out}\right) :
     \mu_h|_E\in \mathcal{P}_d\left(E\right),
     \quad \forall E\in \mathcal{E}_h^\text{out}\right\}.
 \]
@@ -415,33 +435,37 @@ where
 $q_h=(P_h,S_h,\vect{V}_{\mathrm{G},h},\vect{V}_{\mathrm{S},h},T_h)\in Q_h$
 and
 $w_h=(\vect{U}_{\mathrm{G},h},\vect{U}_{\mathrm{L},h})\in W_h$.
-The outlet variable $T_h$ represents the broken trace of $S_h$ on
-$\Gamma_\text{out}$.
+The outlet variable $T_h$ is an independent outlet-edge unknown that
+stands in for the elementwise trace of $S_h$ on $\Gamma_\text{out}$.
+Although a general $L^2(\Omega)$ function has no trace, the discrete
+field $S_h\in \mathcal{X}_d(\mathcal{T}_h)$ is piecewise polynomial, so
+its restriction to each outlet edge is well defined.
 
-We equip these spaces with the norms
+We equip $W_h$ with the standard product $H\!\left(\mathrm{div};\Omega\right)$ norm,
 \[
-    \|w_h\|_{W_h}^2 :=
+    \|w_h\|_{W_h}^2 \coloneqq
     \|\vect{U}_{\mathrm{G},h}\|_{H\left(\mathrm{div};\Omega\right)}^2
     + \|\vect{U}_{\mathrm{L},h}\|_{H\left(\mathrm{div};\Omega\right)}^2,
 \]
+and $Q_h$ with a trace-strengthened norm,
 \[
-    \|q_h\|_{Q_h}^2 :=
+    \|q_h\|_{Q_{h,\Gamma}}^2\coloneqq
+    \|q_h\|_{Q_h}^2
+    + \|\vect{V}_{\mathrm{G},h}\cdot\vect{n}\|_{L^2\left(\Gamma_\text{out}\right)}^2,
+\]
+where $\|q_h\|_{Q_h}^2$ is defined as
+\[
+    \|q_h\|_{Q_h}^2 =
     \|P_h\|_{L^2\left(\Omega\right)}^2
     + \|S_h\|_{L^2\left(\Omega\right)}^2
     + \|\vect{V}_{\mathrm{G},h}\|_{L^2\left(\Omega\right)}^2
     + \|\vect{V}_{\mathrm{S},h}\|_{L^2\left(\Omega\right)}^2
-    + \|T_h\|_{L^2\left(\Gamma_\text{out}\right)}^2,
-\]
-and the trace-strengthened norm
-\[
-    \|q_h\|_{Q_{h,\Gamma}}^2 :=
-    \|q_h\|_{Q_h}^2
-    + \|\vect{V}_{\mathrm{G},h}\cdot\vect{n}\|_{L^2\left(\Gamma_\text{out}\right)}^2.
+    + \|T_h\|_{L^2\left(\Gamma_\text{out}\right)}^2.
 \]
 
 \subsection{Discrete Weak Formulation}
 \label{sec:varform}
-Let
+To present the variational formulation, let
 \[
     \widehat{q}_h=(\widehat{P}_h,\widehat{S}_h,
     \widehat{\vect{V}}_{\mathrm{G},h},
@@ -451,10 +475,10 @@ Let
     \widehat{\vect{U}}_{\mathrm{L},h})\in W_h
 \]
 denote the test functions. For scalar or vector fields on
-$Y\subseteq \Omega$, we write $(\cdot,\cdot)_Y$ for the $L^2$ pairing
-and omit the subscript when $Y=\Omega$. We write
-$\langle\cdot,\cdot\rangle_\Gamma$ for the $L^2(\Gamma)$ pairing on
-boundary segments.
+$Y\subseteq \Omega$, let $(\cdot,\cdot)_Y$ denote the $L^2$ pairing
+(omitting the subscript when $Y=\Omega$)
+and let $\langle\cdot,\cdot\rangle_\Gamma$ denote the $L^2(\Gamma)$ pairing on
+boundary segment $\Gamma$.
 
 The discrete weak problem is: find $(q_h,w_h)\in Q_h\times W_h$ such
 that
@@ -486,10 +510,11 @@ and
   \langle \widehat{T},\vect{U}_{\mathrm{L}}\cdot\vect{n}\rangle_{\Gamma_\mathrm{out}}
     &{}= \langle \widehat{T},
     (\mat{K}_\mathrm{L}\Lambda_\mathrm{L}(T)\vect{V}_{\mathrm{G}})\cdot\vect{n}
-    \rangle_{\Gamma_\mathrm{out}}.
+    \rangle_{\Gamma_\mathrm{out}},
 \end{align}
 \end{subequations}
-Here
+for all $\left(\widehat{q}_h, \widehat{w}_h\right) \in Q_h\times W_h$,
+where
 \[
 \left\{
     \begin{aligned}
@@ -549,7 +574,7 @@ and
 \[
 \begin{aligned}
     \mathcal{A}\left(q_h; \widehat{q}_h\right)
-    :=&
+    \coloneqq&
     -(\mathbf{1}_A F_G(P_h),\widehat{P}_h)
     +(\mathbf{1}_A F_L(P_h),\widehat{S}_h) \\
     &+(\Lambda_G(P_h,S_h)\mat{K}_\mathrm{G}\vect{V}_{\mathrm{G},h},
@@ -564,96 +589,35 @@ and
 \end{aligned}
 \]
 
-\subsection{Admissible Iterates and Frozen Linearization}
-We define the admissible discrete set
-\[
-    \widetilde{Q}_h
-    := \left\{q_h\in Q_h :
-    \underline{P}\le P_h\le \overline{P},\;
-    \underline{S}\le S_h\le \overline{S}
-    \text{ a.e. in }\Omega,\;
-    \underline{S}\le T_h\le \overline{S}
-    \text{ a.e. on }\Gamma_\text{out},
-\right.
-\]
-\[
-\left.
-    \qquad\qquad
-    \langle(\mat{K}_\mathrm{L}\Lambda_\mathrm{L}(T_h)\vect{V}_{\mathrm{G},h})
-    \cdot\vect{n}\,\widehat{T}_h,\widehat{T}_h\rangle_{\Gamma_\mathrm{out}}
-    \ge 0
-    \quad \forall\,\widehat{T}_h\in
-    \mathcal{M}_d\left(\mathcal{E}_h^\text{out}\right)\right\}.
-\]
-For $q_h\in Q_h$, let $m_{\mathrm{box}}(q_h)$ denote the minimum
-cellwise and edgewise distance of $P_h$, $S_h$, and $T_h$ from their
-admissible intervals, define
-\[
-    m_{\Gamma}\left(q_h\right)
-    :=
-    \inf_{\widehat{T}_h\in
-    \mathcal{M}_d\left(\mathcal{E}_h^\mathrm{out}\right)\setminus\{0\}}
-    \frac{
-        \langle(\mat{K}_\mathrm{L}\Lambda_\mathrm{L}(T_h)\vect{V}_{\mathrm{G},h})
-        \cdot\vect{n}\,\widehat{T}_h,\widehat{T}_h\rangle_{\Gamma_\mathrm{out}}
-    }{
-        \|\widehat{T}_h\|_{L^2(\Gamma_\mathrm{out})}^2
-    },
-\]
-and set
-\[
-    m_{\mathrm{adm}}\left(q_h\right)
-    := \min\!\left\{m_{\mathrm{box}}\left(q_h\right),
-    m_{\Gamma}\left(q_h\right)\right\},
-    \qquad
-    \widetilde{Q}_h^\mathrm{int}
-    := \left\{q_h\in Q_h : m_{\mathrm{adm}}\left(q_h\right) > 0\right\}.
-\]
-Thus $\widetilde{Q}_h^\mathrm{int}$ is the strict-interior admissible set
-used by the admissibility-preserving nonlinear iteration.
-
-Given an admissible iterate pair
-$(q^n,w^n)\in \widetilde{Q}_h\times W_h$, we linearize the mixed residual
-\[
-    \mathfrak{F}_h\left(q,w;\widehat{q},\widehat{w}\right)
-    :=
-    \mathcal{A}\left(q;\widehat{q}\right)
-    + b\left(\widehat{q},w\right)
-    + b\left(q,\widehat{w}\right)
-    - \ell\left(\widehat{w}\right)
-\]
-by differentiating its $q$-block:
-\[
-    a^n\left(\delta q, \widehat{q}\right)
-    :=
-    D_q\mathcal{A}\left(q^n; \widehat{q}\right)\left[\delta q\right]
-    =
-    a_L^n\left(\delta q, \widehat{q}\right)
-    + a_N^n\left(\delta q, \widehat{q}\right).
-\]
-For outlet
-regularization we define
+\subsection{Iterative Solution}
+To solve the nonlinear saddle system~\eqref{eqs:star}, we apply a Newton iteration.
+Since the forms $b(\cdot,\cdot)$ and $\ell(\cdot)$ are linear, the linearization acts only on the nonlinear form $\mathcal A$.
+Given a current iterate $(q^n,w^n)\in Q_h\times W_h$, 
+and defining $\delta q = \left(\delta P, \delta S, \delta \vect{V}_G, \delta \vect{V}_S, \delta T\right)$
+and $\delta w = \left(\delta \vect{U}_G, \delta \vect{U}_L\right)$, 
+we seek a correction $\left(\delta q, \delta w\right)\in Q_h\times W_h$ such that
 \begin{equation}
-    \label{eq:memo-a-nu}
-    a_{\nu_h}^n\left(\delta q,\widehat{q}\right)
-    := a^n\left(\delta q,\widehat{q}\right)
-    + \nu_h^n
-    \left\langle
-        \delta \vect{V}_\mathrm{G}\cdot\vect{n},
-        \widehat{\vect{V}}_\mathrm{G}\cdot\vect{n}
-    \right\rangle_{\Gamma_\mathrm{out}},
+\begin{aligned}
+    \label{eqs:linearized-subproblem-augmented}
+    a_{\star}^n\left(\delta q, \widehat{q}\right)
+    + b\left(\widehat{q}, \delta w\right)
+    =& -\mathcal{A}\left(q^n; \widehat{q}\right)
+    - b\left(\widehat{q}, w^n\right), \\
+    b\left(\delta q, \widehat{w}\right)
+    =& \ell\left(\widehat{w}\right) - b\left(q^n, \widehat{w}\right),
+\end{aligned}
 \end{equation}
-with $\nu_h^n\ge 0$. This term is not a continuation device; it is retained so
-that the outlet normal flux remains controlled in the
-trace-strengthened norm $\|\cdot\|_{Q_{h,\Gamma}}$. If the frozen outlet
-derivative becomes too weak after relaxing the outlet sign hypothesis,
-an additional safeguard term
-$\mu_h^n\langle \delta T,\widehat{T}\rangle_{\Gamma_\mathrm{out}}$ may be
-added, but this is treated as optional rather than constitutive.
-
-The frozen bilinear forms are
+for all $(\widehat{q},\widehat{w})\in Q_h\times W_h$.
+Here $a_\star^n$ will denote either the exact Newton linearization or its outlet-flux-regularized variant.
+The exact Newton linearization is
+\[
+    a_{\mathrm{exact}}^n\left(\delta q, \widehat{q}\right)
+    = D_q \mathcal{A}\left(q^n; \widehat{q}\right)\left[\delta q\right]
+    \eqqcolon a_{\mathrm{diag}}^n\left(\delta q, \widehat{q}\right) + a_{\mathrm{cpl}}^n\left(\delta q, \widehat{q}\right),
+\]
+where $a_{\mathrm{diag}}^n$ and $a_{\mathrm{cpl}}^n$ are defined as
 \begin{align}
-    a_L^n\left(\delta q, \widehat{q}\right)
+    a_{\mathrm{diag}}^n\left(\delta q, \widehat{q}\right)
     =& - \left(\mathbf{1}_A F_G^\prime\left(P^n\right) \delta P, \widehat{P}\right)
     + \left(\mat{K}_\mathrm{G}\Lambda_G\left(P^n, S^n\right)\delta \vect{V}_\mathrm{G},
     \widehat{\vect{V}}_\mathrm{G}\right) \notag\\
@@ -663,7 +627,7 @@ The frozen bilinear forms are
     \left(\mat{K}_\mathrm{L}\Lambda_\mathrm{L}^\prime\left(T^n\right)
     \vect{V}_\mathrm{G}^n\right)\cdot\vect{n}\,\delta T,
     \widehat{T}\right\rangle_{\Gamma_\mathrm{out}}, \notag\\
-    a_N^n\left(\delta q, \widehat{q}\right)
+    a_{\mathrm{cpl}}^n\left(\delta q, \widehat{q}\right)
     =& \left(\mat{K}_\mathrm{G}\partial_P\Lambda_G\left(P^n, S^n\right)
     \vect{V}_\mathrm{G}^n \delta P,\widehat{\vect{V}}_\mathrm{G}\right)
     + \left(\mat{K}_\mathrm{G}\partial_S\Lambda_G\left(P^n, S^n\right)
@@ -680,21 +644,26 @@ The frozen bilinear forms are
     \delta \vect{V}_\mathrm{G}\right)\cdot\vect{n},
     \widehat{T}\right\rangle_{\Gamma_\mathrm{out}}. \notag
 \end{align}
-The augmented full mixed Newton subproblem is therefore: given
-$(q^n,w^n)\in \widetilde{Q}_h\times W_h$, find
-$(\delta q,\delta w)\in Q_h\times W_h$ such that
-\begin{equation}
-\begin{aligned}
-    \label{eqs:linearized-subproblem-augmented}
-    a_{\nu_h}^n\left(\delta q, \widehat{q}\right)
-    + b\left(\widehat{q}, \delta w\right)
-    =& -\mathcal{A}\left(q^n; \widehat{q}\right)
-    - b\left(\widehat{q}, w^n\right), \\
-    b\left(\delta q, \widehat{w}\right)
-    =& \ell\left(\widehat{w}\right) - b\left(q^n, \widehat{w}\right),
-\end{aligned}
-\end{equation}
-for all $(\widehat{q},\widehat{w})\in Q_h\times W_h$.
+
+For $\nu_h^n\ge 0$, we define the outlet-flux-regularized family
+\[
+    a_{\nu_h}^n\left(\delta q,\widehat{q}\right)
+    \coloneqq a_{\mathrm{exact}}^n\left(\delta q,\widehat{q}\right)
+    + \nu_h^n
+    \left\langle
+        \delta \vect{V}_\mathrm{G}\cdot\vect{n},
+        \widehat{\vect{V}}_\mathrm{G}\cdot\vect{n}
+    \right\rangle_{\Gamma_\mathrm{out}}.
+\]
+This augments the exact Newton form with a positive outlet term that controls
+$\delta \vect{V}_\mathrm{G}\cdot\vect{n}$ on $\Gamma_{\mathrm{out}}$.
+In particular,
+\[
+    a_0^n = a_{\mathrm{exact}}^n.
+\]
+Thus taking $a_\star^n = a_0^n$ recovers the exact Newton step, while taking
+$a_\star^n = a_{\nu_h}^n$ with $\nu_h^n>0$ yields the outlet-flux-regularized step.
+
 
 \subsection{Main Well-Posedness Result}
 \begin{proposition}[Mixed-constraint backbone]
@@ -874,12 +843,17 @@ $\vect{g}^n$ collect the nonlinear residual and constraint defect
 at iterate~$n$.
 
 For small meshes, a direct QR or LU factorization of $\mat{K}^n$
-is adequate, but the $\mathcal{O}(N_h^2)$ storage of the dense
-factorization limits the refinement levels reachable in practice. To
-extend the range of tractable mesh sizes we exploit the block
-structure~\eqref{eq:saddle-block-system} and solve with a Krylov
-method preconditioned by a Schur complement fieldsplit. Specifically,
-we apply GMRES to $\mat{K}^n$ with the block preconditioner
+is adequate. The checked manuscript-facing runs currently use
+sparse direct solves on one rank when available, with dense fallback on
+smaller or unsupported configurations. That direct path is the active
+submission default today, but the $\mathcal{O}(N_h^2)$ storage of the
+dense factorization still limits the refinement levels reachable in
+practice. The same block structure~\eqref{eq:saddle-block-system}
+motivates a Krylov method preconditioned by a Schur complement
+fieldsplit, and we treat that iterative route as active
+performance-track work until the live public memo workflow exposes it as
+a supported path. In that iterative configuration, we apply GMRES to
+$\mat{K}^n$ with the block preconditioner
 \begin{equation}
     \label{eq:fieldsplit-pc}
     \mat{P}^n =
@@ -895,11 +869,12 @@ where $\widetilde{\mat{A}}^n$ approximates $\mat{A}^n_{\nu_h}$
     \mat{S}^n \coloneqq \mat{B}\left(\mat{A}^n_{\nu_h}\right)^{-1}\mat{B}^\top
 \end{equation}
 is the Schur complement, approximated in the preconditioner by
-$\widetilde{\mat{S}}^n$. The resulting iterative solver requires
-only sparse matrix--vector products and forward/back-solves
-with the sub-block approximations, reducing memory to
-$\mathcal{O}(\mathrm{nnz}(\mat{K}^n))$ and making finer
-refinement levels accessible.
+$\widetilde{\mat{S}}^n$. In that performance-track iterative setting,
+the solver requires only sparse matrix--vector products and
+forward/back-solves with the sub-block approximations, reducing memory
+to $\mathcal{O}(\mathrm{nnz}(\mat{K}^n))$ and making finer refinement
+levels accessible once that path is promoted into the checked
+submission workflow.
 
     \section{Numerical Experiments}
     A variety of numerical experiments were performed to assess the

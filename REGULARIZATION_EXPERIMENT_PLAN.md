@@ -52,6 +52,11 @@ regularization story that still gives:
 - A quick-look physical study on the small case `N=1`, `k=1`, refinements `0:1`
   showed that the current `auto` policy and an exact-Newton `nu`-only policy
   behaved similarly and did not use memo fallback on that window.
+- The default implementation backend is now `multiphenicsx`; direct-solve
+  (dense and sparse) parity is green for `d=0` and `d=1`. A clean CI `float64`
+  confirmation remains outstanding and is tracked in
+  `MEMO_MULTIPHENICS_PRIMARY_SOLVER_CHECKLIST.md` as a Gate-2 infrastructure
+  prerequisite.
 
 ## Policy Hierarchy
 
@@ -146,6 +151,11 @@ Next-step rule:
 Entry condition:
 
 - Gate 1 is closed and policy-specific artifacts can already be kept separate.
+- The `MEMO_MULTIPHENICS_PRIMARY_SOLVER_CHECKLIST.md` float64 CI gate is
+  closed: a clean-rebuild CI run confirms `float64` for `PETSc.ScalarType`,
+  `PETSc.RealType`, `dolfinx.default_scalar_type`, and
+  `dolfinx.default_real_type`, and the `memo-multiphenics-spike.yml` workflow
+  is green on the branch.
 
 Required implementation and runs:
 

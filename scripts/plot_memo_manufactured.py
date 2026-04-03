@@ -316,7 +316,7 @@ def main() -> None:
         type=Path,
         default=None,
         help=(
-            "Optional per-level CSV path. Only valid when a single k-value is given. "
+            "Optional per-level CSV path. Only usable when --ks specifies a single k-value. "
             "By default the script resolves the standard artifacts/simulations filename."
         ),
     )
@@ -325,7 +325,7 @@ def main() -> None:
         type=Path,
         default=None,
         help=(
-            "Optional per-field rates CSV path. Only valid when a single k-value is given. "
+            "Optional per-field rates CSV path. Only usable when --ks specifies a single k-value. "
             "By default the script resolves the standard artifacts/simulations filename."
         ),
     )
@@ -334,7 +334,7 @@ def main() -> None:
         type=Path,
         default=None,
         help=(
-            "Optional output figure path. Only valid when a single k-value is given. "
+            "Optional output figure path. Only usable when --ks specifies a single k-value. "
             "By default the script writes under artifacts/figures/."
         ),
     )
@@ -348,6 +348,13 @@ def main() -> None:
     allow_dense_fallback = not args.no_dense_fallback
     kinds = ("frozen", "nonlinear") if args.kind == "both" else (args.kind,)
     ks = tuple(int(value.strip()) for value in args.ks.split(",") if value.strip())
+
+    if len(ks) > 1 and args.level_csv is not None:
+        parser.error("--level-csv may only be used when a single k-value is given via --ks.")
+    if len(ks) > 1 and args.rates_csv is not None:
+        parser.error("--rates-csv may only be used when a single k-value is given via --ks.")
+    if len(ks) > 1 and args.output is not None:
+        parser.error("--output may only be used when a single k-value is given via --ks.")
     for kind in kinds:
         for k in ks:
             level_csv = args.level_csv or _default_level_csv(

@@ -82,10 +82,17 @@ frozen subproblem, not as the main explanation of the active computed states.
   submission path today: sparse or dense direct solves are the current default,
   while the fieldsplit-GMRES route is described as performance-track work until
   the regularization performance gate closes.
+- [x] Flip the default implementation backend to `multiphenicsx`; direct-solve
+  (dense and sparse) parity is green for `d=0` and `d=1`. See
+  `MEMO_MULTIPHENICS_PRIMARY_SOLVER_CHECKLIST.md` for remaining CI
+  confirmation items (float64 gate, spike-workflow gate) that are Gate-2
+  prerequisites.
 
 - [ ] Phase 3: Numerical validation and evidence. Follow Gate 1, then Gate 2,
   then Gate 3, and only then the manuscript selection rule from
-  `REGULARIZATION_EXPERIMENT_PLAN.md`.
+  `REGULARIZATION_EXPERIMENT_PLAN.md`. Before Gate 2 work is treated as
+  manuscript-facing, confirm the float64 CI gate and spike-workflow gate in
+  `MEMO_MULTIPHENICS_PRIMARY_SOLVER_CHECKLIST.md` are closed.
 - [x] Retire the old main-text emphasis on `t_1^k`, `t_2^k`, `t_3^k`, and
   `t_4^k`; keep them only if they remain useful as development diagnostics.
 - [x] Track memo-native diagnostics during development: residual norm, accepted

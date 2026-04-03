@@ -3,15 +3,26 @@
 - The main goal of this repository is to support publication of `research/papers/manuscripts/flow-cell.tex`, which is the primary manuscript.
 - The external goal of the project is to demonstrate expertise in finite element methods (FEM) and two-phase flow.
 - The internal research goal is to make a robust nonlinear solver.
-- Manuscript status: Phase 1 (restructuring) is complete; solver migration is complete in code, but manuscript alignment, validation framing, and archival cleanup are still in progress — see `FIRST_DRAFT_CHECKLIST.md` for details.
+- Manuscript status: manuscript restructuring and solver migration are complete in code. The central remaining submission work is now governed by `REGULARIZATION_EXPERIMENT_PLAN.md` and `FIRST_DRAFT_CHECKLIST.md`.
+
+## Submission Decision Docs
+
+- `REGULARIZATION_EXPERIMENT_PLAN.md` is the authoritative submission-decision memo for gate order, regularization-policy selection, and escalation rules.
+- `FIRST_DRAFT_CHECKLIST.md` is the phased execution tracker for manuscript alignment, validation evidence, theory framing, and archival cleanup.
+- Follow Gate 1, then Gate 2, then Gate 3, and only then Gate 4 if a named failure class opens it.
+- Gate 2 is a hard prerequisite before manuscript policy selection counts as decisive evidence.
+- Prefer the smallest exact-Newton control set that survives the gates.
+- `tau` stays out of scope unless Gate 4 opens.
+- The manufactured frozen-linearization benchmark is the primary validation track; the unstructured physical study is the secondary solver-diagnostics track.
+- Until Gate 2 closes, sparse or dense direct solves are the checked manuscript default and the iterative fieldsplit route remains performance-track work.
 
 ## Active Solver Surface
 
 - `flowcell.memo_flow_cell` (`MemoFlowCell`, `MemoParameters`, `MemoIterationControls`, `MemoState`, `MemoDiagnostics`) is the **primary public API**.
 - `flowcell.flow_cell_2d_petsc` is the internal memo-faithful reference backend used for cross-validation; it is not the recommended public entry point.
 - Legacy modules (`flow_cell.py`, `flow_cell_2d.py`, `flow_cell_petsc.py`) are retained for historical reference only — do not treat them as the recommended starting point.
-- `scripts/run_memo_manufactured_convergence.py` and `scripts/plot_memo_manufactured.py` are the primary manuscript-validation workflow.
-- `scripts/run_flow_cell_unstructured_convergence.py` and `scripts/plot_flowcell.py` are the active physical-study mesh-sensitivity and solver-diagnostics workflow.
+- `scripts/run_memo_manufactured_convergence.py` and `scripts/plot_memo_manufactured.py` are the primary manuscript-validation workflow and the Gate-3 manufactured-validation path.
+- `scripts/run_flow_cell_unstructured_convergence.py` and `scripts/plot_flowcell.py` are the active physical-study mesh-sensitivity and solver-diagnostics workflow and the Gate-3 physical-study diagnostics path.
 
 ## LaTeX Build
 
@@ -58,3 +69,4 @@
 - Generated HTML docs should go under `artifacts/docs/html`.
 - Versioned paper assets belong in `research/papers/figures/`; routine regenerated figures belong in `artifacts/figures/`.
 - Experimental raw and reference data should stay versioned under `research/data/`.
+- Manuscript-facing policy comparisons must preserve policy-specific artifact naming and comparison-ready outputs; see `REGULARIZATION_EXPERIMENT_PLAN.md` for the full artifact and scorecard contract.

@@ -76,10 +76,11 @@ The plan must:
   showed that the current `auto` policy and an exact-Newton `nu`-only policy
   behaved similarly and did not use memo fallback on that window.
 - The default implementation backend is now `multiphenicsx`; direct-solve
-  (dense and sparse) parity is green for `d=0` and `d=1`. A clean CI `float64`
-  confirmation remains outstanding and is tracked in
-  `MEMO_MULTIPHENICS_PRIMARY_SOLVER_CHECKLIST.md` as a Gate-2 infrastructure
-  prerequisite.
+  (dense and sparse) parity is green for `d=0` and `d=1`. The float64
+  clean-rebuild CI gate is closed: `memo-multiphenics-spike.yml` run
+  23928822288 (2026-04-03) confirmed all four float64 probes green on a fresh
+  Docker build. Both Gate-2 infrastructure prerequisites in
+  `MEMO_MULTIPHENICS_PRIMARY_SOLVER_CHECKLIST.md` are now satisfied.
 
 ## Policy Hierarchy
 

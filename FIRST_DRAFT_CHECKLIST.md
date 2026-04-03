@@ -140,13 +140,13 @@ satisfied rather than to minimize the regularization.
   manuscript-facing physical-study workflow and public memo entry points; done
   when runs can be reproduced from documented backend and preconditioner
   settings instead of hidden runtime state. See Gate 2 in
-  `REGULARIZATION_EXPERIMENT_PLAN.md`.
-- [ ] Record the common Gate-2 and Gate-3 scorecard fields for both
+  `REGULARIZATION_EXPERIMENT_PLAN.md` and `GATE2_ARTIFACT_MANIFEST.md`.
+- [x] Record the common Gate-2 and Gate-3 scorecard fields for both
   manufactured and physical-study runs; done when outputs include policy name,
   requested and applied controls, backend, factor solver or preconditioner
   profile, Krylov reason and iterations when applicable, retry usage,
   wall-clock, and memory proxy. See Gate 2 in
-  `REGULARIZATION_EXPERIMENT_PLAN.md`.
+  `REGULARIZATION_EXPERIMENT_PLAN.md` and `GATE2_ARTIFACT_MANIFEST.md`.
 - [ ] Produce the Gate-3 policy-comparison table for the manuscript-facing
   studies; done when one table summarizes convergence, accepted nonlinear
   iterations, line-search rejections, residuals, fallback usage, cost and
@@ -320,9 +320,9 @@ satisfied rather than to minimize the regularization.
 - [x] Add integration coverage for the supported live iterative backend and its
   reported preconditioner diagnostics before using it for the main experiment
   sweep. See Gate 2 in `REGULARIZATION_EXPERIMENT_PLAN.md`.
-- [ ] Add a reproducible backend benchmark or smoke gate that tracks time and
+- [x] Add a reproducible backend benchmark or smoke gate that tracks time and
   memory for the manuscript-facing solver configurations. See Gate 2 in
-  `REGULARIZATION_EXPERIMENT_PLAN.md`.
+  `REGULARIZATION_EXPERIMENT_PLAN.md` and `GATE2_ARTIFACT_MANIFEST.md`.
 - [x] Rebuild the manuscript with `make latex-flow-cell` after each major paper
   rewrite stage.
 

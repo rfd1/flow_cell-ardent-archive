@@ -1,5 +1,13 @@
 #!/usr/bin/env python3
-"""Run memo manufactured-solution convergence studies and write CSV outputs."""
+"""Run memo manufactured-solution convergence studies and write CSV outputs.
+
+The manufactured workflow exposes dense, sparse-direct, and reference-backend
+iterative linear solves through explicit CLI flags. Sparse direct remains the
+checked manuscript-facing direct path here; when the reference backend is asked
+for a sparse manufactured solve, dense fallback stays opt-in and is controlled
+by ``--no-dense-fallback`` so fallback behavior is visible in the artifacts.
+The staged multiphenicsx manufactured helper remains direct-only.
+"""
 
 from __future__ import annotations
 
@@ -32,6 +40,12 @@ DEFAULT_ITERATIVE_PRECONDITIONER_PRESET = "default"
 DEFAULT_SOLVER_POLICY = "auto"
 EXACT_NEWTON_NU_ONLY_POLICY = "exact-newton-nu-only"
 DEFAULT_EXACT_NEWTON_NU_ONLY = 1.0e-3
+# Gate 1 locks these manuscript-facing sidecar names; keep the manifest and
+# smoke tests aligned with any future changes here.
+DIAGNOSTICS_SUFFIX = "-diagnostics.csv"
+ITERATION_HISTORY_SUFFIX = "-iteration-history.csv"
+FIELD_ERRORS_SUFFIX = "-field-errors.csv"
+RATES_SUFFIX = "-rates.csv"
 SIMULATION_DIR = ensure_dir(SIMULATION_ARTIFACTS_DIR)
 MESH_DIR = ensure_dir(MESH_ARTIFACTS_DIR)
 
@@ -153,6 +167,10 @@ def _solver_policy_suffix(*, policy: str, nu_fixed: float | None) -> str:
         assert resolved_nu is not None
         return f"-policy={policy}-nu={resolved_nu:.0e}"
     raise ValueError(f"Unknown solver policy {policy!r}")
+
+
+def _artifact_path(*, base: Path, suffix: str) -> Path:
+    return base.with_name(f"{base.name}{suffix}")
 
 
 def _output_base(
@@ -355,6 +373,10 @@ def _diagnostic_rows(
                     "linear_preconditioner_diagonal_shift"
                 ),
                 "linear_solve_retry_used": level.linear_solve_diagnostics.get("linear_solve_retry_used"),
+                "wall_clock_seconds": level.linear_solve_diagnostics.get("wall_clock_seconds"),
+                "resident_memory_mb": level.linear_solve_diagnostics.get("resident_memory_mb"),
+                "resident_memory_delta_mb": level.linear_solve_diagnostics.get("resident_memory_delta_mb"),
+                "memory_peak_proxy_mb": level.linear_solve_diagnostics.get("memory_peak_proxy_mb"),
                 "manufactured_source_scale": level.linear_solve_diagnostics.get("manufactured_source_scale"),
                 "manufactured_stage_count": level.linear_solve_diagnostics.get("manufactured_stage_count"),
             }
@@ -555,10 +577,10 @@ def _write_sidecars(
     iteration_rows: list[dict[str, float | int | str | bool | None]],
     field_error_rows: list[dict[str, float | int | str | bool | None]],
 ) -> tuple[Path, Path, Path]:
-    diagnostics_csv = _write_csv(base.with_name(f"{base.name}-diagnostics.csv"), diagnostics_rows)
-    iterations_csv = _write_csv(base.with_name(f"{base.name}-iterations.csv"), iteration_rows)
-    field_errors_csv = _write_csv(base.with_name(f"{base.name}-field-errors.csv"), field_error_rows)
-    return diagnostics_csv, iterations_csv, field_errors_csv
+    diagnostics_csv = _write_csv(_artifact_path(base=base, suffix=DIAGNOSTICS_SUFFIX), diagnostics_rows)
+    iteration_history_csv = _write_csv(_artifact_path(base=base, suffix=ITERATION_HISTORY_SUFFIX), iteration_rows)
+    field_errors_csv = _write_csv(_artifact_path(base=base, suffix=FIELD_ERRORS_SUFFIX), field_error_rows)
+    return diagnostics_csv, iteration_history_csv, field_errors_csv
 
 
 def write_manufactured_convergence_csv(
@@ -707,7 +729,7 @@ def write_manufactured_convergence_csv(
         rate_fit_count=rate_fit_count,
     )
     level_csv = _write_csv(base.with_name(f"{base.name}.csv"), field_error_rows)
-    rate_csv = _write_csv(base.with_name(f"{base.name}-rates.csv"), rate_rows)
+    rate_csv = _write_csv(_artifact_path(base=base, suffix=RATES_SUFFIX), rate_rows)
     _write_sidecars(
         base=base,
         diagnostics_rows=diagnostics_rows,
@@ -895,9 +917,10 @@ def main() -> None:
             )
             print(f"Wrote {level_csv}")
             print(f"Wrote {rate_csv}")
-            print(f"Wrote {level_csv.with_name(level_csv.stem + '-diagnostics.csv')}")
-            print(f"Wrote {level_csv.with_name(level_csv.stem + '-iterations.csv')}")
-            print(f"Wrote {level_csv.with_name(level_csv.stem + '-field-errors.csv')}")
+            base = level_csv.with_suffix("")
+            print(f"Wrote {_artifact_path(base=base, suffix=DIAGNOSTICS_SUFFIX)}")
+            print(f"Wrote {_artifact_path(base=base, suffix=ITERATION_HISTORY_SUFFIX)}")
+            print(f"Wrote {_artifact_path(base=base, suffix=FIELD_ERRORS_SUFFIX)}")
 
 
 if __name__ == "__main__":

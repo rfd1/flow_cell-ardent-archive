@@ -542,8 +542,7 @@ def test_default_runtime_reduced_convergence_csv_completes_on_stable_ladder(tmp_
     assert np.isfinite(np.atleast_1d(data["Vg"])).all()
 
 
-@pytest.mark.slow
-def test_manufactured_script_writes_policy_traceable_sidecars(tmp_path, monkeypatch) -> None:
+def test_manufactured_script_smoke_writes_policy_traceable_sidecars(tmp_path, monkeypatch) -> None:
     scripts_dir = Path(__file__).resolve().parents[2] / "scripts"
     if str(scripts_dir) not in sys.path:
         sys.path.insert(0, str(scripts_dir))
@@ -579,6 +578,20 @@ def test_manufactured_script_writes_policy_traceable_sidecars(tmp_path, monkeypa
     )
 
     assert auto_csv.name != exact_csv.name
+    assert (
+        module._solver_policy_suffix(
+            policy=module.DEFAULT_SOLVER_POLICY,
+            nu_fixed=module.DEFAULT_EXACT_NEWTON_NU_ONLY,
+        )
+        in auto_csv.name
+    )
+    assert (
+        module._solver_policy_suffix(
+            policy=module.EXACT_NEWTON_NU_ONLY_POLICY,
+            nu_fixed=module.DEFAULT_EXACT_NEWTON_NU_ONLY,
+        )
+        in exact_csv.name
+    )
     assert auto_csv.exists()
     assert auto_rates.exists()
     assert exact_csv.exists()
@@ -589,17 +602,17 @@ def test_manufactured_script_writes_policy_traceable_sidecars(tmp_path, monkeypa
         exact_csv,
     )
     for csv_path in manufactured_outputs:
-        diagnostics_path = csv_path.with_name(f"{csv_path.stem}-diagnostics.csv")
-        iterations_path = csv_path.with_name(f"{csv_path.stem}-iterations.csv")
-        field_errors_path = csv_path.with_name(f"{csv_path.stem}-field-errors.csv")
+        diagnostics_path = csv_path.with_name(f"{csv_path.stem}{module.DIAGNOSTICS_SUFFIX}")
+        iteration_history_path = csv_path.with_name(f"{csv_path.stem}{module.ITERATION_HISTORY_SUFFIX}")
+        field_errors_path = csv_path.with_name(f"{csv_path.stem}{module.FIELD_ERRORS_SUFFIX}")
         assert diagnostics_path.exists()
-        assert iterations_path.exists()
+        assert iteration_history_path.exists()
         assert field_errors_path.exists()
         with diagnostics_path.open(newline="", encoding="utf-8") as handle:
             diagnostics_reader = csv.DictReader(handle)
             diagnostics_rows = list(diagnostics_reader)
             diagnostics_header = diagnostics_reader.fieldnames or []
-        with iterations_path.open(newline="", encoding="utf-8") as handle:
+        with iteration_history_path.open(newline="", encoding="utf-8") as handle:
             iteration_reader = csv.DictReader(handle)
             iteration_rows = list(iteration_reader)
             iteration_header = iteration_reader.fieldnames or []
@@ -617,10 +630,53 @@ def test_manufactured_script_writes_policy_traceable_sidecars(tmp_path, monkeypa
             assert "theta_applied" in header
             assert "nu_requested" in header
             assert "nu_applied" in header
+        assert "wall_clock_seconds" in diagnostics_header
+        assert "resident_memory_mb" in diagnostics_header
+        assert "resident_memory_delta_mb" in diagnostics_header
+        assert "memory_peak_proxy_mb" in diagnostics_header
 
 
-@pytest.mark.slow
-def test_unstructured_script_writes_policy_traceable_sidecars(tmp_path, monkeypatch) -> None:
+def test_manufactured_script_smoke_records_runtime_and_memory_diagnostics(tmp_path, monkeypatch) -> None:
+    scripts_dir = Path(__file__).resolve().parents[2] / "scripts"
+    if str(scripts_dir) not in sys.path:
+        sys.path.insert(0, str(scripts_dir))
+    module = importlib.import_module("run_memo_manufactured_convergence")
+
+    monkeypatch.setattr(module, "SIMULATION_DIR", tmp_path / "simulations")
+    monkeypatch.setattr(module, "MESH_DIR", tmp_path / "meshes")
+
+    csv_path, _ = module.write_manufactured_convergence_csv(
+        kind="frozen",
+        N=1,
+        k=1,
+        varphi=0.1,
+        refinement_min=0,
+        refinement_max=0,
+        rate_fit_count=1,
+        implementation_backend="reference",
+        linear_backend="dense",
+        iterative_preconditioner_preset=module.DEFAULT_ITERATIVE_PRECONDITIONER_PRESET,
+        iterative_q_pc_type=None,
+        iterative_w_pc_type=None,
+        factor_solver_type=None,
+        policy=module.DEFAULT_SOLVER_POLICY,
+        nu_fixed=module.DEFAULT_EXACT_NEWTON_NU_ONLY,
+    )
+
+    diagnostics_path = csv_path.with_name(f"{csv_path.stem}{module.DIAGNOSTICS_SUFFIX}")
+    with diagnostics_path.open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+
+    assert len(rows) == 1
+    assert rows[0]["implementation_backend_requested"] == "reference"
+    assert rows[0]["linear_backend_requested"] == "dense"
+    assert float(rows[0]["wall_clock_seconds"]) >= 0.0
+    assert float(rows[0]["resident_memory_mb"]) >= 0.0
+    assert float(rows[0]["resident_memory_delta_mb"]) >= 0.0
+    assert float(rows[0]["memory_peak_proxy_mb"]) >= 0.0
+
+
+def test_unstructured_script_smoke_writes_policy_traceable_sidecars(tmp_path, monkeypatch) -> None:
     scripts_dir = Path(__file__).resolve().parents[2] / "scripts"
     if str(scripts_dir) not in sys.path:
         sys.path.insert(0, str(scripts_dir))
@@ -656,22 +712,48 @@ def test_unstructured_script_writes_policy_traceable_sidecars(tmp_path, monkeypa
     )
 
     assert auto_csv.name != exact_csv.name
+    assert (
+        module._solver_policy_suffix(
+            policy=module.DEFAULT_SOLVER_POLICY,
+            nu_fixed=module.DEFAULT_EXACT_NEWTON_NU_ONLY,
+        )
+        in auto_csv.name
+    )
+    assert (
+        module._solver_policy_suffix(
+            policy=module.EXACT_NEWTON_NU_ONLY_POLICY,
+            nu_fixed=module.DEFAULT_EXACT_NEWTON_NU_ONLY,
+        )
+        in exact_csv.name
+    )
     for csv_path in (auto_csv, exact_csv):
-        diagnostics_path = csv_path.with_name(f"{csv_path.stem}-diagnostics.csv")
-        iterations_path = csv_path.with_name(f"{csv_path.stem}-iterations.csv")
-        field_errors_path = csv_path.with_name(f"{csv_path.stem}-field-errors.csv")
+        diagnostics_path = csv_path.with_name(f"{csv_path.stem}{module.DIAGNOSTICS_SUFFIX}")
+        iteration_history_path = csv_path.with_name(f"{csv_path.stem}{module.ITERATION_HISTORY_SUFFIX}")
+        field_errors_path = csv_path.with_name(f"{csv_path.stem}{module.FIELD_ERRORS_SUFFIX}")
         assert diagnostics_path.exists()
-        assert iterations_path.exists()
+        assert iteration_history_path.exists()
         assert field_errors_path.exists()
         with diagnostics_path.open(newline="", encoding="utf-8") as handle:
-            diagnostics_header = csv.DictReader(handle).fieldnames or []
-        with iterations_path.open(newline="", encoding="utf-8") as handle:
-            iteration_header = csv.DictReader(handle).fieldnames or []
+            diagnostics_reader = csv.DictReader(handle)
+            diagnostics_rows = list(diagnostics_reader)
+            diagnostics_header = diagnostics_reader.fieldnames or []
+        with iteration_history_path.open(newline="", encoding="utf-8") as handle:
+            iteration_reader = csv.DictReader(handle)
+            iteration_rows = list(iteration_reader)
+            iteration_header = iteration_reader.fieldnames or []
         with field_errors_path.open(newline="", encoding="utf-8") as handle:
             field_error_header = csv.DictReader(handle).fieldnames or []
+        assert diagnostics_rows
+        assert iteration_rows
+        assert diagnostics_rows[0]["implementation_backend_requested"] == "reference"
+        assert diagnostics_rows[0]["linear_backend_requested"] == "dense"
         for header in (diagnostics_header, iteration_header, field_error_header):
             assert "policy_name" in header
             assert "theta_requested" in header
             assert "theta_applied" in header
             assert "nu_requested" in header
             assert "nu_applied" in header
+        assert "wall_clock_seconds" in diagnostics_header
+        assert "resident_memory_mb" in diagnostics_header
+        assert "resident_memory_delta_mb" in diagnostics_header
+        assert "memory_peak_proxy_mb" in diagnostics_header

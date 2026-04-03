@@ -301,7 +301,19 @@ def test_convergence_script_writes_diagnostics_sidecars(tmp_path) -> None:
                 "termination_reason": "residual_and_step",
             }
 
-    solved_levels = [convergence.SolvedLevel(refinement=0, solver=FakeSolver(), state=None)]
+    solved_levels = [
+        convergence.SolvedLevel(
+            refinement=0,
+            solver=FakeSolver(),
+            state=None,
+            performance_diagnostics={
+                "wall_clock_seconds": 1.25,
+                "resident_memory_mb": 256.0,
+                "resident_memory_delta_mb": 12.5,
+                "memory_peak_proxy_mb": 260.0,
+            },
+        )
+    ]
     base_path = tmp_path / "output-flowcell-phi=0.10-k=1-unstructured"
     summary_file, iteration_file = convergence._write_diagnostics_sidecars(
         base_path=base_path,
@@ -319,12 +331,18 @@ def test_convergence_script_writes_diagnostics_sidecars(tmp_path) -> None:
     with Path(iteration_file).open(newline="", encoding="utf-8") as handle:
         iteration_rows = list(csv.DictReader(handle))
 
+    assert Path(summary_file).name.endswith(convergence.DIAGNOSTICS_SUFFIX)
+    assert Path(iteration_file).name.endswith(convergence.ITERATION_HISTORY_SUFFIX)
     assert len(summary_rows) == 1
     assert summary_rows[0]["policy_name"] == convergence.DEFAULT_SOLVER_POLICY
     assert summary_rows[0]["implementation_backend_requested"] == "multiphenicsx"
     assert summary_rows[0]["linear_backend_requested"] == "iterative"
     assert summary_rows[0]["iterative_fieldsplit_0_pc_type_requested"] == "jacobi"
     assert summary_rows[0]["iterative_fieldsplit_1_pc_type_requested"] == "ilu"
+    assert summary_rows[0]["wall_clock_seconds"] == "1.25"
+    assert summary_rows[0]["resident_memory_mb"] == "256.0"
+    assert summary_rows[0]["resident_memory_delta_mb"] == "12.5"
+    assert summary_rows[0]["memory_peak_proxy_mb"] == "260.0"
     assert summary_rows[0]["parameter_update_requested"] == "auto"
     assert summary_rows[0]["theta_applied"] == "1.0"
     assert summary_rows[0]["mu_requested"] == "0.0"

@@ -1,10 +1,17 @@
-"""Run the physical flow-cell mesh-sensitivity and diagnostics study."""
+"""Run the physical flow-cell mesh-sensitivity and diagnostics study.
+
+The checked live manuscript path is the sparse-direct memo solve exposed by the
+public ``MemoFlowCell`` wrapper. On the reference backend that path may still
+retry through dense fallback when the runtime allows it, while the staged
+multiphenicsx live path keeps silent dense fallback disabled so sparse/direct
+failures stay visible in the diagnostics instead of downgrading silently.
+"""
 
 from __future__ import annotations
 
 import argparse
 import csv
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import os
 from pathlib import Path
 import sys
@@ -27,6 +34,7 @@ from flowcell.memo_flow_cell import (
     build_iterative_fieldsplit_petsc_options,
     iterative_fieldsplit_preset_names,
 )
+from flowcell.performance import measure_call
 from flowcell.paths import FIGURE_ARTIFACTS_DIR, SIMULATION_ARTIFACTS_DIR, ensure_dir
 
 
@@ -45,6 +53,11 @@ DEFAULT_EXACT_NEWTON_NU_ONLY = 1.0e-3
 DEFAULT_IMPLEMENTATION_BACKEND = "multiphenicsx"
 DEFAULT_LINEAR_BACKEND = "sparse"
 DEFAULT_ITERATIVE_PRECONDITIONER_PRESET = "default"
+# Gate 1 locks these manuscript-facing sidecar names; keep the manifest and
+# smoke tests aligned with any future changes here.
+DIAGNOSTICS_SUFFIX = "-diagnostics.csv"
+ITERATION_HISTORY_SUFFIX = "-iteration-history.csv"
+FIELD_ERRORS_SUFFIX = "-field-errors.csv"
 
 
 @dataclass
@@ -52,6 +65,7 @@ class SolvedLevel:
     refinement: int
     solver: MemoFlowCell
     state: MemoState
+    performance_diagnostics: dict[str, float] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -282,6 +296,10 @@ def _convergence_output_base(
     suffix = _solver_policy_suffix(policy=policy, nu_fixed=nu_fixed)
     runtime_suffix = _runtime_suffix(resolved_runtime_request)
     return ensure_dir(SIMULATION_DIR) / f"output-flowcell-phi={varphi:0.2f}-k={k}-unstructured{suffix}{runtime_suffix}"
+
+
+def _artifact_path(*, base: Path, suffix: str) -> Path:
+    return base.with_name(f"{base.name}{suffix}")
 
 
 def convergence_refinement_window(k: int) -> tuple[int, int]:
@@ -575,18 +593,25 @@ def _blended_initial_states(solver: MemoFlowCell, transferred_state: MemoState |
     return candidates
 
 
-def _solve_level_state(solver: MemoFlowCell, transferred_state: MemoState | None) -> MemoState:
-    last_error: RuntimeError | None = None
-    for label, initial_state in _blended_initial_states(solver, transferred_state):
-        try:
-            if label != "default":
-                print(f"  trying initial state: {label}")
-            return solver.solve(initial_state=initial_state)
-        except RuntimeError as exc:
-            last_error = exc
-            print(f"  initial state {label} failed: {exc}")
-    assert last_error is not None
-    raise last_error
+def _solve_level_state(
+    solver: MemoFlowCell,
+    transferred_state: MemoState | None,
+) -> tuple[MemoState, dict[str, float]]:
+    def _solve_with_retries() -> MemoState:
+        last_error: RuntimeError | None = None
+        for label, initial_state in _blended_initial_states(solver, transferred_state):
+            try:
+                if label != "default":
+                    print(f"  trying initial state: {label}")
+                return solver.solve(initial_state=initial_state)
+            except RuntimeError as exc:
+                last_error = exc
+                print(f"  initial state {label} failed: {exc}")
+        assert last_error is not None
+        raise last_error
+
+    state, performance = measure_call(_solve_with_retries)
+    return state, performance.as_dict()
 
 
 def _save_state(path: Path, state: MemoState) -> None:
@@ -650,8 +675,13 @@ def solve_levels(
         transferred_state = None
         if previous_level is not None:
             transferred_state = solver.transfer_state_from(previous_level.solver, previous_level.state)
-        state = _solve_level_state(solver, transferred_state)
-        previous_level = SolvedLevel(refinement=refinement, solver=solver, state=state)
+        state, performance_diagnostics = _solve_level_state(solver, transferred_state)
+        previous_level = SolvedLevel(
+            refinement=refinement,
+            solver=solver,
+            state=state,
+            performance_diagnostics=performance_diagnostics,
+        )
         solved_levels.append(previous_level)
 
     return solved_levels
@@ -693,6 +723,7 @@ def _freeze_solved_level(solved: SolvedLevel) -> SolvedLevelSummary:
         }
     else:
         diagnostics_dict = dict(diagnostics)
+    diagnostics_dict.update(solved.performance_diagnostics)
     return SolvedLevelSummary(
         refinement=solved.refinement,
         h=solved.solver.h,
@@ -754,6 +785,7 @@ def _diagnostic_summary_rows(
     for solved in solved_levels:
         if isinstance(solved, SolvedLevelSummary):
             diagnostics = solved.diagnostics
+            performance = solved.diagnostics
             final = solved.iteration_history[-1] if solved.iteration_history else {}
             refinement = solved.refinement
             h_min = solved.h
@@ -762,6 +794,7 @@ def _diagnostic_summary_rows(
             adaptive_iteration_count = len(solved.adaptive_iteration_history)
         else:
             diagnostics = solved.solver.solver_diagnostics(solved.state)
+            performance = solved.performance_diagnostics
             final = solved.solver.iteration_history[-1] if solved.solver.iteration_history else {}
             refinement = solved.refinement
             h_min = solved.solver.h
@@ -791,6 +824,10 @@ def _diagnostic_summary_rows(
                 "Nv": num_dofs,
                 "iteration_count": iteration_count,
                 "adaptive_iteration_count": adaptive_iteration_count,
+                "wall_clock_seconds": performance.get("wall_clock_seconds"),
+                "resident_memory_mb": performance.get("resident_memory_mb"),
+                "resident_memory_delta_mb": performance.get("resident_memory_delta_mb"),
+                "memory_peak_proxy_mb": performance.get("memory_peak_proxy_mb"),
                 "final_residual": final_residual,
                 "termination_criterion": final.get("termination_criterion"),
                 "termination_reason": termination_reason,
@@ -932,8 +969,8 @@ def _write_diagnostics_sidecars(
     runtime_request: RuntimeRequest,
     policy: str,
 ) -> tuple[str, str]:
-    summary_file = base_path.with_name(f"{base_path.name}-diagnostics.csv")
-    iteration_file = base_path.with_name(f"{base_path.name}-iterations.csv")
+    summary_file = _artifact_path(base=base_path, suffix=DIAGNOSTICS_SUFFIX)
+    iteration_file = _artifact_path(base=base_path, suffix=ITERATION_HISTORY_SUFFIX)
 
     summary_rows = _diagnostic_summary_rows(solved_levels, runtime_request=runtime_request, policy=policy)
     iteration_rows = _diagnostic_iteration_rows(solved_levels, runtime_request=runtime_request, policy=policy)
@@ -952,6 +989,10 @@ def _write_diagnostics_sidecars(
         "Nv",
         "iteration_count",
         "adaptive_iteration_count",
+        "wall_clock_seconds",
+        "resident_memory_mb",
+        "resident_memory_delta_mb",
+        "memory_peak_proxy_mb",
         "final_residual",
         "termination_criterion",
         "termination_reason",
@@ -1054,7 +1095,7 @@ def _write_field_error_sidecar(
     reports: list[tuple[SolvedLevelSummary | SolvedLevel, FieldErrorReport]],
     policy: str,
 ) -> str:
-    file_name = base_path.with_name(f"{base_path.name}-field-errors.csv")
+    file_name = _artifact_path(base=base_path, suffix=FIELD_ERRORS_SUFFIX)
     rows = _field_error_rows(reference=reference, reports=reports, policy=policy)
     header = [
         "policy_name",
@@ -1167,8 +1208,13 @@ def write_convergence_csv(
                 diagnostic_levels.append(cached_previous.summary)
                 previous_level = None
 
-            state = _solve_level_state(solver, transferred_state)
-            previous_level = SolvedLevel(refinement=refinement, solver=solver, state=state)
+            state, performance_diagnostics = _solve_level_state(solver, transferred_state)
+            previous_level = SolvedLevel(
+                refinement=refinement,
+                solver=solver,
+                state=state,
+                performance_diagnostics=performance_diagnostics,
+            )
 
         assert previous_level is not None
         reference = previous_level
@@ -1333,9 +1379,10 @@ def main() -> None:
             runtime_request=runtime_request,
         )
         print(f"Wrote {csv_file}")
-        print(f"Wrote {Path(csv_file).with_name(Path(csv_file).stem + '-diagnostics.csv')}")
-        print(f"Wrote {Path(csv_file).with_name(Path(csv_file).stem + '-iterations.csv')}")
-        print(f"Wrote {Path(csv_file).with_name(Path(csv_file).stem + '-field-errors.csv')}")
+        base = Path(csv_file).with_suffix("")
+        print(f"Wrote {_artifact_path(base=base, suffix=DIAGNOSTICS_SUFFIX)}")
+        print(f"Wrote {_artifact_path(base=base, suffix=ITERATION_HISTORY_SUFFIX)}")
+        print(f"Wrote {_artifact_path(base=base, suffix=FIELD_ERRORS_SUFFIX)}")
     if not args.skip_plots:
         from plot_flowcell import build_manuscript_plots
 

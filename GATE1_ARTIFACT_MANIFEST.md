@@ -41,7 +41,7 @@ Per run, the following CSV artifacts are required:
 
 - `<base>.csv`
 - `<base>-diagnostics.csv`
-- `<base>-iterations.csv`
+- `<base>-iteration-history.csv`
 - `<base>-field-errors.csv`
 
 The mesh-output directory also carries the policy suffix:
@@ -63,7 +63,7 @@ Per run, the following CSV artifacts are required:
 
 - `<base>.csv`
 - `<base>-diagnostics.csv`
-- `<base>-iterations.csv`
+- `<base>-iteration-history.csv`
 - `<base>-field-errors.csv`
 
 ## Required traceability fields
@@ -83,8 +83,8 @@ run back to its inputs:
 
 Gate 1 smoke coverage is provided by:
 
-- `tests/integration/test_memo_backend_acceleration.py::test_manufactured_script_writes_policy_traceable_sidecars`
-- `tests/integration/test_memo_backend_acceleration.py::test_unstructured_script_writes_policy_traceable_sidecars`
+- `tests/integration/test_memo_backend_acceleration.py::test_manufactured_script_smoke_writes_policy_traceable_sidecars`
+- `tests/integration/test_memo_backend_acceleration.py::test_unstructured_script_smoke_writes_policy_traceable_sidecars`
 
 These tests confirm that:
 

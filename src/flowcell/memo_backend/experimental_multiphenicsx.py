@@ -8,7 +8,7 @@ backend.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import basix.ufl
 import multiphenicsx.fem
@@ -36,6 +36,7 @@ from flowcell.memo_backend.manufactured import (
 from flowcell.memo_backend.model import IterationParameters
 from flowcell.memo_backend.runtime import available_sparse_factor_solvers
 from flowcell.memo_backend.solve import state_from_q_vector
+from flowcell.performance import measure_call
 
 
 _FLOAT64 = np.float64
@@ -1050,96 +1051,103 @@ def solve_manufactured_level_multiphenicsx(
     mu_fixed: float | None = None,
     nu_fixed: float | None = None,
 ) -> ManufacturedLevelResult:
-    reference_solver = _make_solver(
-        N=N,
-        d=d,
-        varphi=varphi,
-        refinement=refinement,
-        linear_solver_backend="dense",
-        mesh_output_dir=mesh_output_dir,
-    )
-    reference_solver.memo_requested_implementation_backend = "multiphenicsx"
-    reference_solver.memo_implementation_backend = "multiphenicsx"
-    reference_solver.memo_linear_solver_backend = linear_solver_backend
-    params = _resolve_frozen_iteration_parameters(
-        reference_solver,
-        parameter_update=parameter_update,
-        theta_fixed=theta_fixed,
-        mu_fixed=mu_fixed,
-        nu_fixed=nu_fixed,
-    )
-    msh = _float64_mesh(reference_solver)
-    reference_to_dolfinx_cells = _reference_to_dolfinx_cell_map(reference_solver, msh)
-    spaces, kept_dofs, restrictions = _build_spaces(reference_solver, msh)
-    layouts, t_offset = _block_layouts(spaces, kept_dofs, restrictions)
-    trace_data = _build_trace_submesh(reference_solver, msh, t_offset)
-    active_indicator = _active_indicator(reference_solver, msh, reference_to_dolfinx_cells)
-    mixed_space = _mixed_space(reference_solver, msh)
-    problem = _build_frozen_bulk_variational_problem(
-        reference_solver,
-        mixed_space,
-        active_indicator,
-        params=params,
-    )
-    exact = problem.exact
-    matrix, t_offset = _experimental_matrix(
-        reference_solver,
-        msh,
-        spaces,
-        mixed_space,
-        problem.jacobian_form,
-        layouts,
-        trace_data,
-        params=params,
-    )
+    def _solve() -> ManufacturedLevelResult:
+        reference_solver = _make_solver(
+            N=N,
+            d=d,
+            varphi=varphi,
+            refinement=refinement,
+            linear_solver_backend="dense",
+            mesh_output_dir=mesh_output_dir,
+        )
+        reference_solver.memo_requested_implementation_backend = "multiphenicsx"
+        reference_solver.memo_implementation_backend = "multiphenicsx"
+        reference_solver.memo_linear_solver_backend = linear_solver_backend
+        params = _resolve_frozen_iteration_parameters(
+            reference_solver,
+            parameter_update=parameter_update,
+            theta_fixed=theta_fixed,
+            mu_fixed=mu_fixed,
+            nu_fixed=nu_fixed,
+        )
+        msh = _float64_mesh(reference_solver)
+        reference_to_dolfinx_cells = _reference_to_dolfinx_cell_map(reference_solver, msh)
+        spaces, kept_dofs, restrictions = _build_spaces(reference_solver, msh)
+        layouts, t_offset = _block_layouts(spaces, kept_dofs, restrictions)
+        trace_data = _build_trace_submesh(reference_solver, msh, t_offset)
+        active_indicator = _active_indicator(reference_solver, msh, reference_to_dolfinx_cells)
+        mixed_space = _mixed_space(reference_solver, msh)
+        problem = _build_frozen_bulk_variational_problem(
+            reference_solver,
+            mixed_space,
+            active_indicator,
+            params=params,
+        )
+        exact = problem.exact
+        matrix, t_offset = _experimental_matrix(
+            reference_solver,
+            msh,
+            spaces,
+            mixed_space,
+            problem.jacobian_form,
+            layouts,
+            trace_data,
+            params=params,
+        )
 
-    q_bar = _background_q(reference_solver)
-    rhs = np.zeros(matrix.shape[0], dtype=_FLOAT64)
-    rhs[:t_offset] = _experimental_rhs(problem, layouts)
+        q_bar = _background_q(reference_solver)
+        rhs = np.zeros(matrix.shape[0], dtype=_FLOAT64)
+        rhs[:t_offset] = _experimental_rhs(problem, layouts)
 
-    solution, residual_norm, diagnostics = _solve_direct(
-        matrix,
-        rhs,
-        linear_solver_backend=linear_solver_backend,
-        allow_dense_fallback=allow_dense_fallback,
-    )
-    delta_t = solution[t_offset:].copy()
-    reduced_solution = solution[:t_offset].copy()
-    delta_q, w = _project_back_to_reference(
-        reference_solver,
-        msh,
-        reference_to_dolfinx_cells,
-        layouts,
-        trace_data,
-        reduced_solution,
-        delta_t,
-    )
-    q_total = q_bar + delta_q
-    state = state_from_q_vector(
-        reference_solver,
-        q_total,
-        U_G=w[reference_solver.w_layout.U_G],
-        U_L=w[reference_solver.w_layout.U_L],
-    )
-    errors = _compute_errors(reference_solver, q_total, w, exact)
+        solution, residual_norm, diagnostics = _solve_direct(
+            matrix,
+            rhs,
+            linear_solver_backend=linear_solver_backend,
+            allow_dense_fallback=allow_dense_fallback,
+        )
+        delta_t = solution[t_offset:].copy()
+        reduced_solution = solution[:t_offset].copy()
+        delta_q, w = _project_back_to_reference(
+            reference_solver,
+            msh,
+            reference_to_dolfinx_cells,
+            layouts,
+            trace_data,
+            reduced_solution,
+            delta_t,
+        )
+        q_total = q_bar + delta_q
+        state = state_from_q_vector(
+            reference_solver,
+            q_total,
+            U_G=w[reference_solver.w_layout.U_G],
+            U_L=w[reference_solver.w_layout.U_L],
+        )
+        errors = _compute_errors(reference_solver, q_total, w, exact)
 
-    rhs_q_reference = _assemble_manufactured_q_rhs(reference_solver, exact)
-    reference_rhs = np.concatenate([rhs_q_reference, np.zeros(reference_solver.num_w_dofs, dtype=_FLOAT64)])
-    reference_solver.latest_linear_solve_diagnostics = dict(diagnostics)
+        rhs_q_reference = _assemble_manufactured_q_rhs(reference_solver, exact)
+        reference_rhs = np.concatenate([rhs_q_reference, np.zeros(reference_solver.num_w_dofs, dtype=_FLOAT64)])
+        reference_solver.latest_linear_solve_diagnostics = dict(diagnostics)
 
-    return ManufacturedLevelResult(
-        refinement=refinement,
-        h=float(reference_solver.mesh.h),
-        solver=reference_solver,
-        state=state,
-        q=q_total,
-        delta_q=delta_q,
-        w=w,
-        rhs=reference_rhs,
-        residual_norm=float(residual_norm),
-        linear_solve_diagnostics=dict(diagnostics),
-        errors=errors,
-    )
+        return ManufacturedLevelResult(
+            refinement=refinement,
+            h=float(reference_solver.mesh.h),
+            solver=reference_solver,
+            state=state,
+            q=q_total,
+            delta_q=delta_q,
+            w=w,
+            rhs=reference_rhs,
+            residual_norm=float(residual_norm),
+            linear_solve_diagnostics=dict(diagnostics),
+            errors=errors,
+        )
+
+    level, performance = measure_call(_solve)
+    linear_diagnostics = dict(level.linear_solve_diagnostics)
+    linear_diagnostics.update(performance.as_dict())
+    level.solver.latest_linear_solve_diagnostics = dict(linear_diagnostics)
+    return replace(level, linear_solve_diagnostics=linear_diagnostics)
 
 
 def run_manufactured_convergence_study_multiphenicsx(

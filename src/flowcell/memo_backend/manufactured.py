@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import basix
 import numpy as np
@@ -27,6 +27,7 @@ from flowcell.memo_backend.solve import (
     state_from_q_vector,
     state_is_admissible,
 )
+from flowcell.performance import measure_call
 from flowcell.plot_convergence import compute_rate_and_plot
 
 
@@ -1149,52 +1150,59 @@ def _solve_manufactured_level_reference(
     mu_fixed: float | None = None,
     nu_fixed: float | None = None,
 ) -> ManufacturedLevelResult:
-    solver = _make_solver(
-        N=N,
-        d=d,
-        varphi=varphi,
-        refinement=refinement,
-        linear_solver_backend=linear_solver_backend,
-        petsc_options=petsc_options,
-        mesh_output_dir=mesh_output_dir,
-    )
-    frozen_params = _resolve_frozen_iteration_parameters(
-        solver,
-        parameter_update=parameter_update,
-        theta_fixed=theta_fixed,
-        mu_fixed=mu_fixed,
-        nu_fixed=nu_fixed,
-    )
-    exact = _frozen_exact_solution(solver)
-    saddle, rhs, q_bar = _assemble_manufactured_saddle_system(solver, exact, frozen_params)
-    dense_fallback_factory = None
-    if allow_dense_fallback and isinstance(saddle, PETSc.Mat):
-        dense_fallback_factory = lambda: assemble_saddle_system_dense(solver, q_bar, frozen_params)[0]
-    solution = solve_linear_system(solver, saddle, rhs, dense_fallback_factory=dense_fallback_factory)
-    delta_q = solution[: solver.num_q_dofs].copy()
-    w = solution[solver.num_q_dofs :].copy()
-    q_total = delta_q + q_bar
-    state = state_from_q_vector(
-        solver,
-        q_total,
-        U_G=w[solver.w_layout.U_G],
-        U_L=w[solver.w_layout.U_L],
-    )
-    residual_norm = _algebraic_residual_norm(saddle, solution, rhs)
-    errors = _compute_errors(solver, q_total, w, exact)
-    return ManufacturedLevelResult(
-        refinement=refinement,
-        h=float(solver.mesh.h),
-        solver=solver,
-        state=state,
-        q=q_total,
-        delta_q=delta_q,
-        w=w,
-        rhs=rhs,
-        residual_norm=residual_norm,
-        linear_solve_diagnostics=dict(solver.latest_linear_solve_diagnostics or {}),
-        errors=errors,
-    )
+    def _solve() -> ManufacturedLevelResult:
+        solver = _make_solver(
+            N=N,
+            d=d,
+            varphi=varphi,
+            refinement=refinement,
+            linear_solver_backend=linear_solver_backend,
+            petsc_options=petsc_options,
+            mesh_output_dir=mesh_output_dir,
+        )
+        frozen_params = _resolve_frozen_iteration_parameters(
+            solver,
+            parameter_update=parameter_update,
+            theta_fixed=theta_fixed,
+            mu_fixed=mu_fixed,
+            nu_fixed=nu_fixed,
+        )
+        exact = _frozen_exact_solution(solver)
+        saddle, rhs, q_bar = _assemble_manufactured_saddle_system(solver, exact, frozen_params)
+        dense_fallback_factory = None
+        if allow_dense_fallback and isinstance(saddle, PETSc.Mat):
+            dense_fallback_factory = lambda: assemble_saddle_system_dense(solver, q_bar, frozen_params)[0]
+        solution = solve_linear_system(solver, saddle, rhs, dense_fallback_factory=dense_fallback_factory)
+        delta_q = solution[: solver.num_q_dofs].copy()
+        w = solution[solver.num_q_dofs :].copy()
+        q_total = delta_q + q_bar
+        state = state_from_q_vector(
+            solver,
+            q_total,
+            U_G=w[solver.w_layout.U_G],
+            U_L=w[solver.w_layout.U_L],
+        )
+        residual_norm = _algebraic_residual_norm(saddle, solution, rhs)
+        errors = _compute_errors(solver, q_total, w, exact)
+        return ManufacturedLevelResult(
+            refinement=refinement,
+            h=float(solver.mesh.h),
+            solver=solver,
+            state=state,
+            q=q_total,
+            delta_q=delta_q,
+            w=w,
+            rhs=rhs,
+            residual_norm=residual_norm,
+            linear_solve_diagnostics=dict(solver.latest_linear_solve_diagnostics or {}),
+            errors=errors,
+        )
+
+    level, performance = measure_call(_solve)
+    linear_diagnostics = dict(level.linear_solve_diagnostics)
+    linear_diagnostics.update(performance.as_dict())
+    level.solver.latest_linear_solve_diagnostics = dict(linear_diagnostics)
+    return replace(level, linear_solve_diagnostics=linear_diagnostics)
 
 
 def solve_manufactured_level(
@@ -1349,91 +1357,98 @@ def _solve_nonlinear_manufactured_level_current_implementation(
         linear_solver_backend=linear_solver_backend,
     )
 
-    frozen_seed = solve_manufactured_level(
-        N=N,
-        d=d,
-        varphi=varphi,
-        refinement=refinement,
-        linear_solver_backend=linear_solver_backend,
-        allow_dense_fallback=allow_dense_fallback,
-        implementation_backend=implementation_backend,
-        petsc_options=petsc_options,
-        mesh_output_dir=mesh_output_dir,
-        parameter_update=parameter_update,
-        theta_fixed=theta_fixed,
-        mu_fixed=mu_fixed,
-        nu_fixed=nu_fixed,
-    )
-    solver = _make_solver(
-        N=N,
-        d=d,
-        varphi=varphi,
-        refinement=refinement,
-        linear_solver_backend=linear_solver_backend,
-        petsc_options=petsc_options,
-        mesh_output_dir=mesh_output_dir,
-    )
-    exact = _nonlinear_exact_solution(solver)
-    rhs_q = _configure_nonlinear_manufactured_solver(
-        solver,
-        exact,
-        allow_dense_fallback=allow_dense_fallback,
-        residual_tol=residual_tol,
-        max_it=max_it,
-        parameter_update=parameter_update,
-        theta_fixed=theta_fixed,
-        mu_fixed=mu_fixed,
-        nu_fixed=nu_fixed,
-    )
-    _, exact_initial_q = _project_exact_initial_state(solver, exact)
-    background_q = _background_q(solver)
-    seed_q = _admissible_q_blend(
-        solver,
-        exact_initial_q,
-        background_q=background_q,
-    )
-    initial_state = _q_only_state(solver, seed_q)
-    frozen_initial_state = solver.transfer_state_exact_from(frozen_seed.solver, frozen_seed.state)
-    state = None
-    if state_is_admissible(solver, solver.vector_from_state(frozen_initial_state)):
-        state, _ = _attempt_nonlinear_manufactured_stage(
-            solver,
-            initial_guess=frozen_initial_state,
-            source_q=rhs_q,
-            source_scale=1.0,
-            stage_kind="frozen_transferred",
+    def _solve() -> ManufacturedLevelResult:
+        frozen_seed = solve_manufactured_level(
+            N=N,
+            d=d,
+            varphi=varphi,
+            refinement=refinement,
+            linear_solver_backend=linear_solver_backend,
+            allow_dense_fallback=allow_dense_fallback,
+            implementation_backend=implementation_backend,
+            petsc_options=petsc_options,
+            mesh_output_dir=mesh_output_dir,
+            parameter_update=parameter_update,
+            theta_fixed=theta_fixed,
+            mu_fixed=mu_fixed,
+            nu_fixed=nu_fixed,
         )
-    if state is None and state_is_admissible(solver, seed_q):
-        state, _ = _attempt_nonlinear_manufactured_stage(
-            solver,
-            initial_guess=initial_state,
-            source_q=rhs_q,
-            source_scale=1.0,
-            stage_kind="exact_projection_blend",
+        solver = _make_solver(
+            N=N,
+            d=d,
+            varphi=varphi,
+            refinement=refinement,
+            linear_solver_backend=linear_solver_backend,
+            petsc_options=petsc_options,
+            mesh_output_dir=mesh_output_dir,
         )
-    if state is None:
-        state = _solve_with_anchored_residual_continuation(
+        exact = _nonlinear_exact_solution(solver)
+        rhs_q = _configure_nonlinear_manufactured_solver(
             solver,
-            full_rhs_q=rhs_q,
-            seed_q=seed_q,
+            exact,
+            allow_dense_fallback=allow_dense_fallback,
+            residual_tol=residual_tol,
+            max_it=max_it,
+            parameter_update=parameter_update,
+            theta_fixed=theta_fixed,
+            mu_fixed=mu_fixed,
+            nu_fixed=nu_fixed,
         )
-    q = solver.current_q.copy()
-    w = solver.current_w.copy()
-    errors = _compute_errors(solver, q, w, exact)
-    rhs_w = np.zeros(solver.num_w_dofs, dtype=float)
-    return ManufacturedLevelResult(
-        refinement=refinement,
-        h=float(solver.mesh.h),
-        solver=solver,
-        state=state,
-        q=q.copy(),
-        delta_q=q - exact_initial_q,
-        w=w.copy(),
-        rhs=np.concatenate([rhs_q, rhs_w]),
-        residual_norm=float(np.linalg.norm(residual_array(solver, q))),
-        linear_solve_diagnostics=dict(solver.latest_linear_solve_diagnostics or {}),
-        errors=errors,
-    )
+        _, exact_initial_q = _project_exact_initial_state(solver, exact)
+        background_q = _background_q(solver)
+        seed_q = _admissible_q_blend(
+            solver,
+            exact_initial_q,
+            background_q=background_q,
+        )
+        initial_state = _q_only_state(solver, seed_q)
+        frozen_initial_state = solver.transfer_state_exact_from(frozen_seed.solver, frozen_seed.state)
+        state = None
+        if state_is_admissible(solver, solver.vector_from_state(frozen_initial_state)):
+            state, _ = _attempt_nonlinear_manufactured_stage(
+                solver,
+                initial_guess=frozen_initial_state,
+                source_q=rhs_q,
+                source_scale=1.0,
+                stage_kind="frozen_transferred",
+            )
+        if state is None and state_is_admissible(solver, seed_q):
+            state, _ = _attempt_nonlinear_manufactured_stage(
+                solver,
+                initial_guess=initial_state,
+                source_q=rhs_q,
+                source_scale=1.0,
+                stage_kind="exact_projection_blend",
+            )
+        if state is None:
+            state = _solve_with_anchored_residual_continuation(
+                solver,
+                full_rhs_q=rhs_q,
+                seed_q=seed_q,
+            )
+        q = solver.current_q.copy()
+        w = solver.current_w.copy()
+        errors = _compute_errors(solver, q, w, exact)
+        rhs_w = np.zeros(solver.num_w_dofs, dtype=float)
+        return ManufacturedLevelResult(
+            refinement=refinement,
+            h=float(solver.mesh.h),
+            solver=solver,
+            state=state,
+            q=q.copy(),
+            delta_q=q - exact_initial_q,
+            w=w.copy(),
+            rhs=np.concatenate([rhs_q, rhs_w]),
+            residual_norm=float(np.linalg.norm(residual_array(solver, q))),
+            linear_solve_diagnostics=dict(solver.latest_linear_solve_diagnostics or {}),
+            errors=errors,
+        )
+
+    level, performance = measure_call(_solve)
+    linear_diagnostics = dict(level.linear_solve_diagnostics)
+    linear_diagnostics.update(performance.as_dict())
+    level.solver.latest_linear_solve_diagnostics = dict(linear_diagnostics)
+    return replace(level, linear_solve_diagnostics=linear_diagnostics)
 
 
 def solve_nonlinear_manufactured_level(

@@ -69,9 +69,37 @@ Plotting and Utility Scripts
 Legacy Solver Scripts
 ---------------------
 
-Structured-mesh convergence, 1D PETSc runs, gas-only/liquid-only studies, and
-older visualization helpers are still present in the repository, but they are
-no longer part of the active memo workflow documented here.
+The files below are retained for historical comparison work. They are not part
+of the active memo workflow and still depend on legacy solver modules.
+
+.. list-table::
+   :header-rows: 1
+
+   * - File
+     - Historical role
+     - Active replacement
+   * - ``scripts/run_convergence_suite.sh``
+     - Older wrapper for convergence-study batches.
+     - ``scripts/run_memo_manufactured_convergence.py`` and
+       ``scripts/run_flow_cell_unstructured_convergence.py``
+   * - ``scripts/run_flow_cell_structured_convergence.py``
+     - Older structured-mesh full-model convergence study.
+     - ``scripts/run_flow_cell_unstructured_convergence.py``
+   * - ``scripts/run_flow_cell_petsc_convergence.py``
+     - Older 1D PETSc convergence study.
+     - ``scripts/run_memo_manufactured_convergence.py`` for validation or
+       ``scripts/run_flow_cell_unstructured_convergence.py`` for physical-study
+       diagnostics
+   * - ``scripts/run_gas_flow_convergence.py``
+     - Older gas-only convergence study.
+     - No direct manuscript replacement; keep only for archived comparison work
+   * - ``scripts/run_liquid_water_convergence.py``
+     - Older liquid-only convergence study.
+     - No direct manuscript replacement; keep only for archived comparison work
+   * - ``scripts/visualize_theta.py``
+     - Older visualization helper built on ``flowcell.flow_cell``.
+     - ``scripts/run_flow_cell_unstructured_convergence.py``,
+       ``scripts/plot_flowcell.py``, and ``scripts/visualize_memo_mesh.py``
 
 Windows Helpers
 ---------------

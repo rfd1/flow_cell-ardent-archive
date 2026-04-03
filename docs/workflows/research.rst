@@ -41,7 +41,9 @@ Experiments
       * - ``fit_two_phase_results.py``
         - Fits selected model scales against experimental observations.
       * - ``get_gas_results.py``
-        - Estimates gas-flow calibration targets.
+        - Legacy gas-flow calibration helper retained for archived comparison
+          work; the active memo path is ``run.py`` plus
+          ``fit_two_phase_results.py``.
       * - ``compare.py`` and ``convergence.py``
         - Scratch analysis helpers for result inspection and refinement
           studies.

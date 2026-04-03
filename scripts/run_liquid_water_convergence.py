@@ -1,6 +1,7 @@
 """Run the liquid-water-only convergence study and summarize errors."""
 
 from flowcell.flow_cell import FlowCell, Parameters
+from flowcell._legacy import warn_legacy_script
 from dolfinx import fem
 import pytest
 import matplotlib.pyplot as plt
@@ -14,6 +15,16 @@ from flowcell.error import (error_L2_refined,
 from flowcell.plot_convergence import compute_rate_and_plot
 from flowcell.paths import SIMULATION_ARTIFACTS_DIR, ensure_dir
 import os
+
+
+warn_legacy_script(
+    name="scripts/run_liquid_water_convergence.py",
+    replacement=(
+        "scripts/run_memo_manufactured_convergence.py or "
+        "scripts/run_flow_cell_unstructured_convergence.py"
+    ),
+    detail="This single-phase script still depends on the legacy flowcell.flow_cell solver.",
+)
 
 
 BASE_DIR = os.path.dirname(__file__)

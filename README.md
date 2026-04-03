@@ -61,4 +61,6 @@ Active Solver Surface
 
 - `flowcell.memo_flow_cell` is the public solver entry point.
 - `flowcell.flow_cell_2d_petsc` is kept as the internal memo reference backend for validation.
-- Older solver modules remain in the repo for historical reference, but they are no longer the recommended starting point.
+- `flowcell.flow_cell.py`, `flowcell.flow_cell_2d.py`, and `flowcell.flow_cell_petsc.py` are legacy-only surfaces retained for historical comparison work.
+- Active paper-facing scripts are `scripts/run_memo_manufactured_convergence.py`, `scripts/plot_memo_manufactured.py`, `scripts/run_flow_cell_unstructured_convergence.py`, and `scripts/plot_flowcell.py`.
+- Older scripts such as `scripts/run_gas_flow_convergence.py`, `scripts/run_liquid_water_convergence.py`, `scripts/run_flow_cell_structured_convergence.py`, `scripts/run_flow_cell_petsc_convergence.py`, and `scripts/visualize_theta.py` are archival and no longer part of the active memo submission path.

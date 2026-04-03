@@ -1,4 +1,8 @@
-"""Legacy DOLFINx/multiphenicsx solver retained for historical reference."""
+"""Legacy DOLFINx/multiphenicsx solver retained for historical reference.
+
+Use ``flowcell.memo_flow_cell`` for the active public solver API and
+``flowcell.flow_cell_2d_petsc`` for memo-faithful cross-validation.
+"""
 
 import numpy as np
 import time

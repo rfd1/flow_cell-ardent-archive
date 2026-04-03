@@ -1,6 +1,7 @@
 """Run the legacy structured-mesh convergence study for the full model."""
 
 from flowcell.flow_cell import FlowCell, Parameters
+from flowcell._legacy import warn_legacy_script
 import flowcell.plot_solution as plot_solution
 import matplotlib.pyplot as plt
 import numpy as np
@@ -14,6 +15,13 @@ from flowcell.plot_convergence import compute_rate_and_plot
 from flowcell.paths import FIGURE_ARTIFACTS_DIR, SIMULATION_ARTIFACTS_DIR, ensure_dir
 from petsc4py import PETSc
 import os
+
+warn_legacy_script(
+    name="scripts/run_flow_cell_structured_convergence.py",
+    replacement="scripts/run_flow_cell_unstructured_convergence.py",
+    detail="This script still depends on the legacy structured flowcell.flow_cell path.",
+)
+
 params = Parameters()
 params.scale()
 

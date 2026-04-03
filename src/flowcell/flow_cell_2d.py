@@ -1,4 +1,9 @@
-"""Legacy 2D DOLFINx solver retained for historical reference."""
+"""Legacy 2D DOLFINx solver retained for historical reference.
+
+This module is not part of the active memo submission path. Use
+``flowcell.memo_flow_cell`` for active workflows and
+``flowcell.flow_cell_2d_petsc`` for memo-faithful validation.
+"""
 
 from pathlib import Path
 

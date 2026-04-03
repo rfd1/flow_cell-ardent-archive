@@ -48,3 +48,12 @@ Legacy Solvers
 
 Older solver modules remain in the repository for historical reference, but
 they are no longer part of the main documented workflow.
+
+- ``flowcell.flow_cell``: older DOLFINx or multiphenicsx full-model solver.
+- ``flowcell.flow_cell_2d``: older 2D DOLFINx solver, currently unused inside
+  the active repo workflows.
+- ``flowcell.flow_cell_petsc``: older 1D PETSc solver used only by archived
+  comparison scripts.
+
+Use ``flowcell.memo_flow_cell`` for active workflows and
+``flowcell.flow_cell_2d_petsc`` only for memo-faithful cross-validation.

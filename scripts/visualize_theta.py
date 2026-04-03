@@ -5,12 +5,19 @@ from flowcell.flow_cell import (
     FlowCell,
     Parameters,
 )
+from flowcell._legacy import warn_legacy_script
 import flowcell.plot_solution as plot_solution
 import matplotlib.pyplot as plt
 import numpy as np
 from flowcell.paths import FIGURE_ARTIFACTS_DIR, ensure_dir
 from petsc4py import PETSc
 import os
+
+warn_legacy_script(
+    name="scripts/visualize_theta.py",
+    replacement="scripts/run_flow_cell_unstructured_convergence.py and scripts/plot_flowcell.py",
+    detail="This visualization helper still depends on the legacy flowcell.flow_cell solver.",
+)
 
 FIGURE_DIR = ensure_dir(FIGURE_ARTIFACTS_DIR)
 

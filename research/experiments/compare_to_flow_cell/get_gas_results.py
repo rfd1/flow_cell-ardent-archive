@@ -16,8 +16,19 @@ if str(SRC_DIR) not in sys.path:
 
 from flowcell.units import SI_to_GPU
 from flowcell.units import psig_to_Pa
+from flowcell._legacy import warn_legacy_script
 from flowcell.flow_cell import Parameters
 from flowcell.gas_flow_only import VaporOnly
+
+
+warn_legacy_script(
+    name="research/experiments/compare_to_flow_cell/get_gas_results.py",
+    replacement=(
+        "research/experiments/compare_to_flow_cell/run.py or "
+        "research/experiments/compare_to_flow_cell/fit_two_phase_results.py"
+    ),
+    detail="This helper still depends on the archived gas-only flowcell.flow_cell workflow.",
+)
 
 
 df = pd.read_csv(DATA_DIR / "sept3-gas-only.csv")

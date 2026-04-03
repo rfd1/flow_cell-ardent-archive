@@ -11,9 +11,20 @@ os.environ.setdefault("HDF5_USE_FILE_LOCKING", "FALSE")
 import matplotlib.pyplot as plt
 import numpy as np
 
+from flowcell._legacy import warn_legacy_script
 from flowcell.flow_cell_petsc import FlowCellPETSc1D, Parameters, _lagrange_basis
 from flowcell.plot_convergence import compute_rate_and_plot
 from flowcell.paths import FIGURE_ARTIFACTS_DIR, SIMULATION_ARTIFACTS_DIR, ensure_dir
+
+
+warn_legacy_script(
+    name="scripts/run_flow_cell_petsc_convergence.py",
+    replacement=(
+        "scripts/run_memo_manufactured_convergence.py or "
+        "scripts/run_flow_cell_unstructured_convergence.py"
+    ),
+    detail="This script targets the archived 1D PETSc solver rather than the active memo path.",
+)
 
 
 BASE_DIR = os.path.dirname(__file__)

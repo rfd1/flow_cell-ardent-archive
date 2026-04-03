@@ -104,8 +104,8 @@ def plot_bottom_velocity(file: str) -> None:
 
 
 def build_manuscript_plots(
-    file_template: str = "output-flowcell-phi=0.10-k={k}-unstructured.csv",
-    output_template: str = "convergence-flow-cell-varphi0.10-k={k}-all.png",
+    file_template: str = "output-flowcell-phi=0.10-k={k}-unstructured-policy=auto.csv",
+    output_template: str = "convergence-flow-cell-varphi0.10-k={k}-all-policy=auto.png",
     ks: tuple[int, ...] = (1, 2, 3, 4),
     csv_dir: str = str(SIMULATION_DIR),
     output_dir: str = str(FIGURE_DIR),
@@ -172,12 +172,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--file-template",
-        default="output-flowcell-phi=0.10-k={k}-unstructured.csv",
+        default="output-flowcell-phi=0.10-k={k}-unstructured-policy=auto.csv",
         help="CSV filename template relative to artifacts/simulations. Must contain '{k}'.",
     )
     parser.add_argument(
         "--output-template",
-        default="convergence-flow-cell-varphi0.10-k={k}-all.png",
+        default="convergence-flow-cell-varphi0.10-k={k}-all-policy=auto.png",
         help="Output filename template relative to artifacts/figures. Must contain '{k}'.",
     )
     parser.add_argument(

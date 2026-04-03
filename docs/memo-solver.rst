@@ -148,7 +148,8 @@ The active paper-facing scripts are:
 
 ``scripts/run_memo_manufactured_convergence.py``
    Runs the primary manufactured-solution validation benchmark for the paper and
-   writes per-level error tables plus fitted-rate CSVs.
+   writes policy-specific per-level error tables plus diagnostics,
+   iteration-history, field-error, and fitted-rate CSVs.
 
 ``scripts/plot_memo_manufactured.py``
    Builds the manufactured-benchmark error and solver-diagnostic figures used by
@@ -156,7 +157,9 @@ The active paper-facing scripts are:
 
 ``scripts/run_flow_cell_unstructured_convergence.py``
    Runs the physical flow-cell mesh-sensitivity and solver-diagnostics study
-   with the same controls. It is not the primary accuracy-validation path.
+   with the same controls, including policy-specific diagnostics,
+   iteration-history, and field-error sidecars. It is not the primary
+   accuracy-validation path.
 
 ``scripts/plot_flowcell.py``
    Builds the physical-study mesh-sensitivity and bottom-velocity figures from

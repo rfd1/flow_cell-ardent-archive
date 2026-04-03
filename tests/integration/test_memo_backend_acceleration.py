@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import importlib
 import os
 from pathlib import Path
@@ -539,3 +540,138 @@ def test_default_runtime_reduced_convergence_csv_completes_on_stable_ladder(tmp_
     assert csv_path.exists()
     assert np.isfinite(np.atleast_1d(data["P"])).all()
     assert np.isfinite(np.atleast_1d(data["Vg"])).all()
+
+
+@pytest.mark.slow
+def test_manufactured_script_writes_policy_traceable_sidecars(tmp_path, monkeypatch) -> None:
+    scripts_dir = Path(__file__).resolve().parents[2] / "scripts"
+    if str(scripts_dir) not in sys.path:
+        sys.path.insert(0, str(scripts_dir))
+    module = importlib.import_module("run_memo_manufactured_convergence")
+
+    monkeypatch.setattr(module, "SIMULATION_DIR", tmp_path / "simulations")
+    monkeypatch.setattr(module, "MESH_DIR", tmp_path / "meshes")
+
+    common_kwargs = {
+        "kind": "frozen",
+        "N": 1,
+        "k": 1,
+        "varphi": 0.1,
+        "refinement_min": 0,
+        "refinement_max": 0,
+        "rate_fit_count": 1,
+        "implementation_backend": "reference",
+        "linear_backend": "dense",
+        "iterative_preconditioner_preset": module.DEFAULT_ITERATIVE_PRECONDITIONER_PRESET,
+        "iterative_q_pc_type": None,
+        "iterative_w_pc_type": None,
+        "factor_solver_type": None,
+    }
+    auto_csv, auto_rates = module.write_manufactured_convergence_csv(
+        **common_kwargs,
+        policy=module.DEFAULT_SOLVER_POLICY,
+        nu_fixed=module.DEFAULT_EXACT_NEWTON_NU_ONLY,
+    )
+    exact_csv, exact_rates = module.write_manufactured_convergence_csv(
+        **common_kwargs,
+        policy=module.EXACT_NEWTON_NU_ONLY_POLICY,
+        nu_fixed=module.DEFAULT_EXACT_NEWTON_NU_ONLY,
+    )
+
+    assert auto_csv.name != exact_csv.name
+    assert auto_csv.exists()
+    assert auto_rates.exists()
+    assert exact_csv.exists()
+    assert exact_rates.exists()
+
+    manufactured_outputs = (
+        auto_csv,
+        exact_csv,
+    )
+    for csv_path in manufactured_outputs:
+        diagnostics_path = csv_path.with_name(f"{csv_path.stem}-diagnostics.csv")
+        iterations_path = csv_path.with_name(f"{csv_path.stem}-iterations.csv")
+        field_errors_path = csv_path.with_name(f"{csv_path.stem}-field-errors.csv")
+        assert diagnostics_path.exists()
+        assert iterations_path.exists()
+        assert field_errors_path.exists()
+        with diagnostics_path.open(newline="", encoding="utf-8") as handle:
+            diagnostics_reader = csv.DictReader(handle)
+            diagnostics_rows = list(diagnostics_reader)
+            diagnostics_header = diagnostics_reader.fieldnames or []
+        with iterations_path.open(newline="", encoding="utf-8") as handle:
+            iteration_reader = csv.DictReader(handle)
+            iteration_rows = list(iteration_reader)
+            iteration_header = iteration_reader.fieldnames or []
+        with field_errors_path.open(newline="", encoding="utf-8") as handle:
+            field_error_reader = csv.DictReader(handle)
+            field_error_rows = list(field_error_reader)
+            field_error_header = field_error_reader.fieldnames or []
+
+        assert diagnostics_rows
+        assert iteration_rows
+        assert field_error_rows
+        for header in (diagnostics_header, iteration_header, field_error_header):
+            assert "policy_name" in header
+            assert "theta_requested" in header
+            assert "theta_applied" in header
+            assert "nu_requested" in header
+            assert "nu_applied" in header
+
+
+@pytest.mark.slow
+def test_unstructured_script_writes_policy_traceable_sidecars(tmp_path, monkeypatch) -> None:
+    scripts_dir = Path(__file__).resolve().parents[2] / "scripts"
+    if str(scripts_dir) not in sys.path:
+        sys.path.insert(0, str(scripts_dir))
+    module = importlib.import_module("run_flow_cell_unstructured_convergence")
+
+    monkeypatch.setenv("FLOWCELL_MEMO_KERNEL_BACKEND", "python")
+    monkeypatch.setattr(module, "SIMULATION_DIR", tmp_path / "simulations")
+    runtime_request = module.RuntimeRequest(implementation_backend="reference", linear_backend="dense")
+
+    auto_csv = Path(
+        module.write_convergence_csv(
+            N=1,
+            k=1,
+            varphi=0.1,
+            num_refinements_min=0,
+            num_refinements_max=0,
+            policy=module.DEFAULT_SOLVER_POLICY,
+            nu_fixed=module.DEFAULT_EXACT_NEWTON_NU_ONLY,
+            runtime_request=runtime_request,
+        )
+    )
+    exact_csv = Path(
+        module.write_convergence_csv(
+            N=1,
+            k=1,
+            varphi=0.1,
+            num_refinements_min=0,
+            num_refinements_max=0,
+            policy=module.EXACT_NEWTON_NU_ONLY_POLICY,
+            nu_fixed=module.DEFAULT_EXACT_NEWTON_NU_ONLY,
+            runtime_request=runtime_request,
+        )
+    )
+
+    assert auto_csv.name != exact_csv.name
+    for csv_path in (auto_csv, exact_csv):
+        diagnostics_path = csv_path.with_name(f"{csv_path.stem}-diagnostics.csv")
+        iterations_path = csv_path.with_name(f"{csv_path.stem}-iterations.csv")
+        field_errors_path = csv_path.with_name(f"{csv_path.stem}-field-errors.csv")
+        assert diagnostics_path.exists()
+        assert iterations_path.exists()
+        assert field_errors_path.exists()
+        with diagnostics_path.open(newline="", encoding="utf-8") as handle:
+            diagnostics_header = csv.DictReader(handle).fieldnames or []
+        with iterations_path.open(newline="", encoding="utf-8") as handle:
+            iteration_header = csv.DictReader(handle).fieldnames or []
+        with field_errors_path.open(newline="", encoding="utf-8") as handle:
+            field_error_header = csv.DictReader(handle).fieldnames or []
+        for header in (diagnostics_header, iteration_header, field_error_header):
+            assert "policy_name" in header
+            assert "theta_requested" in header
+            assert "theta_applied" in header
+            assert "nu_requested" in header
+            assert "nu_applied" in header

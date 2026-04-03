@@ -778,6 +778,7 @@ Commands:
 python scripts/run_memo_manufactured_convergence.py \
     --kind frozen \
     --ks 1,2,3 \
+    --solver-policy auto \
     --N 1 \
     --refinement-min 0 \
     --refinement-max 3 \
@@ -788,14 +789,15 @@ Then plot the results for each k:
 ```
 python scripts/plot_memo_manufactured.py \
     --kind frozen \
-    --ks 1,2,3
+    --ks 1,2,3 \
+    --solver-policy auto
 ```
 
 Expected outputs:
-- `artifacts/simulations/output-memo-manufactured-frozen-phi=0.10-k=1-linear=dense-allow-dense-fallback.csv`
-- `artifacts/simulations/output-memo-manufactured-frozen-phi=0.10-k=1-linear=dense-allow-dense-fallback-rates.csv`
+- `artifacts/simulations/output-memo-manufactured-frozen-phi=0.10-k=1-policy=auto-linear=dense-allow-dense-fallback.csv`
+- `artifacts/simulations/output-memo-manufactured-frozen-phi=0.10-k=1-policy=auto-linear=dense-allow-dense-fallback-rates.csv`
 - (and analogous files for k=2 and k=3)
-- `artifacts/figures/output-memo-manufactured-frozen-phi=0.10-k=1-linear=dense-allow-dense-fallback.png`
+- `artifacts/figures/convergence-memo-manufactured-frozen-phi=0.10-k=1-policy=auto-linear=dense-allow-dense-fallback.png`
 - (and analogous files for k=2 and k=3)
 
 Check that the convergence rates in the `-rates.csv` files are positive and

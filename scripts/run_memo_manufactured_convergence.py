@@ -29,6 +29,11 @@ _FIELDS = ("P", "S", "V_G", "V_S", "T", "U_G", "U_L")
 DEFAULT_IMPLEMENTATION_BACKEND = "multiphenicsx"
 DEFAULT_LINEAR_BACKEND = "dense"
 DEFAULT_ITERATIVE_PRECONDITIONER_PRESET = "default"
+DEFAULT_SOLVER_POLICY = "auto"
+EXACT_NEWTON_NU_ONLY_POLICY = "exact-newton-nu-only"
+DEFAULT_EXACT_NEWTON_NU_ONLY = 1.0e-3
+SIMULATION_DIR = ensure_dir(SIMULATION_ARTIFACTS_DIR)
+MESH_DIR = ensure_dir(MESH_ARTIFACTS_DIR)
 
 
 def _safe_token(value: str) -> str:
@@ -112,11 +117,51 @@ def _petsc_options(
     return options
 
 
+def _resolved_nu_fixed(*, policy: str, nu_fixed: float | None) -> float | None:
+    if policy != EXACT_NEWTON_NU_ONLY_POLICY:
+        return None
+    return DEFAULT_EXACT_NEWTON_NU_ONLY if nu_fixed is None else float(nu_fixed)
+
+
+def _solver_policy_kwargs(
+    *,
+    policy: str,
+    nu_fixed: float | None,
+) -> dict[str, str | float | None]:
+    if policy == DEFAULT_SOLVER_POLICY:
+        return {
+            "parameter_update": "auto",
+            "theta_fixed": None,
+            "mu_fixed": None,
+            "nu_fixed": None,
+        }
+    if policy == EXACT_NEWTON_NU_ONLY_POLICY:
+        return {
+            "parameter_update": "fixed",
+            "theta_fixed": 1.0,
+            "mu_fixed": 0.0,
+            "nu_fixed": _resolved_nu_fixed(policy=policy, nu_fixed=nu_fixed),
+        }
+    raise ValueError(f"Unknown solver policy {policy!r}")
+
+
+def _solver_policy_suffix(*, policy: str, nu_fixed: float | None) -> str:
+    if policy == DEFAULT_SOLVER_POLICY:
+        return "-policy=auto"
+    if policy == EXACT_NEWTON_NU_ONLY_POLICY:
+        resolved_nu = _resolved_nu_fixed(policy=policy, nu_fixed=nu_fixed)
+        assert resolved_nu is not None
+        return f"-policy={policy}-nu={resolved_nu:.0e}"
+    raise ValueError(f"Unknown solver policy {policy!r}")
+
+
 def _output_base(
     *,
     kind: str,
     varphi: float,
     k: int,
+    policy: str,
+    nu_fixed: float | None,
     implementation_backend: str,
     linear_backend: str,
     iterative_preconditioner_preset: str,
@@ -126,6 +171,7 @@ def _output_base(
     allow_dense_fallback: bool,
 ) -> Path:
     fallback_tag = "allow-dense-fallback" if allow_dense_fallback else "no-dense-fallback"
+    policy_suffix = _solver_policy_suffix(policy=policy, nu_fixed=nu_fixed)
     runtime_suffix = _runtime_suffix(
         implementation_backend=implementation_backend,
         linear_backend=linear_backend,
@@ -134,19 +180,74 @@ def _output_base(
         iterative_w_pc_type=iterative_w_pc_type,
         factor_solver_type=factor_solver_type,
     )
-    return ensure_dir(SIMULATION_ARTIFACTS_DIR) / (
+    return ensure_dir(SIMULATION_DIR) / (
         f"output-memo-manufactured-{kind}-phi={varphi:0.2f}"
-        f"-k={k}-linear={linear_backend}-{fallback_tag}{runtime_suffix}"
+        f"-k={k}{policy_suffix}-linear={linear_backend}-{fallback_tag}{runtime_suffix}"
     )
 
 
-def _default_mesh_output_dir(*, kind: str, varphi: float, k: int) -> Path:
-    return ensure_dir(MESH_ARTIFACTS_DIR / "memo-manufactured" / kind) / (
-        f"phi={varphi:0.2f}-k={k}"
+def _default_mesh_output_dir(*, kind: str, varphi: float, k: int, policy: str, nu_fixed: float | None) -> Path:
+    policy_suffix = _solver_policy_suffix(policy=policy, nu_fixed=nu_fixed).lstrip("-")
+    return ensure_dir(MESH_DIR / "memo-manufactured" / kind) / (
+        f"phi={varphi:0.2f}-k={k}-{policy_suffix}"
     )
 
 
-def _level_rows(
+def _policy_metadata(
+    *,
+    policy: str,
+) -> dict[str, str]:
+    return {
+        "policy_name": policy,
+        "solver_policy_requested": policy,
+    }
+
+
+def _level_control_metadata(
+    level,
+    *,
+    kind: str,
+) -> dict[str, float | str | None]:
+    final_iteration = level.solver.iteration_history[-1] if level.solver.iteration_history else {}
+    requested = getattr(level.solver, "latest_requested_parameters", None)
+    applied = getattr(level.solver, "latest_parameters", None)
+    theta_requested = final_iteration.get("theta_requested")
+    if theta_requested is None and requested is not None:
+        theta_requested = float(requested.theta)
+    mu_requested = final_iteration.get("mu_requested")
+    if mu_requested is None:
+        if requested is not None:
+            mu_requested = float(requested.mu)
+        elif applied is not None:
+            mu_requested = float(applied.mu)
+    nu_requested = final_iteration.get("nu_requested")
+    if nu_requested is None:
+        if requested is not None:
+            nu_requested = float(requested.nu)
+        elif applied is not None:
+            nu_requested = float(applied.nu)
+    theta_applied = final_iteration.get("theta")
+    if theta_applied is None and applied is not None:
+        theta_applied = float(applied.theta)
+    mu_applied = final_iteration.get("mu")
+    if mu_applied is None and applied is not None:
+        mu_applied = float(applied.mu)
+    nu_applied = final_iteration.get("nu")
+    if nu_applied is None and applied is not None:
+        nu_applied = float(applied.nu)
+    return {
+        "parameter_update_requested": str(level.solver.parameter_update),
+        "parameter_update_applied": "fixed" if kind == "frozen" else str(level.solver.parameter_update),
+        "theta_requested": theta_requested,
+        "mu_requested": mu_requested,
+        "nu_requested": nu_requested,
+        "theta_applied": theta_applied,
+        "mu_applied": mu_applied,
+        "nu_applied": nu_applied,
+    }
+
+
+def _field_error_rows(
     *,
     study: ManufacturedConvergenceStudy,
     kind: str,
@@ -154,6 +255,7 @@ def _level_rows(
     k: int,
     d: int,
     varphi: float,
+    policy: str,
     implementation_backend: str,
     linear_backend: str,
     iterative_preconditioner_preset: str,
@@ -172,12 +274,12 @@ def _level_rows(
         iterative_w_pc_type=iterative_w_pc_type,
         factor_solver_type=factor_solver_type,
     )
+    policy_metadata = _policy_metadata(policy=policy)
     for level in study.levels:
-        final_linearization = ""
-        if level.solver.iteration_history:
-            final_linearization = str(level.solver.iteration_history[-1].get("linearization", ""))
         row: dict[str, float | int | str | bool | None] = {
             **runtime_metadata,
+            **policy_metadata,
+            **_level_control_metadata(level, kind=kind),
             "benchmark": kind,
             "N": N,
             "k": k,
@@ -187,22 +289,199 @@ def _level_rows(
             "h": level.h,
             "rate_fit_count": rate_fit_count,
             "allow_dense_fallback": allow_dense_fallback,
-            "residual_norm": level.residual_norm,
-            "num_iterations": len(level.solver.iteration_history),
-            "final_linearization": final_linearization,
-            "linear_backend_used": level.linear_solve_diagnostics.get("linear_backend_used"),
-            "linear_factor_solver_used": level.linear_solve_diagnostics.get("linear_factor_solver_used"),
-            "linear_ksp_reason_name": level.linear_solve_diagnostics.get("linear_ksp_reason_name"),
-            "linear_ksp_iterations": level.linear_solve_diagnostics.get("linear_ksp_iterations"),
-            "linear_iterative_strategy": level.linear_solve_diagnostics.get("linear_iterative_strategy"),
-            "linear_fieldsplit_layout": level.linear_solve_diagnostics.get("linear_fieldsplit_layout"),
-            "linear_preconditioner_diagonal_shift": level.linear_solve_diagnostics.get(
-                "linear_preconditioner_diagonal_shift"
-            ),
         }
         for field in _FIELDS:
             row[field] = level.errors[field]
         rows.append(row)
+    return rows
+
+
+def _diagnostic_rows(
+    *,
+    study: ManufacturedConvergenceStudy,
+    kind: str,
+    N: int,
+    k: int,
+    d: int,
+    varphi: float,
+    policy: str,
+    implementation_backend: str,
+    linear_backend: str,
+    iterative_preconditioner_preset: str,
+    iterative_q_pc_type: str | None,
+    iterative_w_pc_type: str | None,
+    factor_solver_type: str | None,
+    allow_dense_fallback: bool,
+    rate_fit_count: int,
+) -> list[dict[str, float | int | str | bool | None]]:
+    rows: list[dict[str, float | int | str | bool | None]] = []
+    runtime_metadata = _runtime_metadata(
+        implementation_backend=implementation_backend,
+        linear_backend=linear_backend,
+        iterative_preconditioner_preset=iterative_preconditioner_preset,
+        iterative_q_pc_type=iterative_q_pc_type,
+        iterative_w_pc_type=iterative_w_pc_type,
+        factor_solver_type=factor_solver_type,
+    )
+    policy_metadata = _policy_metadata(policy=policy)
+    for level in study.levels:
+        final_linearization = "frozen_linearized"
+        if level.solver.iteration_history:
+            final_linearization = str(level.solver.iteration_history[-1].get("linearization", final_linearization))
+        rows.append(
+            {
+                **runtime_metadata,
+                **policy_metadata,
+                **_level_control_metadata(level, kind=kind),
+                "benchmark": kind,
+                "N": N,
+                "k": k,
+                "d": d,
+                "varphi": varphi,
+                "refinement": level.refinement,
+                "h": level.h,
+                "rate_fit_count": rate_fit_count,
+                "allow_dense_fallback": allow_dense_fallback,
+                "residual_norm": level.residual_norm,
+                "num_iterations": len(level.solver.iteration_history),
+                "final_linearization": final_linearization,
+                "linear_backend_used": level.linear_solve_diagnostics.get("linear_backend_used"),
+                "linear_factor_solver_used": level.linear_solve_diagnostics.get("linear_factor_solver_used"),
+                "linear_ksp_reason_name": level.linear_solve_diagnostics.get("linear_ksp_reason_name"),
+                "linear_ksp_iterations": level.linear_solve_diagnostics.get("linear_ksp_iterations"),
+                "linear_iterative_strategy": level.linear_solve_diagnostics.get("linear_iterative_strategy"),
+                "linear_fieldsplit_layout": level.linear_solve_diagnostics.get("linear_fieldsplit_layout"),
+                "linear_preconditioner_diagonal_shift": level.linear_solve_diagnostics.get(
+                    "linear_preconditioner_diagonal_shift"
+                ),
+                "linear_solve_retry_used": level.linear_solve_diagnostics.get("linear_solve_retry_used"),
+                "manufactured_source_scale": level.linear_solve_diagnostics.get("manufactured_source_scale"),
+                "manufactured_stage_count": level.linear_solve_diagnostics.get("manufactured_stage_count"),
+            }
+        )
+    return rows
+
+
+def _iteration_rows(
+    *,
+    study: ManufacturedConvergenceStudy,
+    kind: str,
+    N: int,
+    k: int,
+    d: int,
+    varphi: float,
+    policy: str,
+    implementation_backend: str,
+    linear_backend: str,
+    iterative_preconditioner_preset: str,
+    iterative_q_pc_type: str | None,
+    iterative_w_pc_type: str | None,
+    factor_solver_type: str | None,
+    allow_dense_fallback: bool,
+) -> list[dict[str, float | int | str | bool | None]]:
+    rows: list[dict[str, float | int | str | bool | None]] = []
+    runtime_metadata = _runtime_metadata(
+        implementation_backend=implementation_backend,
+        linear_backend=linear_backend,
+        iterative_preconditioner_preset=iterative_preconditioner_preset,
+        iterative_q_pc_type=iterative_q_pc_type,
+        iterative_w_pc_type=iterative_w_pc_type,
+        factor_solver_type=factor_solver_type,
+    )
+    policy_metadata = _policy_metadata(policy=policy)
+    for level in study.levels:
+        if level.solver.iteration_history:
+            for entry in level.solver.iteration_history:
+                rows.append(
+                    {
+                        **runtime_metadata,
+                        **policy_metadata,
+                        "benchmark": kind,
+                        "N": N,
+                        "k": k,
+                        "d": d,
+                        "varphi": varphi,
+                        "refinement": level.refinement,
+                        "h": level.h,
+                        "allow_dense_fallback": allow_dense_fallback,
+                        "iteration": entry.get("iteration"),
+                        "linearization": entry.get("linearization"),
+                        "parameter_update_requested": str(level.solver.parameter_update),
+                        "parameter_update_applied": str(level.solver.parameter_update),
+                        "theta_requested": entry.get("theta_requested"),
+                        "mu_requested": entry.get("mu_requested", entry.get("mu")),
+                        "nu_requested": entry.get("nu_requested", entry.get("nu")),
+                        "theta_applied": entry.get("theta"),
+                        "mu_applied": entry.get("mu"),
+                        "nu_applied": entry.get("nu"),
+                        "alpha": entry.get("alpha"),
+                        "fnorm_before": entry.get("fnorm_before"),
+                        "fnorm_after": entry.get("fnorm_after"),
+                        "step_norm": entry.get("step_norm"),
+                        "rejections": entry.get("rejections"),
+                        "armijo_satisfied": entry.get("armijo_satisfied"),
+                        "residual_converged": entry.get("residual_converged"),
+                        "step_converged": entry.get("step_converged"),
+                        "stop_reason": entry.get("stop_reason"),
+                        "linear_backend_used": entry.get("linear_backend_used"),
+                        "linear_factor_solver_used": entry.get("linear_factor_solver_used"),
+                        "linear_ksp_reason_name": entry.get("linear_ksp_reason_name"),
+                        "linear_ksp_iterations": entry.get("linear_ksp_iterations"),
+                        "linear_iterative_strategy": entry.get("linear_iterative_strategy"),
+                        "linear_fieldsplit_layout": entry.get("linear_fieldsplit_layout"),
+                        "linear_preconditioner_diagonal_shift": entry.get("linear_preconditioner_diagonal_shift"),
+                        "linear_solve_retry_used": entry.get("linear_solve_retry_used"),
+                        "manufactured_source_scale": entry.get("manufactured_source_scale"),
+                        "stage_kind": None,
+                    }
+                )
+            continue
+        control_metadata = _level_control_metadata(level, kind=kind)
+        rows.append(
+            {
+                **runtime_metadata,
+                **policy_metadata,
+                "benchmark": kind,
+                "N": N,
+                "k": k,
+                "d": d,
+                "varphi": varphi,
+                "refinement": level.refinement,
+                "h": level.h,
+                "allow_dense_fallback": allow_dense_fallback,
+                "iteration": 0,
+                "linearization": "frozen_linearized",
+                "parameter_update_requested": control_metadata["parameter_update_requested"],
+                "parameter_update_applied": control_metadata["parameter_update_applied"],
+                "theta_requested": control_metadata["theta_requested"],
+                "mu_requested": control_metadata["mu_requested"],
+                "nu_requested": control_metadata["nu_requested"],
+                "theta_applied": control_metadata["theta_applied"],
+                "mu_applied": control_metadata["mu_applied"],
+                "nu_applied": control_metadata["nu_applied"],
+                "alpha": None,
+                "fnorm_before": level.residual_norm,
+                "fnorm_after": level.residual_norm,
+                "step_norm": None,
+                "rejections": 0,
+                "armijo_satisfied": True,
+                "residual_converged": True,
+                "step_converged": True,
+                "stop_reason": "linear_solve",
+                "linear_backend_used": level.linear_solve_diagnostics.get("linear_backend_used"),
+                "linear_factor_solver_used": level.linear_solve_diagnostics.get("linear_factor_solver_used"),
+                "linear_ksp_reason_name": level.linear_solve_diagnostics.get("linear_ksp_reason_name"),
+                "linear_ksp_iterations": level.linear_solve_diagnostics.get("linear_ksp_iterations"),
+                "linear_iterative_strategy": level.linear_solve_diagnostics.get("linear_iterative_strategy"),
+                "linear_fieldsplit_layout": level.linear_solve_diagnostics.get("linear_fieldsplit_layout"),
+                "linear_preconditioner_diagonal_shift": level.linear_solve_diagnostics.get(
+                    "linear_preconditioner_diagonal_shift"
+                ),
+                "linear_solve_retry_used": level.linear_solve_diagnostics.get("linear_solve_retry_used"),
+                "manufactured_source_scale": None,
+                "stage_kind": "frozen_linearized",
+            }
+        )
     return rows
 
 
@@ -214,6 +493,7 @@ def _rate_rows(
     k: int,
     d: int,
     varphi: float,
+    policy: str,
     implementation_backend: str,
     linear_backend: str,
     iterative_preconditioner_preset: str,
@@ -232,10 +512,12 @@ def _rate_rows(
         iterative_w_pc_type=iterative_w_pc_type,
         factor_solver_type=factor_solver_type,
     )
+    policy_metadata = _policy_metadata(policy=policy)
     for field in _FIELDS:
         rows.append(
             {
                 **runtime_metadata,
+                **policy_metadata,
                 "benchmark": kind,
                 "field": field,
                 "N": N,
@@ -266,6 +548,19 @@ def _write_csv(path: Path, rows: list[dict[str, float | int | str | bool | None]
     return path
 
 
+def _write_sidecars(
+    *,
+    base: Path,
+    diagnostics_rows: list[dict[str, float | int | str | bool | None]],
+    iteration_rows: list[dict[str, float | int | str | bool | None]],
+    field_error_rows: list[dict[str, float | int | str | bool | None]],
+) -> tuple[Path, Path, Path]:
+    diagnostics_csv = _write_csv(base.with_name(f"{base.name}-diagnostics.csv"), diagnostics_rows)
+    iterations_csv = _write_csv(base.with_name(f"{base.name}-iterations.csv"), iteration_rows)
+    field_errors_csv = _write_csv(base.with_name(f"{base.name}-field-errors.csv"), field_error_rows)
+    return diagnostics_csv, iterations_csv, field_errors_csv
+
+
 def write_manufactured_convergence_csv(
     *,
     kind: str,
@@ -281,6 +576,8 @@ def write_manufactured_convergence_csv(
     iterative_q_pc_type: str | None,
     iterative_w_pc_type: str | None,
     factor_solver_type: str | None,
+    policy: str = DEFAULT_SOLVER_POLICY,
+    nu_fixed: float | None = None,
     allow_dense_fallback: bool = True,
     residual_tol: float = 1.0e-10,
     max_it: int = 40,
@@ -289,7 +586,14 @@ def write_manufactured_convergence_csv(
     d = max(k - 1, 0)
     resolved_mesh_output_dir = mesh_output_dir
     if resolved_mesh_output_dir is None:
-        resolved_mesh_output_dir = _default_mesh_output_dir(kind=kind, varphi=varphi, k=k)
+        resolved_mesh_output_dir = _default_mesh_output_dir(
+            kind=kind,
+            varphi=varphi,
+            k=k,
+            policy=policy,
+            nu_fixed=nu_fixed,
+        )
+    policy_kwargs = _solver_policy_kwargs(policy=policy, nu_fixed=nu_fixed)
 
     kwargs = {
         "N": N,
@@ -308,6 +612,7 @@ def write_manufactured_convergence_csv(
         ),
         "allow_dense_fallback": allow_dense_fallback,
         "mesh_output_dir": resolved_mesh_output_dir,
+        **policy_kwargs,
     }
     if kind == "frozen":
         study = run_manufactured_convergence_study(**kwargs)
@@ -324,6 +629,8 @@ def write_manufactured_convergence_csv(
         kind=kind,
         varphi=varphi,
         k=k,
+        policy=policy,
+        nu_fixed=nu_fixed,
         implementation_backend=implementation_backend,
         linear_backend=linear_backend,
         iterative_preconditioner_preset=iterative_preconditioner_preset,
@@ -332,13 +639,14 @@ def write_manufactured_convergence_csv(
         factor_solver_type=factor_solver_type,
         allow_dense_fallback=allow_dense_fallback,
     )
-    level_rows = _level_rows(
+    field_error_rows = _field_error_rows(
         study=study,
         kind=kind,
         N=N,
         k=k,
         d=d,
         varphi=varphi,
+        policy=policy,
         implementation_backend=implementation_backend,
         linear_backend=linear_backend,
         iterative_preconditioner_preset=iterative_preconditioner_preset,
@@ -347,6 +655,39 @@ def write_manufactured_convergence_csv(
         factor_solver_type=factor_solver_type,
         allow_dense_fallback=allow_dense_fallback,
         rate_fit_count=rate_fit_count,
+    )
+    diagnostics_rows = _diagnostic_rows(
+        study=study,
+        kind=kind,
+        N=N,
+        k=k,
+        d=d,
+        varphi=varphi,
+        policy=policy,
+        implementation_backend=implementation_backend,
+        linear_backend=linear_backend,
+        iterative_preconditioner_preset=iterative_preconditioner_preset,
+        iterative_q_pc_type=iterative_q_pc_type,
+        iterative_w_pc_type=iterative_w_pc_type,
+        factor_solver_type=factor_solver_type,
+        allow_dense_fallback=allow_dense_fallback,
+        rate_fit_count=rate_fit_count,
+    )
+    iteration_rows = _iteration_rows(
+        study=study,
+        kind=kind,
+        N=N,
+        k=k,
+        d=d,
+        varphi=varphi,
+        policy=policy,
+        implementation_backend=implementation_backend,
+        linear_backend=linear_backend,
+        iterative_preconditioner_preset=iterative_preconditioner_preset,
+        iterative_q_pc_type=iterative_q_pc_type,
+        iterative_w_pc_type=iterative_w_pc_type,
+        factor_solver_type=factor_solver_type,
+        allow_dense_fallback=allow_dense_fallback,
     )
     rate_rows = _rate_rows(
         study=study,
@@ -355,6 +696,7 @@ def write_manufactured_convergence_csv(
         k=k,
         d=d,
         varphi=varphi,
+        policy=policy,
         implementation_backend=implementation_backend,
         linear_backend=linear_backend,
         iterative_preconditioner_preset=iterative_preconditioner_preset,
@@ -364,8 +706,14 @@ def write_manufactured_convergence_csv(
         allow_dense_fallback=allow_dense_fallback,
         rate_fit_count=rate_fit_count,
     )
-    level_csv = _write_csv(base.with_name(f"{base.name}.csv"), level_rows)
+    level_csv = _write_csv(base.with_name(f"{base.name}.csv"), field_error_rows)
     rate_csv = _write_csv(base.with_name(f"{base.name}-rates.csv"), rate_rows)
+    _write_sidecars(
+        base=base,
+        diagnostics_rows=diagnostics_rows,
+        iteration_rows=iteration_rows,
+        field_error_rows=field_error_rows,
+    )
     return level_csv, rate_csv
 
 
@@ -384,6 +732,8 @@ def run_and_write(
     iterative_q_pc_type: str | None,
     iterative_w_pc_type: str | None,
     factor_solver_type: str | None,
+    policy: str = DEFAULT_SOLVER_POLICY,
+    nu_fixed: float | None = None,
     allow_dense_fallback: bool = True,
     residual_tol: float = 1.0e-10,
     max_it: int = 40,
@@ -405,6 +755,8 @@ def run_and_write(
         iterative_q_pc_type=iterative_q_pc_type,
         iterative_w_pc_type=iterative_w_pc_type,
         factor_solver_type=factor_solver_type,
+        policy=policy,
+        nu_fixed=nu_fixed,
         allow_dense_fallback=allow_dense_fallback,
         residual_tol=residual_tol,
         max_it=max_it,
@@ -435,6 +787,25 @@ def main() -> None:
     parser.add_argument("--refinement-min", type=int, default=0, help="Minimum refinement level.")
     parser.add_argument("--refinement-max", type=int, default=3, help="Maximum refinement level.")
     parser.add_argument("--rate-fit-count", type=int, default=3, help="How many finest levels to use for slope fits.")
+    parser.add_argument(
+        "--solver-policy",
+        choices=(DEFAULT_SOLVER_POLICY, EXACT_NEWTON_NU_ONLY_POLICY),
+        default=DEFAULT_SOLVER_POLICY,
+        help=(
+            "Frozen/nonlinear manufactured control policy. "
+            "'auto' resolves the theory-guided controls at the manufactured background state; "
+            "'exact-newton-nu-only' freezes theta=1, mu=0, and a user-selected nu."
+        ),
+    )
+    parser.add_argument(
+        "--nu-fixed",
+        type=float,
+        default=DEFAULT_EXACT_NEWTON_NU_ONLY,
+        help=(
+            "Outlet regularization used by --solver-policy=exact-newton-nu-only. "
+            "Ignored by the default auto policy."
+        ),
+    )
     parser.add_argument(
         "--implementation-backend",
         choices=("reference", "multiphenicsx"),
@@ -515,6 +886,8 @@ def main() -> None:
                 iterative_q_pc_type=args.iterative_q_pc_type,
                 iterative_w_pc_type=args.iterative_w_pc_type,
                 factor_solver_type=args.factor_solver_type,
+                policy=args.solver_policy,
+                nu_fixed=args.nu_fixed,
                 allow_dense_fallback=allow_dense_fallback,
                 residual_tol=args.residual_tol,
                 max_it=args.max_it,
@@ -522,6 +895,9 @@ def main() -> None:
             )
             print(f"Wrote {level_csv}")
             print(f"Wrote {rate_csv}")
+            print(f"Wrote {level_csv.with_name(level_csv.stem + '-diagnostics.csv')}")
+            print(f"Wrote {level_csv.with_name(level_csv.stem + '-iterations.csv')}")
+            print(f"Wrote {level_csv.with_name(level_csv.stem + '-field-errors.csv')}")
 
 
 if __name__ == "__main__":

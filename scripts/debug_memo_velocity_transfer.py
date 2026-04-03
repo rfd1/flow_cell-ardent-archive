@@ -320,7 +320,13 @@ def build_velocity_debug_report(
 
 
 def _default_output_path(*, k: int, varphi: float, coarse_refinement: int, fine_refinement: int) -> Path:
-    base = convergence._convergence_output_base(varphi=varphi, k=k)
+    base = convergence._convergence_output_base(
+        varphi=varphi,
+        k=k,
+        policy=convergence.DEFAULT_SOLVER_POLICY,
+        nu_fixed=convergence.DEFAULT_EXACT_NEWTON_NU_ONLY,
+        runtime_request=convergence.RuntimeRequest(),
+    )
     return base.with_name(f"{base.name}-velocity-debug-r{coarse_refinement}-to-r{fine_refinement}.json")
 
 

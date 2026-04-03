@@ -22,6 +22,7 @@ from flowcell.memo_backend.model import IterationParameters, MemoParameters, Mem
 from flowcell.memo_backend.runtime import available_sparse_factor_solvers, resolve_implementation_backend
 from flowcell.memo_backend.solve import (
     residual_array,
+    select_iteration_parameters,
     solve as solve_nonlinear,
     state_from_q_vector,
     state_is_admissible,
@@ -31,7 +32,6 @@ from flowcell.plot_convergence import compute_rate_and_plot
 
 _P_BAR = 0.30
 _S_BAR = 0.60
-_FROZEN_PARAMS = IterationParameters(theta=1.0, mu=0.0, nu=0.0)
 _NONLINEAR_FIELDS = ("P", "S", "V_G", "V_S", "T", "U_G", "U_L")
 
 
@@ -462,6 +462,64 @@ def _background_q(solver: FlowCellPETSc2D) -> np.ndarray:
     return q
 
 
+def _resolved_fixed_iteration_parameters(
+    solver: FlowCellPETSc2D,
+    *,
+    theta_fixed: float | None,
+    mu_fixed: float | None,
+    nu_fixed: float | None,
+) -> IterationParameters:
+    return IterationParameters(
+        theta=float(1.0 if theta_fixed is None else theta_fixed),
+        mu=float(solver.mu_min if mu_fixed is None else mu_fixed),
+        nu=float(solver.nu_min if nu_fixed is None else nu_fixed),
+    )
+
+
+def _store_resolved_iteration_parameters(
+    solver: FlowCellPETSc2D,
+    *,
+    params: IterationParameters,
+    diagnostics: dict[str, float | bool] | None = None,
+) -> IterationParameters:
+    solver.latest_requested_parameters = params
+    solver.latest_parameters = params
+    solver.latest_parameter_diagnostics = None if diagnostics is None else dict(diagnostics)
+    return params
+
+
+def _resolve_frozen_iteration_parameters(
+    solver: FlowCellPETSc2D,
+    *,
+    parameter_update: str = "auto",
+    theta_fixed: float | None = None,
+    mu_fixed: float | None = None,
+    nu_fixed: float | None = None,
+) -> IterationParameters:
+    if parameter_update == "auto":
+        solver.parameter_update = "auto"
+        solver.theta_fixed = None
+        solver.mu_fixed = None
+        solver.nu_fixed = None
+        q_bar = _background_q(solver)
+        params = select_iteration_parameters(solver, q_bar, theta_previous=solver.theta_initial)
+        diagnostics = dict(solver.latest_parameter_diagnostics or {})
+        return _store_resolved_iteration_parameters(solver, params=params, diagnostics=diagnostics)
+    if parameter_update == "fixed":
+        solver.parameter_update = "fixed"
+        params = _resolved_fixed_iteration_parameters(
+            solver,
+            theta_fixed=theta_fixed,
+            mu_fixed=mu_fixed,
+            nu_fixed=nu_fixed,
+        )
+        solver.theta_fixed = float(params.theta)
+        solver.mu_fixed = float(params.mu)
+        solver.nu_fixed = float(params.nu)
+        return _store_resolved_iteration_parameters(solver, params=params)
+    raise ValueError(f"Unsupported manufactured parameter_update {parameter_update!r}")
+
+
 def _frozen_exact_solution(solver: FlowCellPETSc2D) -> _FrozenLinearizedExactSolution:
     lambda_l_bar, lambda_s_bar = lambda_l_and_s(solver, _S_BAR)
     F_g_bar, F_g_prime_bar = F_g(solver, _P_BAR)
@@ -555,9 +613,10 @@ def _assemble_manufactured_q_rhs(solver: FlowCellPETSc2D, exact) -> np.ndarray:
 def _assemble_manufactured_saddle_system(
     solver: FlowCellPETSc2D,
     exact: _FrozenLinearizedExactSolution,
+    params: IterationParameters,
 ) -> tuple[np.ndarray | PETSc.Mat, np.ndarray, np.ndarray]:
     q_bar = _background_q(solver)
-    saddle, _ = assemble_saddle_system(solver, q_bar, _FROZEN_PARAMS)
+    saddle, _ = assemble_saddle_system(solver, q_bar, params)
     rhs_q = _assemble_manufactured_q_rhs(solver, exact)
     rhs_w = np.zeros(solver.num_w_dofs, dtype=float)
     rhs = np.concatenate([rhs_q, rhs_w])
@@ -709,6 +768,10 @@ def _configure_nonlinear_manufactured_solver(
     allow_dense_fallback: bool,
     residual_tol: float,
     max_it: int,
+    parameter_update: str = "auto",
+    theta_fixed: float | None = None,
+    mu_fixed: float | None = None,
+    nu_fixed: float | None = None,
 ) -> np.ndarray:
     solver.mesh.active_cells[:] = True
     solver.memo_ufl_constitutive_family = "reduced_nonlinear_manufactured"
@@ -716,10 +779,23 @@ def _configure_nonlinear_manufactured_solver(
     solver.memo_kernel_backend = "python"
     solver.memo_native_kernels = None
     solver.memo_allow_dense_fallback = allow_dense_fallback
-    solver.parameter_update = "fixed"
-    solver.theta_fixed = 1.0
-    solver.mu_fixed = 0.0
-    solver.nu_fixed = max(float(solver.nu_min), 1.0e-6)
+    solver.parameter_update = parameter_update
+    if parameter_update == "auto":
+        solver.theta_fixed = None
+        solver.mu_fixed = None
+        solver.nu_fixed = None
+    elif parameter_update == "fixed":
+        params = _resolved_fixed_iteration_parameters(
+            solver,
+            theta_fixed=theta_fixed,
+            mu_fixed=mu_fixed,
+            nu_fixed=nu_fixed,
+        )
+        solver.theta_fixed = float(params.theta)
+        solver.mu_fixed = float(params.mu)
+        solver.nu_fixed = float(params.nu)
+    else:
+        raise ValueError(f"Unsupported manufactured parameter_update {parameter_update!r}")
     solver.termination_criterion = "residual_only"
     solver.residual_tol = float(residual_tol)
     solver.max_it = int(max_it)
@@ -1068,6 +1144,10 @@ def _solve_manufactured_level_reference(
     allow_dense_fallback: bool = True,
     petsc_options: dict[str, object] | None = None,
     mesh_output_dir=None,
+    parameter_update: str = "auto",
+    theta_fixed: float | None = None,
+    mu_fixed: float | None = None,
+    nu_fixed: float | None = None,
 ) -> ManufacturedLevelResult:
     solver = _make_solver(
         N=N,
@@ -1078,11 +1158,18 @@ def _solve_manufactured_level_reference(
         petsc_options=petsc_options,
         mesh_output_dir=mesh_output_dir,
     )
+    frozen_params = _resolve_frozen_iteration_parameters(
+        solver,
+        parameter_update=parameter_update,
+        theta_fixed=theta_fixed,
+        mu_fixed=mu_fixed,
+        nu_fixed=nu_fixed,
+    )
     exact = _frozen_exact_solution(solver)
-    saddle, rhs, q_bar = _assemble_manufactured_saddle_system(solver, exact)
+    saddle, rhs, q_bar = _assemble_manufactured_saddle_system(solver, exact, frozen_params)
     dense_fallback_factory = None
     if allow_dense_fallback and isinstance(saddle, PETSc.Mat):
-        dense_fallback_factory = lambda: assemble_saddle_system_dense(solver, q_bar, _FROZEN_PARAMS)[0]
+        dense_fallback_factory = lambda: assemble_saddle_system_dense(solver, q_bar, frozen_params)[0]
     solution = solve_linear_system(solver, saddle, rhs, dense_fallback_factory=dense_fallback_factory)
     delta_q = solution[: solver.num_q_dofs].copy()
     w = solution[solver.num_q_dofs :].copy()
@@ -1121,6 +1208,10 @@ def solve_manufactured_level(
     implementation_backend: str | None = None,
     petsc_options: dict[str, object] | None = None,
     mesh_output_dir=None,
+    parameter_update: str = "auto",
+    theta_fixed: float | None = None,
+    mu_fixed: float | None = None,
+    nu_fixed: float | None = None,
 ) -> ManufacturedLevelResult:
     implementation_backend = resolve_implementation_backend(implementation_backend)
     if implementation_backend == "multiphenicsx":
@@ -1139,6 +1230,10 @@ def solve_manufactured_level(
             linear_solver_backend=linear_solver_backend,
             allow_dense_fallback=allow_dense_fallback,
             mesh_output_dir=mesh_output_dir,
+            parameter_update=parameter_update,
+            theta_fixed=theta_fixed,
+            mu_fixed=mu_fixed,
+            nu_fixed=nu_fixed,
         )
 
     return _solve_manufactured_level_reference(
@@ -1150,6 +1245,10 @@ def solve_manufactured_level(
         allow_dense_fallback=allow_dense_fallback,
         petsc_options=petsc_options,
         mesh_output_dir=mesh_output_dir,
+        parameter_update=parameter_update,
+        theta_fixed=theta_fixed,
+        mu_fixed=mu_fixed,
+        nu_fixed=nu_fixed,
     )
 
 
@@ -1165,6 +1264,10 @@ def run_manufactured_convergence_study(
     implementation_backend: str | None = None,
     petsc_options: dict[str, object] | None = None,
     mesh_output_dir=None,
+    parameter_update: str = "auto",
+    theta_fixed: float | None = None,
+    mu_fixed: float | None = None,
+    nu_fixed: float | None = None,
 ) -> ManufacturedConvergenceStudy:
     implementation_backend = resolve_implementation_backend(implementation_backend)
     if implementation_backend == "multiphenicsx":
@@ -1184,6 +1287,10 @@ def run_manufactured_convergence_study(
             linear_solver_backend=linear_solver_backend,
             allow_dense_fallback=allow_dense_fallback,
             mesh_output_dir=mesh_output_dir,
+            parameter_update=parameter_update,
+            theta_fixed=theta_fixed,
+            mu_fixed=mu_fixed,
+            nu_fixed=nu_fixed,
         )
 
     level_results = tuple(
@@ -1196,6 +1303,10 @@ def run_manufactured_convergence_study(
             allow_dense_fallback=allow_dense_fallback,
             petsc_options=petsc_options,
             mesh_output_dir=mesh_output_dir,
+            parameter_update=parameter_update,
+            theta_fixed=theta_fixed,
+            mu_fixed=mu_fixed,
+            nu_fixed=nu_fixed,
         )
         for refinement in refinements
     )
@@ -1227,6 +1338,10 @@ def _solve_nonlinear_manufactured_level_current_implementation(
     residual_tol: float = 1.0e-10,
     max_it: int = 40,
     mesh_output_dir=None,
+    parameter_update: str = "auto",
+    theta_fixed: float | None = None,
+    mu_fixed: float | None = None,
+    nu_fixed: float | None = None,
 ) -> ManufacturedLevelResult:
     implementation_backend = resolve_implementation_backend(implementation_backend)
     _validate_nonlinear_manufactured_backend(
@@ -1244,6 +1359,10 @@ def _solve_nonlinear_manufactured_level_current_implementation(
         implementation_backend=implementation_backend,
         petsc_options=petsc_options,
         mesh_output_dir=mesh_output_dir,
+        parameter_update=parameter_update,
+        theta_fixed=theta_fixed,
+        mu_fixed=mu_fixed,
+        nu_fixed=nu_fixed,
     )
     solver = _make_solver(
         N=N,
@@ -1261,6 +1380,10 @@ def _solve_nonlinear_manufactured_level_current_implementation(
         allow_dense_fallback=allow_dense_fallback,
         residual_tol=residual_tol,
         max_it=max_it,
+        parameter_update=parameter_update,
+        theta_fixed=theta_fixed,
+        mu_fixed=mu_fixed,
+        nu_fixed=nu_fixed,
     )
     _, exact_initial_q = _project_exact_initial_state(solver, exact)
     background_q = _background_q(solver)
@@ -1326,6 +1449,10 @@ def solve_nonlinear_manufactured_level(
     residual_tol: float = 1.0e-10,
     max_it: int = 40,
     mesh_output_dir=None,
+    parameter_update: str = "auto",
+    theta_fixed: float | None = None,
+    mu_fixed: float | None = None,
+    nu_fixed: float | None = None,
 ) -> ManufacturedLevelResult:
     implementation_backend = resolve_implementation_backend(implementation_backend)
     if implementation_backend != "reference":
@@ -1346,6 +1473,10 @@ def solve_nonlinear_manufactured_level(
         residual_tol=residual_tol,
         max_it=max_it,
         mesh_output_dir=mesh_output_dir,
+        parameter_update=parameter_update,
+        theta_fixed=theta_fixed,
+        mu_fixed=mu_fixed,
+        nu_fixed=nu_fixed,
     )
 
 
@@ -1363,6 +1494,10 @@ def run_nonlinear_manufactured_convergence_study(
     residual_tol: float = 1.0e-10,
     max_it: int = 40,
     mesh_output_dir=None,
+    parameter_update: str = "auto",
+    theta_fixed: float | None = None,
+    mu_fixed: float | None = None,
+    nu_fixed: float | None = None,
 ) -> ManufacturedConvergenceStudy:
     implementation_backend = resolve_implementation_backend(implementation_backend)
     if implementation_backend != "reference":
@@ -1384,6 +1519,10 @@ def run_nonlinear_manufactured_convergence_study(
             residual_tol=residual_tol,
             max_it=max_it,
             mesh_output_dir=mesh_output_dir,
+            parameter_update=parameter_update,
+            theta_fixed=theta_fixed,
+            mu_fixed=mu_fixed,
+            nu_fixed=nu_fixed,
         )
         for refinement in refinements
     )

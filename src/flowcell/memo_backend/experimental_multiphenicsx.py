@@ -31,7 +31,9 @@ from flowcell.memo_backend.manufactured import (
     _frozen_exact_solution,
     _high_order_volume_quadrature,
     _make_solver,
+    _resolve_frozen_iteration_parameters,
 )
+from flowcell.memo_backend.model import IterationParameters
 from flowcell.memo_backend.runtime import available_sparse_factor_solvers
 from flowcell.memo_backend.solve import state_from_q_vector
 
@@ -493,6 +495,8 @@ def _build_frozen_bulk_variational_problem(
     reference_solver,
     mixed_space: fem.FunctionSpace,
     active_indicator: fem.Function,
+    *,
+    params: IterationParameters,
 ) -> _FrozenBulkVariationalProblem:
     state = fem.Function(mixed_space, dtype=_FLOAT64)
     p_delta, s_delta, vg_delta, vs_delta, ug_field, ul_field = ufl.split(state)
@@ -546,11 +550,11 @@ def _build_frozen_bulk_variational_problem(
     residual = (
         -f_g_prime * active_indicator * p_delta * p_test
         + p_test * ufl.div(ug_field)
-        + f_l_prime * active_indicator * p_delta * s_test
+        + float(params.theta) * f_l_prime * active_indicator * p_delta * s_test
         + s_test * ufl.div(ul_field)
         + p_bar * lambda_g_bar * ufl.inner(ufl.dot(K_G, vg_delta), vg_test)
         - ufl.inner(ug_field, vg_test)
-        + lambda_l_bar * ufl.inner(ufl.dot(K_L, vg_delta), vs_test)
+        + float(params.theta) * lambda_l_bar * ufl.inner(ufl.dot(K_L, vg_delta), vs_test)
         + lambda_s_bar * ufl.inner(ufl.dot(K_L, vs_delta), vs_test)
         - ufl.inner(ul_field, vs_test)
         + p_delta * ufl.div(ug_test)
@@ -628,17 +632,26 @@ def _trace_blocks(
     trace_data: _TraceSubmeshData,
     target,
     *,
+    theta: float,
     lambda_l_bar: float,
+    mu: float,
+    nu: float,
 ) -> None:
     trace_test = ufl.TestFunction(trace_data.space)
     trace_trial = ufl.TrialFunction(trace_data.space)
+    vg_test = ufl.TestFunction(spaces["V_G"])
     vg_trial = ufl.TrialFunction(spaces["V_G"])
     ul_test = ufl.TestFunction(spaces["U_L"])
     ul_trial = ufl.TrialFunction(spaces["U_L"])
     normal = ufl.FacetNormal(msh)
 
     tvg_form = fem.form(
-        float(reference_solver.K_L[1, 1]) * lambda_l_bar * trace_test * ufl.dot(vg_trial, normal) * trace_data.outlet_measure,
+        float(theta)
+        * float(reference_solver.K_L[1, 1])
+        * lambda_l_bar
+        * trace_test
+        * ufl.dot(vg_trial, normal)
+        * trace_data.outlet_measure,
         dtype=_FLOAT64,
         entity_maps=[trace_data.entity_map],
     )
@@ -656,6 +669,19 @@ def _trace_blocks(
     _insert_form_block(target, tvg_form, trace_data.layout, layouts["V_G"])
     _insert_form_block(target, tul_form, trace_data.layout, layouts["U_L"])
     _insert_form_block(target, ult_form, layouts["U_L"], trace_data.layout)
+    if mu != 0.0:
+        mu_form = fem.form(
+            float(mu) * trace_test * trace_trial * trace_data.outlet_measure,
+            dtype=_FLOAT64,
+            entity_maps=[trace_data.entity_map],
+        )
+        _insert_form_block(target, mu_form, trace_data.layout, trace_data.layout)
+    if nu != 0.0:
+        nu_form = fem.form(
+            float(nu) * ufl.dot(vg_trial, normal) * ufl.dot(vg_test, normal) * trace_data.outlet_measure,
+            dtype=_FLOAT64,
+        )
+        _insert_form_block(target, nu_form, layouts["V_G"], layouts["V_G"])
 
 
 def _mixed_reduced_indices(mixed_space: fem.FunctionSpace, layouts: dict[str, _RestrictedBlockLayout]) -> np.ndarray:
@@ -747,6 +773,8 @@ def _experimental_matrix(
     jacobian_form,
     layouts: dict[str, _RestrictedBlockLayout],
     trace_data: _TraceSubmeshData,
+    *,
+    params: IterationParameters,
 ) -> tuple[np.ndarray, int]:
     matrix_full = fem.assemble_matrix(jacobian_form).to_scipy().toarray().astype(_FLOAT64, copy=False)
     reduced_indices = _mixed_reduced_indices(mixed_space, layouts)
@@ -761,7 +789,10 @@ def _experimental_matrix(
         layouts,
         trace_data,
         matrix,
+        theta=float(params.theta),
         lambda_l_bar=float(_frozen_exact_solution(reference_solver).lambda_l_bar),
+        mu=float(params.mu),
+        nu=float(params.nu),
     )
     return matrix, block_size
 
@@ -1014,6 +1045,10 @@ def solve_manufactured_level_multiphenicsx(
     linear_solver_backend: str = "dense",
     allow_dense_fallback: bool = True,
     mesh_output_dir=None,
+    parameter_update: str = "auto",
+    theta_fixed: float | None = None,
+    mu_fixed: float | None = None,
+    nu_fixed: float | None = None,
 ) -> ManufacturedLevelResult:
     reference_solver = _make_solver(
         N=N,
@@ -1026,6 +1061,13 @@ def solve_manufactured_level_multiphenicsx(
     reference_solver.memo_requested_implementation_backend = "multiphenicsx"
     reference_solver.memo_implementation_backend = "multiphenicsx"
     reference_solver.memo_linear_solver_backend = linear_solver_backend
+    params = _resolve_frozen_iteration_parameters(
+        reference_solver,
+        parameter_update=parameter_update,
+        theta_fixed=theta_fixed,
+        mu_fixed=mu_fixed,
+        nu_fixed=nu_fixed,
+    )
     msh = _float64_mesh(reference_solver)
     reference_to_dolfinx_cells = _reference_to_dolfinx_cell_map(reference_solver, msh)
     spaces, kept_dofs, restrictions = _build_spaces(reference_solver, msh)
@@ -1033,7 +1075,12 @@ def solve_manufactured_level_multiphenicsx(
     trace_data = _build_trace_submesh(reference_solver, msh, t_offset)
     active_indicator = _active_indicator(reference_solver, msh, reference_to_dolfinx_cells)
     mixed_space = _mixed_space(reference_solver, msh)
-    problem = _build_frozen_bulk_variational_problem(reference_solver, mixed_space, active_indicator)
+    problem = _build_frozen_bulk_variational_problem(
+        reference_solver,
+        mixed_space,
+        active_indicator,
+        params=params,
+    )
     exact = problem.exact
     matrix, t_offset = _experimental_matrix(
         reference_solver,
@@ -1043,6 +1090,7 @@ def solve_manufactured_level_multiphenicsx(
         problem.jacobian_form,
         layouts,
         trace_data,
+        params=params,
     )
 
     q_bar = _background_q(reference_solver)
@@ -1104,6 +1152,10 @@ def run_manufactured_convergence_study_multiphenicsx(
     linear_solver_backend: str = "dense",
     allow_dense_fallback: bool = True,
     mesh_output_dir=None,
+    parameter_update: str = "auto",
+    theta_fixed: float | None = None,
+    mu_fixed: float | None = None,
+    nu_fixed: float | None = None,
 ) -> ManufacturedConvergenceStudy:
     levels = tuple(
         solve_manufactured_level_multiphenicsx(
@@ -1114,6 +1166,10 @@ def run_manufactured_convergence_study_multiphenicsx(
             linear_solver_backend=linear_solver_backend,
             allow_dense_fallback=allow_dense_fallback,
             mesh_output_dir=mesh_output_dir,
+            parameter_update=parameter_update,
+            theta_fixed=theta_fixed,
+            mu_fixed=mu_fixed,
+            nu_fixed=nu_fixed,
         )
         for refinement in refinements
     )

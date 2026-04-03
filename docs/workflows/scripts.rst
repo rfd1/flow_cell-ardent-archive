@@ -39,10 +39,12 @@ Convergence and Solver Runs
    * - ``scripts/run_memo_manufactured_convergence.py``
      - Primary manufactured-solution validation driver for the memo backend and
        manuscript figures.
-     - Manufactured error and rate CSVs under ``artifacts/simulations``
+     - Policy-specific manufactured error, diagnostics, iteration-history,
+       field-error, and rate CSVs under ``artifacts/simulations``
    * - ``scripts/run_flow_cell_unstructured_convergence.py``
      - Physical flow-cell mesh-sensitivity and solver-diagnostics workflow.
-     - Simulation tables and figures under ``artifacts/``
+     - Policy-specific simulation tables, CSV sidecars, and figures under
+       ``artifacts/``
 
 Plotting and Utility Scripts
 ----------------------------

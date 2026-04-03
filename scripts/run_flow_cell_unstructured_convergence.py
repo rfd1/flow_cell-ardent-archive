@@ -235,12 +235,19 @@ def _default_runtime_request() -> RuntimeRequest:
     )
 
 
+def _resolved_nu_fixed(*, policy: str, nu_fixed: float | None) -> float | None:
+    if policy != EXACT_NEWTON_NU_ONLY_POLICY:
+        return None
+    return DEFAULT_EXACT_NEWTON_NU_ONLY if nu_fixed is None else float(nu_fixed)
+
+
 def _solver_policy_suffix(*, policy: str, nu_fixed: float | None) -> str:
     if policy == DEFAULT_SOLVER_POLICY:
-        return ""
+        return "-policy=auto"
     if policy == EXACT_NEWTON_NU_ONLY_POLICY:
-        assert nu_fixed is not None
-        return f"-policy={policy}-nu={nu_fixed:.0e}"
+        resolved_nu = _resolved_nu_fixed(policy=policy, nu_fixed=nu_fixed)
+        assert resolved_nu is not None
+        return f"-policy={policy}-nu={resolved_nu:.0e}"
     raise ValueError(f"Unknown solver policy {policy!r}")
 
 
@@ -267,13 +274,14 @@ def _convergence_output_base(
     *,
     varphi: float,
     k: int,
-    policy: str,
-    nu_fixed: float | None,
-    runtime_request: RuntimeRequest,
+    policy: str = DEFAULT_SOLVER_POLICY,
+    nu_fixed: float | None = None,
+    runtime_request: RuntimeRequest | None = None,
 ) -> Path:
+    resolved_runtime_request = _default_runtime_request() if runtime_request is None else runtime_request
     suffix = _solver_policy_suffix(policy=policy, nu_fixed=nu_fixed)
-    runtime_suffix = _runtime_suffix(runtime_request)
-    return SIMULATION_DIR / f"output-flowcell-phi={varphi:0.2f}-k={k}-unstructured{suffix}{runtime_suffix}"
+    runtime_suffix = _runtime_suffix(resolved_runtime_request)
+    return ensure_dir(SIMULATION_DIR) / f"output-flowcell-phi={varphi:0.2f}-k={k}-unstructured{suffix}{runtime_suffix}"
 
 
 def convergence_refinement_window(k: int) -> tuple[int, int]:
@@ -341,7 +349,8 @@ def _controls(
             armijo=0.0,
         )
     if policy == EXACT_NEWTON_NU_ONLY_POLICY:
-        resolved_nu = DEFAULT_EXACT_NEWTON_NU_ONLY if nu_fixed is None else float(nu_fixed)
+        resolved_nu = _resolved_nu_fixed(policy=policy, nu_fixed=nu_fixed)
+        assert resolved_nu is not None
         return MemoIterationControls(
             parameter_update="fixed",
             theta_fixed=1.0,
@@ -701,13 +710,47 @@ def _cache_solved_level(solved: SolvedLevel, cache_dir: Path) -> CachedSolvedLev
     return CachedSolvedLevel(summary=summary, state_path=state_path)
 
 
+def _policy_metadata(*, policy: str) -> dict[str, str]:
+    return {
+        "policy_name": policy,
+        "solver_policy_requested": policy,
+    }
+
+
+def _parameter_update_requested(*, policy: str) -> str:
+    return "auto" if policy == DEFAULT_SOLVER_POLICY else "fixed"
+
+
+def _control_columns(
+    *,
+    policy: str,
+    controls,
+    final: dict[str, float | int | str | bool | None],
+) -> dict[str, float | str]:
+    theta_requested = final.get("theta_requested", controls.theta)
+    mu_requested = final.get("mu_requested", final.get("mu", controls.mu))
+    nu_requested = final.get("nu_requested", final.get("nu", controls.nu))
+    return {
+        "parameter_update_requested": _parameter_update_requested(policy=policy),
+        "parameter_update_applied": _parameter_update_requested(policy=policy),
+        "theta_requested": float(theta_requested),
+        "mu_requested": float(mu_requested),
+        "nu_requested": float(nu_requested),
+        "theta_applied": float(controls.theta),
+        "mu_applied": float(controls.mu),
+        "nu_applied": float(controls.nu),
+    }
+
+
 def _diagnostic_summary_rows(
     solved_levels: list[SolvedLevelSummary | SolvedLevel],
     *,
     runtime_request: RuntimeRequest,
+    policy: str,
 ) -> list[dict[str, float | int | str | bool | None]]:
     rows: list[dict[str, float | int | str | bool | None]] = []
     runtime_metadata = runtime_request.metadata()
+    policy_metadata = _policy_metadata(policy=policy)
     for solved in solved_levels:
         if isinstance(solved, SolvedLevelSummary):
             diagnostics = solved.diagnostics
@@ -742,6 +785,7 @@ def _diagnostic_summary_rows(
         rows.append(
             {
                 **runtime_metadata,
+                **policy_metadata,
                 "refinement": refinement,
                 "h-min": h_min,
                 "Nv": num_dofs,
@@ -755,9 +799,9 @@ def _diagnostic_summary_rows(
                 "fallback_to_full_newton": used_full_newton,
                 "fallback_to_memo": used_memo_fallback,
                 "theta": controls.theta,
-                "theta_requested": final.get("theta_requested", controls.theta),
                 "mu": controls.mu,
                 "nu": controls.nu,
+                **_control_columns(policy=policy, controls=controls, final=final),
                 "final_linearization": _normalized_linearization_label(final.get("linearization")),
                 "final_linear_backend_used": final.get("linear_backend_used"),
                 "final_linear_factor_solver_used": final.get("linear_factor_solver_used"),
@@ -787,9 +831,11 @@ def _diagnostic_iteration_rows(
     solved_levels: list[SolvedLevelSummary | SolvedLevel],
     *,
     runtime_request: RuntimeRequest,
+    policy: str,
 ) -> list[dict[str, float | int | str | bool | None]]:
     rows: list[dict[str, float | int | str | bool | None]] = []
     runtime_metadata = runtime_request.metadata()
+    policy_metadata = _policy_metadata(policy=policy)
     for solved in solved_levels:
         if isinstance(solved, SolvedLevelSummary):
             refinement = solved.refinement
@@ -805,15 +851,23 @@ def _diagnostic_iteration_rows(
             rows.append(
                 {
                     **runtime_metadata,
+                    **policy_metadata,
                     "refinement": refinement,
                     "h-min": h_min,
                     "Nv": num_dofs,
                     "iteration": entry.get("iteration"),
                     "linearization": _normalized_linearization_label(entry.get("linearization")),
                     "theta": entry.get("theta"),
-                    "theta_requested": entry.get("theta_requested"),
                     "mu": entry.get("mu"),
                     "nu": entry.get("nu"),
+                    "parameter_update_requested": _parameter_update_requested(policy=policy),
+                    "parameter_update_applied": _parameter_update_requested(policy=policy),
+                    "theta_requested": entry.get("theta_requested", entry.get("theta")),
+                    "mu_requested": entry.get("mu_requested", entry.get("mu")),
+                    "nu_requested": entry.get("nu_requested", entry.get("nu")),
+                    "theta_applied": entry.get("theta"),
+                    "mu_applied": entry.get("mu"),
+                    "nu_applied": entry.get("nu"),
                     "alpha": entry.get("alpha"),
                     "fnorm_before": entry.get("fnorm_before"),
                     "fnorm_after": entry.get("fnorm_after"),
@@ -840,20 +894,31 @@ def _field_error_rows(
     *,
     reference: SolvedLevelSummary | SolvedLevel,
     reports: list[tuple[SolvedLevelSummary | SolvedLevel, FieldErrorReport]],
+    policy: str,
 ) -> list[dict[str, float | int]]:
     rows: list[dict[str, float | int]] = []
     reference_h = reference.h if isinstance(reference, SolvedLevelSummary) else reference.solver.h
     reference_n = reference.num_dofs if isinstance(reference, SolvedLevelSummary) else reference.solver.num_dofs
+    policy_metadata = _policy_metadata(policy=policy)
     for solved, report in reports:
         solved_h = solved.h if isinstance(solved, SolvedLevelSummary) else solved.solver.h
         solved_n = solved.num_dofs if isinstance(solved, SolvedLevelSummary) else solved.solver.num_dofs
+        if isinstance(solved, SolvedLevelSummary):
+            final = solved.iteration_history[-1] if solved.iteration_history else {}
+            controls = solved.diagnostics["controls"]
+        else:
+            final = solved.solver.iteration_history[-1] if solved.solver.iteration_history else {}
+            diagnostics = solved.solver.solver_diagnostics(solved.state)
+            controls = diagnostics["controls"] if isinstance(diagnostics, dict) else diagnostics.controls
         row: dict[str, float | int] = {
+            **policy_metadata,
             "refinement": solved.refinement,
             "h-min": solved_h,
             "Nv": solved_n,
             "reference_refinement": reference.refinement,
             "reference_h-min": reference_h,
             "reference_Nv": reference_n,
+            **_control_columns(policy=policy, controls=controls, final=final),
         }
         row.update(report.flatten())
         rows.append(row)
@@ -865,12 +930,13 @@ def _write_diagnostics_sidecars(
     base_path: Path,
     solved_levels: list[SolvedLevelSummary | SolvedLevel],
     runtime_request: RuntimeRequest,
+    policy: str,
 ) -> tuple[str, str]:
     summary_file = base_path.with_name(f"{base_path.name}-diagnostics.csv")
     iteration_file = base_path.with_name(f"{base_path.name}-iterations.csv")
 
-    summary_rows = _diagnostic_summary_rows(solved_levels, runtime_request=runtime_request)
-    iteration_rows = _diagnostic_iteration_rows(solved_levels, runtime_request=runtime_request)
+    summary_rows = _diagnostic_summary_rows(solved_levels, runtime_request=runtime_request, policy=policy)
+    iteration_rows = _diagnostic_iteration_rows(solved_levels, runtime_request=runtime_request, policy=policy)
 
     summary_header = [
         "implementation_backend_requested",
@@ -879,6 +945,8 @@ def _write_diagnostics_sidecars(
         "iterative_fieldsplit_0_pc_type_requested",
         "iterative_fieldsplit_1_pc_type_requested",
         "pc_factor_mat_solver_type_requested",
+        "policy_name",
+        "solver_policy_requested",
         "refinement",
         "h-min",
         "Nv",
@@ -892,7 +960,14 @@ def _write_diagnostics_sidecars(
         "fallback_to_full_newton",
         "fallback_to_memo",
         "theta",
+        "parameter_update_requested",
+        "parameter_update_applied",
         "theta_requested",
+        "mu_requested",
+        "nu_requested",
+        "theta_applied",
+        "mu_applied",
+        "nu_applied",
         "mu",
         "nu",
         "final_linearization",
@@ -928,13 +1003,22 @@ def _write_diagnostics_sidecars(
         "iterative_fieldsplit_0_pc_type_requested",
         "iterative_fieldsplit_1_pc_type_requested",
         "pc_factor_mat_solver_type_requested",
+        "policy_name",
+        "solver_policy_requested",
         "refinement",
         "h-min",
         "Nv",
         "iteration",
         "linearization",
         "theta",
+        "parameter_update_requested",
+        "parameter_update_applied",
         "theta_requested",
+        "mu_requested",
+        "nu_requested",
+        "theta_applied",
+        "mu_applied",
+        "nu_applied",
         "mu",
         "nu",
         "alpha",
@@ -968,16 +1052,27 @@ def _write_field_error_sidecar(
     base_path: Path,
     reference: SolvedLevelSummary | SolvedLevel,
     reports: list[tuple[SolvedLevelSummary | SolvedLevel, FieldErrorReport]],
+    policy: str,
 ) -> str:
     file_name = base_path.with_name(f"{base_path.name}-field-errors.csv")
-    rows = _field_error_rows(reference=reference, reports=reports)
+    rows = _field_error_rows(reference=reference, reports=reports, policy=policy)
     header = [
+        "policy_name",
+        "solver_policy_requested",
         "refinement",
         "h-min",
         "Nv",
         "reference_refinement",
         "reference_h-min",
         "reference_Nv",
+        "parameter_update_requested",
+        "parameter_update_applied",
+        "theta_requested",
+        "mu_requested",
+        "nu_requested",
+        "theta_applied",
+        "mu_applied",
+        "nu_applied",
         "q_total_abs",
         "q_total_ref",
         "q_total_rel",
@@ -1041,7 +1136,7 @@ def write_convergence_csv(
     params.scale()
 
     with tempfile.TemporaryDirectory(
-        dir=SIMULATION_DIR,
+        dir=ensure_dir(SIMULATION_DIR),
         prefix=f"{base_path.name}-state-cache-",
     ) as cache_dir_name:
         cache_dir = Path(cache_dir_name)
@@ -1125,8 +1220,14 @@ def write_convergence_csv(
         base_path=base_path,
         solved_levels=diagnostic_levels,
         runtime_request=resolved_runtime_request,
+        policy=policy,
     )
-    _write_field_error_sidecar(base_path=base_path, reference=reference_summary, reports=error_reports)
+    _write_field_error_sidecar(
+        base_path=base_path,
+        reference=reference_summary,
+        reports=error_reports,
+        policy=policy,
+    )
     return str(file_name)
 
 
@@ -1242,6 +1343,7 @@ def main() -> None:
         runtime_suffix = _runtime_suffix(runtime_request)
         build_manuscript_plots(
             file_template=f"output-flowcell-phi={args.varphi:0.2f}-k={{k}}-unstructured{suffix}{runtime_suffix}.csv",
+            output_template=f"convergence-flow-cell-varphi{args.varphi:0.2f}-k={{k}}-all{suffix}{runtime_suffix}.png",
             ks=ks,
         )
 

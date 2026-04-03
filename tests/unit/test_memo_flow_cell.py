@@ -311,6 +311,7 @@ def test_convergence_script_writes_diagnostics_sidecars(tmp_path) -> None:
             linear_backend="iterative",
             iterative_preconditioner_preset="q-jacobi-w-ilu",
         ),
+        policy=convergence.DEFAULT_SOLVER_POLICY,
     )
 
     with Path(summary_file).open(newline="", encoding="utf-8") as handle:
@@ -319,10 +320,15 @@ def test_convergence_script_writes_diagnostics_sidecars(tmp_path) -> None:
         iteration_rows = list(csv.DictReader(handle))
 
     assert len(summary_rows) == 1
+    assert summary_rows[0]["policy_name"] == convergence.DEFAULT_SOLVER_POLICY
     assert summary_rows[0]["implementation_backend_requested"] == "multiphenicsx"
     assert summary_rows[0]["linear_backend_requested"] == "iterative"
     assert summary_rows[0]["iterative_fieldsplit_0_pc_type_requested"] == "jacobi"
     assert summary_rows[0]["iterative_fieldsplit_1_pc_type_requested"] == "ilu"
+    assert summary_rows[0]["parameter_update_requested"] == "auto"
+    assert summary_rows[0]["theta_applied"] == "1.0"
+    assert summary_rows[0]["mu_requested"] == "0.0"
+    assert summary_rows[0]["nu_requested"] == "0.0"
     assert summary_rows[0]["used_full_newton"] == "True"
     assert summary_rows[0]["used_memo_fallback"] == "True"
     assert summary_rows[0]["fallback_to_full_newton"] == "True"
@@ -331,7 +337,10 @@ def test_convergence_script_writes_diagnostics_sidecars(tmp_path) -> None:
     assert summary_rows[0]["final_linear_backend_used"] == "dense"
     assert summary_rows[0]["final_linear_solve_retry_used"] == "True"
     assert len(iteration_rows) == 2
+    assert iteration_rows[0]["policy_name"] == convergence.DEFAULT_SOLVER_POLICY
+    assert iteration_rows[0]["parameter_update_requested"] == "auto"
     assert iteration_rows[0]["linearization"] == "full_newton"
+    assert iteration_rows[1]["theta_applied"] == "0.1"
     assert iteration_rows[1]["linearization"] == "memo_fallback"
     assert iteration_rows[1]["linear_ksp_reason_name"] == "CONVERGED_ITS"
 
@@ -358,6 +367,16 @@ def test_convergence_script_writes_field_error_sidecar(tmp_path) -> None:
     class FakeSolver:
         h = 0.125
         num_dofs = 42
+        iteration_history = []
+
+        @staticmethod
+        def solver_diagnostics(_state):
+            class Controls:
+                theta = 1.0
+                mu = 0.0
+                nu = 1.0e-3
+
+            return {"controls": Controls()}
 
     reference = convergence.SolvedLevel(refinement=2, solver=FakeSolver(), state=None)
     solved = convergence.SolvedLevel(refinement=0, solver=FakeSolver(), state=None)
@@ -366,12 +385,14 @@ def test_convergence_script_writes_field_error_sidecar(tmp_path) -> None:
         base_path=tmp_path / "output-flowcell-phi=0.10-k=1-unstructured",
         reference=reference,
         reports=[(solved, report)],
+        policy=convergence.EXACT_NEWTON_NU_ONLY_POLICY,
     )
 
     with Path(file_name).open(newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
 
     assert len(rows) == 1
+    assert rows[0]["policy_name"] == convergence.EXACT_NEWTON_NU_ONLY_POLICY
     assert rows[0]["reference_refinement"] == "2"
     assert rows[0]["q_total_abs"] == "15.0"
     assert rows[0]["P_rel"] == "0.5"

@@ -52,6 +52,9 @@ _FIELD_COLORS = {
 DEFAULT_IMPLEMENTATION_BACKEND = "multiphenicsx"
 DEFAULT_LINEAR_BACKEND = "dense"
 DEFAULT_ITERATIVE_PRECONDITIONER_PRESET = "default"
+DEFAULT_SOLVER_POLICY = "auto"
+EXACT_NEWTON_NU_ONLY_POLICY = "exact-newton-nu-only"
+DEFAULT_EXACT_NEWTON_NU_ONLY = 1.0e-3
 
 
 def _safe_token(value: str) -> str:
@@ -84,11 +87,29 @@ def _runtime_suffix(
     return "" if not parts else "-" + "-".join(parts)
 
 
+def _resolved_nu_fixed(*, policy: str, nu_fixed: float | None) -> float | None:
+    if policy != EXACT_NEWTON_NU_ONLY_POLICY:
+        return None
+    return DEFAULT_EXACT_NEWTON_NU_ONLY if nu_fixed is None else float(nu_fixed)
+
+
+def _solver_policy_suffix(*, policy: str, nu_fixed: float | None) -> str:
+    if policy == DEFAULT_SOLVER_POLICY:
+        return "-policy=auto"
+    if policy == EXACT_NEWTON_NU_ONLY_POLICY:
+        resolved_nu = _resolved_nu_fixed(policy=policy, nu_fixed=nu_fixed)
+        assert resolved_nu is not None
+        return f"-policy={policy}-nu={resolved_nu:.0e}"
+    raise ValueError(f"Unknown solver policy {policy!r}")
+
+
 def _output_base(
     *,
     kind: str,
     varphi: float,
     k: int,
+    policy: str,
+    nu_fixed: float | None,
     implementation_backend: str,
     linear_backend: str,
     iterative_preconditioner_preset: str,
@@ -98,6 +119,7 @@ def _output_base(
     allow_dense_fallback: bool,
 ) -> Path:
     fallback_tag = "allow-dense-fallback" if allow_dense_fallback else "no-dense-fallback"
+    policy_suffix = _solver_policy_suffix(policy=policy, nu_fixed=nu_fixed)
     runtime_suffix = _runtime_suffix(
         implementation_backend=implementation_backend,
         linear_backend=linear_backend,
@@ -108,7 +130,7 @@ def _output_base(
     )
     return SIMULATION_DIR / (
         f"output-memo-manufactured-{kind}-phi={varphi:0.2f}"
-        f"-k={k}-linear={linear_backend}-{fallback_tag}{runtime_suffix}"
+        f"-k={k}{policy_suffix}-linear={linear_backend}-{fallback_tag}{runtime_suffix}"
     )
 
 
@@ -117,6 +139,8 @@ def _default_level_csv(
     kind: str,
     varphi: float,
     k: int,
+    policy: str,
+    nu_fixed: float | None,
     implementation_backend: str,
     linear_backend: str,
     iterative_preconditioner_preset: str,
@@ -129,6 +153,8 @@ def _default_level_csv(
         kind=kind,
         varphi=varphi,
         k=k,
+        policy=policy,
+        nu_fixed=nu_fixed,
         implementation_backend=implementation_backend,
         linear_backend=linear_backend,
         iterative_preconditioner_preset=iterative_preconditioner_preset,
@@ -145,6 +171,8 @@ def _default_rates_csv(
     kind: str,
     varphi: float,
     k: int,
+    policy: str,
+    nu_fixed: float | None,
     implementation_backend: str,
     linear_backend: str,
     iterative_preconditioner_preset: str,
@@ -157,6 +185,8 @@ def _default_rates_csv(
         kind=kind,
         varphi=varphi,
         k=k,
+        policy=policy,
+        nu_fixed=nu_fixed,
         implementation_backend=implementation_backend,
         linear_backend=linear_backend,
         iterative_preconditioner_preset=iterative_preconditioner_preset,
@@ -173,6 +203,8 @@ def _default_output_path(
     kind: str,
     varphi: float,
     k: int,
+    policy: str,
+    nu_fixed: float | None,
     implementation_backend: str,
     linear_backend: str,
     iterative_preconditioner_preset: str,
@@ -182,6 +214,7 @@ def _default_output_path(
     allow_dense_fallback: bool,
 ) -> Path:
     fallback_tag = "allow-dense-fallback" if allow_dense_fallback else "no-dense-fallback"
+    policy_suffix = _solver_policy_suffix(policy=policy, nu_fixed=nu_fixed)
     runtime_suffix = _runtime_suffix(
         implementation_backend=implementation_backend,
         linear_backend=linear_backend,
@@ -192,7 +225,7 @@ def _default_output_path(
     )
     return FIGURE_DIR / (
         f"convergence-memo-manufactured-{kind}-phi={varphi:0.2f}"
-        f"-k={k}-linear={linear_backend}-{fallback_tag}{runtime_suffix}.png"
+        f"-k={k}{policy_suffix}-linear={linear_backend}-{fallback_tag}{runtime_suffix}.png"
     )
 
 
@@ -297,6 +330,12 @@ def main() -> None:
     )
     parser.add_argument("--varphi", type=float, default=0.1)
     parser.add_argument(
+        "--solver-policy",
+        choices=(DEFAULT_SOLVER_POLICY, EXACT_NEWTON_NU_ONLY_POLICY),
+        default=DEFAULT_SOLVER_POLICY,
+    )
+    parser.add_argument("--nu-fixed", type=float, default=DEFAULT_EXACT_NEWTON_NU_ONLY)
+    parser.add_argument(
         "--implementation-backend",
         choices=("reference", "multiphenicsx"),
         default=DEFAULT_IMPLEMENTATION_BACKEND,
@@ -361,6 +400,8 @@ def main() -> None:
                 kind=kind,
                 varphi=args.varphi,
                 k=k,
+                policy=args.solver_policy,
+                nu_fixed=args.nu_fixed,
                 implementation_backend=args.implementation_backend,
                 linear_backend=args.linear_backend,
                 iterative_preconditioner_preset=args.iterative_pc_preset,
@@ -373,6 +414,8 @@ def main() -> None:
                 kind=kind,
                 varphi=args.varphi,
                 k=k,
+                policy=args.solver_policy,
+                nu_fixed=args.nu_fixed,
                 implementation_backend=args.implementation_backend,
                 linear_backend=args.linear_backend,
                 iterative_preconditioner_preset=args.iterative_pc_preset,
@@ -387,6 +430,8 @@ def main() -> None:
                     kind=kind,
                     varphi=args.varphi,
                     k=k,
+                    policy=args.solver_policy,
+                    nu_fixed=args.nu_fixed,
                     implementation_backend=args.implementation_backend,
                     linear_backend=args.linear_backend,
                     iterative_preconditioner_preset=args.iterative_pc_preset,

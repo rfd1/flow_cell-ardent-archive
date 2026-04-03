@@ -345,3 +345,170 @@ This plan is intended to drive the still-open items in
   primarily to Gate 3, Gate 4 if needed, and the manuscript selection rule.
 - The regression and script-facing parts of the test plan map primarily to
   Gate 1, Gate 2, Gate 3, and the deliverables listed above.
+
+## Agent Prompts
+
+The following prompts are designed to be sent one at a time to a coding agent.
+Each prompt is self-contained and assumes the repository is available at its
+current state. Work the gates in order; do not proceed to a later gate until
+the earlier one is closed.
+
+### Gate 1 Prompt: Baseline Lock And Artifact Naming
+
+```
+Context: This repository implements a 2D two-phase flow-cell solver whose
+primary public API is `MemoFlowCell` in `src/flowcell/memo_flow_cell.py`.
+The manuscript-facing workflows live in `scripts/run_memo_manufactured_convergence.py`
+and `scripts/run_flow_cell_unstructured_convergence.py`.
+
+Task: Close Gate 1 from `REGULARIZATION_EXPERIMENT_PLAN.md`.
+
+Required changes:
+1. Ensure `scripts/run_flow_cell_unstructured_convergence.py` and
+   `scripts/run_memo_manufactured_convergence.py` support a `--solver-policy`
+   argument that accepts at least `auto` and `exact-newton-nu-only`, and that
+   each policy writes output artifacts with policy-specific names so that
+   comparison runs cannot overwrite each other.
+2. Verify that each run produces three traceable output files per (k, policy)
+   pair: a diagnostics CSV, an iteration-history CSV, and a field-error CSV.
+3. Add or update any integration smoke test that confirms the artifact naming
+   contract without running a full convergence sweep (use a tiny mesh and a
+   single refinement level).
+
+Exit condition: each compared policy can be traced from script inputs to
+stable artifact names, and the artifact set is sufficient to build the common
+scorecard without guessing which run produced which figure or table.
+```
+
+### Gate 2 Prompt: Performance Gate
+
+```
+Context: This repository implements a 2D two-phase flow-cell solver. The
+primary public API is `MemoFlowCell` in `src/flowcell/memo_flow_cell.py`. The
+manuscript-facing workflows are `scripts/run_memo_manufactured_convergence.py`
+and `scripts/run_flow_cell_unstructured_convergence.py`. Gate 1 is closed:
+policy-specific artifact names are stable.
+
+Task: Close Gate 2 from `REGULARIZATION_EXPERIMENT_PLAN.md`.
+
+Required changes:
+1. Confirm that both manuscript-facing scripts expose `--linear-backend`,
+   `--implementation-backend`, and related preconditioner arguments at the CLI
+   level and pass them through to the solver.
+2. Add wall-clock time and peak resident memory (or a stable proxy) to the
+   per-level diagnostics CSV written by both scripts.
+3. Add a reproducible smoke benchmark or integration test that records time and
+   memory for at least the `dense` backend on the manufactured study at a
+   single coarse refinement level (k=1, refinement=0).
+4. Document the sparse-direct path and its allowed dense fallback behavior in
+   the script docstrings or a short inline comment.
+
+Exit condition: both workflows accept documented backend and preconditioner
+inputs; at least one supported configuration can reach a meaningful refinement
+or k window; runtime and memory diagnostics appear beside the regularization
+policy outputs.
+```
+
+### Gate 3 Prompt: Existing-Control Comparison
+
+```
+Context: This repository implements a 2D two-phase flow-cell solver. The
+primary public API is `MemoFlowCell` in `src/flowcell/memo_flow_cell.py`. The
+manuscript-facing workflows are `scripts/run_memo_manufactured_convergence.py`
+and `scripts/run_flow_cell_unstructured_convergence.py`. Gates 1 and 2 are
+closed.
+
+Task: Close Gate 3 from `REGULARIZATION_EXPERIMENT_PLAN.md`.
+
+Required changes:
+1. Run the required policy set (`auto`, `exact-newton-nu-only`, and
+   `exact-newton-mu-nu` if needed) on both problem suites (manufactured frozen
+   benchmark with k=1,2,3 and the unstructured physical flow-cell study with
+   k=1,2,3) and write the results to policy-specific artifact files.
+2. Produce the Stage-3 policy-comparison table as a CSV with the columns
+   listed in the `Common Scorecard And Output Contract` section of
+   `REGULARIZATION_EXPERIMENT_PLAN.md`. One row per (policy, problem suite,
+   k) combination.
+3. Add a smoke integration test that validates the required scorecard columns
+   are present in the manufactured and physical-study CSV outputs for at least
+   one policy and k=1.
+4. If any policy fails required runs, record the named failure class in the
+   comparison table and explain in a short note whether Gate 4 should open.
+
+Exit condition: the Stage-3 policy-comparison table exists for the required
+policy-and-problem pairs; either one existing-control policy is selected as
+the manuscript path or a named failure class is recorded that opens Gate 4.
+```
+
+### Gate 4 Prompt: Tau Escalation (Only If Gate 3 Produces A Named Failure)
+
+```
+Context: This repository implements a 2D two-phase flow-cell solver. Gate 3
+from `REGULARIZATION_EXPERIMENT_PLAN.md` has produced a named failure class
+that existing controls (`theta`, `mu`, `nu`) cannot resolve. The failure class
+must be one of: `trace-margin failure` or `linear conditioning or
+preconditioner failure`. Any other failure class routes back to an earlier
+gate rather than opening Gate 4.
+
+Task: Close Gate 4 from `REGULARIZATION_EXPERIMENT_PLAN.md`.
+
+Required changes:
+1. Extend `MemoIterationControls` in `src/flowcell/memo_flow_cell.py` with a
+   `tau` field (bulk Jacobian mass shift, default 0.0).
+2. Add the Jacobian-only bulk mass or Tikhonov term on the active memo `q`
+   block in the relevant assembly or solve path.
+3. Record `tau` in diagnostics, policy outputs, and the policy-comparison
+   table.
+4. Implement and test at least `exact-newton-tau-nu` and
+   `exact-newton-tau-mu-nu` policies using the new `tau` parameter.
+5. Keep `tau` off by default (tau=0.0) unless a tested policy explicitly
+   requests it.
+6. Update the Gate-3 policy-comparison table to include the `tau`-based
+   results and record the outcome.
+
+Exit condition: `tau` is either rejected as unnecessary (record this) or
+selected with a named trigger, supporting artifacts, and a manuscript rationale
+that explains why simpler controls were insufficient.
+```
+
+### Manufactured Convergence Multi-k Prompt
+
+```
+Context: This repository implements a 2D two-phase flow-cell solver. The
+manuscript validation path uses
+`scripts/run_memo_manufactured_convergence.py` to measure convergence rates
+for the frozen manufactured benchmark. The script now accepts `--ks` (a
+comma-separated list of manuscript k-values, e.g. `--ks 1,2,3`) so that
+degrees k=1, k=2, and k=3 can be run in a single invocation.
+
+Task: Run the manufactured frozen-linearization convergence sweep for k=1, 2,
+and 3 and produce the corresponding CSV outputs.
+
+Commands:
+```
+python scripts/run_memo_manufactured_convergence.py \
+    --kind frozen \
+    --ks 1,2,3 \
+    --N 1 \
+    --refinement-min 0 \
+    --refinement-max 3 \
+    --linear-backend dense
+```
+
+Then plot the results for each k:
+```
+python scripts/plot_memo_manufactured.py \
+    --kind frozen \
+    --ks 1,2,3
+```
+
+Expected outputs:
+- `artifacts/simulations/output-memo-manufactured-frozen-phi=0.10-k=1-linear=dense-allow-dense-fallback.csv`
+- `artifacts/simulations/output-memo-manufactured-frozen-phi=0.10-k=1-linear=dense-allow-dense-fallback-rates.csv`
+- (and analogous files for k=2 and k=3)
+- `artifacts/figures/output-memo-manufactured-frozen-phi=0.10-k=1-linear=dense-allow-dense-fallback.png`
+- (and analogous files for k=2 and k=3)
+
+Check that the convergence rates in the `-rates.csv` files are positive and
+consistent with the expected O(h^k) or O(h^{k+1}) behaviour for each field.
+```

@@ -290,7 +290,11 @@ def plot_manufactured_convergence(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--kind", choices=("frozen", "nonlinear", "both"), default="frozen")
-    parser.add_argument("--k", type=int, default=1)
+    parser.add_argument(
+        "--ks",
+        default="1",
+        help="Comma-separated manuscript k-values. Example: --ks 1,2,3.",
+    )
     parser.add_argument("--varphi", type=float, default=0.1)
     parser.add_argument(
         "--implementation-backend",
@@ -311,19 +315,28 @@ def main() -> None:
         "--level-csv",
         type=Path,
         default=None,
-        help="Optional per-level CSV path. By default the script resolves the standard artifacts/simulations filename.",
+        help=(
+            "Optional per-level CSV path. Only valid when a single k-value is given. "
+            "By default the script resolves the standard artifacts/simulations filename."
+        ),
     )
     parser.add_argument(
         "--rates-csv",
         type=Path,
         default=None,
-        help="Optional per-field rates CSV path. By default the script resolves the standard artifacts/simulations filename.",
+        help=(
+            "Optional per-field rates CSV path. Only valid when a single k-value is given. "
+            "By default the script resolves the standard artifacts/simulations filename."
+        ),
     )
     parser.add_argument(
         "--output",
         type=Path,
         default=None,
-        help="Optional output figure path. By default the script writes under artifacts/figures/.",
+        help=(
+            "Optional output figure path. Only valid when a single k-value is given. "
+            "By default the script writes under artifacts/figures/."
+        ),
     )
     parser.add_argument(
         "--title",
@@ -334,37 +347,13 @@ def main() -> None:
 
     allow_dense_fallback = not args.no_dense_fallback
     kinds = ("frozen", "nonlinear") if args.kind == "both" else (args.kind,)
+    ks = tuple(int(value.strip()) for value in args.ks.split(",") if value.strip())
     for kind in kinds:
-        level_csv = args.level_csv or _default_level_csv(
-            kind=kind,
-            varphi=args.varphi,
-            k=args.k,
-            implementation_backend=args.implementation_backend,
-            linear_backend=args.linear_backend,
-            iterative_preconditioner_preset=args.iterative_pc_preset,
-            iterative_q_pc_type=args.iterative_q_pc_type,
-            iterative_w_pc_type=args.iterative_w_pc_type,
-            factor_solver_type=args.factor_solver_type,
-            allow_dense_fallback=allow_dense_fallback,
-        )
-        rate_csv = args.rates_csv or _default_rates_csv(
-            kind=kind,
-            varphi=args.varphi,
-            k=args.k,
-            implementation_backend=args.implementation_backend,
-            linear_backend=args.linear_backend,
-            iterative_preconditioner_preset=args.iterative_pc_preset,
-            iterative_q_pc_type=args.iterative_q_pc_type,
-            iterative_w_pc_type=args.iterative_w_pc_type,
-            factor_solver_type=args.factor_solver_type,
-            allow_dense_fallback=allow_dense_fallback,
-        )
-        output = args.output
-        if output is None:
-            output = _default_output_path(
+        for k in ks:
+            level_csv = args.level_csv or _default_level_csv(
                 kind=kind,
                 varphi=args.varphi,
-                k=args.k,
+                k=k,
                 implementation_backend=args.implementation_backend,
                 linear_backend=args.linear_backend,
                 iterative_preconditioner_preset=args.iterative_pc_preset,
@@ -373,16 +362,42 @@ def main() -> None:
                 factor_solver_type=args.factor_solver_type,
                 allow_dense_fallback=allow_dense_fallback,
             )
-        elif args.kind == "both":
-            output = output.with_name(f"{output.stem}-{kind}{output.suffix or '.png'}")
-        figure = plot_manufactured_convergence(
-            kind=kind,
-            level_csv=level_csv,
-            rate_csv=rate_csv,
-            output=output,
-            title=args.title,
-        )
-        print(f"Wrote {figure}")
+            rate_csv = args.rates_csv or _default_rates_csv(
+                kind=kind,
+                varphi=args.varphi,
+                k=k,
+                implementation_backend=args.implementation_backend,
+                linear_backend=args.linear_backend,
+                iterative_preconditioner_preset=args.iterative_pc_preset,
+                iterative_q_pc_type=args.iterative_q_pc_type,
+                iterative_w_pc_type=args.iterative_w_pc_type,
+                factor_solver_type=args.factor_solver_type,
+                allow_dense_fallback=allow_dense_fallback,
+            )
+            output = args.output
+            if output is None:
+                output = _default_output_path(
+                    kind=kind,
+                    varphi=args.varphi,
+                    k=k,
+                    implementation_backend=args.implementation_backend,
+                    linear_backend=args.linear_backend,
+                    iterative_preconditioner_preset=args.iterative_pc_preset,
+                    iterative_q_pc_type=args.iterative_q_pc_type,
+                    iterative_w_pc_type=args.iterative_w_pc_type,
+                    factor_solver_type=args.factor_solver_type,
+                    allow_dense_fallback=allow_dense_fallback,
+                )
+            elif args.kind == "both":
+                output = output.with_name(f"{output.stem}-{kind}{output.suffix or '.png'}")
+            figure = plot_manufactured_convergence(
+                kind=kind,
+                level_csv=level_csv,
+                rate_csv=rate_csv,
+                output=output,
+                title=args.title,
+            )
+            print(f"Wrote {figure}")
 
 
 if __name__ == "__main__":

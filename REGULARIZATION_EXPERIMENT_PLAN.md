@@ -560,7 +560,14 @@ or k window; runtime and memory diagnostics appear beside the regularization
 policy outputs.
 ```
 
-### Gate 3 Prompt: Existing-Control Comparison
+### Gate 3 Prompts: Existing-Control Comparison
+
+Gate 3 requires long-running simulations (7 policies × 2 problem suites × 3
+k-values = 42 runs) that may span multiple agent sessions. The work is split
+into four sequential sub-prompts. Run them in order; each depends on the
+outputs of the previous one.
+
+#### Gate 3a Prompt: Policy-Sweep Infrastructure
 
 ```
 Context: This repository implements a 2D two-phase flow-cell solver. The
@@ -569,6 +576,109 @@ manuscript-facing workflows are `scripts/run_memo_manufactured_convergence.py`
 and `scripts/run_flow_cell_unstructured_convergence.py`. Gates 1 and 2 are
 closed.
 
+Task: Build the policy-sweep infrastructure needed for Gate 3 comparison runs.
+
+Required changes:
+1. Add a `--solver-policy` argument to both manuscript-facing scripts that
+   accepts one of: `auto`, `exact-newton-nu-1e-2`, `exact-newton-nu-1e-3`,
+   `exact-newton-nu-1e-4`, `exact-newton-mu-nu`, `memo-theta-nu`,
+   `stress-unregularized`. The argument should set the solver's theta, mu, nu,
+   and parameter_update mode according to the policy table in
+   `REGULARIZATION_EXPERIMENT_PLAN.md`.
+2. Ensure each script writes output artifacts with policy-specific names so
+   that comparison runs cannot overwrite each other (e.g., include the policy
+   name in the output CSV filename or directory).
+3. Add scorecard CSV output that includes the columns listed in the
+   `Common Scorecard And Output Contract` section of
+   `REGULARIZATION_EXPERIMENT_PLAN.md`, including per-iterate margin
+   diagnostics (`min_delta_G`, `min_delta_tilde_S_nu`,
+   `margins_all_positive`, `hypothesis_verifiable`) and NK convergence
+   diagnostics (`residual_contraction_ratios`, `observed_convergence_order`,
+   `nk_convergence_observed`, `nk_story_viable`).
+4. Add a smoke integration test that runs a single policy (`auto`) on k=1
+   at a coarse refinement level and validates that the required scorecard
+   columns are present in the CSV output.
+
+Exit condition: both scripts accept `--solver-policy`, write policy-specific
+artifacts, produce scorecard CSVs with all required columns, and the smoke
+test passes.
+```
+
+#### Gate 3b Prompt: Manufactured Benchmark Runs
+
+```
+Context: This repository implements a 2D two-phase flow-cell solver. Gate 3a
+infrastructure is in place: `scripts/run_memo_manufactured_convergence.py`
+accepts `--solver-policy` and writes policy-specific scorecard CSVs.
+
+Task: Run the full policy set on the manufactured frozen benchmark.
+
+Required runs (7 policies × k=1,2,3):
+  python scripts/run_memo_manufactured_convergence.py --kind frozen --ks 1,2,3 \
+    --solver-policy auto --linear-backend dense
+  python scripts/run_memo_manufactured_convergence.py --kind frozen --ks 1,2,3 \
+    --solver-policy exact-newton-nu-1e-2 --linear-backend dense
+  python scripts/run_memo_manufactured_convergence.py --kind frozen --ks 1,2,3 \
+    --solver-policy exact-newton-nu-1e-3 --linear-backend dense
+  python scripts/run_memo_manufactured_convergence.py --kind frozen --ks 1,2,3 \
+    --solver-policy exact-newton-nu-1e-4 --linear-backend dense
+  python scripts/run_memo_manufactured_convergence.py --kind frozen --ks 1,2,3 \
+    --solver-policy exact-newton-mu-nu --linear-backend dense
+  python scripts/run_memo_manufactured_convergence.py --kind frozen --ks 1,2,3 \
+    --solver-policy memo-theta-nu --linear-backend dense
+  python scripts/run_memo_manufactured_convergence.py --kind frozen --ks 1,2,3 \
+    --solver-policy stress-unregularized --linear-backend dense
+
+If any run fails, record the named failure class but continue with the
+remaining policies. Do not treat margin violations or poor convergence as
+run failures — record them in the scorecard.
+
+Exit condition: all 7 policy runs have completed (or their failure class is
+recorded), and the scorecard CSVs are saved in the artifact directory.
+```
+
+#### Gate 3c Prompt: Physical-Study Runs
+
+```
+Context: This repository implements a 2D two-phase flow-cell solver. Gate 3a
+infrastructure is in place. Gate 3b manufactured runs are complete.
+
+Task: Run the full policy set on the unstructured physical flow-cell study.
+
+Required runs (7 policies × k=1,2,3):
+  python scripts/run_flow_cell_unstructured_convergence.py --ks 1,2,3 \
+    --solver-policy auto --linear-backend dense
+  python scripts/run_flow_cell_unstructured_convergence.py --ks 1,2,3 \
+    --solver-policy exact-newton-nu-1e-2 --linear-backend dense
+  python scripts/run_flow_cell_unstructured_convergence.py --ks 1,2,3 \
+    --solver-policy exact-newton-nu-1e-3 --linear-backend dense
+  python scripts/run_flow_cell_unstructured_convergence.py --ks 1,2,3 \
+    --solver-policy exact-newton-nu-1e-4 --linear-backend dense
+  python scripts/run_flow_cell_unstructured_convergence.py --ks 1,2,3 \
+    --solver-policy exact-newton-mu-nu --linear-backend dense
+  python scripts/run_flow_cell_unstructured_convergence.py --ks 1,2,3 \
+    --solver-policy memo-theta-nu --linear-backend dense
+  python scripts/run_flow_cell_unstructured_convergence.py --ks 1,2,3 \
+    --solver-policy stress-unregularized --linear-backend dense
+
+These runs may be significantly longer than the manufactured benchmark.
+If a single policy run exceeds available time, record partial results and
+note the incomplete run for a follow-up session. If any run fails, record
+the named failure class but continue with the remaining policies.
+
+Exit condition: all 7 policy runs have completed (or their failure class
+and any partial results are recorded), and the scorecard CSVs are saved in
+the artifact directory.
+```
+
+#### Gate 3d Prompt: Comparison Table And Policy Selection
+
+```
+Context: This repository implements a 2D two-phase flow-cell solver.
+Gates 3b and 3c have produced scorecard CSVs for all 7 policies on both
+the manufactured benchmark and the physical study (or recorded failure
+classes for runs that could not complete).
+
 The well-posedness theorem (Theorem 3.1 in memo-new-linearization.tex)
 requires three positive margins on each iterate:
   - delta_G = gamma_G - B_G > 0  (gas coercivity)
@@ -576,39 +686,16 @@ requires three positive margins on each iterate:
     (trace-coupled saturation margin; larger nu makes this easier to satisfy)
   - (1-kappa)*nu > 0  (trace penalty bound)
 
-The solver already computes and records these margins in its per-iterate
-diagnostics (see `_parameter_update_diagnostics()` in solve.py). The goal is
-to find the policy that supports the full theory-to-computation loop: both
-linearized well-posedness under checkable hypotheses, AND nonlinear
-convergence consistent with a Newton–Kantorovich or local contraction result.
-
-The solver also records per-iterate residual norms (`fnorm_before`,
-`fnorm_after`), step norms, and line-search diagnostics. These allow
-computing residual contraction ratios r_k = ||F(x_{k+1})|| / ||F(x_k)||
-and estimating the observed convergence order — key diagnostics for
-evaluating whether the nonlinear iteration admits a clean NK story.
-
-Task: Close Gate 3 from `REGULARIZATION_EXPERIMENT_PLAN.md`.
+Task: Assemble the Gate 3 comparison table and make a selection
+recommendation.
 
 Required changes:
-1. Run the full constant-parameter policy set from the Policy Hierarchy table
-   on both problem suites (manufactured frozen benchmark with k=1,2,3 and the
-   unstructured physical flow-cell study with k=1,2,3):
-   - `auto` (adaptive baseline)
-   - `exact-newton-nu-1e-2` (theta=1, mu=0, nu=1e-2)
-   - `exact-newton-nu-1e-3` (theta=1, mu=0, nu=1e-3)
-   - `exact-newton-nu-1e-4` (theta=1, mu=0, nu=1e-4)
-   - `exact-newton-mu-nu`   (theta=1, mu=1e-2, nu=1e-3)
-   - `memo-theta-nu`        (theta=0.5, mu=0, nu=1e-3)
-   - `stress-unregularized` (theta=1, mu=0, nu=0) — diagnostic only
-   Write results to policy-specific artifact files.
+1. For each policy, extract or confirm the per-iterate margin diagnostics:
+   `min_delta_G`, `min_delta_tilde_S_nu`, `margins_all_positive`, and
+   `hypothesis_verifiable` (true if all three Theorem 3.1 margins were
+   positive on every iterate).
 
-2. For each policy, extract the per-iterate margin diagnostics and record in
-   the scorecard: `min_delta_G`, `min_delta_tilde_S_nu`,
-   `margins_all_positive`, and `hypothesis_verifiable` (true if all three
-   Theorem 3.1 margins were positive on every iterate).
-
-3. For each policy, compute and record nonlinear convergence diagnostics:
+2. For each policy, compute or confirm nonlinear convergence diagnostics:
    - `residual_contraction_ratios`: per-iterate r_k = ||F(x_{k+1})|| / ||F(x_k)||
    - `observed_convergence_order`: estimated from the last 3+ iterates using
      the standard formula p ≈ log(||r_{k+1}||/||r_k||) / log(||r_k||/||r_{k-1}||)
@@ -619,21 +706,17 @@ Required changes:
    - `nk_story_viable`: true if `hypothesis_verifiable = true` AND
      `nk_convergence_observed = true`
 
-4. Produce the Stage-3 policy-comparison table as a CSV with the columns
+3. Produce the Stage-3 policy-comparison table as a CSV with the columns
    listed in the `Common Scorecard And Output Contract` section of
    `REGULARIZATION_EXPERIMENT_PLAN.md`. One row per (policy, problem suite,
    k) combination.
 
-5. Add a smoke integration test that validates the required scorecard columns
-   (including the margin and NK columns) are present in the CSV outputs for
-   at least one policy and k=1.
+4. If any policy could not be run (failure class recorded in 3b/3c), include
+   it in the table with the failure class noted. If well-posedness margins
+   were violated, record `hypothesis_verifiable = false`. If convergence was
+   poor, record `nk_story_viable = false`. Neither is a run failure.
 
-6. If any policy fails required runs, record the named failure class in the
-   comparison table. If the well-posedness margins are violated on the
-   computed iterates for a policy, record `hypothesis_verifiable = false` but
-   do not treat this as a run failure — it means the policy is not suitable
-   for the manuscript theorem story. Similarly, poor nonlinear convergence
-   is recorded as `nk_story_viable = false`, not as a failure.
+5. Write a short recommendation note naming the selected policy and why.
 
 Exit condition: the Stage-3 policy-comparison table exists for all
 policy-and-problem pairs; among the policies with `nk_story_viable = true`,

@@ -83,16 +83,16 @@ frozen subproblem, not as the main explanation of the active computed states.
   while the fieldsplit-GMRES route is described as performance-track work until
   the regularization performance gate closes.
 - [x] Flip the default implementation backend to `multiphenicsx`; direct-solve
-  (dense and sparse) parity is green for `d=0` and `d=1`. See
-  `MEMO_MULTIPHENICS_PRIMARY_SOLVER_CHECKLIST.md` for remaining CI
-  confirmation items (float64 gate, spike-workflow gate) that are Gate-2
-  prerequisites.
+  (dense and sparse) parity is green for `d=0` and `d=1`. The float64 CI gate
+  and spike-workflow gate in `MEMO_MULTIPHENICS_PRIMARY_SOLVER_CHECKLIST.md`
+  are now closed (run 23928822288, 2026-04-03). Both Gate-2 infrastructure
+  prerequisites are satisfied.
 
 - [ ] Phase 3: Numerical validation and evidence. Follow Gate 1, then Gate 2,
   then Gate 3, and only then the manuscript selection rule from
-  `REGULARIZATION_EXPERIMENT_PLAN.md`. Before Gate 2 work is treated as
-  manuscript-facing, confirm the float64 CI gate and spike-workflow gate in
-  `MEMO_MULTIPHENICS_PRIMARY_SOLVER_CHECKLIST.md` are closed.
+  `REGULARIZATION_EXPERIMENT_PLAN.md`. The float64 CI gate and spike-workflow
+  gate in `MEMO_MULTIPHENICS_PRIMARY_SOLVER_CHECKLIST.md` are now closed
+  (run 23928822288, 2026-04-03); Gate 2 entry conditions are satisfied.
 - [x] Retire the old main-text emphasis on `t_1^k`, `t_2^k`, `t_3^k`, and
   `t_4^k`; keep them only if they remain useful as development diagnostics.
 - [x] Track memo-native diagnostics during development: residual norm, accepted

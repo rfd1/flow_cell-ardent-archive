@@ -4,7 +4,7 @@
 
 Track the staged migration from the hand-built memo reference backend to the DOLFINx/multiphenics-backed implementation without changing the public `MemoFlowCell` API prematurely.
 
-The default implementation backend is now `multiphenicsx`. The direct-solve path (dense and sparse) is green across manufactured parity, public API integration, and backend-only live-solve coverage for `d=0` and `d=1`. The remaining blocking work is a clean-rebuild CI confirmation of the `float64` runtime. After that gate closes, the open follow-on items are performance-track: iterative manufactured coverage and a `fenicsx-pctools` integration prototype.
+The default implementation backend is now `multiphenicsx`. The direct-solve path (dense and sparse) is green across manufactured parity, public API integration, and backend-only live-solve coverage for `d=0` and `d=1`. The float64 clean-rebuild CI gate is closed: the `memo-multiphenics-spike.yml` workflow ran on `main` (run 23928822288, 2026-04-03) with all four float64 probes green and all 49 targeted tests passing. The open follow-on items are performance-track: iterative manufactured coverage and a `fenicsx-pctools` integration prototype.
 
 ## Plan Integration
 
@@ -25,9 +25,9 @@ Manuscript submission
 ```
 
 **Blocking items** (must close before Gate 2 produces manuscript evidence):
-- True `float64` runtime confirmed in CI, not just locally.
-- The `memo-multiphenics-spike.yml` workflow must be green on the current
-  branch before physical-study policy comparisons count as decisive evidence.
+- ~~True `float64` runtime confirmed in CI, not just locally.~~ **Closed** (run 23928822288, 2026-04-03: all four probes green)
+- ~~The `memo-multiphenics-spike.yml` workflow must be green on the current
+  branch before physical-study policy comparisons count as decisive evidence.~~ **Closed** (run 23928822288, 2026-04-03: 49/49 tests passed)
 
 **Performance-track items** (Gate 2 follow-on, not merge blockers):
 - `fenicsx-pctools` q/w split prototype for native fieldsplit preconditioners.
@@ -101,7 +101,8 @@ already better than the hand-built reference path today.
 
 ## Environment Gate
 
-- [ ] Rebuild the devcontainer or Docker image from scratch after the latest branch changes and rerun the probe from that rebuilt environment.
+- [x] Rebuild the devcontainer or Docker image from scratch after the latest branch changes and rerun the probe from that rebuilt environment.
+  Confirmed on `2026-04-03` in CI: `memo-multiphenics-spike.yml` run 23928822288 built a fresh Docker image from `.devcontainer/Dockerfile`, ran the probe, and all four checks reported `float64`.
 - [x] Run:
 
 ```bash
@@ -119,8 +120,14 @@ python tools/check_float64_runtime.py --with-multiphenicsx
   - `dolfinx.default_scalar_type float64`
   - `dolfinx.default_real_type float64`
   - `multiphenicsx.create_matrix probe ok`
-- Current status on `2026-03-28`: the active-container probe is green, but a clean-rebuild confirmation is still outstanding and remains a merge gate.
-- [ ] If the probe still reports `float32`, stop backend promotion work and debug the image/runtime pathing first.
+- Clean-rebuild CI confirmation on `2026-04-03` (`memo-multiphenics-spike.yml` run 23928822288, `main` branch, fresh Docker image build):
+  - `PETSc.ScalarType float64`
+  - `PETSc.RealType float64`
+  - `dolfinx.default_scalar_type float64`
+  - `dolfinx.default_real_type float64`
+  - `multiphenicsx.create_matrix probe ok`
+- **Float64 gate is closed.**
+- [x] If the probe still reports `float32`, stop backend promotion work and debug the image/runtime pathing first.
 
 ## Staged Backend Validation
 
@@ -202,14 +209,18 @@ pytest tests/integration/test_memo_flow_cell_integration.py -q
   - public direct-only live enablement plus iterative rejection
   - manufactured parity and sparse direct validation
   - current float64 runtime status
-- [ ] Rebuild the container and record the float64 probe result in the branch notes or PR description.
-- [ ] Confirm the `memo-multiphenics-spike.yml` workflow is green on the branch after the default flip.
+- [x] Rebuild the container and record the float64 probe result in the branch notes or PR description.
+  Confirmed on `2026-04-03` via `memo-multiphenics-spike.yml` run 23928822288.
+- [x] Confirm the `memo-multiphenics-spike.yml` workflow is green on the branch after the default flip.
+  Green on `main` (run 23928822288, 2026-04-03): 49/49 tests passed on fresh Docker image.
 - [ ] Update the PR or branch description to reflect the current promotion-gate status: default is now `multiphenicsx`, direct-only live path is the checked submission default, iterative and nonlinear manufactured remain deferred.
 
 ## Post-Flip Promotion Gates
 
-- [ ] True float64 runtime is confirmed locally and in CI.
-- [ ] The targeted PR spike workflow is green on the branch after the default flip.
+- [x] True float64 runtime is confirmed locally and in CI.
+  Confirmed on `2026-04-03`: `memo-multiphenics-spike.yml` run 23928822288 (fresh Docker build on `main`).
+- [x] The targeted PR spike workflow is green on the branch after the default flip.
+  Green on `main` (run 23928822288, 2026-04-03).
 - [x] Frozen manufactured parity is green for `d=0` and `d=1`.
 - [x] Reduced nonlinear manufactured continuation is explicitly deferred and remains guarded rather than half-enabled during rollout.
 - [x] Public `MemoFlowCell` integration is green on the multiphenics backend.
@@ -219,8 +230,10 @@ pytest tests/integration/test_memo_flow_cell_integration.py -q
 
 ## Suggested Immediate Next Steps
 
-- [ ] Rebuild the devcontainer or CI image from scratch and rerun `python tools/check_float64_runtime.py --with-multiphenicsx` from that rebuilt environment.
-- [ ] Run `.github/workflows/memo-multiphenics-spike.yml` on the current PR branch and treat that workflow as the promotion truth source for the default flip.
+- [x] Rebuild the devcontainer or CI image from scratch and rerun `python tools/check_float64_runtime.py --with-multiphenicsx` from that rebuilt environment.
+  Done: `memo-multiphenics-spike.yml` run 23928822288, 2026-04-03.
+- [x] Run `.github/workflows/memo-multiphenics-spike.yml` on the current PR branch and treat that workflow as the promotion truth source for the default flip.
+  Green on `main` (run 23928822288, 2026-04-03): float64 probe passed; 49/49 spike tests passed.
 - [ ] Refresh the PR description so it clearly says the branch now defaults to `multiphenicsx`, the supported live sparse/direct path disables silent dense fallback by default, and iterative plus reduced nonlinear manufactured rollout remain deferred behind guards.
 - [ ] If the rebuilt probe regresses to `float32` or the spike workflow fails, stop scope expansion and fix that regression before merge.
 

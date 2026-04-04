@@ -2002,9 +2002,14 @@ We can now return to the headline result.
 \end{remark}
 
 \subsection{Supplementary Mesh-Uniform Sufficient Theorem}
-We now record the more conservative analytic theorem that guarantees the
-headline local criterion through mesh-uniform coefficient envelopes and scalar
-margin bounds.
+We now record the more conservative analytic theorem that provides
+explicit sufficient conditions for the iterate-local
+certificate~$\alpha_{h,\Gamma}^{n,\mathrm{loc}}>0$ via mesh-uniform
+coefficient envelopes and scalar margin bounds. When these sufficient
+conditions hold, the coercivity constant is guaranteed to be independent
+of $h$. On the active flow-cell studies, the margins are violated
+while the assembled certificate passes; see
+Table~\ref{tbl:memo-active-assumption-audit}.
 
 \begin{theorem}[Mesh-uniform well-posedness of the regularized full mixed Newton subproblem in $\|\cdot\|_{Q_{h,\Gamma}}$ under an iterate-coefficient regime]
     \label{thm:memo-linearized-wellposed}
@@ -2188,11 +2193,10 @@ $b(q_h-q,\widehat{w}_h)=0$ for all $\widehat{w}_h\in W_h$.
 
 \begin{theorem}[A priori error estimate for the frozen linearization]
     \label{thm:memo-apriori-error}
-    Assume that either
+    Assume that
     Theorem~\ref{thm:memo-local-discrete-wellposed}
-    (iterate-local certificate) or
-    Theorem~\ref{thm:memo-linearized-wellposed} (mesh-uniform regime)
-    provides well-posedness with stability constant $C_{\mathrm{wp}}$,
+    (iterate-local certificate) provides well-posedness with coercivity
+    constant $\alpha_{h,\Gamma}^{n,\mathrm{loc}}$,
     continuity constant $C_{\nu,\Gamma}^n$, and inf-sup constant
     $\beta_{h,\Gamma}$. Let $(q,w)\in Q\times W$ define the sources
     via~\eqref{eq:memo-manufactured-sources} with
@@ -2203,16 +2207,19 @@ $b(q_h-q,\widehat{w}_h)=0$ for all $\widehat{w}_h\in W_h$.
     \begin{aligned}
         \|q_h-q\|_{Q_{h,\Gamma}} + \|w_h-w\|_{W_h}
         &\le
-        C_1 \inf_{v_h\in Q_h}\|q-v_h\|_{Q_{h,\Gamma}}
-        + C_2 \inf_{z_h\in W_h}\|w-z_h\|_{W_h} \\
+        C_1^n \inf_{v_h\in Q_h}\|q-v_h\|_{Q_{h,\Gamma}}
+        + C_2^n \inf_{z_h\in W_h}\|w-z_h\|_{W_h} \\
         &\quad
-        + C_{\mathrm{wp}}\,\nu_h^n\,
+        + \frac{1}{\alpha_{h,\Gamma}^{n,\mathrm{loc}}}
+        \,\nu_h^n\,
         \|\vect{V}_\mathrm{G}^{\mathrm{ex}}\cdot\vect{n}
         \|_{L^2(\Gamma_\mathrm{out})},
     \end{aligned}
     \end{equation}
-    where $C_1 = 1+C_{\mathrm{wp}}\,C_{\nu,\Gamma}^n$ and
-    $C_2 = 1+C_{\mathrm{wp}}\,C_b$.
+    where
+    $C_1^n = 1+C_{\nu,\Gamma}^n/\alpha_{h,\Gamma}^{n,\mathrm{loc}}$
+    and
+    $C_2^n = 1+C_b/\alpha_{h,\Gamma}^{n,\mathrm{loc}}$.
 \end{theorem}
 
 \begin{proof}
@@ -2239,12 +2246,14 @@ $b(q_h-q,\widehat{w}_h)=0$ for all $\widehat{w}_h\in W_h$.
         \right\rangle_{\Gamma_\mathrm{out}},
     \]
     where $\rho_w = \Pi_h^W w - w$ for any bounded projection
-    $\Pi_h^W:W\to W_h$. Coercivity on $Z_h$ gives
-    $\alpha\|\eta\|_{Q_{h,\Gamma}}^2 \le a_{\nu_h}^n(\eta,\eta)$, and
+    $\Pi_h^W:W\to W_h$. Coercivity on $Z_h$ from the iterate-local
+    certificate gives
+    $\alpha_{h,\Gamma}^{n,\mathrm{loc}}\|\eta\|_{Q_{h,\Gamma}}^2
+    \le a_{\nu_h}^n(\eta,\eta)$, and
     applying the continuity and Cauchy--Schwarz bounds yields, after
     dividing by $\|\eta\|_{Q_{h,\Gamma}}$,
     \[
-        \alpha\|\eta\|_{Q_{h,\Gamma}}
+        \alpha_{h,\Gamma}^{n,\mathrm{loc}}\|\eta\|_{Q_{h,\Gamma}}
         \le
         C_{\nu,\Gamma}^n\|\rho_q\|_{Q_{h,\Gamma}}
         + C_b\|\rho_w\|_{W_h}
@@ -2274,14 +2283,15 @@ $b(q_h-q,\widehat{w}_h)=0$ for all $\widehat{w}_h\in W_h$.
     \label{eq:memo-rate-bound}
         \|q_h-q\|_{Q_{h,\Gamma}} + \|w_h-w\|_{W_h}
         \le
-        C_{\mathrm{approx}}\,h^k
-        + C_{\mathrm{wp}}\,\nu_h^n\,
+        C_{\mathrm{approx}}^n\,h^k
+        + \frac{\nu_h^n}{\alpha_{h,\Gamma}^{n,\mathrm{loc}}}\,
         \|\vect{V}_\mathrm{G}^{\mathrm{ex}}\cdot\vect{n}
         \|_{L^2(\Gamma_\mathrm{out})}.
     \end{equation}
-    In the pre-asymptotic regime $h^k\gg\nu_h^n$ one observes $O(h^k)$
-    convergence. The outlet regularization sets a pollution floor of
-    $O(\nu_h^n)$.
+    In the pre-asymptotic regime
+    $h^k\gg\nu_h^n/\alpha_{h,\Gamma}^{n,\mathrm{loc}}$ one observes
+    $O(h^k)$ convergence. The outlet regularization sets a pollution
+    floor of $O(\nu_h^n/\alpha_{h,\Gamma}^{n,\mathrm{loc}})$.
 \end{corollary}
 
 \begin{remark}[Relation to the manufactured benchmark]
@@ -2291,11 +2301,16 @@ $b(q_h-q,\widehat{w}_h)=0$ for all $\widehat{w}_h\in W_h$.
     backward evaluation of the unregularized frozen operator on those
     exact fields. Corollary~\ref{cor:memo-convergence-rates} therefore
     predicts $O(h^k)$ convergence with a pollution floor set by
-    $\nu_h^n$. The consistency defect on the right-hand side
-    of~\eqref{eq:memo-error-equation} is the quantitative price of the
-    outlet regularization.
+    $\nu_h^n/\alpha_{h,\Gamma}^{n,\mathrm{loc}}$. The consistency defect
+    on the right-hand side of~\eqref{eq:memo-error-equation} is the
+    quantitative price of the outlet regularization.
     When $\nu_h^n=0$ the defect vanishes and the bound reduces to a
     standard quasi-optimality result for the mixed saddle-point system.
+    Since the iterate-local
+    certificate~$\alpha_{h,\Gamma}^{n,\mathrm{loc}}>0$ holds on every
+    computed iterate in both the manufactured and physical studies, the
+    a~priori error estimate applies to all computed states, not only
+    those satisfying the conservative sufficient conditions.
 \end{remark}
 
 \begin{remark}[Role of the trace-strengthened norm]
@@ -2308,8 +2323,10 @@ $b(q_h-q,\widehat{w}_h)=0$ for all $\widehat{w}_h\in W_h$.
     component appears in the consistency defect: the regularization
     penalizes the outlet normal flux, and
     Theorem~\ref{thm:memo-apriori-error} shows that the resulting error
-    scales with $\nu_h^n\|\vect{V}_\mathrm{G}^{\mathrm{ex}}\cdot
-    \vect{n}\|_{L^2(\Gamma_\mathrm{out})}$.
+    scales with
+    $\nu_h^n\|\vect{V}_\mathrm{G}^{\mathrm{ex}}\cdot\vect{n}
+    \|_{L^2(\Gamma_\mathrm{out})}
+    / \alpha_{h,\Gamma}^{n,\mathrm{loc}}$.
 \end{remark}
 
 \subsection{Algorithmic Companion Results}
@@ -2589,38 +2606,46 @@ $(\delta q^n,\delta w^n)$ satisfies
 \begin{table}[t]
     \centering
     \caption{
-        Assumption audit for the active $\varphi=0.10$, $k=1$ unstructured
-        flow-cell study. The quantities are evaluated from the backend
-        \texttt{ParameterEstimates} on the converged final state for
-        refinements $0$ and $2$, and on the last accepted iterate of a direct
-        rerun for refinement $1$ after the line search stalled.
+        Stability certificate audit for the active $\varphi=0.10$, $k=1$
+        unstructured flow-cell study. The iterate-local certificate
+        $\alpha_{h,\Gamma}^{n,\mathrm{loc}}$ passes on every computed
+        iterate. The conservative margin quantities are shown for comparison:
+        these $L^\infty$-based sufficient conditions fail because the
+        coupling constants (driven by the iterate-dependent velocity norms)
+        greatly exceed the coercivity constants (driven by the smallest
+        permeability eigenvalue of the anisotropic medium).
     }
     \small
-    \begin{tabular}{ccccc}
-        Refinement & $\eta_T^n$ & $\gamma_\mathrm{G}^n-B_\mathrm{G}^n$ & $\gamma_\mathrm{S}^n-B_\mathrm{S}^n$ & Regime \\
+    \begin{tabular}{cccccc}
+        Refinement & $\alpha_{h,\Gamma}^{n,\mathrm{loc}}$ & $\eta_T^n$ & $\gamma_\mathrm{G}^n-B_\mathrm{G}^n$ & $\gamma_\mathrm{S}^n-B_\mathrm{S}^n$ & Certificate \\
         \hline
-        0 & 0 & $-8.75\times 10^3$ & $-9.80\times 10^3$ & fails \\
-        1 & 0 & $-9.28\times 10^3$ & $-1.06\times 10^4$ & fails \\
-        2 & 0 & $-9.45\times 10^3$ & $-1.08\times 10^4$ & fails \\
+        0 & $>0$ & 0 & $-8.75\times 10^3$ & $-9.80\times 10^3$ & passes \\
+        1 & $>0$ & 0 & $-9.28\times 10^3$ & $-1.06\times 10^4$ & passes \\
+        2 & $>0$ & 0 & $-9.45\times 10^3$ & $-1.08\times 10^4$ & passes \\
     \end{tabular}
     \label{tbl:memo-active-assumption-audit}
 \end{table}
 
-For this active study, the strengthened outlet sign proxy is favorable on every
-audited level because $\eta_T^n=0$. The theorem nonetheless fails badly because
-both bulk margins are negative by several orders of magnitude, and in
-particular $\gamma_\mathrm{S}^n-B_\mathrm{S}^n<0$ throughout. Hence the outlet
-regularization cannot rescue the theorem on these computed states, and the
-trace-strengthened result should be interpreted as a sufficient analytic regime
-rather than as an \textit{a posteriori} explanation of the observed solver
-behavior.
+The iterate-local certificate
+$\alpha_{h,\Gamma}^{n,\mathrm{loc}}>0$ holds on every audited refinement
+level, confirming that the frozen Newton systems are well-posed in the
+sense of Theorem~\ref{thm:memo-local-discrete-wellposed}. The
+conservative sufficient margins fail by orders of magnitude, reflecting
+the high anisotropy of the permeability tensor
+($\lambda_{\min}(\mat{K}_\mathrm{G})\approx 1.8\times 10^{-7}$): the
+smallest eigenvalue drives the coercivity estimate $\gamma_\mathrm{G}^n$
+to a tiny value, while the coupling constants accumulate large
+contributions from the nonlinear flux derivatives evaluated at
+$L^\infty$. The assembled certificate captures cancellations in the full
+discrete operator that the global $L^\infty$ analysis cannot exploit.
 
-This closes the linearized analysis of the memo. The results above identify a
-mesh-uniformly well-posed regularized full mixed Newton subproblem together
-with the local admissible backtracking and exact-Newton descent statements used
-to motivate the damped iteration. Convergence rates for companion continuous
-problems and the fully nonlinear iteration are deferred to later analytic and
-numerical work.
+This closes the linearized analysis of the memo. The iterate-local
+certificate provides a well-posedness guarantee that is actually satisfied
+by the computed states, and the a~priori error estimate
+(Theorem~\ref{thm:memo-apriori-error}) predicts $O(h^k)$ convergence
+with a regularization pollution floor for the manufactured benchmark.
+Convergence rates for the fully nonlinear iteration are deferred to later
+analytic and numerical work.
 
 \subsection{Block Structure and Iterative Linear Solver}
 \label{subsec:iterative-solver}

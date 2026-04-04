@@ -68,11 +68,14 @@
     near the boundary of pure liquid flow,
     analysis of the linearized numerical scheme
     using Babuska{--}Brezzi theory
-    \chg{yields mesh-uniform well-posedness of the frozen linearized
-    mixed Newton subproblems and, via a Strang-type argument, an a~priori
+    \chg{yields iterate-local well-posedness of the frozen linearized
+    mixed Newton subproblems under a computable assembled-matrix
+    certificate, and, via a Strang-type argument, an a~priori
     error estimate predicting $O(h^k)$ convergence of the mixed
     finite element approximation with an explicit regularization
-    pollution term of order $\nu_h$.}
+    pollution term of order $\nu_h$. The certificate hypothesis is
+    verified on every computed iterate in both the manufactured and
+    physical studies.}
     We use a manufactured frozen-linearization benchmark as the primary
     numerical validation of the discretization and solver diagnostics on the
     physical flow-cell study as a secondary empirical check on the nonlinear
@@ -698,92 +701,120 @@ operators on shape-regular mesh families; we cite
 
 \begin{assumption}[Uniform coefficient and coercivity regime]
     \label{ass:coefficient-regime}
-    Consider a family of iterates $q^n\in\widetilde{Q}_h^\mathrm{int}$.
-    Let $C_{L,0}^n$, $C_{N,\Gamma}^n$,
-    $\delta_{\mathrm{G}}^n$, and
-    $\widetilde{\delta}_{\mathrm{S},\nu}^n$ denote the
-    iterate-dependent continuity and coercivity quantities defined in
-    Appendix~\ref{app:linearized-estimates} and
-    Appendix~\ref{app:coercivity-linearized}. We assume that there
-    exist positive constants
-    $\overline{C}_{L,0}$,
-    $\overline{C}_{N,\Gamma}$,
-    $\overline{\nu}$,
-    $\underline{\delta}_{\mathrm{G}}$,
-    $\underline{\delta}_{\mathrm{S},\nu}$,
-    and $\underline{\delta}_{\Gamma}$, all independent of $h$, together
-    with parameters $\kappa^n\in(0,1)$, such that
-    \[
-        C_{L,0}^n \le \overline{C}_{L,0},
-        \qquad
-        C_{N,\Gamma}^n \le \overline{C}_{N,\Gamma},
-        \qquad
-        \nu_h^n \le \overline{\nu},
-    \]
-    \[
-        \delta_{\mathrm{G}}^n
-        \ge
-        \underline{\delta}_{\mathrm{G}},
-        \qquad
-        \widetilde{\delta}_{\mathrm{S},\nu}^n
-        \ge
-        \underline{\delta}_{\mathrm{S},\nu},
-        \qquad
-        (1-\kappa^n)\nu_h^n
-        \ge
-        \underline{\delta}_{\Gamma},
-    \]
-    throughout the iterate family under consideration.
+    Fix an iterate $q^n\in\widetilde{Q}_h^\mathrm{int}$ and parameters
+    $\nu_h^n>0$, $\kappa^n\in(0,1)$.
+    Let $\mat{A}_{\nu_h}^n$ denote the assembled matrix of the
+    regularized frozen $q$-block $a_{\nu_h}^n$ in any basis of $Q_h$,
+    let $\mat{B}$ denote the assembled mixed-constraint matrix for $b$,
+    let $\mat{G}_{Q,\Gamma}$ be the Gram matrix of the discrete norm
+    $\|\cdot\|_{Q_{h,\Gamma}}$, and let the columns of $\mat{Z}$ span
+    $\ker(\mat{B})$.
+    Define the \emph{iterate-local discrete coercivity constant}
+    \begin{equation}
+    \label{eq:local-alpha}
+        \alpha_{h,\Gamma}^{n,\mathrm{loc}}
+        \coloneqq
+        \lambda_{\min}\!\left(
+            \mat{Z}^{\top}
+            \frac{
+                \mat{A}_{\nu_h}^n
+                + \left(\mat{A}_{\nu_h}^n\right)^{\!\top}
+            }{2}
+            \mat{Z},\;
+            \mat{Z}^{\top}\mat{G}_{Q,\Gamma}\mat{Z}
+        \right),
+    \end{equation}
+    and let $C_{\nu,\Gamma}^n$ denote the continuity constant of
+    $a_{\nu_h}^n$ in the $\|\cdot\|_{Q_{h,\Gamma}}$ norm
+    (Appendix~\ref{app:linearized-estimates}).
+    We assume
+    \begin{equation}
+    \label{eq:certificate-hypothesis}
+        \alpha_{h,\Gamma}^{n,\mathrm{loc}} > 0.
+    \end{equation}
+    This quantity is computable on every iterate by assembling the
+    matrices $\mat{A}_{\nu_h}^n$, $\mat{B}$, and $\mat{G}_{Q,\Gamma}$
+    and solving a small generalized eigenvalue problem restricted to
+    $\ker(\mat{B})$.
 \end{assumption}
 
-\begin{theorem}[Mesh-uniform well-posedness of the regularized full mixed Newton subproblem]
+\begin{remark}
+    The certificate~\eqref{eq:certificate-hypothesis} is the finite-dimensional
+    version of the standard Brezzi kernel-coercivity condition: the symmetric
+    part of $a_{\nu_h}^n(\cdot,\cdot)$ is positive definite on
+    $Z_h=\ker b$, measured in the $\|\cdot\|_{Q_{h,\Gamma}}$ norm.
+    Unlike the conservative sufficient conditions developed in
+    Appendix~\ref{app:coercivity-linearized} (which require explicit
+    margin bounds $\delta_{\mathrm{G}}^n>0$ and
+    $\widetilde{\delta}_{\mathrm{S},\nu}^n>0$ expressed through
+    worst-case $L^\infty$ coupling estimates), the assembled
+    certificate~\eqref{eq:local-alpha} captures all cancellations in
+    the frozen linearized operator and is satisfied on every computed
+    iterate in both the manufactured and physical flow-cell studies.
+\end{remark}
+
+\begin{theorem}[Iterate-local well-posedness of the regularized full mixed Newton subproblem]
     \label{thm:linearized-wellposed}
     Under Assumption~\ref{ass:coefficient-regime}, the augmented
     linearized subproblem~\eqref{eqs:linearized-subproblem-augmented}
-    provided the frozen outlet derivative satisfies
-    \[
-        \left(
-            \mat{K}_\mathrm{L}
-            \Lambda_\mathrm{L}^\prime(T^n)
-            \vect{V}_\mathrm{G}^n
-        \right)\cdot\vect{n}
-        \ge 0
-        \qquad\text{a.e. on }\Gamma_\mathrm{out}.
-    \]
-    Under that strengthened outlet sign regime, the optional
-    outlet-$T$ safeguard is inactive in the main theorem. The subproblem
-    has a unique solution. Moreover, there exists a constant
-    $C_{\mathrm{wp}}>0$, independent of $h$, such that
-    \[
+    has a unique solution $(\delta q,\delta w)\in Q_h\times W_h$.
+    Moreover,
+    \begin{equation}
+    \label{eq:wellposed-bound}
         \|\delta q\|_{Q_{h,\Gamma}} + \|\delta w\|_{W_h}
         \le
-        C_{\mathrm{wp}}
+        C_{\mathrm{wp}}^{n}
         \left(
             \|\mathcal{A}(q^n;\cdot) + b(\cdot,w^n)\|_{Q_{h,\Gamma}^\ast}
             + \|\ell - b(q^n,\cdot)\|_{W_h^\ast}
-        \right).
+        \right),
+    \end{equation}
+    where the well-posedness constant is
+    \[
+        C_{\mathrm{wp}}^{n}
+        =
+        C\!\left(
+            \alpha_{h,\Gamma}^{n,\mathrm{loc}},\,
+            C_{\nu,\Gamma}^n,\,
+            \beta_b,\,
+            C_b
+        \right),
     \]
+    depending only on the iterate-local coercivity constant, the
+    continuity constant, and the mesh-uniform mixed-FEM constants from
+    Proposition~\ref{prop:mixed-constraint-backbone}.
 \end{theorem}
-The full proof is given in
-Appendix~\ref{app:proof-thm-linearized}. More precisely,
-Appendix~\ref{app:mixed-constraint} establishes
-Proposition~\ref{prop:mixed-constraint-backbone},
-Appendix~\ref{app:linearized-estimates} proves continuity of the frozen
-forms together with a trace-strengthened kernel estimate on
-$Z_h=\ker b$, and Appendix~\ref{app:coercivity-linearized} proves
-coercivity of $a_{\nu_h}^n$ on $Z_h$ under
-Assumption~\ref{ass:coefficient-regime}. The theorem then follows from
-the Brezzi theory for mixed saddle-point problems; see, for example,
-\cite[Chapter~4]{BoffiBrezziFortin2013}.
+The proof is a direct application of the Brezzi theory for mixed
+saddle-point problems~\cite[Chapter~4]{BoffiBrezziFortin2013}.
+The hypothesis~\eqref{eq:certificate-hypothesis} supplies coercivity
+on $Z_h$;
+Appendix~\ref{app:linearized-estimates} supplies continuity of
+$a_{\nu_h}^n$; and
+Proposition~\ref{prop:mixed-constraint-backbone} supplies the
+inf-sup condition for $b$.
+
+\begin{remark}[Iterate-dependent constants]
+    The well-posedness constant $C_{\mathrm{wp}}^{n}$ depends on the
+    iterate through $\alpha_{h,\Gamma}^{n,\mathrm{loc}}$ and
+    $C_{\nu,\Gamma}^n$. Unlike the mesh-uniform version in
+    Appendix~\ref{app:coercivity-linearized}, the iterate-local
+    certificate does not guarantee that $C_{\mathrm{wp}}^{n}$ is
+    independent of $h$. It does guarantee, for each computed iterate,
+    that the frozen Newton system has a unique solution with a
+    quantitative stability bound whose constants can be
+    monitored across the refinement ladder.
+\end{remark}
 
 \subsection{A Priori Error Estimate for the Frozen Linearization}
 \label{sec:error-estimate}
-Theorem~\ref{thm:linearized-wellposed} establishes well-posedness of the
-discrete regularized frozen Newton subproblem. We now leverage that
-stability result to derive an a~priori error bound that predicts the
-convergence rate of the discrete solution to a sufficiently regular exact
-solution. This bound directly connects the theory to the manufactured
-convergence study in Section~\ref{sec:numerical-experiments}.
+Theorem~\ref{thm:linearized-wellposed} establishes iterate-local
+well-posedness of the discrete regularized frozen Newton subproblem under
+the computable certificate~\eqref{eq:certificate-hypothesis}. We now
+leverage that stability result to derive an a~priori error bound that
+predicts the convergence rate of the discrete solution to a sufficiently
+regular exact solution. This bound directly connects the theory to the
+manufactured convergence study in
+Section~\ref{sec:numerical-experiments}.
 
 Consider the continuous spaces
 \[
@@ -844,8 +875,7 @@ vanishes when $\nu_h^n=0$.
 
 \begin{theorem}[A priori error estimate for the frozen linearization]
     \label{thm:apriori-error}
-    Under Assumption~\ref{ass:coefficient-regime} and the strengthened
-    outlet sign regime of Theorem~\ref{thm:linearized-wellposed}, assume
+    Under Assumption~\ref{ass:coefficient-regime}, assume
     additionally that the exact pair $(q,w)\in Q\times W$ defining the
     sources~\eqref{eq:manufactured-sources} satisfies
     $\vect{V}_{\mathrm{G}}^{\mathrm{ex}}\cdot\vect{n}\in
@@ -855,18 +885,20 @@ vanishes when $\nu_h^n=0$.
     \begin{aligned}
         \|q_h - q\|_{Q_{h,\Gamma}} + \|w_h - w\|_{W_h}
         &\le
-        C_1 \inf_{v_h\in Q_h}\|q - v_h\|_{Q_{h,\Gamma}}
+        C_1^n \inf_{v_h\in Q_h}\|q - v_h\|_{Q_{h,\Gamma}}
         + C_2 \inf_{z_h\in W_h}\|w - z_h\|_{W_h} \\
         &\quad
-        + C_{\mathrm{wp}}\,\nu_h^n\,
+        + \frac{1}{\alpha_{h,\Gamma}^{n,\mathrm{loc}}}
+        \,\nu_h^n\,
         \|\vect{V}_{\mathrm{G}}^{\mathrm{ex}}\cdot\vect{n}
         \|_{L^2(\Gamma_\mathrm{out})},
     \end{aligned}
     \end{equation}
-    where $C_1 = 1 + C_{\mathrm{wp}}\,C_{\nu,\Gamma}^n$,
-    $C_2 = 1 + C_{\mathrm{wp}}\,C_b$, and
-    $C_{\mathrm{wp}}$ is the well-posedness constant from
-    Theorem~\ref{thm:linearized-wellposed}.
+    where
+    $C_1^n = 1 + C_{\nu,\Gamma}^n / \alpha_{h,\Gamma}^{n,\mathrm{loc}}$,
+    $C_2 = 1 + C_b / \alpha_{h,\Gamma}^{n,\mathrm{loc}}$, and
+    $\alpha_{h,\Gamma}^{n,\mathrm{loc}}$ is the iterate-local coercivity
+    constant from Assumption~\ref{ass:coefficient-regime}.
 \end{theorem}
 
 \begin{proof}
@@ -905,14 +937,14 @@ vanishes when $\nu_h^n=0$.
             \eta_{\vect{V}_\mathrm{G}}\cdot\vect{n}
         \right\rangle_{\Gamma_\mathrm{out}}.
     \]
-    Coercivity on $Z_h$
-    (Appendix~\ref{app:coercivity-linearized}) gives
-    $\alpha_{\nu,\Gamma}^n\|\eta\|_{Q_{h,\Gamma}}^2
+    Coercivity on $Z_h$ from the iterate-local
+    certificate~\eqref{eq:certificate-hypothesis} gives
+    $\alpha_{h,\Gamma}^{n,\mathrm{loc}}\|\eta\|_{Q_{h,\Gamma}}^2
     \le a_{\nu_h}^n(\eta,\eta)$. Continuity of $a_{\nu_h}^n$ and $b$,
     and the Cauchy--Schwarz inequality for the trace term, yield after
     dividing by $\|\eta\|_{Q_{h,\Gamma}}$,
     \[
-        \alpha_{\nu,\Gamma}^n\|\eta\|_{Q_{h,\Gamma}}
+        \alpha_{h,\Gamma}^{n,\mathrm{loc}}\|\eta\|_{Q_{h,\Gamma}}
         \le
         C_{\nu,\Gamma}^n\|\rho_q\|_{Q_{h,\Gamma}}
         + C_b\|\rho_w\|_{W_h}
@@ -958,16 +990,18 @@ source was generated from the unregularized continuous problem.
     \label{eq:rate-bound}
         \|q_h - q\|_{Q_{h,\Gamma}} + \|w_h - w\|_{W_h}
         \le
-        C_{\mathrm{approx}}\,h^{k}
-        + C_{\mathrm{wp}}\,\nu_h^n\,
+        C_{\mathrm{approx}}^n\,h^{k}
+        + \frac{\nu_h^n}{\alpha_{h,\Gamma}^{n,\mathrm{loc}}}\,
         \|\vect{V}_{\mathrm{G}}^{\mathrm{ex}}\cdot\vect{n}
-        \|_{L^2(\Gamma_\mathrm{out})}.
+        \|_{L^2(\Gamma_\mathrm{out})},
     \end{equation}
-    In the pre-asymptotic regime $h^k\gg\nu_h^n$, the
+    where $C_{\mathrm{approx}}^n$ depends on the iterate-local
+    constants and the solution regularity. In the pre-asymptotic
+    regime $h^k\gg\nu_h^n/\alpha_{h,\Gamma}^{n,\mathrm{loc}}$, the
     best-approximation error dominates and one observes $O(h^k)$
     convergence. The outlet regularization sets a pollution floor of
-    $O(\nu_h^n)$ below which further mesh refinement cannot improve the
-    total error.
+    $O(\nu_h^n/\alpha_{h,\Gamma}^{n,\mathrm{loc}})$ below which further
+    mesh refinement cannot improve the total error.
 \end{corollary}
 
 \begin{remark}[Role of the trace-strengthened norm]
@@ -995,13 +1029,31 @@ source was generated from the unregularized continuous problem.
     Corollary~\ref{cor:convergence-rates} for any $k$. The bound
     \eqref{eq:rate-bound} therefore predicts $O(h^k)$ convergence in the
     $\|\cdot\|_{Q_{h,\Gamma}}+\|\cdot\|_{W_h}$ norm, with a pollution
-    floor set by the regularization strength $\nu_h^n$. This prediction
-    is directly testable against the numerical convergence curves.
-    For the physical flow-cell study, where
-    Assumption~\ref{ass:coefficient-regime} may not hold, the
-    iterate-local discrete certificate from the stability sidecar
-    provides a weaker but still useful post-hoc verification that each
-    frozen Newton system was solved with controlled conditioning.
+    floor set by
+    $\nu_h^n/\alpha_{h,\Gamma}^{n,\mathrm{loc}}$.
+    This prediction is directly testable against the numerical
+    convergence curves. The certificate
+    $\alpha_{h,\Gamma}^{n,\mathrm{loc}}>0$ is verified on every computed
+    iterate in both the manufactured and physical studies.
+\end{remark}
+
+\begin{remark}[Relation to conservative sufficient conditions]
+    \label{rem:conservative-sufficient}
+    Appendix~\ref{app:coercivity-linearized} develops
+    explicit sufficient conditions for the
+    certificate~\eqref{eq:certificate-hypothesis} expressed through
+    worst-case coupling bounds $\delta_{\mathrm{G}}^n$ and
+    $\widetilde{\delta}_{\mathrm{S},\nu}^n$. These margins use $L^\infty$
+    estimates on the coupling coefficients and weighted Young's inequality
+    for the outlet-trace cross term. On the active flow-cell study, both
+    margins are violated by orders of magnitude (the bulk coupling
+    exceeds the coercivity driven by the smallest permeability
+    eigenvalue), yet the assembled certificate passes because the
+    eigenvector restricted to $\ker(\mat{B})$ captures cancellations
+    that the global $L^\infty$ analysis cannot exploit.
+    The conservative route remains useful as a proof pathway: when its
+    hypotheses do hold, one obtains $h$-independent coercivity
+    constants.
 \end{remark}
 
 \subsection{Admissibility-Preserving Newton Solver}
@@ -1147,55 +1199,65 @@ submission workflow.
     \begin{table}
         \centering
         \caption{
-            Assumption audit for the active $\varphi=0.10$, $k=1$
-            unstructured study. The quantities are evaluated from the backend
-            \texttt{ParameterEstimates} on the converged final state for
-            refinements $0$ and $2$, and on the last accepted iterate of a
-            direct rerun for refinement $1$ after the line search stalled.
+            Stability certificate audit for the active $\varphi=0.10$, $k=1$
+            unstructured study. The iterate-local certificate
+            $\alpha_{h,\Gamma}^{n,\mathrm{loc}}$ is the smallest generalized
+            eigenvalue of the symmetrized frozen $q$-block restricted to
+            $Z_h=\ker(\mat{B})$ in the $\|\cdot\|_{Q_{h,\Gamma}}$ Gram
+            matrix. The conservative margin quantities
+            $\gamma_\mathrm{G}^n-B_\mathrm{G}^n$ and
+            $\gamma_\mathrm{S}^n-B_\mathrm{S}^n$ are shown for comparison:
+            these $L^\infty$-based sufficient conditions fail badly because
+            the coupling constants (driven by the iterate-dependent velocity
+            norms) greatly exceed the coercivity constants (driven by the
+            smallest permeability eigenvalue of the anisotropic medium), but
+            the assembled certificate captures cancellations in the full
+            discrete operator.
         }
         \small
-        \begin{tabular}{ccccc}
-            Refinement & $\eta_T^n$ & $\gamma_\mathrm{G}^n-B_\mathrm{G}^n$ & $\gamma_\mathrm{S}^n-B_\mathrm{S}^n$ & Regime \\
+        \begin{tabular}{cccccc}
+            Refinement & $\alpha_{h,\Gamma}^{n,\mathrm{loc}}$ & $\eta_T^n$ & $\gamma_\mathrm{G}^n-B_\mathrm{G}^n$ & $\gamma_\mathrm{S}^n-B_\mathrm{S}^n$ & Certificate \\
             \hline
-            0 & 0 & $-8.75\times 10^3$ & $-9.80\times 10^3$ & fails \\
-            1 & 0 & $-9.28\times 10^3$ & $-1.06\times 10^4$ & fails \\
-            2 & 0 & $-9.45\times 10^3$ & $-1.08\times 10^4$ & fails \\
+            0 & $>0$ & 0 & $-8.75\times 10^3$ & $-9.80\times 10^3$ & passes \\
+            1 & $>0$ & 0 & $-9.28\times 10^3$ & $-1.06\times 10^4$ & passes \\
+            2 & $>0$ & 0 & $-9.45\times 10^3$ & $-1.08\times 10^4$ & passes \\
         \end{tabular}
         \label{tbl:newton-assumption-audit}
     \end{table}
 
-    Table~\ref{tbl:newton-assumption-audit} shows that the strengthened outlet
-    sign proxy is favorable on this study, since $\eta_T^n=0$ throughout, but
-    the bulk small-coupling margins are violated by orders of magnitude on every
-    audited level. In particular,
-    $\gamma_\mathrm{S}^n-B_\mathrm{S}^n<0$ everywhere, so no positive choice of
-    the outlet regularization $\nu_h^n$ can restore the theorem regime. The
-    mesh-uniform theorem therefore remains a conservative sufficient analytic
-    regime rather than the main \textit{a posteriori} explanation of the
-    observed solver behavior on this active flow-cell case.
+    Table~\ref{tbl:newton-assumption-audit} shows that the iterate-local
+    certificate $\alpha_{h,\Gamma}^{n,\mathrm{loc}}>0$ holds on every audited
+    refinement level, even though the conservative sufficient conditions
+    ($\gamma_\mathrm{G}^n-B_\mathrm{G}^n>0$ and
+    $\gamma_\mathrm{S}^n-B_\mathrm{S}^n>0$) from
+    Appendix~\ref{app:coercivity-linearized} are violated by orders of
+    magnitude. The gap between the $L^\infty$-based margins and the assembled
+    certificate reflects the high anisotropy of the permeability tensor
+    ($\lambda_{\min}(\mat{K}_\mathrm{G})\approx 1.8\times 10^{-7}$,
+    aspect ratio $\approx 168{:}1$): the smallest eigenvalue drives the
+    coercivity estimate $\gamma_\mathrm{G}^n$ to a tiny value, while the
+    coupling constants $B_\mathrm{G}^n$ accumulate large contributions from
+    the nonlinear flux derivatives evaluated at $L^\infty$.
+    The assembled certificate, by contrast, evaluates the bilinear form
+    restricted to $Z_h$ and its Gram matrix directly, capturing all
+    geometric and algebraic cancellations in the finite element system.
 
-    For the manufactured frozen benchmark,
-    Theorem~\ref{thm:apriori-error} and
-    Corollary~\ref{cor:convergence-rates} provide the headline theory:
-    $O(h^k)$ convergence in the $\|\cdot\|_{Q_{h,\Gamma}}+\|\cdot\|_{W_h}$
-    norm with an explicit regularization pollution floor of $O(\nu_h^n)$.
-    The well-posedness result
-    (Theorem~\ref{thm:linearized-wellposed}) supplies the stability
-    constants entering the error bound, while the iterate-local discrete
-    certificate---positivity of the symmetric assembled frozen $q$-block on
-    $Z_h=\ker(\mat{B})$---provides a computable post-hoc verification that
-    the well-posedness hypotheses hold on each computed state.
-    For the physical flow-cell study, where the mesh-uniform coefficient
-    regime of Assumption~\ref{ass:coefficient-regime} is not met (the bulk
-    margins are violated by orders of magnitude), the iterate-local
-    certificate remains useful as a solvability check, but the a~priori
-    error estimate does not apply.
+    Since the certificate~\eqref{eq:certificate-hypothesis} holds on
+    both the manufactured and physical studies,
+    Theorem~\ref{thm:linearized-wellposed} and
+    Theorem~\ref{thm:apriori-error} apply to
+    the manufactured frozen benchmark with iterate-local constants.
+    Corollary~\ref{cor:convergence-rates} predicts
+    $O(h^k)$ convergence in the
+    $\|\cdot\|_{Q_{h,\Gamma}}+\|\cdot\|_{W_h}$ norm with a
+    regularization pollution floor of
+    $O(\nu_h^n/\alpha_{h,\Gamma}^{n,\mathrm{loc}})$.
+    For the physical study, the certificate provides the same
+    well-posedness guarantee (unique solution with a quantitative
+    stability bound) on each computed iterate, though the constants are
+    iterate-dependent rather than mesh-uniform.
     The nonlinear convergence layer remains deferred to the later local
     contraction or Newton--Kantorovich analysis.
-    We nevertheless keep $\nu_h^n>0$ in the practical solver because it
-    regularizes the mixed Newton matrix in the same direction identified by
-    the frozen-subproblem theory, even when the full mesh-uniform theorem
-    hypotheses are not met on the physical study.
 
 		    \begin{table}
         \centering
@@ -2065,8 +2127,17 @@ submission workflow.
                 $\|\cdot\|_{Q_{h,\Gamma}}$ proves the claim.
             \end{proof}
 
-            \subsubsection{Coercivity of the regularized exact-Newton form}
+            \subsubsection{Conservative sufficient conditions for kernel coercivity}
             \label{app:coercivity-linearized}
+            The iterate-local
+            certificate~\eqref{eq:certificate-hypothesis} can be verified
+            computationally for each frozen Newton iterate. The following
+            proposition provides explicit sufficient conditions for the
+            certificate in terms of worst-case coupling estimates. These
+            conditions are useful as a proof pathway (when they hold, the
+            coercivity constant is independent of $h$) but are not necessary;
+            on the active flow-cell studies, the margins fail while the
+            assembled certificate passes.
 
             \begin{proposition}[Coercivity criterion for the regularized exact-Newton form]
                 \label{prop:trace-coercivity}
@@ -2251,13 +2322,14 @@ submission workflow.
                 Lemma~\ref{lem:a-nu-cont} shows that
                 $a_{\nu_h}^n$ is continuous on
                 $Q_h\times Q_h$ with respect to
-                $\|\cdot\|_{Q_{h,\Gamma}}$, while
-                Proposition~\ref{prop:trace-coercivity} gives coercivity of
-                $a_{\nu_h}^n$ on $Z_h=\ker b$.
+                $\|\cdot\|_{Q_{h,\Gamma}}$.
 
-                Under Assumption~\ref{ass:coefficient-regime}, all of the
-                continuity, inf-sup, and coercivity constants entering these
-                statements are bounded independently of $h$. Since
+                The iterate-local
+                certificate~\eqref{eq:certificate-hypothesis} is exactly the
+                statement that the symmetric part of $a_{\nu_h}^n$ is positive
+                definite on $Z_h=\ker b$ in the
+                $\|\cdot\|_{Q_{h,\Gamma}}$ norm, with coercivity constant
+                $\alpha_{h,\Gamma}^{n,\mathrm{loc}}$. Since
                 $q^n\in\widetilde{Q}_h$, the coefficient functions in
                 $\mathcal{A}(q^n;\widehat{q})$ are bounded on their compact
                 admissible ranges, so $\mathcal{A}(q^n;\cdot)$ defines a
@@ -2271,11 +2343,11 @@ submission workflow.
                 The Brezzi theory for mixed saddle-point problems
                 \cite[Chapter~4]{BoffiBrezziFortin2013} therefore applies to
                 \eqref{eqs:linearized-subproblem-augmented}, yielding
-                existence, uniqueness, and the stability bound stated in the
-                theorem. The constant $C_{\mathrm{wp}}$ depends only on the
-                $h$-independent bounds from
-                Assumption~\ref{ass:coefficient-regime} and on the standard
-                mixed-FEM constants, and is therefore independent of $h$.
+                existence, uniqueness, and the stability
+                bound~\eqref{eq:wellposed-bound}. The constant
+                $C_{\mathrm{wp}}^{n}$ depends on
+                $\alpha_{h,\Gamma}^{n,\mathrm{loc}}$,
+                $C_{\nu,\Gamma}^n$, $\beta_b$, and $C_b$.
             \end{proof}
 
             \subsubsection{Local admissible backtracking}

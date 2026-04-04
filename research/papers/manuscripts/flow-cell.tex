@@ -896,7 +896,7 @@ vanishes when $\nu_h^n=0$.
     \end{equation}
     where
     $C_1^n = 1 + C_{\nu,\Gamma}^n / \alpha_{h,\Gamma}^{n,\mathrm{loc}}$,
-    $C_2 = 1 + C_b / \alpha_{h,\Gamma}^{n,\mathrm{loc}}$, and
+    $C_2^n = 1 + C_b / \alpha_{h,\Gamma}^{n,\mathrm{loc}}$, and
     $\alpha_{h,\Gamma}^{n,\mathrm{loc}}$ is the iterate-local coercivity
     constant from Assumption~\ref{ass:coefficient-regime}.
 \end{theorem}
@@ -995,8 +995,8 @@ source was generated from the unregularized continuous problem.
         \|\vect{V}_{\mathrm{G}}^{\mathrm{ex}}\cdot\vect{n}
         \|_{L^2(\Gamma_\mathrm{out})},
     \end{equation}
-    where $C_{\mathrm{approx}}^n$ depends on the iterate-local
-    constants and the solution regularity. In the pre-asymptotic
+    where $C_{\mathrm{approx}}^n$ depends on $C_1^n$, $C_2^n$, and
+    the solution regularity seminorms. In the pre-asymptotic
     regime $h^k\gg\nu_h^n/\alpha_{h,\Gamma}^{n,\mathrm{loc}}$, the
     best-approximation error dominates and one observes $O(h^k)$
     convergence. The outlet regularization sets a pollution floor of

@@ -35,6 +35,7 @@
 \newtheorem{lemma}{Lemma}
 \newtheorem{proposition}{Proposition}
 \newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
 
 \title{
     A Mixed Finite Element Method for Partially Miscible Two-Phase Flow in Porous Media: Application to Gas-Separation Membranes
@@ -67,10 +68,11 @@
     near the boundary of pure liquid flow,
     analysis of the linearized numerical scheme
     using Babuska{--}Brezzi theory
-    \chg{identifies mesh-uniform well-posedness conditions for the
-    frozen linearized mixed Newton subproblems, with the main theorem
-    based on a positive outlet-flux regularization that preserves
-    coercivity in a trace-strengthened norm.}
+    \chg{yields mesh-uniform well-posedness of the frozen linearized
+    mixed Newton subproblems and, via a Strang-type argument, an a~priori
+    error estimate predicting $O(h^k)$ convergence of the mixed
+    finite element approximation with an explicit regularization
+    pollution term of order $\nu_h$.}
     We use a manufactured frozen-linearization benchmark as the primary
     numerical validation of the discretization and solver diagnostics on the
     physical flow-cell study as a secondary empirical check on the nonlinear
@@ -774,6 +776,234 @@ Assumption~\ref{ass:coefficient-regime}. The theorem then follows from
 the Brezzi theory for mixed saddle-point problems; see, for example,
 \cite[Chapter~4]{BoffiBrezziFortin2013}.
 
+\subsection{A Priori Error Estimate for the Frozen Linearization}
+\label{sec:error-estimate}
+Theorem~\ref{thm:linearized-wellposed} establishes well-posedness of the
+discrete regularized frozen Newton subproblem. We now leverage that
+stability result to derive an a~priori error bound that predicts the
+convergence rate of the discrete solution to a sufficiently regular exact
+solution. This bound directly connects the theory to the manufactured
+convergence study in Section~\ref{sec:numerical-experiments}.
+
+Consider the continuous spaces
+\[
+    Q = \left[L^2(\Omega)\right]^2
+    \times H(\mathrm{div};\Omega)
+    \times \left[L^2(\Omega)\right]^2
+    \times L^2(\Gamma_\mathrm{out}),
+    \qquad
+    W = \left[H(\mathrm{div};\Omega)\right]^2.
+\]
+Since $Q_h\subset Q$ and $W_h\subset W$, the discrete spaces are
+conforming.
+Let $(q,w)\in Q\times W$ be a given sufficiently regular pair (for example
+a manufactured solution), and define the source functionals
+\begin{equation}
+\label{eq:manufactured-sources}
+    f(\widehat{q}) \coloneqq a_{\mathrm{exact}}^n(q,\widehat{q})
+    + b(\widehat{q},w),
+    \qquad
+    g(\widehat{w}) \coloneqq b(q,\widehat{w}),
+\end{equation}
+by evaluating the \emph{unregularized} frozen operator on the exact fields.
+The discrete solution $(q_h,w_h)\in Q_h\times W_h$ of the
+\emph{regularized} subproblem~\eqref{eqs:linearized-subproblem-augmented}
+with these sources satisfies
+\begin{equation}
+\label{eq:discrete-manufactured}
+\begin{aligned}
+    a_{\nu_h}^n(q_h,\widehat{q}_h) + b(\widehat{q}_h,w_h)
+    &= f(\widehat{q}_h)
+    &&\forall\,\widehat{q}_h\in Q_h, \\
+    b(q_h,\widehat{w}_h)
+    &= g(\widehat{w}_h)
+    &&\forall\,\widehat{w}_h\in W_h.
+\end{aligned}
+\end{equation}
+Since $a_{\nu_h}^n = a_{\mathrm{exact}}^n
++ \nu_h^n\langle\cdot,\cdot\rangle_{\Gamma_\mathrm{out}}$,
+restricting~\eqref{eq:manufactured-sources} to $Q_h$ and subtracting
+from the first line of~\eqref{eq:discrete-manufactured} gives the error
+equation
+\begin{equation}
+\label{eq:error-equation}
+    a_{\nu_h}^n(q_h - q, \widehat{q}_h)
+    + b(\widehat{q}_h, w_h - w)
+    = -\nu_h^n
+    \left\langle
+        \vect{V}_{\mathrm{G}}^{\mathrm{ex}}\cdot\vect{n},\,
+        \widehat{\vect{V}}_{\mathrm{G},h}\cdot\vect{n}
+    \right\rangle_{\Gamma_\mathrm{out}}
+    \qquad
+    \forall\,\widehat{q}_h\in Q_h,
+\end{equation}
+where $\vect{V}_{\mathrm{G}}^{\mathrm{ex}}$ denotes the exact gas
+potential-gradient field. The right-hand side is the
+\emph{consistency defect} introduced by the outlet regularization; it
+vanishes when $\nu_h^n=0$.
+
+\begin{theorem}[A priori error estimate for the frozen linearization]
+    \label{thm:apriori-error}
+    Under Assumption~\ref{ass:coefficient-regime} and the strengthened
+    outlet sign regime of Theorem~\ref{thm:linearized-wellposed}, assume
+    additionally that the exact pair $(q,w)\in Q\times W$ defining the
+    sources~\eqref{eq:manufactured-sources} satisfies
+    $\vect{V}_{\mathrm{G}}^{\mathrm{ex}}\cdot\vect{n}\in
+    L^2(\Gamma_\mathrm{out})$. Then
+    \begin{equation}
+    \label{eq:apriori-bound}
+    \begin{aligned}
+        \|q_h - q\|_{Q_{h,\Gamma}} + \|w_h - w\|_{W_h}
+        &\le
+        C_1 \inf_{v_h\in Q_h}\|q - v_h\|_{Q_{h,\Gamma}}
+        + C_2 \inf_{z_h\in W_h}\|w - z_h\|_{W_h} \\
+        &\quad
+        + C_{\mathrm{wp}}\,\nu_h^n\,
+        \|\vect{V}_{\mathrm{G}}^{\mathrm{ex}}\cdot\vect{n}
+        \|_{L^2(\Gamma_\mathrm{out})},
+    \end{aligned}
+    \end{equation}
+    where $C_1 = 1 + C_{\mathrm{wp}}\,C_{\nu,\Gamma}^n$,
+    $C_2 = 1 + C_{\mathrm{wp}}\,C_b$, and
+    $C_{\mathrm{wp}}$ is the well-posedness constant from
+    Theorem~\ref{thm:linearized-wellposed}.
+\end{theorem}
+
+\begin{proof}
+    The constraint equations share the same right-hand side $g$,
+    so restricting to $W_h$ and subtracting gives
+    $b(q_h-q,\widehat{w}_h)=0$ for all $\widehat{w}_h\in W_h$.
+    By the inf-sup condition
+    (Proposition~\ref{prop:mixed-constraint-backbone}), the Fortin
+    lemma~\cite[Proposition~II.2.4]{BoffiBrezziFortin2013} furnishes an
+    interpolation operator
+    $\Pi_h^Q:Q\to Q_h$ satisfying
+    $b(q-\Pi_h^Q q,\widehat{w}_h)=0$ for all
+    $\widehat{w}_h\in W_h$.
+    Let $\Pi_h^W:W\to W_h$ be any bounded projection. Write
+    \[
+        q_h-q=\eta+\rho_q, \quad
+        \eta\coloneqq q_h-\Pi_h^Q q\in Q_h, \quad
+        \rho_q\coloneqq\Pi_h^Q q-q,
+    \]
+    and similarly $w_h-w=\epsilon+\rho_w$ with
+    $\epsilon=w_h-\Pi_h^W w\in W_h$ and $\rho_w=\Pi_h^W w-w$.
+    By the Fortin property,
+    $b(\eta,\widehat{w}_h)=b(q_h-q,\widehat{w}_h)=0$
+    for all $\widehat{w}_h\in W_h$, so $\eta\in Z_h$.
+
+    Substituting the splitting into~\eqref{eq:error-equation} and
+    taking $\widehat{q}_h=\eta$ gives, using $b(\eta,\epsilon)=0$
+    (since $\eta\in Z_h$ and $\epsilon\in W_h$),
+    \[
+        a_{\nu_h}^n(\eta,\eta)
+        = -a_{\nu_h}^n(\rho_q,\eta)
+        - b(\eta,\rho_w)
+        - \nu_h^n
+        \left\langle
+            \vect{V}_{\mathrm{G}}^{\mathrm{ex}}\cdot\vect{n},\,
+            \eta_{\vect{V}_\mathrm{G}}\cdot\vect{n}
+        \right\rangle_{\Gamma_\mathrm{out}}.
+    \]
+    Coercivity on $Z_h$
+    (Appendix~\ref{app:coercivity-linearized}) gives
+    $\alpha_{\nu,\Gamma}^n\|\eta\|_{Q_{h,\Gamma}}^2
+    \le a_{\nu_h}^n(\eta,\eta)$. Continuity of $a_{\nu_h}^n$ and $b$,
+    and the Cauchy--Schwarz inequality for the trace term, yield after
+    dividing by $\|\eta\|_{Q_{h,\Gamma}}$,
+    \[
+        \alpha_{\nu,\Gamma}^n\|\eta\|_{Q_{h,\Gamma}}
+        \le
+        C_{\nu,\Gamma}^n\|\rho_q\|_{Q_{h,\Gamma}}
+        + C_b\|\rho_w\|_{W_h}
+        + \nu_h^n\|\vect{V}_{\mathrm{G}}^{\mathrm{ex}}\cdot\vect{n}
+        \|_{L^2(\Gamma_\mathrm{out})}.
+    \]
+    The multiplier estimate follows from the discrete inf-sup applied to
+    $\epsilon\in W_h$. The error
+    equation~\eqref{eq:error-equation} with the already-estimated
+    $\|\eta\|_{Q_{h,\Gamma}}$ bounds $\|\epsilon\|_{W_h}$ via the same
+    continuity constants. Combining with the triangle inequalities
+    $\|q_h-q\|\le\|\eta\|+\|\rho_q\|$ and
+    $\|w_h-w\|\le\|\epsilon\|+\|\rho_w\|$, and noting that the
+    best-approximation infima are bounded above by
+    $\|\rho_q\|_{Q_{h,\Gamma}}$ and $\|\rho_w\|_{W_h}$,
+    gives~\eqref{eq:apriori-bound}.
+\end{proof}
+
+The first two terms in~\eqref{eq:apriori-bound} are the standard
+best-approximation error from the mixed finite element spaces. The third
+term is the \emph{regularization pollution}: the price paid for
+stabilizing the outlet coupling with $\nu_h^n>0$ when the manufactured
+source was generated from the unregularized continuous problem.
+
+\begin{corollary}[Expected convergence rates]
+    \label{cor:convergence-rates}
+    Under the hypotheses of Theorem~\ref{thm:apriori-error}, if the exact
+    solution has regularity
+    $P,S\in H^{k}(\Omega)$,
+    $\vect{V}_{\mathrm{G}}\in [H^{k}(\Omega)]^2\cap
+    H^{k-1}(\mathrm{div};\Omega)$,
+    $\vect{V}_{\mathrm{S}}\in [H^{k}(\Omega)]^2$,
+    $T\in H^{k}(\Gamma_\mathrm{out})$,
+    and
+    $\vect{U}_{\mathrm{G}},\vect{U}_{\mathrm{L}}\in
+    [H^{k}(\Omega)]^2\cap H^{k-1}(\mathrm{div};\Omega)$
+    for the memo polynomial degree $k\ge 1$ (so that the discrete spaces
+    use $\mathrm{RT}_{k-1}$ and $\mathcal{X}_{k-1}$), then the standard
+    interpolation estimates for $\mathrm{RT}_{k-1}$ in $L^2$ and
+    $H(\mathrm{div})$ and for $\mathcal{X}_{k-1}$ in
+    $L^2$~\cite[Chapters~II--III]{BoffiBrezziFortin2013} yield
+    \begin{equation}
+    \label{eq:rate-bound}
+        \|q_h - q\|_{Q_{h,\Gamma}} + \|w_h - w\|_{W_h}
+        \le
+        C_{\mathrm{approx}}\,h^{k}
+        + C_{\mathrm{wp}}\,\nu_h^n\,
+        \|\vect{V}_{\mathrm{G}}^{\mathrm{ex}}\cdot\vect{n}
+        \|_{L^2(\Gamma_\mathrm{out})}.
+    \end{equation}
+    In the pre-asymptotic regime $h^k\gg\nu_h^n$, the
+    best-approximation error dominates and one observes $O(h^k)$
+    convergence. The outlet regularization sets a pollution floor of
+    $O(\nu_h^n)$ below which further mesh refinement cannot improve the
+    total error.
+\end{corollary}
+
+\begin{remark}[Role of the trace-strengthened norm]
+    \label{rem:trace-norm-role}
+    The trace-strengthened norm $\|\cdot\|_{Q_{h,\Gamma}}$ serves a dual
+    role. In Theorem~\ref{thm:linearized-wellposed} it is the natural
+    stability norm: the outlet regularization
+    $\nu_h^n\langle\delta\vect{V}_\mathrm{G}\cdot\vect{n},\,
+    \widehat{\vect{V}}_\mathrm{G}\cdot\vect{n}
+    \rangle_{\Gamma_\mathrm{out}}$
+    provides the extra $\|\vect{V}_\mathrm{G}\cdot\vect{n}
+    \|_{L^2(\Gamma_\mathrm{out})}$ control needed for coercivity on
+    $Z_h$. In Theorem~\ref{thm:apriori-error} the same trace component
+    appears on both sides of the bound: the best-approximation infimum is
+    measured in $\|\cdot\|_{Q_{h,\Gamma}}$, and the consistency defect is
+    sourced by the normal trace
+    $\vect{V}_{\mathrm{G}}^{\mathrm{ex}}\cdot\vect{n}$ of the exact
+    solution on $\Gamma_\mathrm{out}$.
+\end{remark}
+
+\begin{remark}[Interpretation for the manufactured benchmark]
+    \label{rem:manufactured-interpretation}
+    In the manufactured convergence study, the exact fields are smooth
+    polynomials satisfying the regularity hypothesis of
+    Corollary~\ref{cor:convergence-rates} for any $k$. The bound
+    \eqref{eq:rate-bound} therefore predicts $O(h^k)$ convergence in the
+    $\|\cdot\|_{Q_{h,\Gamma}}+\|\cdot\|_{W_h}$ norm, with a pollution
+    floor set by the regularization strength $\nu_h^n$. This prediction
+    is directly testable against the numerical convergence curves.
+    For the physical flow-cell study, where
+    Assumption~\ref{ass:coefficient-regime} may not hold, the
+    iterate-local discrete certificate from the stability sidecar
+    provides a weaker but still useful post-hoc verification that each
+    frozen Newton system was solved with controlled conditioning.
+\end{remark}
+
 \subsection{Admissibility-Preserving Newton Solver}
 \begin{proposition}[Local admissible backtracking]
     \label{prop:solver-consequence}
@@ -877,6 +1107,7 @@ levels accessible once that path is promoted into the checked
 submission workflow.
 
     \section{Numerical Experiments}
+    \label{sec:numerical-experiments}
     A variety of numerical experiments were performed to assess the
     accuracy and robustness of the mixed finite element method and
     admissibility-preserving nonlinear solver described in
@@ -943,24 +1174,27 @@ submission workflow.
     regime rather than the main \textit{a posteriori} explanation of the
     observed solver behavior on this active flow-cell case.
 
-    For the manufactured Gate-3 frozen benchmark we instead take the
-    iterate-local discrete certificate as the headline theorem story:
-    positivity of the symmetric assembled frozen $q$-block on
-    $Z_h=\ker(\mat{B})$ in the discrete $\|\cdot\|_{Q_{h,\Gamma}}$ norm,
-    together with the existing discrete inf-sup constant. This matrix-based
-    criterion is the manuscript-facing explanation of the successful $k=1,2$
-    manufactured runs. Abstractly this is the familiar Brezzi or KKT condition
-    for a mixed saddle-point matrix: inf-sup for the constraint block together
-    with coercivity of the state block on $Z_h=\ker(\mat{B})$. The point here
-    is not abstract novelty, but that the flow-cell discretization identifies
-    the correct norm and turns that criterion into a computable assembled
-    certificate for the frozen Newton operator used in practice. The older
-    mesh-uniform theorem is retained only as a conservative sufficient route
-    that implies the local criterion under stronger coefficient envelopes. The
-    nonlinear convergence layer remains deferred to the later local contraction
-    or Newton--Kantorovich analysis. We nevertheless keep $\nu_h^n>0$ in the
-    practical solver because it regularizes the mixed Newton matrix in the same
-    direction identified by the frozen-subproblem theory, even when the full mesh-uniform theorem
+    For the manufactured frozen benchmark,
+    Theorem~\ref{thm:apriori-error} and
+    Corollary~\ref{cor:convergence-rates} provide the headline theory:
+    $O(h^k)$ convergence in the $\|\cdot\|_{Q_{h,\Gamma}}+\|\cdot\|_{W_h}$
+    norm with an explicit regularization pollution floor of $O(\nu_h^n)$.
+    The well-posedness result
+    (Theorem~\ref{thm:linearized-wellposed}) supplies the stability
+    constants entering the error bound, while the iterate-local discrete
+    certificate---positivity of the symmetric assembled frozen $q$-block on
+    $Z_h=\ker(\mat{B})$---provides a computable post-hoc verification that
+    the well-posedness hypotheses hold on each computed state.
+    For the physical flow-cell study, where the mesh-uniform coefficient
+    regime of Assumption~\ref{ass:coefficient-regime} is not met (the bulk
+    margins are violated by orders of magnitude), the iterate-local
+    certificate remains useful as a solvability check, but the a~priori
+    error estimate does not apply.
+    The nonlinear convergence layer remains deferred to the later local
+    contraction or Newton--Kantorovich analysis.
+    We nevertheless keep $\nu_h^n>0$ in the practical solver because it
+    regularizes the mixed Newton matrix in the same direction identified by
+    the frozen-subproblem theory, even when the full mesh-uniform theorem
     hypotheses are not met on the physical study.
 
 		    \begin{table}
@@ -1023,10 +1257,11 @@ submission workflow.
     The primary discretization validation is the manufactured frozen-linearized
     benchmark shown in Figure~\ref{fig:manufactured-frozen}. Here the exact
     reference fields are known, so the error curves measure the numerical error
-    directly rather than through a proxy finest-mesh state. We use the
-    manufactured benchmark to validate the memo space ordering, the outlet trace
-    treatment, and the regularized mixed linearization on a compact refinement
-    ladder.
+    directly rather than through a proxy finest-mesh state.
+    Corollary~\ref{cor:convergence-rates} predicts $O(h^k)$ convergence in the
+    combined $\|\cdot\|_{Q_{h,\Gamma}}+\|\cdot\|_{W_h}$ norm with a
+    pollution floor of $O(\nu_h^n)$; the manufactured benchmark validates
+    this prediction against computed error curves.
 
     \begin{figure}[h!]
         \centering
@@ -1041,8 +1276,9 @@ submission workflow.
     \end{figure}
 
     The primary pressure, saturation, outlet-trace, and flux errors all decay
-    under refinement in this manufactured setting, which gives the main
-    convergence evidence for the discretization. Because the reference fields
+    under refinement in this manufactured setting, consistent with the
+    $O(h^k)$ rate predicted by Corollary~\ref{cor:convergence-rates}.
+    Because the reference fields
     are exact, this benchmark provides a cleaner validation story than the
     physical flow-cell refinement study, whose finest-mesh state is itself a
     numerical solution of the full nonlinear problem.

@@ -36,7 +36,6 @@ from flowcell.memo_backend.experimental_multiphenicsx import (
     solve_manufactured_level_multiphenicsx,
 )
 from flowcell.memo_backend.manufactured import (
-    _FROZEN_PARAMS,
     _admissible_q_blend,
     _assemble_manufactured_q_rhs,
     _configure_nonlinear_manufactured_solver,
@@ -45,6 +44,7 @@ from flowcell.memo_backend.manufactured import (
     _make_solver as _make_manufactured_solver,
     _nonlinear_exact_solution,
     _project_exact_initial_state,
+    _resolve_frozen_iteration_parameters,
     solve_manufactured_level,
 )
 from flowcell.memo_backend.assembly import assemble_saddle_system, assemble_saddle_system_dense, solve_linear_system
@@ -854,7 +854,8 @@ def test_experimental_reference_ordered_operator_matches_reference(tmp_path) -> 
         trace_data,
         alignment,
     )
-    reference_matrix, _ = assemble_saddle_system_dense(solver, _background_q(solver), _FROZEN_PARAMS)
+    frozen_params = _resolve_frozen_iteration_parameters(solver)
+    reference_matrix, _ = assemble_saddle_system_dense(solver, _background_q(solver), frozen_params)
 
     reference_blocks = {
         "P": solver.q_layout.P,

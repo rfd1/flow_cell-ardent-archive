@@ -6,7 +6,7 @@ PROJECT_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 MANUSCRIPTS_DIR="$PROJECT_ROOT/research/papers/manuscripts"
 SLIDES_DIR="$PROJECT_ROOT/research/papers/slides"
 OUT_DIR=${LATEX_OUT_DIR:-"$PROJECT_ROOT/artifacts/papers"}
-DOC=${1:-flow-cell.tex}
+DOC=${1:-flow-cell-1D.tex}
 
 choose_build_locale() {
   if ! command -v locale >/dev/null 2>&1; then

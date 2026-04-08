@@ -1,0 +1,174 @@
+"""Run the legacy 1D flow-cell convergence study used by flow-cell-1D.tex."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+from pathlib import Path
+import sys
+
+import numpy as np
+from dolfinx.fem import Function
+from petsc4py import PETSc
+
+
+PETSc.Sys.pushErrorHandler("python")
+
+BASE_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = BASE_DIR.parent
+SRC_DIR = PROJECT_ROOT / "src"
+
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from flowcell.error import error_H1_refined, error_L2_refined
+from flowcell.flow_cell import FlowCell, Parameters
+from flowcell.paths import FIGURE_ARTIFACTS_DIR, SIMULATION_ARTIFACTS_DIR, ensure_dir
+
+
+SIMULATION_DIR = ensure_dir(SIMULATION_ARTIFACTS_DIR / "flow-cell-1d")
+ensure_dir(FIGURE_ARTIFACTS_DIR / "flow-cell-1d")
+
+
+def _solve_level(
+    *,
+    refinement: int,
+    N: int,
+    k: int,
+    varphi: float,
+) -> tuple[FlowCell, tuple]:
+    params = Parameters()
+    params.scale()
+    kwargs = dict(k=k, varphi=varphi, structured=False, **params.make_kwargs())
+    solver = FlowCell(N=N, num_refinements=refinement, **kwargs)
+    solver.assemble()
+    solution = solver.solve_iteratively()
+    return solver, solution
+
+
+def build_convergence_rows(
+    *,
+    N: int,
+    k: int,
+    varphi: float,
+    refinement_min: int,
+    refinement_max: int,
+) -> list[dict[str, float | int]]:
+    reference_solver, reference_solution = _solve_level(
+        refinement=refinement_max,
+        N=N,
+        k=k,
+        varphi=varphi,
+    )
+    P_ref, Vg_ref, Ug_ref, s_ref, Vs_ref, Ul_ref, _ = reference_solution
+    zero_ref = Function(reference_solver.V_Ug)
+    zero_ref.x.array[:] = 0.0
+
+    rows: list[dict[str, float | int]] = []
+    for refinement in range(refinement_min, refinement_max):
+        solver, solution = _solve_level(
+            refinement=refinement,
+            N=N,
+            k=k,
+            varphi=varphi,
+        )
+        P, Vg, Ug, s, Vs, Ul, _ = solution
+
+        solver.get_mass_balance_error_mixed(Ul, Ug, s, P)
+
+        rows.append(
+            {
+                "refinement": refinement,
+                "h-min": float(solver.h),
+                "P": float(error_L2_refined(P, P_ref)),
+                "Vg": float(error_L2_refined(Vg, Vg_ref)),
+                "Ug": float(error_L2_refined(Ug, Ug_ref)),
+                "dUg": float(error_H1_refined(Ug, Ug_ref)),
+                "s": float(error_L2_refined(s, s_ref)),
+                "Vs": float(error_L2_refined(Vs, Vs_ref)),
+                "Ul": float(error_L2_refined(Ul, Ul_ref)),
+                "dUl": float(error_H1_refined(Ul, Ul_ref)),
+                "Nv": int(Ul.function_space.dofmap.index_map.size_global),
+                "E_MBG": float(solver.Eg_mixed),
+                "E_MBL": float(solver.El_mixed),
+                "E_Ugbot": float(solver.Eg_mixed_bot),
+                "Ul_norm": float(error_H1_refined(Ul, zero_ref)),
+            }
+        )
+
+    return rows
+
+
+def write_convergence_csv(
+    *,
+    N: int,
+    k: int,
+    varphi: float,
+    refinement_min: int,
+    refinement_max: int,
+) -> Path:
+    rows = build_convergence_rows(
+        N=N,
+        k=k,
+        varphi=varphi,
+        refinement_min=refinement_min,
+        refinement_max=refinement_max,
+    )
+    output_path = SIMULATION_DIR / f"output-flowcell-phi={varphi:0.2f}-k={k}-unstructured.csv"
+    fieldnames = [
+        "refinement",
+        "h-min",
+        "P",
+        "Vg",
+        "Ug",
+        "dUg",
+        "s",
+        "Vs",
+        "Ul",
+        "dUl",
+        "Nv",
+        "E_MBG",
+        "E_MBL",
+        "E_Ugbot",
+        "Ul_norm",
+    ]
+    with output_path.open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(rows)
+    return output_path
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--N", type=int, default=8, help="Base unstructured-mesh resolution.")
+    parser.add_argument("--varphi", type=float, default=0.10, help="Membrane-active fraction.")
+    parser.add_argument("--ks", default="1,2,3,4", help="Comma-separated polynomial degrees.")
+    parser.add_argument(
+        "--refinement-min",
+        type=int,
+        default=3,
+        help="Smallest refinement level retained in the CSV output.",
+    )
+    parser.add_argument(
+        "--refinement-max",
+        type=int,
+        default=10,
+        help="Finest refinement level used as the reference solve.",
+    )
+    args = parser.parse_args()
+
+    ks = tuple(int(value.strip()) for value in args.ks.split(",") if value.strip())
+    for k in ks:
+        output_path = write_convergence_csv(
+            N=args.N,
+            k=k,
+            varphi=args.varphi,
+            refinement_min=args.refinement_min,
+            refinement_max=args.refinement_max,
+        )
+        print(f"Wrote {output_path}")
+
+
+if __name__ == "__main__":
+    main()

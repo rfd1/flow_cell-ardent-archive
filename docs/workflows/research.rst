@@ -36,10 +36,18 @@ Experiments
         - Purpose
       * - ``run.py``
         - Main simulation driver for the compare-to-flow-cell study.
+      * - ``run_legacy_1d.py``
+        - Legacy-1D simulation driver used by ``flow-cell-1D.tex``.
       * - ``plot_liquid_results.py``
         - Regenerates water-flow comparison figures from the tracked data.
       * - ``fit_two_phase_results.py``
         - Fits selected model scales against experimental observations.
+      * - ``fit_legacy_1d_results.py``
+        - Computes the legacy-1D parameter scales used by
+          ``run_legacy_1d.py``.
+      * - ``compare_legacy_1d.py``
+        - Regenerates the legacy-1D parameter-identification figure for
+          ``flow-cell-1D.tex``.
       * - ``get_gas_results.py``
         - Legacy gas-flow calibration helper retained for archived comparison
           work; the active memo path is ``run.py`` plus
@@ -54,10 +62,11 @@ Papers and Slides
 -----------------
 
 ``research/papers/manuscripts``
-   LaTeX manuscripts, including the primary ``flow-cell.tex`` paper, older
-   manuscript snapshots retained for reference, and ``references.bib``. See
-   ``research/papers/manuscripts/README.md`` for the active/supporting/archival
-   inventory.
+   LaTeX manuscripts, including the primary ``flow-cell-1D.tex`` paper, the
+   preserved ``flow-cell.tex`` 2D/memo manuscript, older manuscript snapshots
+   retained for reference, and ``references.bib``. See
+   ``research/papers/manuscripts/README.md`` for the active/supporting/future/
+   archival inventory.
 
 ``research/papers/slides``
    Beamer slide decks for talks and conference presentations.

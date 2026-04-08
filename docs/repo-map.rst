@@ -52,8 +52,11 @@ Primary Entry Points
 The repo is designed around a few stable commands:
 
 ``make latex``
-   Build ``research/papers/manuscripts/flow-cell.tex`` into
+   Build ``research/papers/manuscripts/flow-cell-1D.tex`` into
    ``artifacts/papers``.
+
+``make DOC=flow-cell.tex latex``
+   Build the preserved 2D/memo manuscript into ``artifacts/papers``.
 
 ``make latexdiff``
    Build a ``latexdiff`` PDF for the selected manuscript against ``HEAD``.
@@ -68,5 +71,5 @@ The repo is designed around a few stable commands:
 ``pytest tests/integration/test_memo_flow_cell_integration.py -q``
    Run a representative solver-backed regression test.
 
-``./scripts/run_memo_manufactured_convergence.py``
-   Generate the primary manufactured-validation data for the manuscript.
+``./scripts/run_flow_cell_1d_convergence.py``
+   Generate the primary legacy-1D convergence data for the active manuscript.

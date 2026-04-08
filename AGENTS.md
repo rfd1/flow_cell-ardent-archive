@@ -1,44 +1,53 @@
 # Repository Notes
 
-- The main goal of this repository is to support publication of `research/papers/manuscripts/flow-cell.tex`, which is the primary manuscript.
-- The external goal of the project is to demonstrate expertise in finite element methods (FEM) and two-phase flow.
-- The internal research goal is to make a robust nonlinear solver.
-- Manuscript status: manuscript restructuring, solver migration, the default-backend flip to `multiphenicsx`, and the float64 clean-rebuild CI gate are complete. The active submission work is the Phase 3 gate sequence in `REGULARIZATION_EXPERIMENT_PLAN.md` and `FIRST_DRAFT_CHECKLIST.md`.
+- The main goal of this repository is to support publication of `research/papers/manuscripts/flow-cell-1D.tex`, which is now the primary manuscript.
+- `research/papers/manuscripts/flow-cell.tex` is preserved as the future 2D/memo manuscript and should not be treated as the active submission target.
+- The external goal of the project is to land a first publishable simulation paper in finite element methods (FEM) and two-phase flow now, while preserving the more ambitious 2D route for later publication.
+- The internal research goal is still to preserve and study the robust nonlinear-solver work, but that solver effort is now a future-paper track rather than the current manuscript gate.
 
-## Submission Decision Docs
+## 1D-First Manuscript Status
 
-- `REGULARIZATION_EXPERIMENT_PLAN.md` is the authoritative submission-decision memo for gate order, the required policy set, scorecard fields, manuscript selection rules, and Gate 4 escalation criteria.
-- `FIRST_DRAFT_CHECKLIST.md` is the phased execution tracker. Treat the still-open Phase 3, Phase 4, and Phase 5 items as the active submission backlog; do not reopen finished Phase 1 or Phase 2 tasks unless a regression forces it.
-- `MEMO_MULTIPHENICS_PRIMARY_SOLVER_CHECKLIST.md` is now mostly historical for submission planning; its float64 and spike-workflow Gate 2 prerequisites are closed (CI run `23928822288` on `2026-04-03`).
-- Phase 3 (numerical validation and evidence) is the active submission phase. Phase 4 opens only after Phase 3 names the manuscript policy, and Phase 5 remains final submission cleanup and comparison work.
-- Follow Gate 1, then Gate 2, then Gate 3. Open Gate 4 only if Gate 3 records a named failure class showing the existing controls are insufficient.
-- Gate 2 entry conditions are satisfied, but Gate 2 itself is not closed until runtime and memory benchmarking plus the shared scorecard outputs are recorded for the manuscript-facing runs.
-- Gate 2 is a hard prerequisite before physical-study policy comparisons count as decisive manuscript evidence.
-- Choose the manuscript policy for the full theory-to-computation loop: `hypothesis_verifiable = true` for the linearized well-posedness layer and `nk_story_viable = true` for the nonlinear convergence layer. Do not automatically prefer the least-regularized option if moderate regularization gives a cleaner verifiable theorem story.
-- Gate 3 compares the existing-control set from `REGULARIZATION_EXPERIMENT_PLAN.md`: `auto`, `exact-newton-nu-1e-2`, `exact-newton-nu-1e-3`, `exact-newton-nu-1e-4`, `exact-newton-mu-nu`, `memo-theta-nu`, and diagnostic `stress-unregularized`.
-- Policy hierarchy: (1) exact Newton with fixed `nu`; (2) exact Newton with `mu + nu` if `effective_liquid_margin` needs help; (3) `theta + nu` if reduced `theta` gives the cleanest coercivity and convergence story; (4) theory-guided adaptive `auto` as the reference baseline; (5) `tau`-based variants only after Gate 4 opens.
-- If a Gate 3 policy satisfies `hypothesis_verifiable = true` but not `nk_story_viable`, proceed to Phase 4b to tighten the Newton-Kantorovich argument; this does not open Gate 4 by itself.
-- `tau` stays out of scope unless Gate 4 opens because of a named `trace-margin failure` or `linear conditioning or preconditioner failure`. `globalization failure` routes back to damping and backtracking work, and `resource-limit failure` routes back to Gate 2.
-- The manufactured frozen-linearization benchmark is the primary validation track. The unstructured physical study is the secondary solver-diagnostics and mesh-sensitivity track. The reduced nonlinear manufactured benchmark stays parked unless it is explicitly revived as a solver-path diagnostic.
-- Until Gate 2 closes, sparse or dense direct solves are the checked manuscript default. The documented iterative GMRES plus fieldsplit-Schur route remains performance-track work rather than the checked submission default.
-- Every compared policy on every required problem suite must preserve policy-specific artifact naming and record the common scorecard from `REGULARIZATION_EXPERIMENT_PLAN.md`: requested and applied controls, convergence and iteration counts, line-search rejections, residuals, fallback usage, backend and preconditioner or factor-solver diagnostics, Krylov diagnostics, wall-clock, memory proxy, manufactured or physical acceptance summary, minimum well-posedness margins (`delta_G`, `delta_tilde_S_nu`), `margins_all_positive`, `hypothesis_verifiable`, residual contraction ratios, observed convergence order, `nk_convergence_observed`, `nk_story_viable`, and any named failure class.
+- The active manuscript-facing workflow is the revived 1D path.
+- The current first-draft paper is `research/papers/manuscripts/flow-cell-1D.tex`.
+- The current 1D figure-reproduction workflow is:
+  - `scripts/run_flow_cell_1d_convergence.py`
+  - `scripts/plot_flowcell_1d.py`
+  - `scripts/run_flow_cell_1d_suite.sh`
+  - `scripts/plot_test_results_1d.py`
+  - `research/experiments/compare_to_flow_cell/fit_legacy_1d_results.py`
+  - `research/experiments/compare_to_flow_cell/run_legacy_1d.py`
+  - `research/experiments/compare_to_flow_cell/compare_legacy_1d.py`
+
+## Preserved 2D/Memo Research Track
+
+- `REGULARIZATION_EXPERIMENT_PLAN.md` and `FIRST_DRAFT_CHECKLIST.md` are now preserved decision documents for the 2D/memo future-paper path rather than the active 1D first draft.
+- The manufactured frozen-linearization benchmark and the memo-only validation workflow remain useful preserved research assets.
+- Keep the 2D/memo results and scripts intact for later reuse and study.
 
 ## Active Solver Surface
 
-- `flowcell.memo_flow_cell` (`MemoFlowCell`, `MemoParameters`, `MemoIterationControls`, `MemoState`, `MemoDiagnostics`) is the **primary public API**.
-- The default implementation backend is `multiphenicsx` (changed from `reference`). Override via the `FLOWCELL_MEMO_IMPLEMENTATION_BACKEND` environment variable (`reference` or `multiphenicsx`). Dense and sparse direct solves are the checked manuscript default; the public memo path also documents the iterative GMRES plus fieldsplit-Schur route with integration coverage, but that route remains performance-track work until Gate 2 closes.
-- `flowcell.flow_cell_2d_petsc` is the internal memo-faithful reference backend used for cross-validation; it is not the recommended public entry point.
-- Legacy modules (`flow_cell.py`, `flow_cell_2d.py`, `flow_cell_petsc.py`) are retained for historical reference only — do not treat them as the recommended starting point.
-- The active memo linear algebra is still built around sequential `PETSc.COMM_SELF` objects, so true distributed-memory scaling remains follow-on work rather than an assumed current capability.
-- `scripts/run_memo_manufactured_convergence.py` and `scripts/plot_memo_manufactured.py` are the primary manuscript-validation workflow and the Gate-3 manufactured-validation path.
-- `scripts/run_flow_cell_unstructured_convergence.py` and `scripts/plot_flowcell.py` are the active physical-study mesh-sensitivity and solver-diagnostics workflow and the Gate-3 physical-study diagnostics path.
-- `scripts/benchmark_linear_backends.py` benchmarks sparse-direct versus iterative solver configurations and records backend, preconditioner, Krylov, wall-clock, and memory diagnostics (Gate-2 work).
+- Manuscript-facing 1D workflow:
+  - `flowcell.flow_cell` (`FlowCell`, `Parameters`) is the primary public surface for the current 1D paper.
+  - The new `1d` scripts listed above are the authoritative reproduction path for `flow-cell-1D.tex`.
+- Future-paper solver research:
+  - `flowcell.memo_flow_cell` (`MemoFlowCell`, `MemoParameters`, `MemoIterationControls`, `MemoState`, `MemoDiagnostics`) is preserved for the future 2D/memo paper.
+  - `flowcell.flow_cell_2d_petsc` remains the internal memo-faithful reference backend used for cross-validation.
+- Historical comparison surfaces:
+  - `flowcell.flow_cell_2d.py` and `flowcell.flow_cell_petsc.py` remain historical/reference-only surfaces.
+
+## Figure Reproduction For `flow-cell-1D.tex`
+
+- `flow-cell-sketch.png`: tracked source figure in `research/papers/figures/`.
+- `test-results-k1_plot.png`: `sh scripts/run_flow_cell_1d_suite.sh` then `python scripts/plot_test_results_1d.py`.
+- `convergence-flow-cell-varphi0.10-k={1,2,3,4}-all.png`: `python scripts/run_flow_cell_1d_convergence.py --ks 1,2,3,4` then `python scripts/plot_flowcell_1d.py --ks 1,2,3,4`.
+- `output-flowcell-phi=0.10-k={1,2,3,4}-unstructured-velocity-bottom.png`: `python scripts/run_flow_cell_1d_convergence.py --ks 1,2,3,4` then `python scripts/plot_flowcell_1d.py --ks 1,2,3,4`.
+- `parameter-identification.png`: `python research/experiments/compare_to_flow_cell/fit_legacy_1d_results.py`, `python research/experiments/compare_to_flow_cell/run_legacy_1d.py`, and `python research/experiments/compare_to_flow_cell/compare_legacy_1d.py`.
 
 ## LaTeX Build
 
-- Use `make latex` to compile the default manuscript, `flow-cell.tex`.
-- Use `make DOC=<filename>.tex latex` to compile a different manuscript through the same entry point.
-- Convenience targets: `make latex-flow-cell`, `make latex-new-linearization`, and archival `make latex-wellposedness`.
+- Use `make latex` to compile the default manuscript, `flow-cell-1D.tex`.
+- Use `make DOC=flow-cell.tex latex` to compile the preserved 2D/memo manuscript.
+- Convenience targets: `make latex-flow-cell`, `make latex-flow-cell-1d`, `make latex-flow-cell-2d`, `make latex-new-linearization`, and archival `make latex-wellposedness`.
 - Use `make latex-force` to force a clean rebuild (sets `LATEX_FORCE_REBUILD`).
 - Use `make latexdiff` to build a diff PDF against `HEAD` into `artifacts/papers/`.
 - Built PDFs are written to `artifacts/papers/`.
@@ -60,8 +69,8 @@
 - `python -m pip install -e ".[dev]"`: install the package in editable mode with dev dependencies.
 - `pytest --collect-only -q`: verify test discovery.
 - `pytest tests/unit -q`: run the fast unit suite.
-- `pytest tests/integration/test_memo_flow_cell_integration.py -q`: run the active memo-solver integration test.
-- `pytest tests/integration/test_flow_cell_2d_petsc_integration.py -q`: run the reference-backend integration test.
+- `pytest tests/integration/test_memo_flow_cell_integration.py -q`: run the preserved memo-solver integration test.
+- `pytest tests/integration/test_flow_cell_2d_petsc_integration.py -q`: run the preserved memo reference-backend integration test.
 - `pytest -m slow -q`: run the slow solver-backed regression layer.
 - `make docs`: build the Sphinx site into `artifacts/docs/html`.
 - `make docs-clean`: remove the generated docs output.
@@ -79,4 +88,4 @@
 - Generated HTML docs should go under `artifacts/docs/html`.
 - Versioned paper assets belong in `research/papers/figures/`; routine regenerated figures belong in `artifacts/figures/`.
 - Experimental raw and reference data should stay versioned under `research/data/`.
-- Manuscript-facing policy comparisons must preserve policy-specific artifact naming and comparison-ready outputs; see `REGULARIZATION_EXPERIMENT_PLAN.md` for the full artifact and scorecard contract.
+- The 1D manuscript outputs should live under `artifacts/.../flow-cell-1d/` so the preserved 2D/memo results remain reusable for later work.

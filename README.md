@@ -1,13 +1,15 @@
 Flow Cell
 =========
 
-This repo is organized around the memo-only flow-cell solver, tests, research
-assets, and generated artifacts.
+This repo is now organized around finishing
+`research/papers/manuscripts/flow-cell-1D.tex` as the first submission-ready
+simulation paper. The newer memo and fully 2D work remains in the repo as a
+preserved future-paper path rather than the active manuscript target.
 
 Repo Map
 --------
 
-- `src/flowcell/`: reusable Python package, including the active memo solver API
+- `src/flowcell/`: reusable Python package, including the legacy 1D solver and the preserved memo solver API
 - `tests/unit/`: fast pure-Python coverage
 - `tests/integration/`: solver-focused pytest coverage
 - `scripts/`: stable entrypoints for convergence studies, plotting, and paper builds
@@ -23,12 +25,13 @@ Common Commands
 - `python -m pip install -e ".[dev]"`: install the package in editable mode
 - `pytest --collect-only -q`: verify test discovery
 - `pytest tests/unit -q`: run the fast unit suite
-- `pytest tests/integration/test_memo_flow_cell_integration.py -q`: run the active memo-solver integration test
+- `pytest tests/integration/test_memo_flow_cell_integration.py -q`: run the preserved memo-solver integration test
 - `pytest -m slow -q`: run the slower solver-backed regression layer
 - `make docs`: bootstrap a local docs environment under `artifacts/docs/.venv` if needed and build the Sphinx site into `artifacts/docs/html`
-- `make latex`: build `research/papers/manuscripts/flow-cell.tex`
+- `make latex`: build `research/papers/manuscripts/flow-cell-1D.tex`
+- `make DOC=flow-cell.tex latex`: build the preserved 2D/memo manuscript
 - `make latex-force`: force a clean rebuild of the selected manuscript
-- `make latexdiff`: build `artifacts/papers/flow-cell-latexdiff.pdf` against `HEAD`
+- `make latexdiff`: build `artifacts/papers/flow-cell-1D-latexdiff.pdf` against `HEAD`
 - `make latex DOC=memo-new-linearization.tex`: build a supporting solver note
 - `./scripts/build_paper.sh presentation-aiche.tex`: build a slide deck or manuscript by name
 
@@ -51,16 +54,34 @@ Workflow Notes
 Paper Workflow
 --------------
 
-- The paper-facing solver, figure, and parameter-fit workflow is documented in [docs/memo-solver.rst](docs/memo-solver.rst#paper-workflow) and [docs/workflows/scripts.rst](docs/workflows/scripts.rst).
-- `scripts/run_memo_manufactured_convergence.py` and `scripts/plot_memo_manufactured.py` are the primary manuscript validation path.
-- `scripts/run_flow_cell_unstructured_convergence.py` and `scripts/plot_flowcell.py` are retained for the physical flow-cell mesh-sensitivity and solver-diagnostics study.
-- Manuscript roles are tracked in [research/papers/manuscripts/README.md](research/papers/manuscripts/README.md); `wellposedness_final.tex` is archival.
+- Primary manuscript: `research/papers/manuscripts/flow-cell-1D.tex`
+- Preserved future manuscript: `research/papers/manuscripts/flow-cell.tex`
+- Manuscript roles are tracked in [research/papers/manuscripts/README.md](research/papers/manuscripts/README.md).
+- The 1D manuscript-facing solver stack is `flowcell.flow_cell` plus:
+  - `scripts/run_flow_cell_1d_convergence.py`
+  - `scripts/plot_flowcell_1d.py`
+  - `scripts/run_flow_cell_1d_suite.sh`
+  - `scripts/plot_test_results_1d.py`
+  - `research/experiments/compare_to_flow_cell/fit_legacy_1d_results.py`
+  - `research/experiments/compare_to_flow_cell/run_legacy_1d.py`
+  - `research/experiments/compare_to_flow_cell/compare_legacy_1d.py`
+- The preserved memo and 2D path remains available through `flowcell.memo_flow_cell`, `flowcell.flow_cell_2d_petsc`, `scripts/run_memo_manufactured_convergence.py`, `scripts/plot_memo_manufactured.py`, `scripts/run_flow_cell_unstructured_convergence.py`, and `scripts/plot_flowcell.py`.
+
+Figure Reproduction For `flow-cell-1D.tex`
+------------------------------------------
+
+| Figure | Source |
+| --- | --- |
+| `flow-cell-sketch.png` | tracked source figure in `research/papers/figures/` |
+| `test-results-k1_plot.png` | `sh scripts/run_flow_cell_1d_suite.sh` then `python scripts/plot_test_results_1d.py` |
+| `convergence-flow-cell-varphi0.10-k={1,2,3,4}-all.png` | `python scripts/run_flow_cell_1d_convergence.py --ks 1,2,3,4` then `python scripts/plot_flowcell_1d.py --ks 1,2,3,4` |
+| `output-flowcell-phi=0.10-k={1,2,3,4}-unstructured-velocity-bottom.png` | `python scripts/run_flow_cell_1d_convergence.py --ks 1,2,3,4` then `python scripts/plot_flowcell_1d.py --ks 1,2,3,4` |
+| `parameter-identification.png` | `python research/experiments/compare_to_flow_cell/fit_legacy_1d_results.py`, `python research/experiments/compare_to_flow_cell/run_legacy_1d.py`, and `python research/experiments/compare_to_flow_cell/compare_legacy_1d.py` |
 
 Active Solver Surface
 ---------------------
 
-- `flowcell.memo_flow_cell` is the public solver entry point.
-- `flowcell.flow_cell_2d_petsc` is kept as the internal memo reference backend for validation.
-- `flowcell.flow_cell.py`, `flowcell.flow_cell_2d.py`, and `flowcell.flow_cell_petsc.py` are legacy-only surfaces retained for historical comparison work.
-- Active paper-facing scripts are `scripts/run_memo_manufactured_convergence.py`, `scripts/plot_memo_manufactured.py`, `scripts/run_flow_cell_unstructured_convergence.py`, and `scripts/plot_flowcell.py`.
-- Older scripts such as `scripts/run_gas_flow_convergence.py`, `scripts/run_liquid_water_convergence.py`, `scripts/run_flow_cell_structured_convergence.py`, `scripts/run_flow_cell_petsc_convergence.py`, and `scripts/visualize_theta.py` are archival and no longer part of the active memo submission path.
+- `flowcell.flow_cell` is the manuscript-facing 1D solver surface for the current submission draft.
+- `flowcell.memo_flow_cell` is preserved for the future 2D/memo paper and related solver research.
+- `flowcell.flow_cell_2d_petsc` remains the preserved memo reference backend for cross-validation work.
+- `flowcell.flow_cell_2d.py` and `flowcell.flow_cell_petsc.py` remain legacy and comparison-only surfaces.

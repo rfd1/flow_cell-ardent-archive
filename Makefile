@@ -1,9 +1,9 @@
-DOC ?= flow-cell.tex
+DOC ?= flow-cell-1D.tex
 LATEXDIFF_BASE ?= HEAD
 DOCS_BUILD_DIR ?= artifacts/docs
 DOCS_SCRIPT ?= ./scripts/build_docs.sh
 
-.PHONY: latex latex-force latexdiff latex-flow-cell latex-wellposedness latex-new-linearization docs docs-clean
+.PHONY: latex latex-force latexdiff latex-flow-cell latex-flow-cell-1d latex-flow-cell-2d latex-wellposedness latex-new-linearization docs docs-clean
 
 latex:
 	./scripts/build_paper.sh "$(DOC)"
@@ -15,6 +15,12 @@ latexdiff:
 	LATEXDIFF_BASE="$(LATEXDIFF_BASE)" ./scripts/build_latexdiff.sh "$(DOC)"
 
 latex-flow-cell:
+	./scripts/build_paper.sh flow-cell-1D.tex
+
+latex-flow-cell-1d:
+	./scripts/build_paper.sh flow-cell-1D.tex
+
+latex-flow-cell-2d:
 	./scripts/build_paper.sh flow-cell.tex
 
 latex-wellposedness:

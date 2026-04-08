@@ -116,5 +116,5 @@ def main(f_name: str, new_name: str, prefix=""):
 
 
 if __name__ == "__main__":
-    main("flow-cell.tex", "flow-cell-new.tex")
+    main("flow-cell-1D.tex", "flow-cell-1D-new.tex")
     # main("sm.tex", "sm-new.tex", prefix="S")

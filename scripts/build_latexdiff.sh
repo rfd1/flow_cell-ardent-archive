@@ -6,7 +6,7 @@ PROJECT_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 MANUSCRIPTS_DIR="$PROJECT_ROOT/research/papers/manuscripts"
 SLIDES_DIR="$PROJECT_ROOT/research/papers/slides"
 OUT_DIR=${LATEX_OUT_DIR:-"$PROJECT_ROOT/artifacts/papers"}
-DOC=${1:-flow-cell.tex}
+DOC=${1:-flow-cell-1D.tex}
 LATEXDIFF_BASE=${LATEXDIFF_BASE:-HEAD}
 LATEXDIFF_OPTIONS="--math-markup=off --disable-citation-markup --graphics-markup=none"
 

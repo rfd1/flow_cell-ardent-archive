@@ -1,0 +1,2375 @@
+\documentclass[twoside]{article}
+
+\usepackage{amsmath,amsfonts,mathtools,amssymb}
+\usepackage{graphicx}
+\graphicspath{{../figures/}{../../../artifacts/figures/flow-cell-1d/}}
+\usepackage[margin=1in,includefoot]{geometry}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{xcolor}
+\usepackage{setspace}
+\usepackage{hyperref}
+
+\pagestyle{fancy}
+\fancyhf{} % clear existing header/footer entries
+% Place Page X of Y on the right-hand
+% side of the footer
+\fancyhead[L]{Ardent Confidential RCA-24-010 AMD1}
+\fancyfoot[C]{Ardent Confidential RCA-24-010 AMD1, Page \thepage \hspace{1pt} of \pageref{LastPage}}
+% \doublespacing
+
+\DeclareMathOperator*{\argmin}{arg\,min}
+\newcommand{\vect}[1]{\boldsymbol{#1}}
+\newcommand{\mat}[1]{\boldsymbol{#1}}
+\newcommand{\ucolor}[1]{\textcolor{blue}{#1}}
+\newcommand{\dvg}{\text{div}}
+\usepackage{amsthm}
+\newtheorem{assumption}{Assumption}
+\newtheorem{remark}{Remark}
+
+
+
+\newtheorem{lemma}{Lemma}
+\newtheorem{theorem}{Theorem}
+
+\title{Modeling and Simulation of Two-Phase Flow
+    through Porous Media Arising in Gas Separation Membranes}
+\author{Rob}
+
+\begin{document}
+    \maketitle 
+    \thispagestyle{fancy}
+    \tableofcontents
+    \clearpage
+
+    \section{Abstract}
+    While introducing a liquid sweep into the permeate side of a polymeric membrane
+    (the lower pressure compartment to which gas permeates) can improve
+    its ability to separate a gas mixture,
+    the underlying flow is challenging to understand quantitatively.
+    It involves two-phases flowing through a fibrous porous medium,
+    and the phase ratio decreases from the pure liquid
+    inlet as gas permeates through the membrane.
+    To obtain a quantitative description of the underlying flow,
+    we utilize a combination of mathematical modeling, numerical simulation,
+    and experiments.
+    We develop a mathematical model of the measurement in two dimensions
+    and show that, if a solution is unique and sufficiently smooth,
+    the solution depends only on one dimension.
+    Being interested in the local flow rates of each phase,
+    we use a mixed-expanded finite element method
+    with a Lagrange multiplier boundary condition
+    to discretize the variational form of the problem.
+    Despite possessing nonlinearities and approaching a degeneracy
+    near the boundary of pure liquid flow,
+    analysis of the linearized numerical scheme
+    using Babuska{--}Brezzi theory
+    identifies useful prognostics for well-posedness, and experiments
+    investigating the line search identify the
+    efficiency of the iterative scheme.
+    A mesh refinement analysis indicates
+    convergence rates close to those of polynomial
+    interpolation in certain parameter regimes of interest.
+    With experimental data, the permeability of the
+    porous medium and the permeance through the membrane
+    are identified by minimizing the error in simulated
+    outlet flow-rates using the Nelder{--}Mead algorithm.
+    Observing a small error between simulation and experiment
+    and estimating numerical convergence rates in flow-rate pressure,
+    saturation, and mass-balance error that are close to optimal,
+    we conclude that the numerical simulations
+    provide a quantitative description of the behavior.
+
+    \section{Introduction}
+    Separation of gas mixtures is essential to provide
+    the fuels and products we use to maintain our
+    standard of living and quality of life.
+
+    Chemical membranes can aid in separating gas mixtures
+    with less energy and or cost than existing processes.
+    They can also unlock new separations that are not viable by current techniques.
+    In such a process, the membrane provides a physical barrier between
+    the \textit{feed} and \textit{permeate} compartments
+    through which gas flows.
+    The mixture to be separated flows at high pressure
+    into the feed compartment,
+    while the permeate compartment is maintained at low pressure.
+    The membrane is chosen so that a portion of the feed mixture has a larger diffusive
+    flux than the other portion of the mixture. 
+    As a result, the permeate compartment is enriched in the
+    more permeable portion of the mixture, while the other portion of the mixture
+    is enriched in the fluid exiting the feed compartment or retentate.
+    The feed and permeate channel often consist of fibrous porous media
+    referred to as `spacers' that 
+    make up the space of each channel.
+    One way to improve the efficiency of a membrane separation
+    is by flowing an additional `sweep gas' into the permeate compartment.
+    By sweeping away gas molecules that permeate through the membrane,
+    the sweep gas can provide a larger chemical potential
+    difference across the membrane, making the diffusion flux
+    through the membrane larger. The disadvantage of using
+    a sweep gas is that it dilutes the concentration of gas in the
+    permeate channel. As a result, another downstream unit
+    operation may be needed to increase the purity to desired levels.
+
+    An alternative is to flow a sweep liquid into the permeate
+    compartment. In this case, the downstream separation is often
+    much easier, because the sweep fluid is liquid while the mixture
+    of interest is a gas. An added benefit can also be that the sweep
+    liquid diffuses into the membrane and improves its performance.
+    Such is the case for Ardent's Optiperm Olefins membrane.
+
+    However, using a liquid sweep induces a two-phase flow through
+    the fibrous porous media comprising the permeate channel.
+    This is inherently more challenging to understand quantitatively
+    than gas-phase flow alone.
+    Motivated by Ardent's application, we consider the case where
+    the sweep fluid is water and the two fluids are partially miscible
+    because water is present in the vapor and liquid phase.
+
+    The underlying mathematical problem is challenging due to the fact
+    that the two phases are partially miscible, the density
+    of the gas phase changes significantly, and the gas flow
+    in the permeate compartment is coupled to the diffusion
+    of gas through the membrane. As a result,
+    it is extremely challenging to reformulate the problem
+    into a pressure-saturation form where the second-order
+    terms with respect to pressure and saturation each
+    are present in separate equations.
+
+    The goal of this work is to obtain a quantitative understanding
+    of this two-phase flow occurring in a permeate channel
+    by means of numerical simulations.
+    In the next section, we present the model of the 
+    experimental system in two dimensions.
+    We then scale the problem and demonstrate that,
+    if a solution exists and is sufficiently smooth,
+    the solution only depends on the primary direction of flow
+    (i.e., it is one-dimensional).
+    We then present a mixed-expanded variational form
+    of the problem and derive conditions under which
+    the linearized problem is well-posed.
+    After performing numerical experiments investigating
+    the discrete iterative solution using Newton's method with
+    a line search, as well as evaluating the well-posedness conditions
+    \textit{a posteriori}, we perform a mesh-refinement analysis
+    and observe convergence rates that are nearly optimal,
+    with a slight decrease in rate attributed to approaching
+    a degeneracy near the inlet boundary condition
+    as well as the nonlinearities present in the problem.
+    Having assessed the accuracy of the numerical simulations, we then use it
+    to identify unknown parameters present in the problem by
+    minimizing the error compared to experiment. 
+    The optimal parameters lead to an error that is comparable
+    to the error in the experimental measurement.
+    Having presented an accurate numerical approximation
+    and compared to experiments, we conclude that the numerical
+    simulations can be used to quantify the behavior of the underlying flow.
+    The more ambitious fully two-dimensional memo-faithful solver route is
+    being preserved in the repository for future study and a later paper,
+    while the present manuscript focuses on the submission-ready
+    one-dimensional simulation story.
+
+    \section{Experimental Setup and Mathematical Model}
+    \label{sec:model}
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{flow-cell-sketch.png}
+        \caption{Sketch of the flow cell used in the experiments.}
+        \label{fig:flow-cell}
+    \end{figure}
+    To develop a quantitative understanding of two-phase flow
+    through a spacer-filled permeation channel
+    in a gas-separation membrane,
+    we designed and manufactured the apparatus depicted
+    in Figure~\ref{fig:flow-cell}.
+    The bottom and top plate are both made with aluminum.
+    The bottom plate has a central groove
+    with a recession height $h$ equal to
+    the thickness of the spacer,
+    and possesses ports allowing for inlet of water,
+    exit of water, and a pressure gauge.
+    The spacer is cut to fit inside the grooves,
+    while the membrane is cut to be commensurate
+    with the outer edges of the bottom plate,
+    and the membrane is placed on top of the spacer.
+    The polymeric membrane is obtained by coating
+    Teflon AF 1600 (The Chemours Company FC, LLC)
+    on top of polyvinylidene fluoride (PVDF)
+    and placed on top of the spacer.
+    To make a portion of the membrane impermeable,
+    polyurethane is subsequently painted on top.
+    The top plate contains a groove for placement of an O-ring,
+    ports for pressure measurement and introduction
+    of nitrogen gas, and holes on its bottom
+    through which gas flows.
+    After placing the top portion of the cell on the 
+    membrane layer, 8 bolts are tightened to ensure
+    a seal of each compartment on top and bottom of the membrane.
+
+    To model this measurement, we consider flow of gas
+    and liquid through the porous spacer
+    for each $\left(x, y\right)$ in the domain
+    $\widetilde{\Omega} = \left[0, \ell_x\right]\times \left[0, \ell_y\right]$,
+    $\ell_x$ being the width of the channel
+    and $\ell_y$ being the length
+    (the primary direction through which water flows,
+    $\ell_y > \ell_x$).
+    Since the gas fed to the cell permeates through the membrane,
+    it is reasonable to assume that the gas phase above
+    the membrane is well-mixed.
+
+    The velocity of the gas and liquid
+    are expressed in terms of the gas pressure,
+    $p_\text{G} = p_\text{G}\left(x, y\right)$,
+    and the volume fraction of liquid or saturation,
+    $s = s\left(x, y\right)$, 
+    via the Darcy{--}Muskat law
+    \begin{equation}
+        \label{eq:1}
+        \vect{u}_\text{G} = - \frac{\lambda_\text{G}\left(s\right)}{\mu_\text{G}}\mat{k}\widetilde{\nabla} p_\text{G},
+    \end{equation}
+    and
+    \begin{equation}
+        \label{eq:2}
+        \vect{u}_\text{L} = - \frac{\lambda_\text{L}\left(s\right)}{\mu_\text{L}}\mat{k}\widetilde{\nabla} p_\text{L}\left(p_\text{G}, s\right),
+    \end{equation}
+    respectively.
+    In~\eqref{eq:1} and~\eqref{eq:2}, $\lambda_\text{G}\left(s\right)$
+    and $\lambda_\text{L}\left(s\right)$ provide the \textit{relative mobility}
+    of the gas and liquid, respectively,
+    at saturation $s$.
+    The functions $\lambda_\text{G}$ and $\lambda_\text{L}$
+    are strictly decreasing and increasing, respectively,
+    and are normalized so that
+    $\lambda_\text{G}\left(0\right) = \lambda_\text{L}\left(1\right) = 1,$
+    $\lambda_\text{G}\left(1\right) = \lambda_\text{L}\left(0\right) = 0,$
+    and are assumed to be sufficiently smooth.
+    The constant diagonal matrix $\mat{k}$
+    represents the permeability of fluid through the spacer.
+    The constants
+    $\mu_\text{G}$ and $\mu_\text{L}$ represent
+    the viscosity of gas and liquid, respectively.
+    In~\eqref{eq:2}, the liquid pressure
+    $p_\text{L}=p_\text{L}\left(p_\text{G}, s\right)$
+    is related to the gas pressure and saturation via
+    the capillary pressure function
+    \begin{equation}
+        \label{eq:3}
+        p_\text{c}\left(s\right) = p_\text{G} - p_\text{L},
+    \end{equation}
+    a known function of $s$ 
+    that is strictly decreasing and sufficiently smooth
+    and satisfies $p_\text{c}\left(1\right) = 0$. 
+    Using~\eqref{eq:3},~\eqref{eq:2} can be expressed as
+    \begin{equation}
+        \label{eq:4}
+        \vect{u}_\text{L} = - \frac{\lambda_\text{L}\left(s\right)}{\mu_\text{L}}\mat{k}\left[
+            \widetilde{\nabla} p_\text{G} - p_\text{c}^\prime\left(s\right)\widetilde{\nabla}s \right].
+    \end{equation}
+
+
+    The density of the gas $d_\text{G}$ is taken from the ideal gas law,
+    \[
+        d_\text{G} = d_\text{G}\left(p_\text{G}\right) = \frac{p_\text{G}}{\mathcal{R}T},
+    \]
+    where $\mathcal{R}$ is the gas constant and $T$ is the room temperature.
+    The gas is assumed to be in local equilibrium
+    with the liquid, so that the partial pressure
+    of water in the gas phase is equal to its
+    saturation pressure $p_\text{G}^\text{w}$.
+    From Dalton's Law, it follows that the
+    composition of water (mole fraction) in the gas phase
+    $c_\text{G}^\text{w}=c_\text{G}^\text{w}\left(p_\text{G}\right)$
+    can be expressed as
+    \begin{equation}
+        \label{eq:5}
+        c_\text{G}^\text{w} = \frac{p_\text{G}^\text{w}}{p_\text{G}},
+    \end{equation}
+    for each $\left(x, y\right) \in \widetilde{\Omega}$.
+    In this notation, conservation of mass of nitrogen
+    dictates that
+    \begin{equation}
+        \label{eq:6}
+        \widetilde{\nabla}\cdot\left(
+            \left(1 - c_\text{G}^\text{w}\right)d_\text{G}h\vect{u}_\text{G}
+        \right)
+        = \begin{cases}
+            \pi\left(p_\text{f} - \left(1 - c_\text{G}^\text{w}\right)p_\text{G}\right), & \text{if } y \le \varphi \ell_y, \\
+            0, & \text{otherwise},  
+        \end{cases}
+    \end{equation}
+    for each $\left(x, y\right) \in \widetilde{\Omega}$,
+    where 
+    $p_\text{f}$ is the pressure of the feed gas (constant)
+    and $(0,\ell_x)\times(0,\varphi\ell_y)$
+    for some $0 < \varphi < 1$
+    is the subset of $\widetilde{\Omega}$
+    through which gas permeates.
+    In~\eqref{eq:6}, there are two constants including
+    $h$, the height of the spacer-filled channel, and $\pi$,
+    the \textit{permeance} of nitrogen through the membrane
+    (not to be confused with $k$, the permeability
+    through the porous spacer).
+    Similarly, the flow of water in the liquid
+    and the gas is expressed as
+    \begin{equation}
+        \label{eq:7}
+        h\widetilde{\nabla}\cdot\left(
+            c_\text{G}^\text{w}d_\text{G}\vect{u}_\text{G} + d_\text{L}\vect{u}_\text{L}
+            \right) = 0,
+    \end{equation}
+    for all $\left(x, y\right) \in \widetilde{\Omega}$,
+    where $d_\text{L}$ is a constant
+    representing the density of the liquid.
+    In this work, we will assume that
+    \begin{equation}
+        \label{eq:8}
+        \widetilde{\nabla} c_\text{G}^\text{w}
+        = - c_\text{G}^\text{w}\widetilde{\nabla} \ln{p_\text{G}}
+        \approx 0.
+    \end{equation}
+    This assumption greatly simplifies the mathematical model.
+    It is also a physically-appropriate assumption to use in combination
+    with the assumption~\eqref{eq:5}.
+    If~\eqref{eq:8} was not true, it is likely that~\eqref{eq:5}
+    would also not be true.
+    After using~\eqref{eq:8}, Equations~\eqref{eq:6}
+    and~\eqref{eq:7} can be written as
+    \begin{equation}
+        \label{eq:9}
+        h\widetilde{\nabla} \cdot \left(d_\text{G}\vect{u}_\text{G}\right)
+        = \begin{cases}
+            \pi\left(p_\text{f}/\left(1 - c_\text{G}^\text{w}\right) - p_\text{G}\right),
+            & \text{if }y\le \varphi \ell_y, \\
+            0 & \text{otherwise},
+        \end{cases}
+    \end{equation}
+    and
+    \begin{equation}
+        \label{eq:10}
+        h\widetilde{\nabla} \cdot \left(d_\text{L} \vect{u}_\text{L}\right)
+        = \begin{cases}
+            -c_\text{G}^\text{w}\pi\left(p_\text{f}/\left(1 - c_\text{G}^\text{w}\right) - p_\text{G}\right),
+            & \text{if }y\le \varphi \ell_y, \\
+            0 & \text{otherwise},
+        \end{cases}
+    \end{equation}
+    respectively, where the latter
+    expression results from substitution of the former.
+    The left-hand-side of~\eqref{eq:9} is the divergence
+    of the gas flow-rate, while that of~\eqref{eq:10}
+    is the divergence of the liquid flow rate.
+    Note that the right-hand-side of~\eqref{eq:9}
+    is nonnegative due to gas diffusion through the membrane,
+    while that of~\eqref{eq:10} is nonpositive due
+    to evaportion of water into the gas that
+    permeates the membrane.
+
+    Since the flow in the porous channel occurs in a well-defined groove,
+    the left and right boundaries, defined as
+    $\widetilde{\Gamma}_\text{L}=\{0\}\times(0,\ell_y)$
+    and $\widetilde{\Gamma}_\text{r}=\{\ell_x\}\times(0,\ell_y)$,
+    respectively, consist of aluminum walls.
+    It is therefore reasonable to state that
+    \begin{equation}
+        \label{eq:11}
+        \vect{u}_\text{G}\cdot\vect{n} = \vect{u}_\text{L}\cdot \vect{n} = 0,
+        \text{ on } \widetilde{\Gamma}_\text{L}\cup \widetilde{\Gamma}_\text{r},
+    \end{equation}
+    where $\vect{n} = \vect{n}\left(x, y\right)$ is the outward-pointing unit normal vector.
+
+    At the inlet to the cell, or the bottom $\widetilde{\Gamma}_\text{b}=[0,\ell_x]\times\{0\}$,
+    the fluid is liquid water and the liquid pressure is $\mathsf{p_{in}}$, so
+    \begin{subequations}
+        \label{eqs:12}
+        \begin{align}
+            s=& 1, &\text{ on }& \widetilde{\Gamma}_\text{b}, \label{eq:12a} \\
+            p_\text{L}\left(p_\text{G}, s\right) =& \mathsf{p_{in}}, &\text{ on }& \widetilde{\Gamma}_\text{b}. \label{eq:12b}
+        \end{align}
+    \end{subequations}
+    Using~\eqref{eq:3},~\eqref{eq:12a},
+    and the fact that $p_\text{c}\left(1\right) = 0$,
+    the boundary condition~\eqref{eq:12b}
+    can be rewritten as
+    \begin{equation}
+        \label{eq:13}
+        p_\text{G} = \mathsf{p_{in}}, \qquad \text{ on } \widetilde{\Gamma}_\text{b}.
+    \end{equation}
+    At the exit of the cell, the top $\widetilde{\Gamma}_\text{t}=[0,\ell_x]\times\{\ell_y\}$,
+    the pressure of the gas is held at atmospheric pressure, or $\mathsf{p_{out}}$, so that
+    \begin{equation}
+        \label{eq:14}
+        p_\text{G} = \mathsf{p_{out}} < \mathsf{p_{in}}, \qquad \text{ on } \widetilde{\Gamma}_\text{t}.
+    \end{equation}
+    Finally, we assume that the impermeable region of the cell is long enough
+    such that the gradient of the saturation is zero at the top, or
+    \begin{equation}
+        \label{eq:15}
+        \widetilde{\nabla} s \cdot\vect{n} = 0, \qquad \text{ on } \widetilde{\Gamma}_\text{t}.
+    \end{equation}
+    In summary, the mathematical model utilized in this work
+    consists of equations~\eqref{eq:9} and~\eqref{eq:10}
+    with the boundary conditions~\eqref{eq:11},~\eqref{eq:12a},~\eqref{eq:13},~\eqref{eq:14},
+    and~\eqref{eq:15}.
+
+    The experimental quantities that can be measured
+    are the outlet flow-rates of gas and liquid.
+    Using the mathematical model above,
+    these quantities can be expressed as
+    \begin{equation}
+        \label{eq:16}
+        \mathcal{V}_\text{G} = 
+        h\int_{\widetilde{\Gamma}_\text{t}} d_\text{G}\vect{u}_\text{G}\cdot\vect{n}_\text{y}\, dx
+    \end{equation}
+    and
+    \begin{equation}
+        \label{eq:17}
+        \mathcal{V}_\text{L} 
+        = h d_\text{L}\int_{\widetilde{\Gamma}_\text{t}} \vect{u}_\text{L}\cdot\vect{n}_\text{y}\, dx
+    \end{equation}
+    respectively,
+    where $\vect{n}_\text{y}$ is the unit normal vector
+    pointing in the positive $y$-direction.
+
+    It is worth noting the challenging aspects of this mathematical model
+    and comparing the approach to other models of two-phase flow in porous media.
+    The equations~\eqref{eq:9} and~\eqref{eq:10} are presented in the pressure{--}saturation form,
+    with the unknowns being the gas pressure and the saturation,
+    and the fluids are partially miscible (water is present in the
+    liquid and gas phase, but $\mathrm{N}_2$ is only present in the gas phase).
+    The term on the right-hand-side (RHS) of~\eqref{eq:9}
+    representing the permeation of nitrogen through the membrane
+    (as well as that on the RHS of~\eqref{eq:10})
+    is what is commonly referred to as a `source' term.
+    However, unlike most models encountered in the two-phase
+    flow through porous media literature,
+    the source term is dependent on the gas pressure
+    in a nonlinear fashion.
+    Due to the nonlinear source term and
+    the vaporization of water, conventional techniques to
+    reduce the coupling of the equations by reformulation~\cite{Amaziane2010,Amaziane2014}
+    are very challenging.
+    Another challenge associated with analysis and numerical
+    simulation  of this mathematical model
+    results from the boundary condition~\eqref{eq:12a}
+    and the fact that
+    \begin{equation}
+        \label{eq:18}
+        \lim_{s\to 1^-} \lambda_\text{L}^\prime\left(s\right) =
+        \lim_{s\to 1^-} D\left(s\right) = \lim_{s\to 1^{-}} D^\prime\left(s\right)=\infty,
+    \end{equation}
+    and
+    \begin{equation}
+        \label{eq:19}
+        \lim_{s\to 1^-} \lambda_\text{G}\left(s\right) = \lim_{s\to1^{-}} \vect{u}_\text{G}\left(s, p_\text{G}\right) = 0
+    \end{equation}
+    where $D$ is the `water--spacer diffusivity' defined as
+    \[
+        D\left(s\right) = - \lambda_\text{L}\left(s\right)\frac{p_\text{c}^\prime\left(s\right)}{p_\text{f}}.
+    \]
+    To make $\lambda_\text{L}^\prime$ and $D^\prime$
+    bounded, we replace 
+    $\lambda_\text{L}$ and $D$
+    with $\overline{\lambda}_\text{L}$ and $\overline{D}$,
+    respectively, where
+    $\overline{\lambda}_\text{L}$ and $\overline{D}$
+    are defined as
+    \[
+    \begin{aligned}
+        \overline{\lambda}_\text{L}\left(s\right) =&
+        \begin{cases}
+            \lambda_\text{L}\left(s\right), & \text{if } s < s_\star, \\
+            \sum_{i=0}^{4} p_i s^i, & \text{if } s \ge s_\star, 
+        \end{cases}\\
+        \overline{D}\left(s\right) =&
+        \begin{cases}
+            D\left(s\right), & \text{if } s < s_\star, \\
+            \sum_{i=0}^{3} q_i s^i, & \text{if } s \ge s_\star,
+        \end{cases}
+    \end{aligned}
+    \]
+    and $s_\star$ is a constant slightly less than 1,
+    typically $s_\star = 0.995$.
+    The values of the coefficients $\{p_i\}_{i=0}^4$ and $\{q_i\}_{i=0}^3$
+    are chosen so that $\overline{\lambda}_\text{L}$ and $\overline{D}$
+    are twice-continuously differentiable on $[0, 1]$ and
+    \[
+        \overline{\lambda}_\text{L}^\prime\left(1\right) = M_1,
+        \qquad
+        \overline{\lambda}_\text{L}\left(1\right) = 1,
+        \qquad
+        \overline{D}^\prime\left(1\right) = M_2,
+    \]
+    where $M_1$ and $M_2$ are constants typically chosen
+    to be $5\times 10^3$ and $10^4$, respectively.
+    For the second challenge, Equation~\eqref{eq:19},
+    this behavior is physically appropriate and
+    is in line with the experimental observation that
+    vapor bubbles do not enter the liquid inlet line.
+    This is an inherent aspect of the experimental
+    system that we need to consider in the mathematical model.
+
+    % DIMENSIONLESS MODEL
+    \section{Scaling and Simplification}
+    \label{sec:scaling}
+    In this section, we scale the mathematical model
+    and present a useful analytical simplification
+    of the problem.
+    We define the dimensionless domain $\Omega = \left(0, \beta\right)\times \left(0, 1\right)$,
+    where $\beta = \ell_x/\ell_y$ is the aspect ratio,
+    via the coordinates
+    \[
+        X = \frac{x}{\ell_y},
+        \qquad
+        Y = \frac{y}{\ell_y},
+    \]
+    as well as the dimensionless gas pressure and saturation,
+    \[
+        P\left(X, Y\right) = \frac{p_\text{G}\left(x\left(X\right), y\left(Y\right)\right)}{p_\text{f}},
+        \qquad
+        S\left(X, Y\right) = s\left(x\left(X\right), y\left(Y\right)\right)
+    \]
+    for each $\left(X, Y\right) \in \Omega$.
+
+    Upon defining 
+    \[
+        P_\text{G}^\text{w} = \frac{p_\text{G}^\text{w}}{p_\text{f}},
+    \]
+    the dimensionless partial pressure of water vapor; and
+    \[
+        \mat{K} = \left(\frac{p_\text{f}}{\mathcal{R}T\mu_\text{G}}\right)\frac{h}{\ell_\text{y}^2 \pi}\mat{k},
+    \]
+    representing the characteristic gas flow through
+    the porous medium divided by the characteristic flow
+    through the membrane,
+    Equation~\eqref{eq:9} can be expressed as
+    \begin{subequations}
+        \label{eq:20}
+        \begin{align}
+            \nabla \cdot\vect{U}_\text{G} =&
+            \mathbf{1}_{\{Y \le \varphi\}}
+            P F\left(P\right), \\
+            \vect{U}_\text{G} =& P \lambda_\text{G}\left(S\right)\mat{K}\vect{V}_\text{G}, \\
+            \vect{V}_\text{G} =& - \nabla P,
+        \end{align}
+    \end{subequations}
+    for each $\left(X, Y\right) \in \Omega$,
+    where the additional unknowns $\vect{U}_\text{G}$
+    and $\vect{V}_\text{G}$ 
+    represent the molar flow rate of gas and negative
+    pressure gradient, respectively.
+    Here, $F\left(P\right)$ is defined as
+    \[
+        F\left(P\right) = \frac{1}{P - P_\text{G}^\text{w}} - 1 > 0,
+    \]
+    and $\mathbf{1}_{\{Y \le \varphi\}}$ is the indicator function
+    that is equal to 1 if $Y \le \varphi$ and 0 otherwise.
+
+    If we let the ratio of kinematic viscosity of gas and liquid
+    be defined as
+    \[
+        \nu = \frac{\mu_\text{G}/\left(p_\text{f}/\left(\mathcal{R}T\right)\right)}{\mu_\text{L}/d_\text{L}}.
+    \]
+    Equation~\eqref{eq:10} can similarly be written as 
+    \begin{subequations}
+        \label{eq:21}
+        \begin{align}
+            \nabla \cdot \vect{U}_\text{L} =&
+            - \mathbf{1}_{\{Y \le \varphi\}} P_\text{G}^\text{w} F\left(P\right), \\
+            \vect{U}_\text{L} =& \nu \mat{K}\left[
+                \lambda_\text{L}\left(S\right)\vect{V}_\text{G}
+                + D\left(S\right)\vect{V}_\text{s}
+            \right], \\
+            \vect{V}_\text{s} =& - \nabla S,
+        \end{align}
+    \end{subequations}
+    for each $\left(X, Y\right) \in \Omega$.
+    The boundary conditions~\eqref{eq:11},~\eqref{eq:12a},~\eqref{eq:13},~\eqref{eq:14},
+    and~\eqref{eq:15} become
+    \begin{equation}
+        \label{eq:22}
+        \vect{U}_\text{G}\cdot\vect{n} = \vect{U}_\text{L}\cdot \vect{n} = 0,
+    \end{equation}
+    for $0 < Y < 1$ and
+    \begin{subequations}
+        \label{eqs:23}
+        \begin{align}
+            S\left(X, 0\right) =& 1, & P\left(X, 0\right) =& P_\text{in} \coloneqq \dfrac{p_\text{in}}{p_\text{f}}, \label{eq:23a}\\
+            P\left(X, 1\right) =& P_\text{out} \coloneqq \dfrac{p_\text{out}}{p_\text{f}}, & 
+            \vect{U}_\text{L}\left(X, 1\right)\cdot\vect{n} =& \nu \mat{K}\lambda_L\left(S\right)\vect{V}_\text{G}\cdot\vect{n},\label{eq:23b}
+        \end{align}
+    \end{subequations}
+    for $0 \le X \le \beta$.
+
+    The outlet flow-rates of gas and liquid, Equations~\eqref{eq:16} and~\eqref{eq:17},
+    become
+    \begin{equation}
+        \label{eq:24}
+        {V}_\text{G} = \int_{0}^\beta \vect{U}_\text{G}\left(X, 1\right)\cdot\vect{n}\, dX,
+    \end{equation}
+    and
+    \begin{equation}
+        \label{eq:25}
+        {V}_\text{L} = 
+        \int_{0}^\beta
+        \vect{U}_\text{L}\left(X, 1\right)\cdot\vect{n}, dX,
+    \end{equation}
+    respectively,
+    where
+    $$V_\alpha \coloneqq \frac{\mathcal{V}_\alpha}{p_\text{f}\ell_y^2\pi}, \quad \alpha=\text{G}, \text{L}.$$
+
+    The mathematical problem, Equations~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22}, and~\eqref{eqs:23},
+    has underlying symmetry in the $X$-direction that can be exploited.
+    The significance of this symmetry is captured in the following lemma.
+
+    \begin{lemma}
+        \label{lem:symmetry}
+        Assume the solution to the mathematical problem defined by Equations~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22}, and~\eqref{eqs:23},
+        is unique and define
+        \[
+            \mathcal{Q}_k
+            = \left\{\frac{\beta j}{2^{k+1}}\; :\; j = 0, 1, \ldots, 2^{k+1}\right\}
+        \]
+        (the set of $2^{k+1}+1$ equally-spaced points in $[0, \beta]$.)
+        for some non-negative integer $k$.
+        Then,
+        \begin{equation}
+            \label{eq:26}
+            \vect{U}_\alpha\cdot \vect{n}_X
+            = \vect{V}_\alpha\cdot\vect{n}_X =\frac{\partial P}{\partial X}\left(X, Y\right) = \frac{\partial S}{\partial X}\left(X, Y\right) = 0
+        \end{equation}
+        for all $\left(X, Y\right) \in \mathcal{Q}_k\times(0, 1)$.
+    \end{lemma}
+
+    To prove this result, we perform the transformation
+    \begin{equation}
+        \label{eq:27}
+        \widehat{X}^{(i,j)} = 
+            \begin{cases}
+                \dfrac{\beta\left(2j + 1\right)}{2^i} - X, & 
+                \frac{\beta j}{2^i} \le X \le \frac{\beta \left(j + 1\right)}{2^i}, \\
+                X, & \text{otherwise},
+            \end{cases}
+        \qquad
+        \widehat{Y}^{(i,j)} = Y,
+    \end{equation}
+    and recast the problem in terms of
+    \begin{equation}
+        \label{eq:28}
+        \widehat{P}^{(i,j)}\left(\widehat{X}^{(i,j)}, \widehat{Y}^{(i,j)}\right) \coloneqq P\left(X, Y\right),
+        \qquad
+        \widehat{S}^{(i,j)}\left(\widehat{X}^{(i,j)}, \widehat{Y}^{(i,j)}\right) \coloneqq S\left(X, Y\right),
+    \end{equation}
+    \begin{equation}
+        \label{eq:29}
+        \widehat{\vect{U}}_\alpha^{(i,j)}
+        = 
+            \begin{cases}
+                \begin{pmatrix}
+                    -1 & 0 \\ 0 & 1
+                \end{pmatrix}\vect{U}_\alpha, & 
+                \frac{\beta j}{2^i} \le X \le \frac{\beta \left(j + 1\right)}{2^i}, \\
+                \vect{U}_\alpha, & \text{otherwise},
+            \end{cases},
+    \end{equation}
+    \begin{equation}
+        \label{eq:30}
+        \widehat{\vect{V}}_\alpha^{(i,j)}
+        = 
+            \begin{cases}
+                \begin{pmatrix}
+                    -1 & 0 \\ 0 & 1
+                \end{pmatrix}\vect{V}_\alpha, & 
+                \frac{\beta j}{2^i} \le X \le \frac{\beta \left(j + 1\right)}{2^i}, \\
+                \vect{V}_\alpha, & \text{otherwise},
+            \end{cases},
+    \end{equation}
+    for $\alpha = \text{G}, \text{L}$.
+    We perform the  transformation with $i=0$
+    and repeat with increased $i$, using induction.
+    For $i=0$, substitution of~\eqref{eq:27} through~\eqref{eq:30}
+    to~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22}, and~\eqref{eqs:23}
+    yields the same problem as before.
+
+    Since the mathematical problem is the same in the two coordinate systems,
+    and the solution is assumed to be unique,
+    it follows that $P$, $S$, and each component of 
+    $\vect{U}_\alpha$, $\vect{V}_\alpha$ for $\alpha=\text{G}, \text{L}$
+    are symmetric on $\left[\dfrac{\beta j}{2^i}, \dfrac{\beta (j+1)}{2^i}\right]$
+    with respect to the mid point $\dfrac{\beta (2j+1)}{2^{i+1}}$,
+    where
+    \begin{equation}
+        \label{eq:31}
+        \vect{U}_\alpha\cdot\vect{n}_X\left(\frac{\beta\left(2j + 1\right)}{2^{i+1}}, Y\right) = 
+        \vect{V}_\alpha\cdot\vect{n}_X\left(\frac{\beta\left(2j + 1\right)}{2^{i+1}}, Y\right) = 0,
+        \quad 0 < Y < 1.
+    \end{equation}
+    for $i=0$.
+    Combining~\eqref{eq:31} for $i=0$ with~\eqref{eq:22},
+    it follows that~\eqref{eq:26} holds when $k=0$.
+
+    The fact that~\eqref{eq:26} holds for any non-negative integer $k$
+    follows from induction.
+    Assume that~\eqref{eq:26} holds for $i=k-1$. Thus,
+    we have $2^i-1$ points spaced equally by $\beta/2^i$ in $[0, \beta]$ at which~\eqref{eq:26} holds.
+    Pick any $j=0$ to $2^i-1$ and apply the transformation~\eqref{eq:27} to~\eqref{eq:30}
+    of~\eqref{eq:20},~\eqref{eq:21} with~\eqref{eqs:23} and
+    \begin{equation}
+        \label{eq:32}
+        \vect{U}_\alpha\cdot\vect{n}_X =\vect{V}_\alpha\cdot\vect{n}_X = 0, \qquad 0 < Y < 1,
+    \end{equation}
+    at $X=\dfrac{\beta j}{2^i}$ and $X=\dfrac{\beta (j+1)}{2^i}$,
+    where~\eqref{eq:32} is implied by~\eqref{eq:26} for $i=k-1$.
+    This also results in the same problem as before, implying~\eqref{eq:31}.
+    Since the argument holds for any $j=0$ to $2^i-1$, 
+    it follows that~\eqref{eq:26} holds for $Q^{i + 1}$.
+    This completes the proof of Lemma~\ref{lem:symmetry}.
+
+    As shown in the Appendix, $\mathcal{Q}_\infty$ is a dense subset of $\left[0, \beta\right]$.
+    Assuming $\dfrac{\partial P}{\partial X}\left(X, Y\right)$, $\dfrac{\partial S}{\partial X}\left(X, Y\right)$,
+    $\vect{U}_\alpha$, $\vect{V}_\alpha$
+    are continuous functions of $X$, it follows that~\eqref{eq:26} holds for all $X\in[0, \beta]$
+    and Equations~\eqref{eq:20} and~\eqref{eq:21} can be expressed as
+    \begin{subequations}
+        \label{eqs:33}
+        \begin{align}
+            \frac{d U_\text{G,y}}{d Y} =& \mathbf{1}_{Y\le \varphi}PF\left(P\right), \label{eq:33a}\\
+            U_\text{G,y} =& P{\lambda}_\text{G}\left(S\right)K_{yy}V_\text{G, y},\label{eq:33b} \\
+            V_{\text{G, y}}=& - \frac{d P}{d Y}, \label{eq:33c}
+        \end{align}
+    \end{subequations}
+    and
+    \begin{subequations}
+        \label{eqs:34}
+        \begin{align}
+            \frac{d U_\text{L,y}}{d Y} =& -\mathbf{1}_{Y\le \varphi}P^\text{w}F\left(P\right), \label{eq:34a}\\
+            U_\text{L,y} =& \nu K_\text{yy}\left(
+                \overline{\lambda}_\text{L} V_\text{G, y} + \overline{D} V_\text{s, y}
+            \right), \label{eq:34b} \\
+            V_{\text{s, y}}=& - \frac{d S}{d Y}, \label{eq:34c}
+        \end{align}
+    \end{subequations}
+    respectively.
+    Equations~\eqref{eqs:33} and~\eqref{eqs:34} with
+    boundary conditions~\eqref{eqs:23}
+    are independent of $X$ and thus entail only a one-dimensional problem.
+
+    % Since gas flows through the membrane,~\eqref{eq:33a} with
+    % the first of~\eqref{eq:23a} and~\eqref{eq:73} illustrates that the gas flow-rate $U_\text{G}$
+    % increases from 0
+    % at $Y=0$ to a value equal to the total
+    % amount of gas that has permeated the membrane at $Y > 0$.
+    % Integrating the first of~\eqref{eqs:33} gives
+    % \begin{equation}
+    %     \label{eq:33}
+    %     U_\text{G}
+    %     = \int_{0}^{Y} \mathbf{1}_{Y\le \varphi}
+    %     P\left(y\right)F\left(P\left(y\right)\right)\, dy.
+    % \end{equation}
+    % Since gas goes through the membrane, $F\left(P\right) > 0$
+    % and $U_\text{G}$ is positive and increasing with $Y$.
+    % From~(??) it also follows that $U_\text{L}$
+    % is decreasing with $Y$ due to evaporation of liquid water into
+    % gas (see right-hand side of~\eqref{eqs:34}).
+    % Upon integrating~\eqref{eq:34a},
+    % we obtain
+    % \begin{equation}
+    %     U_\text{L}\left(Y\right)
+    %     = U_\text{L}\left(0\right)
+    %     - P_\text{G}^\text{w}\int_{0}^{Y} \mathbf{1}_{Y \le \varphi}
+    %     F\left(P\left(y\right)\right)\, dy.
+    % \end{equation}
+    % In order for liquid water to exit the cell
+    % (which is desired in industrial applications),
+    % or to have $U_\text{L}\left(1\right) > 0$,
+    % it follows that
+    % \begin{equation}
+    %     U_\text{L}\left(0\right)
+    %     > P_\text{G}^\text{w}\left[
+    %         \int_0^\varphi\frac{1}{P\left(y\right) - P_\text{G}^\text{w}}\, dy
+    %         - \varphi
+    %     \right].
+    % \end{equation}
+    % Assuming that $P\le P_\text{w}$,
+    % we can obtain a lower bound on $U_\text{L}\left(0\right)$
+    % without solving the PDEs, as
+    % \[
+    %     U_\text{L}\left(0\right)
+    %     > P_\text{G}^\text{w}\varphi \left(\frac{1}{P_\text{w} - P_\text{G}^\text{w}} - 1\right).
+    % \]
+
+\section{Mixed Variational Formulation}
+\label{sec:variational-form}
+    In this work, we utilize a mixed expanded variational
+    form to obtain an accurate representation of the velocity
+    fields of gas and liquid water. 
+    We employ the mixed-expanded
+    method in particular because of its suggested superior
+    behavior in the presence of nonlinearities.
+
+    We define the function spaces
+    \[
+        W = \left[H^1\left(0, 1\right)\right]^2,
+        \qquad
+        Q = \left[L^2\left(0, 1\right)\right]^2\times W\times \mathbb{R}.
+    \]
+    with norms 
+    \[
+        \begin{aligned}
+        \|w\|_W^2 =& \|u_1\|_{H^1}^2 + \|u_2\|_{H_1}^2, 
+        \quad w = \left(u_1, u_2\right) \in W,\\
+        \|q\|_Q^2 =& \|P\|_{L^2} + \|S\|_{L^2}
+        + \|V_{\text{g}}\|_{H^1}
+        + \|V_{\text{s}}\|_{H^1}
+        + T^2,
+        \quad
+        q = \left(P, S, V_\text{g}, V_\text{s}, T\right) \in Q,
+        \end{aligned}
+    \]
+    After dropping the subscript $y$,
+    multiplying by test functions, integrating,
+    and integrating~\eqref{eq:33c} and~\eqref{eq:34c} by parts,
+    the variational form of the problem becomes the following:
+    find $\left(\left(P, S, V_g, V_s, T\right), \left(U_g, U_L\right)\right) \in Q\times W$
+    such that
+    \begin{subequations}
+        \label{eqs:35}
+        \begin{align}
+            \left(V_g, \hat{u}_g\right) - \left(P, \hat{u}_g^\prime\right) =& P_\text{in}\hat{u}_g\left(0\right) - P_\text{out}\hat{u}_\text{G}\left(1\right), \label{eq:35a}\\
+            \left(V_s, \hat{u}_L\right) - \left(S, \hat{u}_L^\prime\right) + T \hat{u}_L\left(1\right)=& \hat{u}_L\left(0\right), \label{eq:35b}
+        \end{align}
+    \end{subequations}
+    and
+    \begin{subequations}
+        \label{eqs:36}
+        \begin{align}
+            \left(U_g^\prime, \hat{p}\right) =& \int_0^\varphi PF\left(P\right)\hat{p}\, dy, \label{eq:36a} \\
+            \left(U_g, \hat{v}_g\right) =& \left(P {\lambda}_\text{G}\left(S\right)KV_g, \hat{v}_g\right), \label{eq:36b}\\
+            \left(U_l^\prime, \hat{s}\right) =& - P_\text{w}^\text{G}\int_0^\varphi F\left(P\right)\hat{s}\, dy, \label{eq:36c}\\
+            \left(U_l, \hat{v}_s\right) =& \left(\nu K\left(\overline{\lambda}_l\left(S\right)V_g + \overline{D}\left(S\right)V_s\right), \hat{v}_s\right), \label{eq:36d}\\
+            \hat{t}\left(U_L\left(1\right) - \nu K\overline{\lambda}_l\left(T\right) V_g\left(1\right)\right) =& 0, \label{eq:36e}
+        \end{align}
+    \end{subequations}
+    for all 
+    $\left(\left(\hat{p}, \hat{s}, \hat{v}_g, \hat{v}_s, \hat{t}\right),
+    \left(\hat{u}_g, \hat{u}_L\right)\right) \in Q\times W$, where
+    \[
+        \left(f, g\right) \coloneqq \int_0^1 f\left(y\right)g\left(y\right)\, dy.
+    \]
+    Note that~\eqref{eq:36e} with the unknown $T$ in~\eqref{eq:35b}
+    implements the second of~\eqref{eq:23b}
+    as a Lagrange multiplier boundary condition, while the other
+    boundary conditions arise naturally
+    through integration by parts.
+    Additionally, the space $H^1\left(0, 1\right)$ is 
+    used for $V_g$ so that $V_g\left(1\right)$ is well-defined in~\eqref{eq:36e}.
+
+    After linearizing~\eqref{eqs:36} about $\left(P^k, S^k, V_\text{G}^k, V_\text{s}^k, T^k\right)^\top$
+    in the direction $\left(\delta P, \delta S, \delta V_\text{G}, \delta V_\text{s}, \delta T\right)^\top
+    = \left(P - P^k, S - S^k, V_\text{G} - V_\text{G}^k, V_\text{s} - V_\text{s}^k, T - T^k\right)^\top,$
+    \begin{subequations}
+        \begin{align}
+            PF\left(P\right) \approx& \alpha_1^k P + \alpha_2^k, \\
+            KP\lambda_\text{G}\left(S\right) V_\text{G}
+            \approx& \alpha_3^k P + \alpha_4^k\delta S + \alpha_5^k \delta V_\text{G}, \\
+            F\left(P\right) \approx& F^k + \left(F^{\prime}\right)^k\delta P, \\
+            \nu K \left(\overline{\lambda}_\text{L}\left(S\right)V_\text{G}
+            + \overline{D}\left(S\right) V_\text{s}\right) \approx& 
+            \alpha_7^k V_\text{G} + \alpha_8^k \delta S + \alpha_9^k V_\text{s}, \\
+            \nu K \overline{\lambda}_\text{L}\left(T\right) V_\text{G}\left(1\right)
+            \approx& \alpha_{10}^k V_\text{G}\left(1\right)
+            + \alpha_{11}^k \delta T,
+        \end{align}
+    \end{subequations}
+    where $F^k\coloneqq F\left(P^k\right)$,
+    $\left(F^{\prime}\right)^k\coloneqq F^\prime\left(P^k\right)$, and
+    \begin{subequations}
+        \begin{align}
+            \alpha_1^k \coloneqq& F^k + P^k \left(F^{\prime}\right), \\
+            \alpha_2^k \coloneqq& - \left(P^k\right)^2 \left(F^{\prime}\right)^k, \\
+            \alpha_3^k \coloneqq& K \left(\lambda_\text{G}^\prime\right)^kV_\text{G}^k, \\
+            \alpha_4^k \coloneqq& K P^k V_\text{G}^k \left(\lambda_\text{G}^\prime\right), \\
+            \alpha_5^k \coloneqq& K P^k \lambda_\text{G}^k, \\
+            \alpha_6^k \coloneqq& P_\text{G}^\text{w}\left(F^\prime\right)^k, \\
+            \alpha_7^k \coloneqq& \nu K \overline{\lambda}_\text{L}^k, \\
+            \alpha_8^k \coloneqq& \nu K \left[\left(\overline{\lambda}_\text{L}^\prime\right)^kV_\text{G}^k
+                 + \left(\overline{D}^\prime\right)^k V_\text{s}^k\right], \\
+            \alpha_9^k \coloneqq& \nu K \overline{D}^k, \\
+            \alpha_{10}^k \coloneqq& \nu K \overline{\lambda}_\text{L}\left(T^k\right), \\
+            \alpha_{11}^k \coloneqq& \nu K \overline{\lambda}_\text{L}^\prime\left(T^k\right)V_\text{G}^k\left(1\right),
+        \end{align}
+    \end{subequations}
+    where
+    $\left(\lambda_{\text{G}}^\prime\right)^k \coloneqq \lambda_\text{G}^\prime\left(S^k\right)$,
+    $\left(\overline{\lambda}_{\text{L}}^\prime\right)^k \coloneqq \lambda_\text{L}^\prime\left(S^k\right)$,
+    $\lambda_{\text{G}}^k \coloneqq \lambda_\text{G}\left(S^k\right)$,
+    $\overline{\lambda}_{\text{L}}^k \coloneqq \lambda_\text{L}\left(S^k\right)$,
+    $\left(D^\prime\right)^k \coloneqq D^\prime\left(S^k\right)$,
+    and $D^k \coloneqq D\left(S^k\right)$,
+    Equations~\eqref{eqs:36} can be expressed as 
+    \begin{subequations}
+        \label{eqs:39}
+        \begin{align}
+            \left(U_g^\prime, \hat{p}\right)
+            - \int_0^\varphi \alpha_1^k P \hat{p}\, dy
+             =& \int_0^\varphi \alpha_2^k \hat{p}\, dy, \label{eq:39a} \\
+            \left(U_g, \hat{v}_g\right)
+            - \left(\alpha_3^k P + \alpha_4^k S + \alpha_5^k V_g, \hat{v}_g\right)
+             =& - \left(\alpha_4^k S^k + \alpha_5^k V_g^k, \hat{v}_g\right) \label{eq:39b}\\
+            \left(U_l^\prime, \hat{s}\right)
+            + \int_0^\varphi \alpha_6^k P\hat{s}\, dy
+            =& - P_\text{G}^\text{w}\int_0^\varphi \left(
+                F^k - \left(F^\prime\right)^kP^k
+            \right)\hat{s}\, dy, \label{eq:39c}\\
+            \left(U_l, \hat{v}_s\right)
+            - \left(\alpha_7^k V_\text{G} + \alpha_8^k S + \alpha_9^k V_\text{s}, \hat{v}_s\right)
+            =& - \left(\alpha_8^k S^k, \hat{v}_s\right), \label{eq:39d}\\
+            \hat{t}\left(U_L\left(1\right) 
+            - \alpha_{10}^k V_\text{G}\left(1\right)
+            - \alpha_{11}^k T\right) =& - \alpha_{11}^k \hat{t} T^k, \label{eq:39e}
+        \end{align}
+    \end{subequations}
+
+    Upon adding and subtracting~\eqref{eqs:39} and~\eqref{eqs:35},
+    the linearized variational problem becomes:
+    given $q^k = \left(P^k, S^k, V_\text{G}^k, V_\text{s}^k, T^k\right) \in Q$,
+    find $\left(\left(P, S, V_\text{G}, V_\text{s}, T\right), \left(U_L, U_G\right)\right) \eqqcolon \left(q, w\right) \in Q\times W$ such that
+    \begin{subequations}
+        \label{eqs:40}
+        \begin{align}
+            a_k\left(q, \hat{q}\right)
+            + b\left(\hat{q}, w\right)
+            =& \ell_k\left(\hat{q}\right), \\
+            b\left(q, \hat{w}\right)
+            =& g\left(\hat{w}\right),
+        \end{align}
+    \end{subequations}
+    for all $\left(\hat{q}, \hat{w}\right) \in Q\times W$,
+    where $a_k\left(\cdot; \cdot\right): Q\times Q \to \mathbb{R}$ is the bilinear functional
+    \begin{equation}
+        \label{eq:41}
+        \begin{aligned}
+        a_k\left(q, \hat{q}\right)
+        =& - \int_0^\varphi \alpha_1^k P \hat{p}\, dy
+        + \left(\alpha_3^k P + \alpha_4^k S + \alpha_5^k V_g, \hat{v}_g\right) \\
+        &+ \int_0^\varphi \alpha_6^k P\hat{s}\, dy
+        + \left(\alpha_7^k V_\text{G} + \alpha_8^k S + \alpha_9^k V_\text{s}, \hat{v}_s\right) \\
+        &+ \hat{t}\left(
+            \alpha_{10}^k V_\text{G}\left(1\right)
+            + \alpha_{11}^k T
+        \right),
+        \end{aligned}
+    \end{equation}
+    $b\left(\cdot, \cdot\right): Q\times W \to \mathbb{R}$ is the bilinear functional
+    \begin{equation}
+        \label{eq:42}
+        b\left(q, \hat{w}\right)
+        = - \left(V_s, \hat{u}_L\right) + \left(S, \hat{u}_L^\prime\right) - T \hat{u}_L\left(1\right)
+        - \left(V_g, \hat{u}_g\right) + \left(P, \hat{u}_g^\prime\right),
+    \end{equation}
+    and $g: W \to \mathbb{R}$ and $\ell_k: Q \to \mathbb{R}$ are the linear functionals
+    \[
+        g\left(\hat{w}\right)
+        \coloneqq -P_\text{in}\hat{u}_g\left(0\right) 
+        + P_\text{out}\hat{u}_g\left(1\right)
+        - \hat{u}_L\left(0\right),
+    \]
+    and
+    \[
+        \ell_k\left(\hat{q}\right)
+        \coloneqq \int_0^\varphi \alpha_2^k \hat{p}\, dy
+        + \left(\alpha_4^k S^k + \alpha_5^k V_g^k, \hat{v}_g\right)
+        - \int_0^\varphi \left(
+            P_\text{G}^\text{w}F\left(P^k\right)
+            - \alpha_6^k P^k
+        \right)\hat{s}\, dy
+        + \left(\alpha_8^k S^k, \hat{v}_s\right)
+        + \alpha_{11}^k \hat{t} T^k,
+    \]
+    respectively.
+
+
+    It is well-known that~\eqref{eqs:40}
+    has a unique, stable, solution for every $\left(\ell_k, g\right) \in Q^\prime\times W^\prime$
+    if and only if $a_k$ is elliptic on the kernel
+    of $B$, $B$ being the linear continuous operator
+    associated with $b$,
+    and there exists $\beta > 0$ such that
+    \begin{equation}
+        \label{eq:43}
+        \inf_{\substack{\hat{w}\in W\\\hat{w}\ne 0}}
+        \sup_{\substack{q\in Q\\ q\ne 0}}
+        \frac{b\left(q, \hat{w}\right)}{\|q\|_Q \|\hat{w}\|_W}
+        \ge \beta.
+    \end{equation}
+    The continuity of $b$ follows from the
+    triangle and Cauchy{--}Schwarz inequalities,
+    as illustrated in~\ref{prf:cnt-b}.
+    Continuity of $a_k$ follows similarly if
+    $\alpha_j^k$ is bounded for $j=1, 3, 4,\ldots,9$.
+    Additionally $g\in W^\prime$
+    and $\ell_k\in Q^\prime$
+    if $\alpha_j^k$ is bounded for $j=2, 4, 5, 8$.
+
+
+    To find $\beta > 0$, note that,
+    for each fixed $\hat{w}\in W$, the map
+    $L_{\hat{w}}: Q \to \mathbb{R}$ defined as
+    $L_{\hat{w}}\left(q\right) = b\left(q, \hat{w}\right)$
+    is a bounded linear functional on $\left(Q, \|\cdot\|_Q\right),$
+    so $L_{\hat{w}}\in Q^\prime$.
+    By the Riesz Representation Theorem, there exists a unique
+    element $B^\ast \hat{w}\in Q$ such that
+    \[
+        b\left(q, \hat{w}\right) = \left(q, B^\ast \hat{w}\right)_Q.
+    \]
+    This defines a bounded linear operator $B^\ast: W \to Q$.
+    From the definition of 
+    \[
+        b\left(q, \hat{w}\right)
+        = \left(P, \hat{u}_g^\prime\right)_{L^2}
+        + \left(S, \hat{u}_L^\prime\right)_{L^2}
+        - \left(V_g, \hat{u}_g\right)_{L^2}
+        - \left(V_s, \hat{u}_L\right)_{L^2}
+        - T \hat{u}_L\left(1\right),
+    \]
+    it follows that
+    \[
+        B^\ast \hat{w}
+        = \left(\hat{u}_g^\prime, \hat{u}_L^\prime, a_3, a_4, -\hat{u}_L\left(1\right)\right) \in Q
+    \]
+    Thus, 
+    \[
+        \sup_{\substack{q\ne 0\\ q\in Q}} \frac{b\left(q, \hat{w}\right)}{\|q\|_Q}
+        =\sup_{\substack{q\ne 0\\ q\in Q}} \frac{\left(q, B^\ast \hat{w}\right)}{\|q\|_Q} 
+        = \|B^\ast \hat{w}\|_Q.
+    \]
+    where $a_3$ and $a_4$ uniquely solve $\left(-V_g, \hat{u}_g\right)_{L^2} = \left(V_g, a_3\right)_{H^1}$
+    and $-\left(V_s, \hat{u}_L\right)_{L^2} = \left(V_s, a_4\right)_{H^1}$, respectively.
+    Therefore $\|B^\ast \hat{w}\|_Q \ge \|\hat{w}\|_W$ and together
+    Consequently, 
+    \begin{equation}
+        \label{eq:44}
+        \inf_{\substack{\hat{w}\in W\\\hat{w}\ne 0}}
+        \sup_{\substack{q\in Q\\ q\ne 0}}
+        \frac{| b\left(q, \hat{w}\right)|}{\|q\|_Q \|\hat{w}\|_W}
+        = \inf_{\substack{\hat{w}\in W\\\hat{w}\ne 0}}
+        \frac{\|B^\ast \hat{w}\|_Q}{\|\hat{w}\|_W}
+        = 1.
+    \end{equation}
+
+    To determine whether~\eqref{eqs:40}
+    has a unique, stable, solution, it remains
+    to show that $a_k$ is coercive on the kernel of $B$.
+    To this end, we first characterize the kernel
+    in the following Lemma.
+
+\begin{lemma}[Characterization of $\ker b$]\label{lem:ker-b}
+Let $b$ be the bilinear
+form defined in~\eqref{eq:42}.
+Then $q\in\ker b$ if and only if
+\begin{subequations}
+    \begin{align}
+        V_g =& - P^\prime \text{ in }L^2,\quad &P\in H_0^1(0,1), \label{eq:45a}\\
+        V_s =& - S^\prime \text{ in }L^2,\quad &S(0)=0,\quad T=S(1). \label{eq:45b}
+    \end{align}
+\end{subequations}
+\end{lemma}
+
+\begin{proof}
+    If we assume~\eqref{eq:45a}, integration by parts gives
+    \[
+    b\left(q, (\hat u_g,0)\right)
+    = - (V_g,\hat u_g) + (P,\hat u_g')
+    = (P',\hat u_g) + (P,\hat u_g') =0.
+    \]
+    For necessity, pick $\hat{u}_g\in C_c^\infty(0, 1)$
+    and $\hat{u}_L=0$ and assume
+    $b\left(q, \left(\hat{u}_g, \hat{u}_L\right)\right) = 0$.
+    This implies that $\left(P, \hat{u}_g^\prime\right) = \left(V_g, \hat{u}_g\right)$.
+    The distributional derivative of $P$, $P^\prime\in H^{-1}\left(0, 1\right)$,
+    is defined as
+    \begin{equation}
+        \label{eq:46}
+        \left<P^\prime, \hat{u}_g\right> = - \left(P, \hat{u}_g^\prime\right), \quad \hat{u}_g^\prime\in C_c^\infty\left(0, 1\right).
+    \end{equation}
+    Substitution into the former expression
+    implies that
+    \begin{equation}
+        \label{eq:47}
+        - \left<P^\prime, \hat{u}_g\right>
+        = \left(V_g, \hat{u}_g\right).
+    \end{equation}
+    Since $P^\prime$ is unique and $V_g\in L^2\left(0, 1\right)$,
+    it follows that $P^\prime \in L^2\left(0, 1\right)$
+    and $V_g = - P^\prime$ in $L^2\left(0, 1\right)$.
+    Integrating the left-hand-side of~\eqref{eq:46}
+    by parts illustrates that $P^\prime$
+    is the weak derivative of $P$ and thus $P\in H^1\left(0, 1\right)$.
+    Now, pick $\hat{u}_g\in H^1\left(0, 1\right)$.
+    Since $b\left(q, \left(\hat{u}_g, \hat{u}_L\right)\right) = 0$,
+    \[
+        \left(P, \hat{u}_g^\prime\right) = \left(V_g, \hat{u}_g\right),
+        \forall \hat{u}_g \in H^1\left(0, 1\right).
+    \]
+    Integrating the left-hand-side by parts 
+    and substituting~\eqref{eq:47} demonstrates
+    that $P\left(1\right)\hat{u}_g\left(1\right) = P\left(0\right)\hat{u}_g\left(0\right).$
+    Picking $\hat{u}_g\in H^1\left(0, 1\right)$
+    such that $\hat{u}_g\left(1\right) = 0$ and
+    then $\hat{u}_g\left(0\right) = 0$
+    demonstrates that $P\left(0\right)=0$
+    and $P\left(1\right)=0$, respectively,
+    so $P\in H_0^1\left(0, 1\right)$.
+
+    The proof for~\eqref{eq:45b} is similar 
+    picking $\hat{u}_g = 0$
+    $\hat{u}_L\in C_c^\infty\left(0, 1\right)$
+    or $\hat{u}_L\in H^1\left(0, 1\right)$.
+\end{proof}
+
+Having characterized $\ker b$, we can use it
+to simplify the inequality,
+
+We want to show that there exists $\alpha > 0$ such that
+\begin{equation}
+    \label{eq:48}
+    a_k\left(q, q\right) \ge \alpha \|q\|_Q^2,
+    \quad \forall q\in \ker b,
+\end{equation}
+our goal being to show there exists $\alpha > 0$
+such that the inequality is true.
+We introduce a small flux-regularization
+that allows for us to prove conditions
+under which coercivity is present in
+the form
+\begin{equation}
+    \label{eq:49}
+    a_k^\varepsilon\left(q, \widetilde{q}\right)
+    = a_k\left(q, \widetilde{q}\right)
+    + \varepsilon \left(V_g^\prime, \widetilde{V}_g^\prime\right)
+    + \varepsilon \left(V_s^\prime, \widetilde{V}_s^\prime\right).
+\end{equation}
+To show that 
+\begin{equation}
+    \label{eq:50}
+    a_k^\varepsilon\left(q, q\right)
+    \ge \alpha \|q\|_Q, \quad \forall q\in \ker b,
+\end{equation}
+we will assume that we have two phases almost
+everywhere and at the outlet;
+that is, 
+\begin{equation}
+    \label{eq:51}
+    \left\{
+        \begin{aligned}
+            0 < S &< 1 \text{ a.e. } Y \in \left(0, 1\right), \\
+            0 < T^k < 1,
+        \end{aligned}
+    \right.
+\end{equation}
+and that the velocity of gas exiting is positive, implying that
+\begin{equation}
+    \label{eq:52}
+    V_g\left(1\right), V_g^k\left(1\right) > 0.
+\end{equation}
+These are both reasonable assumptions because the
+fluid exiting experimental measurements consists of two-phases.
+
+With~\eqref{eq:51} and~\eqref{eq:52} and the fact that
+$F > 0$, it follows that
+it follows that
+\begin{equation}
+    \label{eq:53}
+    \begin{aligned}
+        a_k\left(q, q\right)
+        \ge& \left(\alpha_5^k V_g, V_g\right) + \left(\alpha_9^k V_s, V_s\right) + \alpha_{11}^k T^2 \\
+        & +\int_0^\varphi \alpha_6^k P S\, dy + \left(\alpha_8^k V_s, S\right) \\
+        &+ \left(\alpha_3^k P + \alpha_4^k S + \alpha_7^k V_s, V_g\right).
+    \end{aligned}
+\end{equation}
+
+\begin{lemma}
+    \label{lem:A}
+    Let $a_k$ be defined as in~\eqref{eq:41},
+    $a_k^\varepsilon$ defined as in~\eqref{eq:49},
+    and define
+    \begin{subequations}
+        \begin{align}
+            t_1^k\left(P, S, V_s\right)= & \int_0^\varphi \alpha_6^k P S\, dy + \left(\alpha_8^k V_s, S\right), \label{eq:54a}\\
+            t_2^k\left(P, S, V_s, V_g\right)= & \left(\alpha_3^k P + \alpha_4^k S + \alpha_7^k V_s, V_g\right). \label{eq:54b}
+        \end{align}
+    \end{subequations}
+    If 
+    \begin{equation}
+        \label{eq:55}
+        t_1^k + t_2^k \ge 0,
+    \end{equation}
+    then~\eqref{eq:50} holds with $\alpha > 0$.
+\end{lemma}
+\begin{proof}
+    Since $q\in \ker b$ from Lemma~\ref{lem:ker-b},
+    \[
+        \begin{aligned}
+            \|S\|_{L^2}^2 \le & C_p^2 \|S^\prime\|_{L^2} = C_p^2 \|V_s\|_{L^2}^2, \\
+            \|P\|_{L^2}^2 \le & C_p^2 \|P^\prime\|_{L^2} = C_p^2 \|V_g\|_{L^2}^2,
+        \end{aligned}
+    \]
+    we have $\|q\|_Q^2 \le \left(\|V_g\|_{H^1}^2 + \|V_s\|_{H^1}^2 + T^2\right)\left(1 + C_p^2\right)$.
+    Thus if
+    \begin{equation}
+        \label{eq:56}
+        a_k^\varepsilon\left(q, q\right) \ge \widetilde{\alpha}\left(
+            \|V_g\|_{H^1}^2 + \|V_s\|_{H^1}^2 + T^2
+        \right),
+    \end{equation}
+    then~\eqref{eq:50} holdswith $\alpha = \widetilde{\alpha}/\left(1 + C_p^2\right)$.
+    If~\eqref{eq:55}, it follows from~\eqref{eq:53} that~\eqref{eq:56}
+    holds with $\widetilde{\alpha} = \min{\{\alpha_5^k, \alpha_9^k, \alpha_{11}^k, \varepsilon\}}$.
+\end{proof}
+
+
+The advantage of the Lemma~\ref{lem:A} is that it is relatively simple to follow.
+The disadvantage is that it requires the solution to satisfy a complicated inequality
+that is not straightforward to pick apart, and it is a constraint on the solution.
+
+\begin{lemma}
+    \label{lem:B}
+    Assume that
+    \begin{equation}
+        \label{eq:57}
+        V_g^k, V_s^k, V_s, V_g \ge 0.
+    \end{equation}
+    If 
+    \begin{equation}
+        \label{eq:58}
+        ac > \frac{\left(\sqrt{b} + \sqrt{d}\right)^2}{2},
+    \end{equation}
+    where $a= \alpha_{V_g}^k$, $c=\alpha_{V_s}^k$,
+    $b=\|\alpha_4^k\|_{L^\infty}^2/(2C_p^2)$,
+    $d=\|\alpha_6^k\|_{L^\infty}^2/2$,
+    then~\eqref{eq:50} holds with $\alpha > 0$.
+\end{lemma}
+\begin{proof}
+    From~\eqref{eq:57},~\eqref{eq:53} can be bounded below as
+    \begin{equation}
+        \label{eq:59}
+        \begin{aligned}
+            a_k\left(q, q\right)
+            \ge& \left(\alpha_5^k V_g, V_g\right) + \left(\alpha_9^k V_s, V_s\right) + \alpha_{11}^k T^2 \\
+            & +\int_0^\varphi \alpha_6^k P S\, dy + \left(\alpha_4^k S, V_g\right).
+        \end{aligned}
+    \end{equation}
+    The latter two terms on the RHS are negative, because
+    $\left(\lambda_g^\prime\right)^k$ and $\left(F^\prime\right)^k$
+    are negative.
+    From Lemma~\ref{lem:HP} in the Appendix and the kernel relation~\eqref{eq:45a}, it follows that
+    \begin{equation}
+        \label{eq:60}
+        \left(\alpha_5^k V_g, V_g\right)
+        \ge \alpha_{V_g}^k \|P\|_{L^2}^2,
+        \quad
+        \frac{1}{\alpha_{V_g}^k} = \int_0^1 \min{\left(
+            \int_0^y \frac{1}{\alpha_5^k\left(x\right)}\, dx,
+            \int_y^1 \frac{1}{\alpha_5^k\left(x\right)}\, dx
+        \right)}\, dy.
+    \end{equation}
+    Similarly, through Lemma~\ref{lem:Poincare} in the Appendix and the kernel relation~\eqref{eq:45b},
+    \begin{equation}
+        \label{eq:61}
+        \left(\alpha_9^k V_s, V_s\right)
+        \ge {\alpha_{V_s}^k}\|S\|_{L^2}^2,
+        \quad
+        \frac{1}{\alpha_{V_s}^k} = \int_0^1 \frac{1 - x}{\alpha_9^k\left(x\right)}\, dx.
+    \end{equation}
+    The negative terms, those involving $\alpha_4^k$ and $\alpha_6^k$ in~\eqref{eq:59}
+    are bound with Cauchy-Schwarz, the kernel relation~\eqref{eq:45a}, and Young's inequality:
+    \[
+        \begin{aligned}
+            \lvert\left(\alpha_4^k S, V_g\right)\rvert
+            &= \lvert-\left(\alpha_4^k S, P'\right)\rvert
+            \le \frac{\varepsilon_1\|S\|^2}{2} + \frac{\|\alpha_4^k\|_{L^\infty}^2\|P^\prime\|^2}{2\varepsilon_1} \\
+            \lvert \left(\alpha_6^k P, S\right)_\varphi\rvert
+            &\le \frac{\varepsilon_2\|P\|_\varphi^2}{2} + \frac{\|\alpha_6^k\|_{L^\infty,\varphi}^2\|S\|_\varphi^2}{2\varepsilon_2},
+        \end{aligned}
+    \]
+    for any $\varepsilon_1,\varepsilon_2>0$.
+    Thus, combining with~\eqref{eq:60} and~\eqref{eq:61}
+    and Poincar\'{e} (for $P\in H_0^1\left(0, 1\right)$,
+     $\|P\|_{L^2}\le C_P\|P'\|_{L^2}$ with $C_P=1/\pi$), 
+    Equation~\eqref{eq:59} becomes
+    \begin{equation}
+        \label{eq:62}
+        a_k\left(q, q\right)
+        \ge \left(
+            \alpha_{V_g}^k - \frac{\|\alpha_4^k\|_{L^\infty}^2}{2\varepsilon_1C_P^2} - \frac{\varepsilon_2}{2}
+        \right)\|P\|_{L^2}^2
+        + \left(
+            \alpha_{V_s}^k
+            - \frac{\varepsilon_1}{2} - \frac{\|\alpha_6^k\|_{L^\infty}^2}{2\varepsilon_2}
+        \right)\|S\|_{L^2}^2 + \alpha_3^k T^2,
+    \end{equation}
+    for any $\varepsilon_1,\varepsilon_2>0$.
+    It remains to show that~\eqref{eq:58} is a necessary and sufficient condition for
+    \begin{equation}
+        \label{eq:63}
+        a > \frac{b}{x} + \frac{y}{2}, \quad c > \frac{x}{2} + \frac{d}{y}
+    \end{equation}
+    with $x, y > 0$, where $a, b, c,$ and $d$ are defined in the statement of the Lemma.
+    For necessity, assume there exists $x, y > 0$ satisfying~\eqref{eq:63}.
+    Multiplying the inequalities in~\eqref{eq:63} leads to
+    \begin{equation}
+        \label{eq:64}
+        ac > \frac{b + d}{2} + h\left(xy\right),
+        \quad h\left(xy\right)  \coloneqq \frac{bd}{xy} + \frac{xy}{4}.
+    \end{equation}
+    Minimizing $h\left(t\right)$ over $t > 0$ demonstrates that $h(t) \ge h(2\sqrt{bd}) = \sqrt{bd}$,
+    and substitution into~\eqref{eq:64} demonstrates that~\eqref{eq:58} holds.
+    For sufficiency, assume~\eqref{eq:58}.
+    Since $h$ is continuous, there exists some $t > 0$ near $2\sqrt{bd}$
+    such that $ac > \frac{b + d}{2} + h(t)$.
+    For some $x > 0 $ define $y=t/x$, implying that
+    \[
+        ac > \left(\frac{b}{2} + \frac{y}{2}\right)\left(
+            \frac{x}{2} + \frac{d}{y}
+        \right).
+    \]
+    Then pick $x$ to satisfy the first inequality of~\eqref{eq:63},
+    and the second inequality is immediate.
+\end{proof}
+
+
+\section{Mixed Finite Element Method}
+\label{sec:fem}
+    We consider an unstructured mesh $\mathcal{L}_h$ of $2N$ line segments in $\left[0, 1\right]$,
+    and assume that $0 < \varphi < 1/2$.
+    We choose the length $\ell_i$ of each line segment so that
+    \begin{subequations}
+        \begin{align}
+            \ell_i =& \ell_{i-1}r, \quad i = 2, \ldots, 2N, \label{eq:65a}\\
+            \sum_{i=1}^N \ell_i =& \varphi, \label{eq:65b} \\
+            \sum_{i=1}^{2N} \ell_i =& 1, \label{eq:65c}
+        \end{align}
+    \end{subequations}
+    for some $r > 1$.
+    Substituting~\eqref{eq:65a} into~\eqref{eq:65b} and~\eqref{eq:65c}
+    and simplifying the geometric series, it follows that
+    \begin{subequations}
+        \label{eqs:66}
+        \begin{align}
+            \ell_1 =& \varphi \frac{r - 1}{r^N - 1}, \label{eq:66a} \\
+            \ell_1 =& \frac{r - 1}{r^{2N} - 1}, \label{eq:66b}
+        \end{align}
+    \end{subequations}
+    Together,~\eqref{eqs:66} form a quadratic equation in $r^N$,
+    whose solution implies that (if $0 < \varphi < 1/2$),
+    \begin{equation}
+        \label{eq:67}
+        r = \left(\frac{1 - \varphi}{\varphi}\right)^{1/N}.
+    \end{equation}
+    Given $0 < \varphi < 1/2$ and a positive $N$,
+    $r > 1$ is uniquely determined from~\eqref{eq:67},
+    and $\ell_1$ is then found from~\eqref{eq:66a}.
+    The mesh $\mathcal{L}_h$ is then constructed
+    using~\eqref{eq:65a}.
+
+
+    We consider the following finite-dimensional function spaces,
+    \[
+    \left\{
+        \begin{aligned}
+        \mathcal{H}_k =& \left\{
+            v\in H^1\left(0, 1\right):
+            \; v|_L \in \mathbb{P}_k, \;\forall L \in \mathcal{L}_h
+        \right\}, \\
+        \mathcal{X}_k =& \left\{
+            v\in L^2\left(0, 1\right):
+            \; v|_L \in \mathbb{P}_k, \;\forall L \in \mathcal{L}_h
+        \right\}, 
+        \end{aligned}
+    \right.
+    \]
+    where $\mathbb{P}_k$ is the space of polynomials
+    of degree at most $k$.
+
+    The discrete variational form of~\eqref{eqs:40} is:
+    find $\left(q_h, w_h\right) \in Q_h \times W_h$ such that
+    \begin{equation}
+        \label{eq:68}
+    \begin{aligned}
+    a_k\left(q_h, \hat{q}_h\right) + b(\hat q_h, w_h)
+    =& \ell_k\left(\hat{q}_h\right), \\
+    b(q_h, \hat w_h)
+    =& g(\hat w_h),
+    \end{aligned}
+    \end{equation}
+    for all $\left(\hat{q}_h, \hat{w}_h\right) \in Q_h \times W_h$.
+    If 
+    \[
+        W_h = \mathcal{H}_k^2,
+        \quad
+        Q_h = \mathcal{X}_{k-1}^2 \times W_h \times \mathbb{R},
+    \]
+    for some $k\ge 1$, it can be shown that
+    \begin{equation}
+        \label{eq:69}
+        \inf_{\substack{w_h\in W_h,\\w_h\ne 0}}
+        \sup_{\substack{q_h\in Q_h,\\q_h\ne 0}}
+        \frac{b(q_h,w_h)}{\|q_h\|_Q \|w_h\|_W} \ge 1.
+    \end{equation}
+    Here, we use the same product norms as above:
+    \[
+        \|q_h\|_Q^2 = \|P_h\|_{L^2}^2 + \|S_h\|_{L^2}^2
+        + \|V_{g,h}\|_{L^2}^2 + \|V_{s,h}\|_{L^2}^2 + |T_h|^2,
+        \quad
+        \|w_h\|_W^2 = \|\hat{u}_{g,h}\|_{H^1}^2 + \|\hat{u}_{L,h}\|_{H^1}^2.
+    \]
+    To see this, we note that for any $w_h = \left(\hat{u}_{g,h}, \hat{u}_{L,h}\right) \in W_h$,
+    we can choose $q_h = \left(P_h, S_h, V_{g,h}, V_{s,h}, T_h\right) \in Q_h$ such that
+    \[
+        q_h\left(\hat{w}_h\right) = \left(
+            \hat{u}_{g,h}^\prime, \hat{u}_{L,h}^\prime,
+            -\hat{u}_{g,h}, -\hat{u}_{L,h}, 0
+        \right),
+    \]
+    implying that $b\left(q_h\left(\hat{w}_h\right), \hat{w}_h\right) = \|q_h\left(\hat{w}_h\right)\|_Q^2$.
+    The result follows from the fact that
+    \[
+        \sup_{\substack{q_h\in Q_h,\\q_h\ne 0}}
+        \frac{b(q_h,\hat{w}_h)}{\|q_h\|_Q} 
+        \ge \frac{b(q_h\left(\hat{w}_h\right),\hat{w}_h)}{\|q_h\left(\hat{w}_h\right)\|_Q}
+        = \|\hat{w}_h\|_W.
+    \]
+    \textbf{TODO: there is something wrong here.}
+
+    The discrete variational form~\eqref{eq:68} is solved using
+    Newton's method with a back-tracing line search.
+
+    Using the numerical solution $\left(q_h^\star, w_h^\star\right) \in Q_h \times W_h$,
+    with $q_h ^\star= \left(P_h^\star, S_h^\star, V_{g,h}^\star, V_{s,h}^\star, T_h^\star\right)$,
+    and $w_h^\star = \left(U_{g,h}^\star, U_{L,h}^\star\right)$,
+    the outlet flow-rates of gas and liquid can be computed as
+    \begin{equation}
+        \label{eq:70}
+        {V}_\text{G} = \frac{\kappa \beta}{K_{yy}} U_g\left(1\right),
+    \end{equation}
+    and
+    \begin{equation}
+        \label{eq:71}
+        {V}_\text{L} = \frac{\kappa\beta}{K_{yy}} U_L\left(1\right),
+    \end{equation}
+    respectively.
+
+    \section{Numerical Experiments}
+    A variety of numerical experiments
+    were performed to assess the accuracy
+    and convergence of the mixed finite element method
+    described above.
+    The numerical experiments were performed
+    using the parameters depicted in the table below.
+
+    \begin{table}
+        \centering
+        \caption{Values of parameters used in the numerical experiments.}
+        \begin{tabular}{c|c}
+            Parameter & Value \\
+            \hline
+            $K_{yy}$ & 60.0175 \\
+            $\mathsf{P_w}$ & 0.3406 \\
+            $\mathsf{P_{atm}}$ & 0.0950 \\
+            $P_\text{G}^\text{w}$ & 0.0033 \\
+            $R$ & 0.0093 \\
+            $m$ & 0.59 \\
+            $\varphi$ & 0.1 \\
+            $s_\star$ & 0.995 \\
+            \hline
+        \end{tabular}
+        \label{tbl:1}
+    \end{table}
+
+    In this work, we express $\lambda_\text{L}$ and $p_\text{c}$
+    via the van Genuchten{--}Mualem model~\cite{vanGenuchten1980,Mualem1976}:
+    \begin{subequations}
+        \label{eqs:72}
+    \begin{align}
+        \lambda_\text{L}\left(s\right) =& \sqrt{s}\left[
+            1 - \left(1 - s^{1/m}\right)^m
+        \right]^2, \label{eq:72a}\\
+        p_\text{c}\left(s\right) =& r\left(s^{-1/m} - 1\right)^{1-m}, \label{eq:72b}
+    \end{align}
+    \end{subequations}
+    where $r>0$ is a constant parameter related to the air entry pressure
+    and $1/2 < m < 1$ is a constant parameter related to the pore-size distribution.
+    We use parameters $m=0.59$ and $r=0.099$~bar
+    determined by Gostick et al.~\cite{Gostick2006b}
+    for an E-TEK Cloth `A' material (E-TEK Inc., Somerset, NJ).
+    This material is similar to the porous spacer employed in this work.
+    To assess the impact of the form of $\lambda_\text{G}$
+    on the accuracy of numerical approximations (in particular
+    the behavior of $\lambda_\text{G}$ as $s\to 1^{-}$),
+    as well as its impact on the agreement with experiment,
+    we parameterize the relative mobility of the gas
+    in terms of $b > -1$ as
+    \begin{equation}
+        \label{eq:73}
+        \lambda_\text{G}\left(s\right)
+        = \frac{\left(1 - s\right)\left(1 + b\right)}{1 + \left(1 - s\right)b}.
+    \end{equation}
+    Note that
+    \[
+        \lambda_\text{G}^\prime\left(s\right) = \frac{-\left(1 + b\right)}{\left[1 + \left(1 - s\right)b\right]^2},
+        \qquad
+        \lambda_\text{G}^{\prime\prime}\left(s\right) = \frac{2b \lambda_\text{G}^\prime\left(s\right)}{1 + \left(1 - s\right)b},
+    \]
+    so that $\lambda_\text{G}^\prime\left(1\right) = - \left(1 + b\right)$
+    and $\mathrm{sgn}\left(\lambda_\text{G}^{\prime\prime}\left(s\right)\right) = \mathrm{sgn}\left(b\right)$,
+    where $\mathrm{sgn}\left(x\right)$ is positive if $x > 0$, zero if $x= 0$, and negative otherwise.
+
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[width=0.5\textwidth]{test-results-k1_plot.png}
+        \caption{
+            (top) Values of $t_1^k\left(P, S, V_s\right)$,
+            $t_2^k\left(P, S, V_s, V_g\right)$,
+            $t_3^k$, and $t_4^k$
+            as a function of Newton iteration
+            for finite element degree $d=1$.
+            (middle) Residual norm
+            as a function of Newton iteration
+            $k$, both for full Newton step
+            and back-tracing line search.
+            Here, the full Newton step
+            for each iteration is obtained
+            by using the solution from the line
+            search step at the previous iteration.
+            (bottom) Fractional step length
+            chosen by line search as a function
+            of Newton iteration.
+        }
+        \label{fig:iterate-k1}
+    \end{figure}
+
+    We first assessed the validity of $t_1^k\left(P, S, V_s\right) \ge 0$
+    and $t_2^k\left(P, S, V_s, V_g\right) \ge 0$
+    from~\eqref{eq:54a} and~\eqref{eq:54b}, respectively,
+    as a function of step $k$ as well as,
+    $t_3^k$, $t_4^k$, and the fractional
+    step chosen by the line search.
+    The results for finite element degree $d=1$
+    and $N=10$ are shown in Figure~\ref{fig:iterate-k1}.
+    The results illustrate that,
+    while $t_1^k\left(P, S, V_s\right)$
+    and $t_2^k\left(P, S, V_s, V_g\right)$,
+    are not positive for all $k$,
+    they become positive after a few iterations
+    and remain positive thereafter
+    (especially for iterations
+    where the residual norm is small
+    and the line-search step length is 1).
+    Similar results are observed
+    for $t_4^k$, which unlike $t_1^k$ and $t_2^k$,
+    does not depend on the solution at the previous iteration.
+    The term $t_3^k$, however,
+    is always negative.
+    This suggests that the bounds
+    developed in the analysis
+    for $t_3^k$ are too conservative.
+    Nevertheless, the fact that
+    $t_1^k\left(P, S, V_s\right)$
+    and $t_2^k\left(P, S, V_s, V_g\right)$
+    are positive for sufficiently large $k$
+    indicates that the coercivity
+    conditions developed above
+    are satisfied for the finite-dimensional problem.
+
+    To assess the accuracy of the numerical solution,
+    we performed a mesh-refinement analysis
+    and investigated the dependence of the numerical solution
+    on the amount of mesh refinement.
+    The initial mesh was constructed as above
+    with $N=10$ and was refined a total of 3 to 10 times.
+    Each mesh was generated with the standard refinement; i.e.,
+    by bisecting each line segment in half.
+    The values of parameters chosen for the
+    numerical experiments are depicted in Table~\ref{tbl:1}.
+    % The first quantities we investigated were
+    % \[
+    %     \|S_r - S_8\|_{L^2\left(\Omega\right)},
+    %     \qquad
+    %     \|P_r - P_8\|_{L^2\left(\Omega\right)},
+    % \]
+    % as a function of number of refinements $r=1, 2, \ldots, 8$,
+    % where $S_r$ and $P_r$ are the numerical solutions
+    % obtained on the mesh refined $r$
+    % times, and $S_8$ and $P_8$ are the numerical solutions
+    % obtained on the mesh refined 8 times.
+    To investigate the dependence of the numerical solution on the
+    amount of refinement, we estimated the error in
+    the $L^2$ norm as a function of number of refinements $r=3,\ldots, 10$,
+    via
+    \[
+        \|X_r - X_{10}\|_{L^2\left(0, 1\right)},
+    \]
+    for each $X \in \{P, S, V_g, V_s, U_L, U_g, U_L^\prime, U_g^\prime\}$,
+    where $X_r$ is the numerical solution
+    obtained on the mesh refined $r$
+    times, and $X_{10}$ is the numerical solution
+    obtained on the mesh refined 10 times.
+
+
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=1-all.png}
+        \caption{
+            Estimated $L^2$ error as a function of number of standard refinements
+            for finite element degree $d=1$.
+            Note that the number of vertexes of line segments doubles
+            each refinement.
+        }
+        \label{fig:d1}
+    \end{figure}
+
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=2-all.png}
+        \caption{
+            As Figure~\ref{fig:d1} for finite element degree $d=2$.
+        }
+        \label{fig:d2}
+    \end{figure}
+
+
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=3-all.png}
+        \caption{
+            as figure~\ref{fig:d1} for finite element degree $d=3$.
+        }
+        \label{fig:d3}
+    \end{figure}
+
+
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=4-all.png}
+        \caption{
+            As Figure~\ref{fig:d1} for finite element degree $d=4$.
+        }
+        \label{fig:d4}
+    \end{figure}
+
+
+
+    The results for finite element degrees $d=1$, 2, and 3
+    are shown in Figures~\ref{fig:d1},~\ref{fig:d2}, and~\ref{fig:d3}, respectively.
+    The figures illustrate that the estimated error in the $L^2$ norm,
+    $E_2$, can be expressed as
+    \[
+        \log_2\left(E_2\right) \approx -sr + b,
+    \]
+    for some slope $s$ and intercept $b$.
+    Since the number of vertices $N_v = N2^{r+1} + 1$,
+    it follows that
+    \[
+        E_2 \approx C h^{-s},
+    \]
+    where $h\coloneqq 1/(N_v - 1)$ is average length of
+    the line segments, and $C = 2^{b+1} N^s$
+    is independent of $N_v$.
+
+    In interpreting the results in the figures,
+    it is useful to consider what $s$ would
+    be for a given degree polynomial
+    for the linearized problem~\eqref{eq:68}
+    if the analytical solution exists with certain
+    regularity. 
+    For iteration $k$, if~\eqref{eq:69} holds
+    and $a_k\left(q_h, q_h\right)\geq \alpha \|q_h\|^2$
+    for all $q_h \in \ker b$ and some $\alpha > 0$,
+    then standard mixed finite element theory
+    (e.g., \cite[Theorem 5.2.5]{BoffiBrezziFortin2013})
+    demonstrates that
+    \begin{equation}
+        \label{eq:74}
+        \|q^k - q_h^k\|_Q + \|w^k - w_h^k\|_W
+        \le C^k \left(
+            \inf_{\hat{q}_h^\star \in Q_h} \|q^k - \hat{q}_h^\star\|_Q
+            + \inf_{\hat{w}_h^\star \in W_h} \|w^k - \hat{w}_h^\star\|_W
+        \right),
+    \end{equation}
+    where $C^k$ is a constant depending on $k$ and $d$,
+    and $\left(q^k, w^k\right)\in Q\times W$ is the analytical
+    solution of the infinite-dimensional problem at iteration $k$.
+    The right-hand-side can be related to the polynomial degree
+    using results from interpolation.
+
+    Let $\Pi_d: L^2\left(0, 1\right) \to \mathcal{H}_d$ be the 
+    $L^2$-orthogonal projection,
+    \[
+        \int_0^1 \left(v - \Pi_d v\right) \hat{v}_h \, dy = 0,
+        \quad \forall \hat{v}_h \in \mathcal{H}_d,
+    \]
+    for any $v\in L^2\left(0, 1\right)$.
+    Standard interpolation theory yields
+    the following estimate
+    \begin{equation}
+        \label{eq:75}
+        \|v - \Pi_d v\|_{L^2}
+        \le C h^{k+1} \|v\|_{H^{k+1}},
+    \end{equation}
+    for some constant $C$ independent of $h$ and $v$.
+
+    From~\eqref{eq:74} and~\eqref{eq:75},
+    it follows that, if $P^k, S^k \in H^{d}\left(0, 1\right)$
+    and $V_g^k, V_s^k \in H^{d+1}\left(0, 1\right)$,
+    for some $d \ge 0$,
+    \begin{equation}
+        \inf_{\hat{q}_h^\star \in Q_h} \|q^k - \hat{q}_h^\star\|_Q
+        \le \|P^k - \Pi_{d-1} P^k\|_{L^2}
+        + \|S^k - \Pi_{d-1} S^k\|_{L^2}
+        + \|V_g^k - \Pi_d V_g^k\|_{L^2}
+        + \|V_s^k - \Pi_d V_s^k\|_{L^2},
+    \end{equation}
+    where the term $\|T^k - T_h^k\|$ is omitted since $T^k \in \mathbb{R}$.
+    Using~\eqref{eq:75},
+    it follows that
+    \[
+        \inf_{\hat{q}_h^\star \in Q_h} \|q^k - \hat{q}_h^\star\|_Q
+        \le C_1^k h^{d} \left(
+            \|P^k\|_{H^{d}} + \|S^k\|_{H^{d}}
+        \right)
+        + C_2^k h^{d+1}\left(
+         \|V_g^k\|_{H^{d+1}} + \|V_s^k\|_{H^{d+1}}
+        \right),
+    \]
+    and, from~\eqref{eq:74},
+    that 
+    \begin{equation}
+        \label{eq:77}
+        \|P^k - P_h^k\|_{L^2}, \|S^k - S_h^k\|_{L^2}, 
+        \|V_g^k - V_{g,h}^k\|_{L^2}, \|V_s^k - V_{s,h}^k\|_{L^2}
+        = O\left(h^d\right).
+    \end{equation}
+
+    Next, let $I_d: H^{d+1}\left(0, 1\right) \to \mathcal{H}_d$
+    be the standard nodal interpolation operator.
+    Standard interpolation theory yields
+    the following estimate
+    \begin{equation}
+        \label{eq:78}
+        \|v - I_d v\|_{H^1}
+        \le C h^{d} \|v\|_{H^{d+1}},
+    \end{equation}
+    if $u\in H^{d+1}\left(0, 1\right)$,
+    for some constant $C$ independent of $h$ and $v$.
+    In a similar manner as above, it follows that,
+    if $U_g^k, U_L^k \in H^{d+1}\left(0, 1\right)$,
+    \begin{equation}
+        \label{eq:79}
+        \|U_g^k - U_{g,h}^k\|_{H^1},
+        \|U_L^k - U_{L,h}^k\|_{H^1}
+        = O\left(h^d\right).
+    \end{equation}
+    From Lemma~\ref{lem:trace}, it also follows that
+    \begin{equation}
+        \label{eq:80}
+        \|U_g^{k}\left(1\right) - U_{g,h}^{k}\left(1\right)\|_{L^2},
+        \|U_L^{k}\left(1\right) - U_{L,h}^{k}\left(1\right)\|_{L^2}
+        = O\left(h^d\right).
+    \end{equation}
+    The latter is an important quantity since it
+    determines the outlet flow-rates of gas and liquid
+    that are used to compare to experiment.
+
+    If we assume that the refined mesh solutions
+    $\left(q_{10}^k, w_{10}^k\right)$
+    for large $k$
+    are sufficiently close to the analytical solution
+    the analysis above indicates that
+    the estimated rate at which the error $E_2$
+    goes to zero, $s$, should be approximately equal to $d$.
+
+    Figure~\ref{fig:d1} shows that this is indeed the case for
+    $d=1$ with pressure, saturation, gas velocity, and liquid velocity.
+    It is not, however, the gas for the gradient in
+    gas pressure or saturation, where $s$ is $0.89\pm0.06$
+    and $0.58\pm0.06$, respectively.
+    This may be due to the regularity of the solution being limited
+    as a result of the nonlinearities present in the problem
+    and the jump the source function between the permeable
+    and impermeable sections of the membrane.
+
+    As $d$ is increased to 2 and 3 in Figures~\ref{fig:d2}
+    and~\ref{fig:d3}, respectively,
+    the rates $s$
+    for each quantity increases except for that of $U_L^\prime$.
+    For $d=2$, $s$ ranges between
+    $1.43\pm0.19$ for $V_g$
+    to $1.75\pm0.12$ for $U_g$.
+    For $d=3$, $s$ ranges between
+    $2.04\pm0.13$ for $U_g$
+    and $2.56\pm0.27$ for $S$.
+    For large $d$ and $r$,
+    the error $\|U_{L,r}^\prime - U_{L,10}^\prime|_{L^2}$
+    does not change.
+    This may be due to the scaling of the problem
+    and the fact that $U_L^\prime$ is small
+    compared to the other variables.
+    Overall, the numerical results
+    typically exhibit theoretical rates that are slightly
+    smaller than idealized rates for linear problems.
+    The smaller rates may be due to
+    the nonlinearities present in the problem
+    and the limited regularity of the solution.
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=1-unstructured-velocity-bottom.png}
+        \caption{
+            Velocity of gas at $Y=0$ as a function of number of standard refinements
+            for finite element degree $d=1$.
+        }
+        \label{fig:d1-velocity}
+    \end{figure}
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=2-unstructured-velocity-bottom.png}
+        \caption{
+            As Figure~\ref{fig:d1-velocity} for finite element degree $d=2$.
+        }
+        \label{fig:d2-velocity}
+    \end{figure}
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=3-unstructured-velocity-bottom.png}
+        \caption{
+            As Figure~\ref{fig:d1-velocity} for finite element degree $d=3$.
+        }
+        \label{fig:d3-velocity}
+    \end{figure}
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=4-unstructured-velocity-bottom.png}
+        \caption{
+            As Figure~\ref{fig:d1-velocity} for finite element degree $d=4$.
+        }
+        \label{fig:d4-velocity}
+    \end{figure}
+
+    Another important aspect of the numerical
+    simulations is the ability of the numerical 
+    solution to converve mass.
+    Since $U_g, U_L \in \mathcal{H}_d$,
+    each quantity is continuous between each element,
+    and therefore mass conservation is guaranteed.
+    However, $U_g\left(0\right)$ is not necessarily
+    zero in the numerical solution
+    since the boundary condition $S=1$ at $Y=0$
+    is only weakly enforced.
+    As a result, the numerical approximation
+    may lead to additional gas entering
+    the flow cell at $Y=0$.
+    To investigate this, we also examined
+    how $U_g\left(0\right)$ changes with
+    increasing refinement in
+    Figure~\ref{fig:d1-velocity} for $d=1$.
+    The figure illustrates that $U_{g,h}\left(0\right)=O\left(h^d\right)$
+    for $d=1$, as expected from the analysis above.
+    As illustrated in Figures~\ref{fig:d2-velocity},~\ref{fig:d3-velocity},
+    and~\ref{fig:d4-velocity} the numerical convergence rate increases
+    to approximately $1.69\pm0.06$, $2.01\pm0.10$,
+    and $2.07\pm0.10$ for $d=2$, 3, and 4, respectively.
+    The reason that the rate does not increase above 2
+    when $d$ is increased above 2 may be due to the limited regularity
+    of the solution as a result of the nonlinearities
+    present in the problem and the degeneracy at $Y=0$.
+
+    \section{Parameter Identification}
+    Having observed numerical errors tending
+    to zero at reasonable rates,
+    we now use the numerical method
+    in combination with experimental data
+    and an optimization algorithm
+    to identify parameters in the model.
+    Parameter identification is particularly important
+    for models describing two-phase flow
+    through porous media,
+    as methods for estimating parameters
+    like the permeability can lead to 
+    uncertainties that range over multiple
+    orders of magnitude.
+
+    The dimensional unknowns are $h$,
+    the thickness of the channel;
+    $k_{yy}$, the $yy$-component of the permeability tensor;
+    and $\pi$, the permeance of $N_\mathrm{2}$ through the membrane.
+    This thickness of the channel $h$ is not known exactly
+    because the gas on the feed-side,
+    which is present at a much higher pressure,
+    compresses the spacer.
+    The permeability of the spacer, $k_{yy}$,
+    is not known accurately.
+    The permeance of the membrane material, $\pi$,
+    is challenging to measure independently due
+    to the fact that liquid water is flowing
+    through the permeate-side of the membrane.
+    For simplicity and limitations in experimental resources,
+    we assume that $m$, $r$, and $b$ in~\eqref{eqs:72}
+    and~\eqref{eq:73} are known.
+
+    In terms of dimensionless parameters, the unknowns
+    $h$, $k_{yy}$, and $\pi$
+    are encapsulated in $K_{yy}=: K$ through its definition.
+    To convert the outlet flowrates measured experimentally
+    in units of mol/s, $\widetilde{Q}_\alpha$ for each phase $\alpha=\text{L, g}$,
+    to dimensionless units, they must be divided by
+    $\Pi\coloneqq \pi p_\text{f}\ell_\text{x}\ell_\text{y}$,
+    which represents the flow of gas in mol/s that would go through
+    the membrane if the permeate pressure was 0 and $\varphi = 1$.
+    In this way, $\Pi$ and $K$ are determined through the argument of
+    \begin{equation}
+        \label{eq:81}
+        \min_{K, \Pi} \left\{
+            \max_{i=1, \ldots, 3} \left| \frac{\widetilde{Q}_L\left(i\right)}{\Pi} - U_L\left(1\right)\left(K, i\right)\right|
+            + 10 \max_{i=1, \ldots, 3} \left| \frac{\widetilde{Q}_g\left(i\right)}{\Pi} - U_g\left(1\right)\left(K, i\right)\right|
+        \right\}.
+    \end{equation}
+    Here, the index $i$ runs over the total number of experiments.
+    The objective function is minimized with the Nelder-Mead algorithm.
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics{parameter-identification.png}
+        \caption{
+            Experimental (open blue circles)
+            and simulated (orange diamonds connected
+            with dashed lines) outlet flow-rates
+            in moles per second for gas (top)
+            and water (bottom) as a function
+            of pressure drop.
+        }
+        \label{fig:parameter-identification}
+    \end{figure}
+
+    The experimental outlet flowrates are compared to the simulated
+    outlet flow rates at the optimal point $\left(K, \Pi\right)$
+    in Figure~\ref{fig:parameter-identification}.
+    The simulated liquid outlet flowrates
+    are in great agreement with experiment, and, 
+    unlike single-phase flow, are a convex function
+    of pressure drop.
+    The absolute difference between the simulated
+    and experimental outlet gas flow rates
+    is also small (being less than 0.0017 mol/s).
+    However, since the gas flow-rate is approximately
+    an order-of-magnitude smaller than the liquid flow-rate,
+    this difference is significant relative to the
+    value of the flow-rate. However, the difference
+    is similar to the range in flow-rates observed from 3
+    experimental replicate measurements.
+    So it is not clear whether this difference is systematic
+    error in the model or random error in experiment.
+    The simulated outlet gas flow-rates decrease somewhat
+    linearly with increased pressure drop.
+    The decrease is likely due to an increase in the permeate-side
+    pressure, which causes less gas to go through
+    the membrane via the term $\pi \left(p_\text{f} - p_\text{G}\right)$.
+    At low pressure drops, the simulated gas flow-rates are nearly independent
+    of pressure drop.
+    
+
+    \bibliographystyle{unsrt}
+    \bibliography{references}
+
+    \section{Appendix}
+    \begin{lemma}
+        $\mathcal{Q}$ is a dense subset of $\left[0, \beta\right]$.
+    \end{lemma}
+    \begin{proof}
+        Pick any $X_0 \in \left[0, \beta\right]$.
+        For any $\epsilon > 0$, we can find $i \in \mathbb{N}_0$ such that
+        \[
+            \frac{\beta}{2^{i+1}} < \epsilon.
+        \]
+        If we pick
+        \[
+            j = \left\lfloor \frac{2^{i+1}X_0}{\beta} \right\rfloor,
+        \]
+        where $\lfloor \cdot \rfloor$ is the floor function,
+        it follows that
+        \[
+            j \le \frac{2^{i+1}X_0}{\beta} \le j + 1.
+        \]
+        Multiplying the left, middle, and right sides by $\frac{\beta}{2^{i+1}}$ gives
+        \[
+            \frac{\beta j}{2^{i+1}} \le X_0 \le \frac{\beta\left(j + 1\right)}{2^{i+1}},
+        \]
+        and therefore
+        \[
+            0 \le X_0 - \frac{\beta j}{2^{i+1}} \le \frac{\beta}{2^{i+1}} < \epsilon.
+        \]
+        We have thus found one point, $\beta j/2^{i+1}$, in $\mathcal{Q}$ that is 
+        within an arbitrary neighborhood of $X_0$.
+        Since $X_0$ was an arbitrary point in $[0, \beta]$, it follows
+        that we can find a point in $\mathcal{Q}$ that is arbitrarily close to any point in $[0, \beta]$,
+        and therefore $\mathcal{Q}$ is dense in $[0, \beta]$.
+    \end{proof}
+
+    \begin{lemma}
+        \label{lem:trace}
+        There exists some constant $C_{tr} > 0$ such that
+        \begin{equation}
+            \label{eq:82}
+            |u\left(1\right)| \le C_{tr} \|u\|_{H^1\left(0, 1\right)}
+            \quad u \in H^1\left(0, 1\right).
+        \end{equation}
+    \end{lemma}
+    \begin{proof}[Proof of Lemma~\ref{lem:trace}]
+        Pick $u\in H^1\left(0, 1\right)$.
+        From the identity
+        \[
+            \int_0^1 u\left(x\right)\, dx
+            = \left[u x\right]_0^1 - \int_0^1 x u^\prime\left(x\right)\, dx,
+        \]
+        rearranging yields
+        \[
+            u\left(1\right)
+            = \int_0^1 u\left(x\right)\, dx + \int_0^1 x u^\prime\left(x\right)\, dx.
+        \]
+        The result follows with $C_{tr}=1+1/\sqrt{3}$ from the triangle
+        inequality and Cauchy{--}Schwarz:
+        \[
+            |u\left(1\right)|
+            \le \|u\|_{L^2\left(0, 1\right)} + \|x\|_{L^2\left(0, 1\right)}\|u^\prime\|_{L^2\left(0, 1\right)}
+            = \|u\|_{L^2\left(0, 1\right)} + \frac{1}{\sqrt{3}}\|u^\prime\|_{L^2\left(0, 1\right)}.
+        \]
+    \end{proof}
+    \begin{lemma}
+        \label{lem:trace2}
+        \begin{equation}
+            |u\left(0\right)| \le \|u\|_{H^1\left(0, 1\right)}
+            \quad u \in H^1\left(0, 1\right).
+        \end{equation}
+    \end{lemma}
+    \begin{proof}[Proof of Lemma~\ref{lem:trace2}]
+        Consider the identity
+        \[
+            \int_0^1 u\left(x\right)\, dx
+            = -\left[u\left(1 - x\right)\right]_0^1 + \int_0^1 \left(1 - x\right) u^\prime\left(x\right)\, dx.
+        \]
+        Rearranging yields
+        \[
+            -u\left(0\right) = - \int_0^1 u\left(x\right)\, dx + \int_0^1 \left(1 - x\right) u^\prime\left(x\right)\, dx.
+        \]
+        From the triangle inequality and Cauchy{--}Schwarz, it follows that
+        \[
+        \begin{aligned}
+            \lvert u\left(0\right) \rvert
+            \le & \|u\|_{L^2\left(0, 1\right)} + \|1 - x\|_{L^2\left(0, 1\right)} \|u^\prime\|_{L^2\left(0, 1\right)} \\
+            = & \|u\|_{L^2\left(0, 1\right)} + \frac{1}{\sqrt{3}} \|u^\prime\|_{L^2\left(0, 1\right)} \\
+            \le & \|u\|_{L^2\left(0, 1\right)} + \|u^\prime\|_{L^2\left(0, 1\right)} \\
+            = & \|u\|_{H^1\left(0, 1\right)}.
+        \end{aligned}
+        \]
+    \end{proof}
+
+\begin{proof}[Proof of Lemma~\ref{lem:HP}]
+    For $y\in [0, 1]$, since $u\left(0\right) = 0$,
+    \[
+        u\left(y\right) = \int_0^y u^\prime\left(x\right)\, dx
+        = \int_0^y \frac{u^\prime\left(x\right)}{\sqrt{a\left(x\right)}} \sqrt{a\left(x\right)}\, dx,
+    \]
+    and therefore
+    \[
+        \lvert u\left(y\right)\rvert^2
+        \le \int_0^y a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
+        \int_0^y \frac{1}{a\left(x\right)}\, dx.
+    \]
+    Since $u\left(1\right) = 0$, similarly,
+    \[
+        \lvert u\left(y\right)\rvert^2
+        \le \int_y^1 a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
+        \int_y^1 \frac{1}{a\left(x\right)}\, dx.
+    \]
+    Putting the inequalities together, we have,
+    \[
+        \lvert u\left(y\right)\rvert^2
+        \le \int_0^1 a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
+        \min{\left(\int_0^y a\left(x\right)^{-1}\, dx, \int_y^1 a\left(x\right)^{-1}\, dx\right)}.
+    \]
+    Integrating over $y$ and rearranging yields~\eqref{eq:92}.
+\end{proof}
+\begin{proof}[Proof of Lemma~\ref{lem:Poincare}]
+    As in the proof of Lemma~\ref{lem:HP}, we obtain
+    \[
+        \lvert u\left(y\right)\rvert^2
+        \le \int_0^y a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
+        \int_0^y \frac{1}{a\left(x\right)}\, dx.
+    \]
+    Integrating over $y$ yields
+    \[
+        \|u\|_{L^2}^2
+        \le \int_0^1 \left\{\int_0^y a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
+        \int_0^y \frac{1}{a\left(x\right)}\, dx\right\}\, dy
+        = \int_0^1 a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, K\left(x\right) dx
+    \]
+    using the Fubini-Tonelli theorem, where
+    \[
+        K\left(x\right) = \int_x^1 \int_0^y \frac{1}{a\left(z\right)}\, dz\, dy.
+    \]
+    Using another swap and simplification,
+    \[
+    \begin{aligned}
+        K\left(x\right) 
+        =& \int_0^1 a\left(z\right)^{-1}\, \int_s^1\mathbf{1}_{z\le y} \, dy \, dz, \\
+        =& \int_0^s a\left(z\right)^{-1}\, \int_s^1\mathbf{1}_{z\le y} \, dy \, dz + 
+                \int_s^1 a\left(z\right)^{-1}\, \int_s^1\mathbf{1}_{z\le y} \, dy \, dz, \\
+        =& \int_0^s a\left(z\right)^{-1}\, (1 - s)\, dz + 
+                \int_s^1 a\left(z\right)^{-1}\, (1 - z)\, dz, \\
+        \le& \int_0^s a\left(z\right)^{-1}\, (1 - z)\, dz + 
+                \int_s^1 a\left(z\right)^{-1}\, (1 - z)\, dz = H_L.
+    \end{aligned}
+    \]
+    Rearranging yields the result~\eqref{eq:93}.
+\end{proof}
+    \begin{proof}[Continuity of $b$]
+        \label{prf:cnt-b}
+        Use the triangle and Cauchy{--}Schwarz inequalities.
+    From~\eqref{eq:42},
+    in particular, it follows that
+    \[
+        \left|b\left(q, \hat{w}\right)\right|
+        \le \vect{u}\cdot\vect{v}
+        \le \|\vect{u}\|_{\ell^2}\|\vect{v}\|_{\ell^2},
+    \]
+    where
+    \[
+        \begin{aligned}
+        \vect{u} =& \left(\|P\|_{L^2}, \|S\|_{L^2}, \|V_g\|_{L^2}, \|V_s\|_{L^2}, |T|\right), \\
+        \vect{v} =& \left(\|\hat{u}_g^\prime\|_{L^2}, \|\hat{u}_L^\prime\|_{L^2}, \|\hat{u}_g\|_{L^2}, \|\hat{u}_L\|_{L^2}, |\hat{u}_L\left(1\right)|\right).
+        \end{aligned}
+    \]
+    Since $\|u\|_{L^2} \le \|u\|_{H^1}$ for all $u \in H^1\left(0, 1\right)$,
+    $\|u\|_{\ell^2} \le \|q \|_Q$. From the trace inequality,
+    Lemma~\ref{lem:trace}, it follows that
+    \[
+        \begin{aligned}
+            \|b\|_{\ell^2}
+            \le& \sqrt{\|\hat{u}_g\|_{H^1}^2 + \left(1 + C_{tr}^2\right)\|\hat{u}_L\|_{H^1}^2} \\
+            \le & \sqrt{1 + C_{tr}^2}\|\hat{w}\|_W.
+        \end{aligned}
+    \]
+    Thus, $\lvert b\left(q, \hat{w}\right)\rvert \le \sqrt{1 + C_{tr}^2}\|q\|_Q \|\hat{w}\|_W$.
+    \end{proof}
+    
+    \begin{proof}[Continuity of $a_k$]
+        \label{prf:cnt-ak}
+    For continuity of $a_k$ we follow a procedure
+    similar to~\ref{prf:cnt-b}. We can show that
+    \[
+        \lvert a_k\left(q, \hat{q}\right)\rvert
+        \le \vect{u}_a \cdot \vect{v}_a
+        \le \|\vect{u}_a\|_{\ell^2}\|\vect{v}_a\|_{\ell^2},
+    \]
+    where
+    \[
+        \vect{u}_a = \left(C_1 \|P\|_{L^2}, 
+        C_2 \sqrt{\|P\|_{L^2}^2 + \|S\|_{L^2}^2 + \|V_g\|_{L^2}^2},
+        C_3 \sqrt{\|V_g\|_{L^2}^2 + \|S\|_{L^2}^2  + \|V_s\|_{L^2}^2},
+        C_4 \sqrt{\|V_g\|_{H^1}^2 + |T|^2}\right)
+    \]
+    where $C_1 \coloneqq \sqrt{\|\alpha_1^k\|_{\infty, (0, \varphi)}^2 + \|\alpha_6^k\|_{\infty, (0, \varphi)}^2}$,
+    $C_2 \coloneqq \sqrt{\|\alpha_3^k\|_{\infty}^2 + \|\alpha_4^k\|_{\infty}^2 + \|\alpha_5^k\|_{\infty}^2}$,
+    $C_3 \coloneqq \sqrt{\|\alpha_7^k\|_{\infty}^2 + \|\alpha_8^k\|_{\infty}^2 + \|\alpha_9^k\|_{\infty}^2}$,
+    $C_4 \coloneqq \sqrt{\left(\alpha_{10}^k C_{tr}\right)^2 + \left(\alpha_{11}^k\right)^2}$,
+    and
+    \[
+        \vect{v}_a = \left(
+            \sqrt{\|\hat{p}\|_{L^2}^2 + \|\hat{s}\|_{L^2}^2},
+            \|\hat{v}_g\|_{L^2},
+            \|\hat{v}_s\|_{L^2},
+            |\hat{t}|
+        \right).
+    \]
+    Similarly, it follows that
+    \[
+        a_k\left(q, \hat{q}\right) \le C_u \|q\|_Q \|\hat{q}\|_Q,
+    \]
+    where $C_u = \max\{C_1, C_2, C_3, C_4\}$.
+    To show that $\ell_k \in Q^\prime$ and $g \in W^\prime$,
+    we can find constants $C_{\ell_k}, C_g > 0$ such that
+    \[
+        |\ell_k\left(\hat{q}\right)| \le C_{\ell_k} \|\hat{q}\|_Q,
+        \quad
+        |g\left(\hat{w}\right)| \le C_g \|\hat{w}\|_W.
+    \]
+    $C_{\ell_k}$ is found by assuming boundedness
+    of $\alpha_i^k$, $i=2,4,5,8, 11$,
+    as well as $P_g^wF\left(P^k\right) - \alpha_6^k P^k$,
+    and $C_g$ arises from the trace inequality,
+    Lemmae~\ref{lem:trace} and~\ref{lem:trace2}.
+    \end{proof}
+
+
+
+\begin{theorem}[Equivalence of the constraint equation and derivative identities]
+Let $W:=H^1(0,1)^2$ and
+\[
+Q := [L^2(0,1)]^2 \times W \times \mathbb{R}.
+\]
+Write $q=(P,S,V_g,V_s,T)\in Q$ and $w=(u_g,u_L)\in W$.
+Assume that $b:Q\times W\to \mathbb{R}$ and $g:W\to \mathbb{R}$ are given by
+\begin{align}
+b(q,\hat w)
+&= -(V_s,\hat u_L) + (S,\hat u_L') - T\,\hat u_L(1)
+   \;-\; (V_g,\hat u_g) + (P,\hat u_g'), \label{eq:84}\\
+g(\hat w)
+&= -P_{\mathrm{in}}\,\hat u_g(0) + P_{\mathrm{out}}\,\hat u_g(1) - \hat u_L(0),
+\label{eq:85}
+\end{align}
+for all $\hat w=(\hat u_g,\hat u_L)\in W$, where $(\cdot,\cdot)$ denotes the $L^2(0,1)$ inner product.
+
+Suppose $q\in Q$ satisfies the constraint equation
+\begin{equation}
+b(q,\hat w)=g(\hat w)\qquad \forall \hat w\in W. \label{eq:86}
+\end{equation}
+Then the following hold:
+
+\begin{enumerate}
+\item The scalar variables $P,S$ belong to $H^1(0,1)$ and satisfy, in the sense of
+distributions on $(0,1)$,
+\begin{equation}
+V_g = -P',\qquad V_s = -S'. \label{eq:87}
+\end{equation}
+
+\item The trace variable $T$ coincides with the boundary trace of $S$ at $y=1$:
+\begin{equation}
+T = S(1). \label{eq:88}
+\end{equation}
+
+\item The boundary traces of $P$ at $0$ and $1$ and of $S$ at $0$ are fixed by $g$:
+\begin{equation}
+P(0)=P_{\mathrm{in}},\qquad P(1)=P_{\mathrm{out}},\qquad S(0)=1,
+\label{eq:89}
+\end{equation}
+in the trace sense.
+\end{enumerate}
+
+Conversely, if $P,S\in H^1(0,1)$ satisfy \eqref{eq:89} and one defines
+\[
+V_g:=-P',\qquad V_s:=-S',\qquad T:=S(1),
+\]
+then $q=(P,S,V_g,V_s,T)\in Q$ satisfies \eqref{eq:86}.
+\end{theorem}
+
+\begin{proof}
+\textbf{Step 1: Recover $P\in H^1$ and $V_g=-P'$.}
+Fix an arbitrary test function $\hat u_g\in H^1(0,1)$ and choose
+$\hat w=(\hat u_g,0)\in W$ in \eqref{eq:86}. Using \eqref{eq:84}--\eqref{eq:85},
+\begin{equation}
+-(V_g,\hat u_g) + (P,\hat u_g') = -P_{\mathrm{in}}\hat u_g(0) + P_{\mathrm{out}}\hat u_g(1)
+\qquad \forall \hat u_g\in H^1(0,1). \label{eq:90}
+\end{equation}
+Restricting \eqref{eq:90} to $\hat u_g\in H_0^1(0,1)$ yields
+\[
+(P,\hat u_g') = (V_g,\hat u_g)\qquad \forall \hat u_g\in H_0^1(0,1).
+\]
+By definition of the distributional derivative, this implies $P\in H^1(0,1)$ and
+$-P'=V_g$ in $\mathcal D'(0,1)$, hence \eqref{eq:87}$_1$.
+
+Moreover, since $P\in H^1(0,1)$ has well-defined traces at $0$ and $1$, integration
+by parts in \eqref{eq:90} gives
+\[
+-(V_g,\hat u_g) + (P,\hat u_g')
+= -(-P',\hat u_g) + (P,\hat u_g')
+= P(1)\hat u_g(1) - P(0)\hat u_g(0),
+\]
+and comparing with the right-hand side of \eqref{eq:90} yields $P(0)=P_{\mathrm{in}}$ and
+$P(1)=P_{\mathrm{out}}$.
+
+\textbf{Step 2: Recover $S\in H^1$, $V_s=-S'$, and $T=S(1)$.}
+Fix an arbitrary test function $\hat u_L\in H^1(0,1)$ and choose $\hat w=(0,\hat u_L)\in W$
+in \eqref{eq:86}. Using \eqref{eq:84}--\eqref{eq:85},
+\begin{equation}
+-(V_s,\hat u_L) + (S,\hat u_L') - T\,\hat u_L(1) = -\hat u_L(0)
+\qquad \forall \hat u_L\in H^1(0,1). \label{eq:91}
+\end{equation}
+Restricting \eqref{eq:91} to $\hat u_L\in H_0^1(0,1)$ yields
+\[
+(S,\hat u_L') = (V_s,\hat u_L)\qquad \forall \hat u_L\in H_0^1(0,1),
+\]
+which implies $S\in H^1(0,1)$ and $-S'=V_s$ in $\mathcal D'(0,1)$, hence
+\eqref{eq:87}$_2$.
+
+Now $S\in H^1(0,1)$ has well-defined traces. Integrating by parts in the left-hand side of
+\eqref{eq:91} and using $V_s=-S'$ gives
+\[
+-(V_s,\hat u_L) + (S,\hat u_L')
+= -(-S',\hat u_L) + (S,\hat u_L')
+= S(1)\hat u_L(1) - S(0)\hat u_L(0).
+\]
+Substituting this into \eqref{eq:91} yields
+\[
+\big(S(1)-T\big)\hat u_L(1) - S(0)\hat u_L(0) = -\hat u_L(0)
+\qquad \forall \hat u_L\in H^1(0,1).
+\]
+Choosing $\hat u_L$ with $\hat u_L(1)=0$ and $\hat u_L(0)\neq 0$ gives $S(0)=1$.
+Choosing $\hat u_L$ with $\hat u_L(0)=0$ and $\hat u_L(1)\neq 0$ gives $T=S(1)$.
+This proves \eqref{eq:88} and the remaining boundary condition in \eqref{eq:89}.
+
+\textbf{Step 3: Converse.}
+Assume $P,S\in H^1(0,1)$ satisfy \eqref{eq:89} and define
+$V_g=-P'$, $V_s=-S'$, and $T=S(1)$. Then for any $\hat w=(\hat u_g,\hat u_L)\in W$,
+integration by parts yields
+\[
+-(V_g,\hat u_g)+(P,\hat u_g')
+= P(1)\hat u_g(1)-P(0)\hat u_g(0)
+= -P_{\mathrm{in}}\hat u_g(0)+P_{\mathrm{out}}\hat u_g(1),
+\]
+and similarly
+\[
+-(V_s,\hat u_L)+(S,\hat u_L')-T\hat u_L(1)
+= -S(0)\hat u_L(0)
+= -\hat u_L(0),
+\]
+so $b(q,\hat w)=g(\hat w)$ for all $\hat w\in W$, i.e. \eqref{eq:86} holds.
+\end{proof}
+
+\begin{lemma}[Hardy-Poincar\'{e} Lower Bound]
+    \label{lem:HP}
+    Let $a\left(y\right) > 0$ a. e. on $(0, 1)$
+    and assume
+    \[
+        H \coloneqq \int_{0}^1 \min{\left(
+            \int_0^y a\left(x\right)^{-1}\, dx,
+            \int_y^1 a\left(x\right)^{-1}\, dx
+        \right)}\, dy
+    \]
+    Then, for any $u\in H_0^1\left(0, 1\right)$,
+    \begin{equation}
+        \label{eq:92}
+        \int_0^1 a\left(y\right)\lvert u^\prime\left(y\right)\rvert^2 \, dy
+        \ge \frac{1}{H}\int_0^1 \lvert u\left(y\right)\rvert^2\, dy.
+    \end{equation}
+\end{lemma}
+
+\begin{lemma}[P\'{o}incare]
+    \label{lem:Poincare}
+    For any $u\in H^1(0,1)$ with $u(0)=0$, $a\left(y\right) > 0$ a. e. on $(0, 1)$,
+    \begin{equation}
+        \label{eq:93}
+        \int_0^1 a\left(y\right)\lvert u^\prime\left(y\right)\rvert^2 \, dy
+        \ge \frac{1}{H_L}\int_0^1 \lvert u\left(y\right)\rvert^2\, dy,
+    \end{equation}
+    where $H_L$ is defined as
+    \[
+        H_L \coloneqq \int_{0}^1 \left(1 - x\right)a\left(x\right)^{-1}\, dx.
+    \]
+\end{lemma}
+
+\end{document}

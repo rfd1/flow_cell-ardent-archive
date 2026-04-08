@@ -1,8 +1,24 @@
 # Manuscript Inventory
 
-- `flow-cell.tex`: primary manuscript for the current submission path.
-- `memo-new-linearization.tex`: supporting solver note aligned with the active memo-style formulation.
-- `coercivity-solvability-bridge.tex`: pedagogical note connecting the local coercivity certificate to ordinary `Ax=b` solvability and the mixed KKT system.
+- `flow-cell-1D.tex`: primary submission draft and current first-paper target.
+- `flow-cell.tex`: preserved 2D/memo future-paper manuscript.
+- `memo-new-linearization.tex`: supporting solver note aligned with the preserved memo-style formulation.
+- `memo-conforming-trace-space.tex`: exploratory note on a conforming outlet-trace reformulation and its continuous/discrete spaces.
 - `wellposedness_final.tex`: archival draft focused on frozen-subproblem well-posedness theory.
 - `flow-cell-old.tex` and `flow-cell-old-old.tex`: archival manuscript snapshots retained for historical reference.
-- `chatgpt-NK-analysis.tex` and `adaptive-outlet-regularized-newton.tex`: supporting notes retained for research context rather than the active submission workflow.
+- `chatgpt-NK-analysis.tex` and `adaptive-outlet-regularized-newton.tex`: supporting notes retained for research context rather than the active 1D submission workflow.
+
+## Build Commands
+
+- `make latex`: build `flow-cell-1D.tex`
+- `make DOC=flow-cell.tex latex`: build the preserved 2D/memo manuscript
+
+## Figure Reproduction For `flow-cell-1D.tex`
+
+| Figure | Source |
+| --- | --- |
+| `flow-cell-sketch.png` | tracked source figure in `research/papers/figures/` |
+| `test-results-k1_plot.png` | `sh scripts/run_flow_cell_1d_suite.sh` then `python scripts/plot_test_results_1d.py` |
+| `convergence-flow-cell-varphi0.10-k={1,2,3,4}-all.png` | `python scripts/run_flow_cell_1d_convergence.py --ks 1,2,3,4` then `python scripts/plot_flowcell_1d.py --ks 1,2,3,4` |
+| `output-flowcell-phi=0.10-k={1,2,3,4}-unstructured-velocity-bottom.png` | `python scripts/run_flow_cell_1d_convergence.py --ks 1,2,3,4` then `python scripts/plot_flowcell_1d.py --ks 1,2,3,4` |
+| `parameter-identification.png` | `python research/experiments/compare_to_flow_cell/fit_legacy_1d_results.py`, `python research/experiments/compare_to_flow_cell/run_legacy_1d.py`, and `python research/experiments/compare_to_flow_cell/compare_legacy_1d.py` |

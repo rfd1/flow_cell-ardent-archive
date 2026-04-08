@@ -728,16 +728,14 @@ class FlowCell:
         P, Vg, Ug, s, Vs, Ul, L = u
         s.interpolate(lambda x: 0.99 - x[1]*0.3)
         P.interpolate(lambda x: self.P_w - x[1]*(self.P_w - self.P_atm))
-        Vg.interpolate(lambda x: np.full_like(x[1], self.P_w.value - self.P_atm.value))
-        Vs.interpolate(lambda x: np.full_like(x[1], 0.3))
-
-        cg_coords = Vg.function_space.tabulate_dof_coordinates()[:, 1]
-        s_cg = 0.99 - 0.3 * cg_coords
-        P_cg = self.P_w.value - cg_coords * (self.P_w.value - self.P_atm.value)
-        lambda_g = self._get_lmgbar_numeric(s_cg)
-        lambda_l, D = self._get_lmlbar_and_D_numeric(s_cg)
-        Ug.x.array[:] = self.K_yy.value * P_cg * lambda_g * Vg.x.array
-        Ul.x.array[:] = self.v.value * self.K_yy.value * (lambda_l * Vg.x.array + D * 0.3)
+        # Preserve the historical seed used in the published 1D workflow.
+        # The more aggressive flux-based initialization converges to the same
+        # state here, but it substantially increases the number of outer
+        # iterations on the legacy solve path.
+        Vg.interpolate(lambda x: np.full_like(x[1], 0.1))
+        Ug.x.array[:] = 0.0
+        Vs.x.array[:] = 0.0
+        Ul.interpolate(lambda x: np.full_like(x[1], 10.0))
         L.x.array[:] = 0.69
         for field in u:
             field.x.scatter_forward()

@@ -2,14 +2,44 @@
 
 import os
 
+import numpy as np
 import pytest
 
 pytest.importorskip("multiphenicsx")
 
+from dolfinx.fem import Function  # noqa: E402
 from flowcell.flow_cell import FlowCell, Parameters  # noqa: E402
 
 
 os.environ.setdefault("HDF5_USE_FILE_LOCKING", "FALSE")
+
+
+def test_default_initial_guess_preserves_legacy_flux_seed():
+    params = Parameters()
+    flow_cell = FlowCell(
+        N=2,
+        k=1,
+        structured=False,
+        **params.make_kwargs(),
+    )
+    state = (
+        Function(flow_cell.V_P),
+        Function(flow_cell.V_Vg),
+        Function(flow_cell.V_Ug),
+        Function(flow_cell.V_s),
+        Function(flow_cell.V_Vs),
+        Function(flow_cell.V_Ul),
+        Function(flow_cell.V_R),
+    )
+
+    flow_cell._initialize_solution_guess(state)
+    _, Vg, Ug, _, Vs, Ul, L = state
+
+    assert np.allclose(Vg.x.array, 0.1)
+    assert np.allclose(Ug.x.array, 0.0)
+    assert np.allclose(Vs.x.array, 0.0)
+    assert np.allclose(Ul.x.array, 10.0)
+    assert np.allclose(L.x.array, 0.69)
 
 
 @pytest.mark.slow

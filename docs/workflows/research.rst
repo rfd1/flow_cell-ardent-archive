@@ -48,6 +48,10 @@ Experiments
       * - ``compare_legacy_1d.py``
         - Regenerates the legacy-1D parameter-identification figure for
           ``flow-cell-1D.tex``.
+      * - ``scripts/run_flow_cell_1d_diagnostics.py``
+        - Regenerates the legacy-1D nonlinear diagnostic logs behind
+          ``test-results-k*.txt`` and the line-search figure in
+          ``flow-cell-1D.tex``.
       * - ``get_gas_results.py``
         - Legacy gas-flow calibration helper retained for archived comparison
           work; the active memo path is ``run.py`` plus
@@ -83,4 +87,7 @@ Relationship to ``artifacts/``
 
 ``research`` stores tracked inputs and hand-maintained assets. Regenerated
 figures, simulation CSVs, and built PDFs should be written to ``artifacts`` so
-that reruns do not create noise in Git.
+that reruns do not create noise in Git. In the legacy 1D workflow, only the
+manuscript-default runs keep the historical paper filenames; exploratory runs
+write suffixed artifact names so they do not silently replace the canonical
+paper assets.

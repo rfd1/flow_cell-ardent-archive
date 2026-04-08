@@ -13,6 +13,11 @@
 - `make latex`: build `flow-cell-1D.tex`
 - `make DOC=flow-cell.tex latex`: build the preserved 2D/memo manuscript
 
+The legacy 1D reproduction scripts reserve the historical manuscript filenames
+for manuscript-default runs. If you change the convergence window, diagnostic
+mesh, or compare-to-experiment settings, they will write suffixed artifact names
+instead of overwriting the paper-ready files.
+
 ## Figure Reproduction For `flow-cell-1D.tex`
 
 | Figure | Source |

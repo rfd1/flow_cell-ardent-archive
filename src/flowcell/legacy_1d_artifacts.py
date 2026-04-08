@@ -1,0 +1,145 @@
+"""Filename helpers for the preserved legacy 1D manuscript workflow."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+
+LEGACY_1D_DEFAULT_VARPHI = 0.10
+
+CONVERGENCE_DEFAULT_N = 8
+CONVERGENCE_DEFAULT_REFINEMENT_MIN = 3
+CONVERGENCE_DEFAULT_REFINEMENT_MAX = 10
+
+DIAGNOSTIC_DEFAULT_N = 10
+DIAGNOSTIC_DEFAULT_REFINEMENT = 0
+
+COMPARE_DEFAULT_K = 3
+COMPARE_DEFAULT_REFINEMENT = 4
+COMPARE_DEFAULT_NUM_POINTS = 10
+COMPARE_DEFAULT_CONDITIONS_FILENAME = "sept3_conditions.csv"
+
+
+def _safe_token(text: str) -> str:
+    return "".join(ch if ch.isalnum() or ch in "._-=" else "-" for ch in text)
+
+
+def _float_token(value: float) -> str:
+    return f"{value:0.2f}"
+
+
+def expected_convergence_refinements(refinement_min: int, refinement_max: int) -> tuple[int, ...]:
+    return tuple(range(refinement_min, refinement_max))
+
+
+def convergence_suffix(*, N: int, refinement_min: int, refinement_max: int) -> str:
+    if (
+        N == CONVERGENCE_DEFAULT_N
+        and refinement_min == CONVERGENCE_DEFAULT_REFINEMENT_MIN
+        and refinement_max == CONVERGENCE_DEFAULT_REFINEMENT_MAX
+    ):
+        return ""
+    return f"-N={N}-rmin={refinement_min}-rmax={refinement_max}"
+
+
+def convergence_csv_name(*, varphi: float, k: int, N: int, refinement_min: int, refinement_max: int) -> str:
+    suffix = convergence_suffix(N=N, refinement_min=refinement_min, refinement_max=refinement_max)
+    return f"output-flowcell-phi={varphi:0.2f}-k={k}-unstructured{suffix}.csv"
+
+
+def convergence_plot_name(*, varphi: float, k: int, N: int, refinement_min: int, refinement_max: int) -> str:
+    suffix = convergence_suffix(N=N, refinement_min=refinement_min, refinement_max=refinement_max)
+    return f"convergence-flow-cell-varphi{varphi:0.2f}-k={k}-all{suffix}.png"
+
+
+def convergence_bottom_velocity_name(*, varphi: float, k: int, N: int, refinement_min: int, refinement_max: int) -> str:
+    suffix = convergence_suffix(N=N, refinement_min=refinement_min, refinement_max=refinement_max)
+    return f"output-flowcell-phi={varphi:0.2f}-k={k}-unstructured{suffix}-velocity-bottom.png"
+
+
+def diagnostics_suffix(*, N: int, varphi: float, num_refinements: int) -> str:
+    parts: list[str] = []
+    if N != DIAGNOSTIC_DEFAULT_N:
+        parts.append(f"N={N}")
+    if num_refinements != DIAGNOSTIC_DEFAULT_REFINEMENT:
+        parts.append(f"ref={num_refinements}")
+    if varphi != LEGACY_1D_DEFAULT_VARPHI:
+        parts.append(f"varphi={_float_token(varphi)}")
+    return "" if not parts else "-" + "-".join(parts)
+
+
+def diagnostics_log_name(*, k: int, N: int, varphi: float, num_refinements: int) -> str:
+    suffix = diagnostics_suffix(N=N, varphi=varphi, num_refinements=num_refinements)
+    return f"test-results-k{k}{suffix}.txt"
+
+
+def fit_suffix(*, k: int, varphi: float, num_refinements: int) -> str:
+    parts: list[str] = []
+    if k != COMPARE_DEFAULT_K:
+        parts.append(f"k={k}")
+    if num_refinements != COMPARE_DEFAULT_REFINEMENT:
+        parts.append(f"ref={num_refinements}")
+    if varphi != LEGACY_1D_DEFAULT_VARPHI:
+        parts.append(f"varphi={_float_token(varphi)}")
+    return "" if not parts else "-" + "-".join(parts)
+
+
+def fit_filename(*, k: int, varphi: float, num_refinements: int) -> str:
+    return f"fit-legacy-1d{fit_suffix(k=k, varphi=varphi, num_refinements=num_refinements)}.json"
+
+
+def results_suffix(
+    *,
+    k: int,
+    varphi: float,
+    num_refinements: int,
+    num_points: int,
+    conditions_file: Path,
+    used_default_scales: bool = False,
+) -> str:
+    parts: list[str] = []
+    if k != COMPARE_DEFAULT_K:
+        parts.append(f"k={k}")
+    if num_refinements != COMPARE_DEFAULT_REFINEMENT:
+        parts.append(f"ref={num_refinements}")
+    if num_points != COMPARE_DEFAULT_NUM_POINTS:
+        parts.append(f"points={num_points}")
+    if varphi != LEGACY_1D_DEFAULT_VARPHI:
+        parts.append(f"varphi={_float_token(varphi)}")
+    if conditions_file.name != COMPARE_DEFAULT_CONDITIONS_FILENAME:
+        parts.append(f"conditions={_safe_token(conditions_file.stem)}")
+    if used_default_scales:
+        parts.append("default-scales")
+    return "" if not parts else "-" + "-".join(parts)
+
+
+def results_filename(
+    *,
+    k: int,
+    varphi: float,
+    num_refinements: int,
+    num_points: int,
+    conditions_file: Path,
+    used_default_scales: bool = False,
+) -> str:
+    suffix = results_suffix(
+        k=k,
+        varphi=varphi,
+        num_refinements=num_refinements,
+        num_points=num_points,
+        conditions_file=conditions_file,
+        used_default_scales=used_default_scales,
+    )
+    return f"results{suffix}.csv"
+
+
+def compare_figure_name(results_file: Path) -> str:
+    if results_file.name == "results.csv":
+        return "parameter-identification.png"
+    return f"parameter-identification-{results_file.stem}.png"
+
+
+def compare_s_out_figure_name(results_file: Path) -> str:
+    if results_file.name == "results.csv":
+        return "s-out.png"
+    return f"s-out-{results_file.stem}.png"

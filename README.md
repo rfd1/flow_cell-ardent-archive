@@ -60,12 +60,14 @@ Paper Workflow
 - The 1D manuscript-facing solver stack is `flowcell.flow_cell` plus:
   - `scripts/run_flow_cell_1d_convergence.py`
   - `scripts/plot_flowcell_1d.py`
+  - `scripts/run_flow_cell_1d_diagnostics.py`
   - `scripts/run_flow_cell_1d_suite.sh`
   - `scripts/plot_test_results_1d.py`
   - `research/experiments/compare_to_flow_cell/fit_legacy_1d_results.py`
   - `research/experiments/compare_to_flow_cell/run_legacy_1d.py`
   - `research/experiments/compare_to_flow_cell/compare_legacy_1d.py`
 - The preserved memo and 2D path remains available through `flowcell.memo_flow_cell`, `flowcell.flow_cell_2d_petsc`, `scripts/run_memo_manufactured_convergence.py`, `scripts/plot_memo_manufactured.py`, `scripts/run_flow_cell_unstructured_convergence.py`, and `scripts/plot_flowcell.py`.
+- The legacy 1D scripts now reserve the historical manuscript filenames for the manuscript-default runs. If you change refinement windows, mesh size, compare-to-experiment settings, or diagnostic settings, the scripts write suffixed artifact names instead of overwriting the paper-ready files.
 
 Figure Reproduction For `flow-cell-1D.tex`
 ------------------------------------------

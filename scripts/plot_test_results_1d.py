@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 from pathlib import Path
 import sys
 
@@ -16,6 +17,7 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from flowcell.paths import FIGURE_ARTIFACTS_DIR, SIMULATION_ARTIFACTS_DIR, ensure_dir
+from flowcell.legacy_1d_artifacts import diagnostics_log_name
 
 
 FIGURE_DIR = ensure_dir(FIGURE_ARTIFACTS_DIR / "flow-cell-1d")
@@ -171,7 +173,27 @@ def main(filename: Path, dataset: int = 1) -> None:
 
 
 if __name__ == "__main__":
-    main(SIMULATION_DIR / "test-results-k1.txt")
-    main(SIMULATION_DIR / "test-results-k2.txt")
-    main(SIMULATION_DIR / "test-results-k3.txt")
-    main(SIMULATION_DIR / "test-results-k4.txt")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--N", type=int, default=10, help="Base unstructured-mesh resolution used for the diagnostic run.")
+    parser.add_argument("--ks", default="1,2,3,4", help="Comma-separated polynomial degrees.")
+    parser.add_argument("--varphi", type=float, default=0.10, help="Membrane-active fraction.")
+    parser.add_argument(
+        "--num-refinements",
+        type=int,
+        default=0,
+        help="Uniform refinement level used for the diagnostic run.",
+    )
+    parser.add_argument("--dataset", type=int, default=1, help="Dataset index inside each log file.")
+    args = parser.parse_args()
+
+    ks = tuple(int(k.strip()) for k in args.ks.split(",") if k.strip())
+    for k in ks:
+        main(
+            SIMULATION_DIR / diagnostics_log_name(
+                k=k,
+                N=args.N,
+                varphi=args.varphi,
+                num_refinements=args.num_refinements,
+            ),
+            dataset=args.dataset,
+        )

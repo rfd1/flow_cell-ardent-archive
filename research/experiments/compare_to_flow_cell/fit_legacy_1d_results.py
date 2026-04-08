@@ -26,12 +26,12 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from flowcell.flow_cell import FlowCell, Parameters
+from flowcell.legacy_1d_artifacts import fit_filename
 from flowcell.paths import SIMULATION_ARTIFACTS_DIR, ensure_dir
 from flowcell.units import psig_to_Pa
 
 
 OUTPUT_DIR = ensure_dir(SIMULATION_ARTIFACTS_DIR / "flow-cell-1d" / "compare_to_flow_cell")
-FIT_FILE = OUTPUT_DIR / "fit-legacy-1d.json"
 DEFAULT_K_YY_SCALE = 0.76262665
 DEFAULT_PI_SCALE = 0.76627054
 
@@ -98,6 +98,11 @@ def main() -> None:
     parser.add_argument("--varphi", type=float, default=0.10, help="Membrane-active fraction.")
     parser.add_argument("--num-refinements", type=int, default=4, help="Refinement level used during fitting.")
     args = parser.parse_args()
+    fit_file = OUTPUT_DIR / fit_filename(
+        k=args.k,
+        varphi=args.varphi,
+        num_refinements=args.num_refinements,
+    )
 
     result = minimize(
         lambda x: objective(x, k=args.k, varphi=args.varphi, num_refinements=args.num_refinements),
@@ -115,8 +120,8 @@ def main() -> None:
         "varphi": args.varphi,
         "num_refinements": args.num_refinements,
     }
-    FIT_FILE.write_text(json.dumps(payload, indent=2) + "\n")
-    print(f"Wrote {FIT_FILE}")
+    fit_file.write_text(json.dumps(payload, indent=2) + "\n")
+    print(f"Wrote {fit_file}")
     print(json.dumps(payload, indent=2))
 
 

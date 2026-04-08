@@ -13,6 +13,5 @@ export HDF5_USE_FILE_LOCKING=FALSE
 for i in 1 2 3 4
 do
     PYTHONPATH="$PROJECT_ROOT/src${PYTHONPATH:+:$PYTHONPATH}" \
-      python3 -u "$SCRIPT_DIR/run_flow_cell_1d_convergence.py" --ks "${i}" \
-      > "$OUTPUT_DIR/test-results-k${i}.txt" 2>&1
+      python3 -u "$SCRIPT_DIR/run_flow_cell_1d_diagnostics.py" --ks "${i}"
 done

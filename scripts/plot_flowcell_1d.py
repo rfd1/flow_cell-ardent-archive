@@ -19,6 +19,12 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from flowcell.paths import FIGURE_ARTIFACTS_DIR, SIMULATION_ARTIFACTS_DIR, ensure_dir
+from flowcell.legacy_1d_artifacts import (
+    convergence_bottom_velocity_name,
+    convergence_csv_name,
+    convergence_plot_name,
+    expected_convergence_refinements,
+)
 from flowcell.plot_convergence import compute_rate_and_plot
 
 
@@ -34,8 +40,26 @@ def _get_reference_level(df: pd.DataFrame) -> int:
     return int(_get_refinement_levels(df)[-1] + 1)
 
 
-def _get_mesh_scale(df: pd.DataFrame) -> np.ndarray:
-    return df["h-min"].to_numpy()
+def _validate_manuscript_dataset(
+    file: Path,
+    df: pd.DataFrame,
+    *,
+    refinement_min: int,
+    refinement_max: int,
+    allow_incomplete: bool,
+) -> None:
+    refinements = tuple(int(value) for value in _get_refinement_levels(df))
+    expected = expected_convergence_refinements(refinement_min, refinement_max)
+    if allow_incomplete:
+        return
+    if refinements != expected:
+        raise ValueError(
+            "Expected manuscript-quality convergence data with refinements "
+            f"{expected} in {file}, but found {refinements}. "
+            "Re-run scripts/run_flow_cell_1d_convergence.py with matching "
+            "mesh/refinement settings before plotting, or pass "
+            "--allow-incomplete if you intentionally want a diagnostic plot."
+        )
 
 
 def _annotate_rate(ax, slope: float, error: float, color: str, xy: tuple[float, float]) -> None:
@@ -60,7 +84,6 @@ def _plot_pair(
 ) -> None:
     df = pd.read_csv(file)
     refinement = _get_refinement_levels(df)
-    h = _get_mesh_scale(df)
     for column, label, color, marker, xy in zip(
         columns,
         labels,
@@ -74,9 +97,8 @@ def _plot_pair(
             ax.plot(refinement[finite_mask], values[finite_mask], marker, mfc="None", color=color, label=label)
             continue
         slope, error = compute_rate_and_plot(
-            h,
+            refinement,
             values,
-            x_plot=refinement,
             symbol=marker,
             color=color,
             label=label,
@@ -88,10 +110,23 @@ def _plot_pair(
     ax.grid()
 
 
-def plot_bottom_velocity(file: Path) -> None:
+def plot_bottom_velocity(
+    file: Path,
+    *,
+    allow_incomplete: bool,
+    refinement_min: int,
+    refinement_max: int,
+    output_name: str,
+) -> None:
     df = pd.read_csv(file)
+    _validate_manuscript_dataset(
+        file,
+        df,
+        refinement_min=refinement_min,
+        refinement_max=refinement_max,
+        allow_incomplete=allow_incomplete,
+    )
     refinement = _get_refinement_levels(df)
-    h = _get_mesh_scale(df)
     values = np.abs(df["E_Ugbot"])
     fig, ax = plt.subplots(figsize=(5.0, 5.0))
     finite_mask = np.isfinite(refinement) & np.isfinite(values)
@@ -99,9 +134,8 @@ def plot_bottom_velocity(file: Path) -> None:
         ax.plot(refinement[finite_mask], values[finite_mask], "o", mfc="None", color="C3", label="$U_g(0)$")
     else:
         slope, error = compute_rate_and_plot(
-            h,
+            refinement,
             values,
-            x_plot=refinement,
             symbol="o",
             color="C3",
             label="$U_g(0)$",
@@ -114,15 +148,36 @@ def plot_bottom_velocity(file: Path) -> None:
     ax.set_ylabel("$U_{g,h}(0)$")
     ax.grid()
     fig.subplots_adjust(left=0.18, bottom=0.12, top=0.96, right=0.96)
-    output = FIGURE_DIR / f"{file.stem}-velocity-bottom.png"
+    output = FIGURE_DIR / output_name
     fig.savefig(output, dpi=300, transparent=True)
     plt.close(fig)
 
 
-def build_manuscript_plots(ks: tuple[int, ...] = (1, 2, 3, 4), varphi: float = 0.10) -> None:
+def build_manuscript_plots(
+    ks: tuple[int, ...] = (1, 2, 3, 4),
+    varphi: float = 0.10,
+    N: int = 8,
+    refinement_min: int = 3,
+    refinement_max: int = 10,
+    *,
+    allow_incomplete: bool = False,
+) -> None:
     for k in ks:
-        file = SIMULATION_DIR / f"output-flowcell-phi={varphi:0.2f}-k={k}-unstructured.csv"
+        file = SIMULATION_DIR / convergence_csv_name(
+            varphi=varphi,
+            k=k,
+            N=N,
+            refinement_min=refinement_min,
+            refinement_max=refinement_max,
+        )
         df = pd.read_csv(file)
+        _validate_manuscript_dataset(
+            file,
+            df,
+            refinement_min=refinement_min,
+            refinement_max=refinement_max,
+            allow_incomplete=allow_incomplete,
+        )
         reference_level = _get_reference_level(df)
         fig, axs = plt.subplots(figsize=(5.5, 5.5), nrows=2, ncols=2, sharex=True)
 
@@ -171,19 +226,62 @@ def build_manuscript_plots(ks: tuple[int, ...] = (1, 2, 3, 4), varphi: float = 0
             xlims = ax.get_xlim()
             ax.set_xticks(list(range(int(xlims[0]) + 1, int(xlims[-1]) + 1)))
 
-        output = FIGURE_DIR / f"convergence-flow-cell-varphi{varphi:0.2f}-k={k}-all.png"
+        output = FIGURE_DIR / convergence_plot_name(
+            varphi=varphi,
+            k=k,
+            N=N,
+            refinement_min=refinement_min,
+            refinement_max=refinement_max,
+        )
         fig.savefig(output, dpi=300, transparent=True)
         plt.close(fig)
-        plot_bottom_velocity(file)
+        plot_bottom_velocity(
+            file,
+            allow_incomplete=allow_incomplete,
+            refinement_min=refinement_min,
+            refinement_max=refinement_max,
+            output_name=convergence_bottom_velocity_name(
+                varphi=varphi,
+                k=k,
+                N=N,
+                refinement_min=refinement_min,
+                refinement_max=refinement_max,
+            ),
+        )
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--N", type=int, default=8, help="Base unstructured-mesh resolution.")
     parser.add_argument("--ks", default="1,2,3,4", help="Comma-separated manuscript degrees.")
     parser.add_argument("--varphi", type=float, default=0.10, help="Membrane-active fraction.")
+    parser.add_argument(
+        "--refinement-min",
+        type=int,
+        default=3,
+        help="Smallest refinement level expected in the convergence CSV.",
+    )
+    parser.add_argument(
+        "--refinement-max",
+        type=int,
+        default=10,
+        help="Reference refinement level used when building the convergence CSV.",
+    )
+    parser.add_argument(
+        "--allow-incomplete",
+        action="store_true",
+        help="Allow plotting truncated convergence CSVs for diagnostics instead of requiring the full manuscript refinement ladder.",
+    )
     args = parser.parse_args()
     ks = tuple(int(k.strip()) for k in args.ks.split(",") if k.strip())
-    build_manuscript_plots(ks=ks, varphi=args.varphi)
+    build_manuscript_plots(
+        ks=ks,
+        varphi=args.varphi,
+        N=args.N,
+        refinement_min=args.refinement_min,
+        refinement_max=args.refinement_max,
+        allow_incomplete=args.allow_incomplete,
+    )
 
 
 if __name__ == "__main__":

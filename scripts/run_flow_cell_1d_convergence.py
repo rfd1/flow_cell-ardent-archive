@@ -23,6 +23,7 @@ if str(SRC_DIR) not in sys.path:
 
 from flowcell.error import error_H1_refined, error_L2_refined
 from flowcell.flow_cell import FlowCell, Parameters
+from flowcell.legacy_1d_artifacts import convergence_csv_name
 from flowcell.paths import FIGURE_ARTIFACTS_DIR, SIMULATION_ARTIFACTS_DIR, ensure_dir
 
 
@@ -114,7 +115,13 @@ def write_convergence_csv(
         refinement_min=refinement_min,
         refinement_max=refinement_max,
     )
-    output_path = SIMULATION_DIR / f"output-flowcell-phi={varphi:0.2f}-k={k}-unstructured.csv"
+    output_path = SIMULATION_DIR / convergence_csv_name(
+        varphi=varphi,
+        k=k,
+        N=N,
+        refinement_min=refinement_min,
+        refinement_max=refinement_max,
+    )
     fieldnames = [
         "refinement",
         "h-min",

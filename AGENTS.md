@@ -12,6 +12,7 @@
 - The current 1D figure-reproduction workflow is:
   - `scripts/run_flow_cell_1d_convergence.py`
   - `scripts/plot_flowcell_1d.py`
+  - `scripts/run_flow_cell_1d_diagnostics.py`
   - `scripts/run_flow_cell_1d_suite.sh`
   - `scripts/plot_test_results_1d.py`
   - `research/experiments/compare_to_flow_cell/fit_legacy_1d_results.py`
@@ -89,3 +90,4 @@
 - Versioned paper assets belong in `research/papers/figures/`; routine regenerated figures belong in `artifacts/figures/`.
 - Experimental raw and reference data should stay versioned under `research/data/`.
 - The 1D manuscript outputs should live under `artifacts/.../flow-cell-1d/` so the preserved 2D/memo results remain reusable for later work.
+- The historical manuscript filenames in the legacy 1D workflow are reserved for manuscript-default runs. If a script is run with exploratory settings, it should write a suffixed artifact name instead of replacing the canonical paper asset.

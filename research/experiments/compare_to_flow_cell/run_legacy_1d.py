@@ -25,12 +25,11 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from flowcell.flow_cell import FlowCell, Parameters
+from flowcell.legacy_1d_artifacts import fit_filename, results_filename
 from flowcell.paths import SIMULATION_ARTIFACTS_DIR, ensure_dir
 
 
 OUTPUT_DIR = ensure_dir(SIMULATION_ARTIFACTS_DIR / "flow-cell-1d" / "compare_to_flow_cell")
-FIT_FILE = OUTPUT_DIR / "fit-legacy-1d.json"
-RESULTS_FILE = OUTPUT_DIR / "results.csv"
 DEFAULT_K_YY_SCALE = 0.76262665
 DEFAULT_PI_SCALE = 0.76627054
 
@@ -42,11 +41,16 @@ def _quiet_solver_output():
             yield
 
 
-def _load_scales() -> tuple[float, float]:
-    if FIT_FILE.exists():
-        payload = json.loads(FIT_FILE.read_text())
-        return float(payload["k_yy_scale"]), float(payload["pi_scale"])
-    return DEFAULT_K_YY_SCALE, DEFAULT_PI_SCALE
+def _load_scales(*, fit_file: Path, use_default_scales: bool) -> tuple[float, float, bool]:
+    if fit_file.exists():
+        payload = json.loads(fit_file.read_text())
+        return float(payload["k_yy_scale"]), float(payload["pi_scale"]), False
+    if use_default_scales:
+        return DEFAULT_K_YY_SCALE, DEFAULT_PI_SCALE, True
+    raise FileNotFoundError(
+        f"Missing fit file {fit_file}. Run fit_legacy_1d_results.py first, "
+        "or pass --use-default-scales to use the preserved historical fallback scales."
+    )
 
 
 def main() -> None:
@@ -56,9 +60,30 @@ def main() -> None:
     parser.add_argument("--k", type=int, default=3, help="Polynomial degree.")
     parser.add_argument("--varphi", type=float, default=0.10, help="Membrane-active fraction.")
     parser.add_argument("--num-refinements", type=int, default=4, help="Refinement level for the legacy solver.")
+    parser.add_argument(
+        "--use-default-scales",
+        action="store_true",
+        help="Use the preserved historical fallback scales when no matching fit JSON is present.",
+    )
     args = parser.parse_args()
 
-    k_yy_scale, pi_scale = _load_scales()
+    fit_file = OUTPUT_DIR / fit_filename(
+        k=args.k,
+        varphi=args.varphi,
+        num_refinements=args.num_refinements,
+    )
+    k_yy_scale, pi_scale, used_default_scales = _load_scales(
+        fit_file=fit_file,
+        use_default_scales=args.use_default_scales,
+    )
+    results_file = OUTPUT_DIR / results_filename(
+        k=args.k,
+        varphi=args.varphi,
+        num_refinements=args.num_refinements,
+        num_points=args.num_points,
+        conditions_file=args.file,
+        used_default_scales=used_default_scales,
+    )
     df = pd.read_csv(args.file)
     p_fin = df["Pfin (psig)"][0]
     p_ws = np.linspace(20.0, df["Pw (psig)"].max(), args.num_points).tolist()
@@ -111,8 +136,8 @@ def main() -> None:
             data["Vg out mixed"][index] = np.nan
             data["Vl out mixed"][index] = np.nan
 
-    pd.DataFrame(data).to_csv(RESULTS_FILE, index=False)
-    print(f"Wrote {RESULTS_FILE}")
+    pd.DataFrame(data).to_csv(results_file, index=False)
+    print(f"Wrote {results_file}")
 
 
 if __name__ == "__main__":

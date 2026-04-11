@@ -300,6 +300,250 @@ Hence:
 This is the precise sense in which the mixed second derivatives have been
 removed.
 
+\section{A Mixed-Expanded Formulation for the Transformed System}
+
+The transformed strong form also suggests a natural mixed-expanded
+discretization in which each phase flux depends on only one expanded
+gradient variable. Let $\mathcal{T}_h$ be a conforming affine triangular
+mesh of $\Omega$ whose boundary resolves $\Gamma_\text{in}$,
+$\Gamma_\text{out}$, and $\Gamma_\text{wall}$, and let
+$\mathcal{E}_h^\text{out}$ denote the outlet edges.
+Define
+\[
+    \mathrm{RT}_d(\mathcal{T}_h)
+    =
+    \left\{
+        \vect{v}_h \in H(\divop;\Omega) :
+        \vect{v}_h|_K \in \mathrm{RT}_d(K)
+        \quad \forall K \in \mathcal{T}_h
+    \right\},
+\]
+\[
+    \mathcal{X}_d(\mathcal{T}_h)
+    =
+    \left\{
+        v_h \in L^2(\Omega) :
+        v_h|_K \in \mathcal{P}_d(K)
+        \quad \forall K \in \mathcal{T}_h
+    \right\},
+\]
+\[
+    \mathrm{RT}_d^{\mathrm{wall}}(\mathcal{T}_h)
+    =
+    \left\{
+        \vect{v}_h \in \mathrm{RT}_d(\mathcal{T}_h) :
+        \vect{v}_h \cdot \vect{n} = 0
+        \text{ on } \Gamma_\text{wall}
+    \right\},
+\]
+and
+\[
+    \mathcal{M}_d(\mathcal{E}_h^\text{out})
+    =
+    \left\{
+        \mu_h \in L^2(\Gamma_\text{out}) :
+        \mu_h|_E \in \mathcal{P}_d(E)
+        \quad \forall E \in \mathcal{E}_h^\text{out}
+    \right\}.
+\]
+We then take
+\[
+    W_h
+    =
+    \left[\mathrm{RT}_d^{\mathrm{wall}}(\mathcal{T}_h)\right]^2,
+    \qquad
+    Q_h^\Pi
+    =
+    \mathcal{X}_d(\mathcal{T}_h)
+    \times \mathcal{X}_d(\mathcal{T}_h)
+    \times \left[\mathcal{X}_d(\mathcal{T}_h)\right]^2
+    \times \left[\mathcal{X}_d(\mathcal{T}_h)\right]^2
+    \times \mathcal{M}_d(\mathcal{E}_h^\text{out}),
+\]
+and, following the notation of the one-dimensional manuscript, we write
+generic elements as
+\[
+    w
+    =
+    \left(
+        \vect{N}_\text{N},\,
+        \vect{N}_\text{W}
+    \right),
+    \qquad
+    \widehat{w}
+    =
+    \left(
+        \widehat{\vect{u}}_\text{N},\,
+        \widehat{\vect{u}}_\text{W}
+    \right)
+    \in W_h,
+\]
+and
+\[
+    q
+    =
+    \left(
+        P,\,
+        \Pi,\,
+        \vect{V}_P,\,
+        \vect{V}_\Pi,\,
+        \Theta
+    \right),
+    \qquad
+    \widehat{q}
+    =
+    \left(
+        \widehat{p},\,
+        \widehat{\pi},\,
+        \widehat{\vect{v}}_P,\,
+        \widehat{\vect{v}}_\Pi,\,
+        \widehat{\theta}
+    \right)
+    \in Q_h^\Pi.
+\]
+Here $\vect{V}_P$ and $\vect{V}_\Pi$ approximate
+$-\nabla P$ and $-\nabla \Pi$, respectively, while
+$\Theta$ represents the outlet trace of $\Pi$.
+
+Define the transformed saturation and mobilities by
+\[
+    S_\Psi(P,\Pi) := \Psi(\Pi-P),
+\]
+\[
+    \widehat{\Lambda}_\text{G}(P,\Pi)
+    :=
+    \Lambda_\text{G}^\mathrm{N}\bigl(P,S_\Psi(P,\Pi)\bigr),
+    \qquad
+    \widehat{\Lambda}_\text{W}(P,\Pi)
+    :=
+    \Lambda_\text{W}\bigl(S_\Psi(P,\Pi)\bigr).
+\]
+On $\Gamma_\text{out}$ we have $P=P_\text{out}$, so the outlet trace
+variable $\Theta$ determines the outlet saturation
+\[
+    S_{\Psi,\text{out}}(\Theta)
+    :=
+    \Psi(\Theta-P_\text{out}),
+\]
+and hence the transformed outlet ratio
+\[
+    \rho_\Psi(\Theta)
+    :=
+    \frac{\Lambda_\text{W}\bigl(S_{\Psi,\text{out}}(\Theta)\bigr)}
+    {\Lambda_\text{G}^\mathrm{N}\bigl(P_\text{out},
+    S_{\Psi,\text{out}}(\Theta)\bigr)}.
+\]
+Let $(\cdot,\cdot)$ denote the $L^2(\Omega)$ pairing and
+$\langle \cdot,\cdot\rangle_\Gamma$ the $L^2(\Gamma)$ pairing.
+The derivative constraints and Dirichlet data are encoded by
+\begin{equation}
+\label{eq:transformed-saddle-b}
+    \begin{aligned}
+    b\left(q,\widehat{w}\right)
+    \coloneqq&
+    - \left(\vect{V}_P,\widehat{\vect{u}}_\text{N}\right)
+    + \left(P,\divop \widehat{\vect{u}}_\text{N}\right) \\
+    &- \left(\vect{V}_\Pi,\widehat{\vect{u}}_\text{W}\right)
+    + \left(\Pi,\divop \widehat{\vect{u}}_\text{W}\right)
+    - \left\langle
+        \Theta,\widehat{\vect{u}}_\text{W}\cdot\vect{n}
+    \right\rangle_{\Gamma_\text{out}},
+    \end{aligned}
+\end{equation}
+together with
+\[
+    g\left(\widehat{w}\right)
+    \coloneqq
+    \left\langle
+        P_\text{in},\widehat{\vect{u}}_\text{N}\cdot\vect{n}
+    \right\rangle_{\Gamma_\text{in}}
+    +
+    \left\langle
+        P_\text{out},\widehat{\vect{u}}_\text{N}\cdot\vect{n}
+    \right\rangle_{\Gamma_\text{out}}
+    +
+    \left\langle
+        P_\text{in},\widehat{\vect{u}}_\text{W}\cdot\vect{n}
+    \right\rangle_{\Gamma_\text{in}}.
+\]
+The balance, constitutive, and outlet-coupling terms are gathered in the
+semilinear form
+\begin{equation}
+\label{eq:transformed-A}
+    \begin{aligned}
+    \mathcal{A}\left(q,w;\widehat{q}\right)
+    \coloneqq&
+    - \left(
+        \mathbf{1}_{\{Y \le \varphi\}}F_N(P),
+        \widehat{p}
+    \right)
+    + \left(
+        \widehat{\Lambda}_\text{G}(P,\Pi)\mat{K}\vect{V}_P,
+        \widehat{\vect{v}}_P
+    \right) \\
+    &+ \left(
+        \widehat{\Lambda}_\text{W}(P,\Pi)\mat{K}\vect{V}_\Pi,
+        \widehat{\vect{v}}_\Pi
+    \right)
+    + \left\langle
+        \widehat{\theta},
+        \rho_\Psi(\Theta)\vect{N}_\text{N}\cdot\vect{n}
+    \right\rangle_{\Gamma_\text{out}}.
+    \end{aligned}
+\end{equation}
+With these definitions, the nonlinear transformed problem takes the
+standard mixed saddle-point form: find
+$\left(q,w\right)\in Q_h^\Pi\times W_h$ such that
+\begin{subequations}
+\label{eq:transformed-mixed}
+\begin{align}
+    \mathcal{A}\left(q,w;\widehat{q}\right)
+    + b\left(\widehat{q},w\right)
+    &= 0,
+    \label{eq:transformed-mixed-a}
+    \\
+    b\left(q,\widehat{w}\right)
+    &= g\left(\widehat{w}\right),
+    \label{eq:transformed-mixed-b}
+\end{align}
+\end{subequations}
+for all $\left(\widehat{q},\widehat{w}\right)\in Q_h^\Pi\times W_h$.
+
+\begin{remark}
+This formulation has the same mixed-expanded flavor as the current memo
+discretization, but the constitutive laws are cleaner:
+\[
+    \vect{N}_{\text{N},h}
+    =
+    \widehat{\Lambda}_\text{G}(P_h,\Pi_h)\mat{K}\vect{V}_{P,h},
+    \qquad
+    \vect{N}_{\text{W},h}
+    =
+    \widehat{\Lambda}_\text{W}(P_h,\Pi_h)\mat{K}\vect{V}_{\Pi,h}.
+\]
+Each phase flux depends on only one expanded gradient variable.
+The former mixed constitutive term
+$\Lambda_\text{W}(S)\vect{V}_\text{G} + D(S)\vect{V}_\text{s}$
+is replaced by the single transformed term
+$\widehat{\Lambda}_\text{W}(P,\Pi)\vect{V}_\Pi$.
+Because $\vect{V}_{P,h}$ and $\vect{V}_{\Pi,h}$ now live in
+$[\mathcal{X}_d(\mathcal{T}_h)]^2$, the outlet coupling is imposed through
+the physical fluxes $\vect{N}_{\text{N},h}\cdot\vect{n}$ and
+$\vect{N}_{\text{W},h}\cdot\vect{n}$ rather than through the normal traces
+of the expanded gradients, and it appears in
+\eqref{eq:transformed-A} through the nonlinear trace term
+$\langle \widehat{\theta},
+\rho_\Psi(\Theta)\vect{N}_\text{N}\cdot\vect{n}\rangle_{\Gamma_\text{out}}$.
+\end{remark}
+
+\begin{remark}
+Because the nonlinear dependence enters only through the pointwise map
+$S_\Psi(P,\Pi)=\Psi(\Pi-P)$, a Newton linearization of
+\eqref{eq:transformed-mixed} requires pointwise evaluations of
+$\Psi$ and $\Psi'$, but not of $\Psi''$, provided the constitutive
+equations are kept in mixed-expanded first-order form.
+\end{remark}
+
 \section{Relation to Global-Pressure Reformulations}
 
 The transformed variable $\Pi$ is pressure-like:
@@ -325,30 +569,10 @@ match is just as important:
 \end{itemize}
 So the transform separates the principal second-order operators without
 eliminating the nonlinear coupling. It is therefore best viewed as a
-structural reformulation of the strong form, not as an automatic replacement
-for the mixed-expanded formulation currently used for simulation.
-
-\begin{remark}
-If the one-dimensional symmetry reduction is applied after this change of
-variables, the transformed system becomes
-\[
-    -\frac{d}{dY}\left(
-        \Lambda_\text{G}^\mathrm{N}\bigl(P,\Psi(\Pi-P)\bigr)K_{yy}\frac{dP}{dY}
-    \right)
-    =
-    \mathbf{1}_{Y \le \varphi} F_N(P),
-\]
-and
-\[
-    -\frac{d}{dY}\left(
-        \Lambda_\text{W}\bigl(\Psi(\Pi-P)\bigr)K_{yy}\frac{d\Pi}{dY}
-    \right)
-    =
-    0.
-\]
-Thus the transformed 2D formulation recovers the desired 1D separation:
-one equation carries only $P''$ and the other carries only $\Pi''$.
-\end{remark}
+structural reformulation of the strong form that also admits the alternative
+mixed-expanded system~\eqref{eq:transformed-mixed}. Whether that transformed
+mixed system is more robust than the current memo formulation remains a
+separate numerical question.
 
 \bibliographystyle{unsrt}
 \bibliography{references}

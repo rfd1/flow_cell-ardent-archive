@@ -2,6 +2,7 @@
 
 - `flow-cell-1D.tex`: primary submission draft and current first-paper target.
 - `flow-cell.tex`: preserved 2D/memo future-paper manuscript.
+- `flow-cell-transformed-2D.tex`: standalone note deriving a pressure-like transformed 2D formulation with separated principal second-order operators.
 - `memo-new-linearization.tex`: supporting solver note aligned with the preserved memo-style formulation.
 - `memo-conforming-trace-space.tex`: exploratory note on a conforming outlet-trace reformulation and its continuous/discrete spaces.
 - `wellposedness_final.tex`: archival draft focused on frozen-subproblem well-posedness theory.

@@ -665,54 +665,66 @@
     are independent of $X$ and thus entail only a one-dimensional problem.
 
 
-\section{Expanded Mixed Variational Formulation}
+\section{Expanded Mixed Finite Element Method}
 \label{sec:variational-form}
     We now rewrite the one-dimensional problem
-    \eqref{eqs:33}--\eqref{eqs:34} in mixed-expanded form.
-    After dropping the subscript $y$, we write
-    \[
-        N_\text{N} \coloneqq N_{\text{N},y},
-        \qquad
-        N_\text{W} \coloneqq N_{\text{W},y},
-        \qquad
-        V_\text{G} \coloneqq V_{\text{G},y},
-        \qquad
-        V_\text{s} \coloneqq V_{\text{s},y}.
-    \]
-    Here $N_\text{N}$ and $N_\text{W}$ denote the nitrogen and water
-    molar fluxes, while $V_\text{G}$ and $V_\text{s}$ are auxiliary
-    variables representing the weak derivatives of pressure and saturation.
+    \eqref{eqs:33}--\eqref{eqs:34} with~\eqref{eq:22} and~\eqref{eqs:23}
+    in mixed-expanded form.
+    For ease in notation, we drop the subscript $y$;
+    that is, we write
+    $N_\text{N} \coloneqq N_{\text{N},y}$,
+    $N_\text{W} \coloneqq N_{\text{W},y}$,
+    $V_\text{G} \coloneqq V_{\text{G},y}$,
+    $V_\text{s} \coloneqq V_{\text{s},y}$,
+    and $K\coloneqq K_{yy}$.
 
-    We define the function spaces
+    We consider the following finite-dimensional function spaces,
     \[
-        W = \left[H^1\left(0, 1\right)\right]^2,
+    \left\{
+        \begin{aligned}
+        \mathcal{H}_d =& \left\{
+            v\in H^1\left(0, 1\right):
+            \; v|_L \in \mathbb{P}_d, \;\forall L \in \mathcal{L}_h
+        \right\}, \\
+        \mathcal{X}_d =& \left\{
+            v\in L^2\left(0, 1\right):
+            \; v|_L \in \mathbb{P}_d, \;\forall L \in \mathcal{L}_h
+        \right\}, 
+        \end{aligned}
+    \right.
+    \]
+    where $\mathbb{P}_d$ is the space of polynomials
+    of degree at most $d$.
+    We define the product spaces
+    \[
+        W_h = \mathcal{H}_d \times \mathcal{H}_d,
         \qquad
-        Q = \left[L^2\left(0, 1\right)\right]^4 \times \mathbb{R},
+        Q_h = \left[\mathcal{X}_d\right]^4 \times \mathbb{R},
     \]
     with generic elements
     \[
         w = \left(N_\text{N}, N_\text{W}\right),
         \qquad
-        \hat{w} = \left(\hat{u}_\text{N}, \hat{u}_\text{W}\right) \in W,
+        \hat{w} = \left(\hat{u}_\text{N}, \hat{u}_\text{W}\right) \in W_h,
     \]
     and
     \[
         q = \left(P, S, V_\text{G}, V_\text{s}, T\right),
         \qquad
-        \hat{q} = \left(\hat{p}, \hat{s}, \hat{v}_\text{G}, \hat{v}_\text{s}, \hat{t}\right) \in Q.
+        \hat{q} = \left(\hat{p}, \hat{s}, \hat{v}_\text{G}, \hat{v}_\text{s}, \hat{t}\right) \in Q_h.
     \]
     We equip these spaces with the norms
     \[
-        \|w\|_W^2
+        \|w\|_{W_h}^2
         \coloneqq \|N_\text{N}\|_{H^1}^2 + \|N_\text{W}\|_{H^1}^2,
         \qquad
-        \|q\|_Q^2
+        \|q\|_{Q_h}^2
         \coloneqq \|P\|_{L^2}^2 + \|S\|_{L^2}^2
         + \|V_\text{G}\|_{L^2}^2 + \|V_\text{s}\|_{L^2}^2 + |T|^2.
     \]
 
     Multiplying~\eqref{eq:33c} and~\eqref{eq:34c} by
-    $H^1\left(0, 1\right)$ test functions and integrating by parts yields
+    $\mathcal{H}_d$ test functions and integrating by parts yields
     \begin{subequations}
         \label{eqs:35}
         \begin{align}
@@ -728,13 +740,6 @@
     \end{subequations}
     where the scalar trace variable $T$ represents the outlet saturation
     in weak form.
-
-    Using~\eqref{eq:23b}, the outlet condition becomes
-    \begin{equation}
-        \label{eq:35c}
-        N_\text{W}\left(1\right) - \rho\left(T\right) N_\text{N}\left(1\right) = 0,
-        \qquad
-    \end{equation}
     The balance and constitutive equations become
     \begin{subequations}
         \label{eqs:36}
@@ -761,7 +766,7 @@
             =& 0. \label{eq:36e}
         \end{align}
     \end{subequations}
-    for all $\left(\hat{q}, \hat{w}\right) \in Q\times W$, where
+    for all $\left(\hat{q}, \hat{w}\right) \in Q_h\times W_h$, where
     \[
         \left(f, g\right) \coloneqq \int_0^1 f\left(y\right)g\left(y\right)\, dy.
     \]
@@ -978,23 +983,6 @@ equation together with the discrete inf-sup result below.
     using~\eqref{eq:65a}.
 
 
-    We consider the following finite-dimensional function spaces,
-    \[
-    \left\{
-        \begin{aligned}
-        \mathcal{H}_k =& \left\{
-            v\in H^1\left(0, 1\right):
-            \; v|_L \in \mathbb{P}_k, \;\forall L \in \mathcal{L}_h
-        \right\}, \\
-        \mathcal{X}_k =& \left\{
-            v\in L^2\left(0, 1\right):
-            \; v|_L \in \mathbb{P}_k, \;\forall L \in \mathcal{L}_h
-        \right\}, 
-        \end{aligned}
-    \right.
-    \]
-    where $\mathbb{P}_k$ is the space of polynomials
-    of degree at most $k$.
 
     The discrete mixed problem is: find
     $\left(q_h, w_h\right) \in Q_h \times W_h$ such that

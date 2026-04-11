@@ -1,0 +1,356 @@
+\documentclass[11pt]{article}
+
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[margin=1in]{geometry}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+
+\newcommand{\vect}[1]{\boldsymbol{#1}}
+\newcommand{\mat}[1]{\boldsymbol{#1}}
+\DeclareMathOperator{\divop}{div}
+
+\title{A Transformed Two-Dimensional Formulation for the Flow-Cell Model}
+\author{}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Purpose}
+
+This note records a pressure-like transform of the scaled two-dimensional
+flow-cell model used in the main manuscript. The goal is to rewrite the
+system so that the principal second-order part of the gas equation involves
+only the gas pressure $P$, while the principal second-order part of the water
+equation involves only one transformed scalar potential. The resulting
+variable is closer in spirit to the global-pressure/Kirchhoff ideas used in
+\cite{Amaziane2010,Amaziane2014} than to a pure saturation
+reparametrization, even though it is built from a saturation integral.
+
+\section{Original Scaled 2D Problem}
+
+Let
+\[
+    \Omega = [0,\beta] \times [0,1],
+    \qquad
+    \Gamma_\text{in} = [0,\beta] \times \{0\},
+    \qquad
+    \Gamma_\text{out} = [0,\beta] \times \{1\},
+\]
+and
+\[
+    \Gamma_\text{wall} = \{0,\beta\} \times (0,1).
+\]
+The scaled unknowns are the gas pressure $P = P(X,Y)$ and the liquid
+saturation $S = S(X,Y)$. The nitrogen and water molar fluxes satisfy
+\begin{subequations}
+\label{eq:orig}
+\begin{align}
+    \divop \vect{N}_\text{N}
+    &=
+    \mathbf{1}_{\{Y \le \varphi\}} F_N(P),
+    \label{eq:orig-a}
+    \\
+    \vect{N}_\text{N}
+    &=
+    -\Lambda_\text{G}^\mathrm{N}(P,S)\mat{K}\nabla P,
+    \label{eq:orig-b}
+    \\
+    \divop \vect{N}_\text{W}
+    &= 0,
+    \label{eq:orig-c}
+    \\
+    \vect{N}_\text{W}
+    &=
+    -\mat{K}\bigl[\Lambda_\text{W}(S)\nabla P + D(S)\nabla S\bigr].
+    \label{eq:orig-d}
+\end{align}
+\end{subequations}
+Here
+\[
+    F_N(P) = 1 - (P - P_\text{G}^\text{w}),
+    \qquad
+    \Lambda_\text{G}^\mathrm{N}(P,S)
+    = (P - P_\text{G}^\text{w})\lambda_\text{G}(S),
+\]
+and
+\[
+    \Lambda_\text{W}(S)
+    = P_\text{G}^\text{w}\lambda_\text{G}(S)
+    + \nu \lambda_\text{L}(S),
+    \qquad
+    D(S)
+    =
+    -\nu \lambda_\text{L}(S)\frac{p_\text{c}'(S)}{p_\mathrm{F}}.
+\]
+The boundary conditions are
+\begin{subequations}
+\label{eq:orig-bc}
+\begin{align}
+    P &= P_\text{in},
+    \qquad
+    S = 1,
+    && \text{on }\Gamma_\text{in},
+    \label{eq:orig-bc-a}
+    \\
+    P &= P_\text{out},
+    \qquad
+    \vect{N}_\text{W}\cdot \vect{n}
+    =
+    \rho(S)\vect{N}_\text{N}\cdot \vect{n},
+    && \text{on }\Gamma_\text{out},
+    \label{eq:orig-bc-b}
+    \\
+    \vect{N}_\text{N}\cdot \vect{n}
+    &=
+    \vect{N}_\text{W}\cdot \vect{n}
+    = 0,
+    && \text{on }\Gamma_\text{wall},
+    \label{eq:orig-bc-c}
+\end{align}
+\end{subequations}
+where
+\[
+    \rho(S)
+    =
+    \frac{\Lambda_\text{W}(S)}
+    {\Lambda_\text{G}^\mathrm{N}(P_\text{out},S)}
+    =
+    \frac{P_\text{G}^\text{w}\lambda_\text{G}(S)
+    + \nu \lambda_\text{L}(S)}
+    {(P_\text{out} - P_\text{G}^\text{w})\lambda_\text{G}(S)}.
+\]
+
+\begin{remark}
+The key structural feature is that $\Lambda_\text{W}$ depends only on
+$S$, not on $P$. In the underlying dimensional model, the water carried by
+the gas contributes the factor $c_\text{G}^\text{w}d_\text{G}$ to the water
+flux. With $c_\text{G}^\text{w} = p_\text{G}^\text{w}/p_\text{G}$ and
+$d_\text{G} = p_\text{G}/(\mathcal{R}T)$, this product is constant, which is
+exactly what makes the transform below possible.
+\end{remark}
+
+\section{A Kirchhoff-Type Water Potential}
+
+Assume $0 < S < 1$ in the interior, so that $\lambda_\text{G}(S) > 0$,
+$\lambda_\text{L}(S) > 0$, and therefore
+\[
+    \Lambda_\text{W}(S) > 0,
+    \qquad
+    D(S) > 0.
+\]
+Define
+\begin{equation}
+\label{eq:Phi}
+    \Phi(S)
+    :=
+    \int_1^S \frac{D(\sigma)}{\Lambda_\text{W}(\sigma)}\, d\sigma.
+\end{equation}
+Then
+\[
+    \Phi'(S) = \frac{D(S)}{\Lambda_\text{W}(S)} > 0,
+\]
+so $\Phi$ is strictly increasing and therefore invertible on its range. Let
+\[
+    \Psi := \Phi^{-1}.
+\]
+We introduce the transformed pressure-like variable
+\begin{equation}
+\label{eq:Pi}
+    \Pi := P + \Phi(S).
+\end{equation}
+By construction,
+\[
+    \nabla \Pi
+    =
+    \nabla P + \frac{D(S)}{\Lambda_\text{W}(S)}\nabla S,
+\]
+and therefore the water flux becomes
+\begin{equation}
+\label{eq:water-flux}
+    \vect{N}_\text{W}
+    =
+    -\Lambda_\text{W}(S)\mat{K}\nabla \Pi.
+\end{equation}
+Equivalently,
+\begin{equation}
+\label{eq:S-from-Pi}
+    S = \Psi(\Pi - P).
+\end{equation}
+
+\section{Equivalent Transformed 2D Problem}
+
+\begin{proposition}
+\label{prop:equivalence}
+Suppose $(P,S)$ with $0 < S < 1$ solves
+\eqref{eq:orig}--\eqref{eq:orig-bc}, and define $\Pi$ by \eqref{eq:Pi}.
+Then $(P,\Pi)$ solves
+\begin{subequations}
+\label{eq:transformed}
+\begin{align}
+    -\divop\Bigl(
+        \Lambda_\text{G}^\mathrm{N}\bigl(P,\Psi(\Pi-P)\bigr)\mat{K}\nabla P
+    \Bigr)
+    &=
+    \mathbf{1}_{\{Y \le \varphi\}} F_N(P),
+    \label{eq:transformed-a}
+    \\
+    -\divop\Bigl(
+        \Lambda_\text{W}\bigl(\Psi(\Pi-P)\bigr)\mat{K}\nabla \Pi
+    \Bigr)
+    &=
+    0,
+    \label{eq:transformed-b}
+    \\
+    P &= P_\text{in},
+    \qquad
+    \Pi = P_\text{in},
+    && \text{on }\Gamma_\text{in},
+    \label{eq:transformed-c}
+    \\
+    P &= P_\text{out},
+    \qquad
+    \mat{K}\nabla(\Pi-P)\cdot \vect{n} = 0,
+    && \text{on }\Gamma_\text{out},
+    \label{eq:transformed-d}
+    \\
+    \mat{K}\nabla P\cdot \vect{n}
+    &=
+    \mat{K}\nabla \Pi\cdot \vect{n}
+    = 0,
+    && \text{on }\Gamma_\text{wall}.
+    \label{eq:transformed-e}
+\end{align}
+\end{subequations}
+Conversely, if $(P,\Pi)$ solves \eqref{eq:transformed} and one defines
+$S = \Psi(\Pi-P)$, then $(P,S)$ solves \eqref{eq:orig}--\eqref{eq:orig-bc}.
+\end{proposition}
+
+\begin{proof}
+The bulk water equation follows immediately from \eqref{eq:water-flux} and
+\eqref{eq:S-from-Pi}. The gas equation is unchanged except that
+$S = \Psi(\Pi-P)$ is substituted into the coefficient
+$\Lambda_\text{G}^\mathrm{N}(P,S)$.
+
+At the inlet, $S=1$ and \eqref{eq:Phi} gives $\Phi(1)=0$, so
+$\Pi = P + \Phi(1) = P_\text{in}$.
+
+On $\Gamma_\text{wall}$, the no-flux conditions read
+\[
+    \Lambda_\text{G}^\mathrm{N}(P,S)\mat{K}\nabla P\cdot \vect{n} = 0,
+    \qquad
+    \Lambda_\text{W}(S)\mat{K}\nabla \Pi\cdot \vect{n} = 0.
+\]
+Because $0 < S < 1$ on $\Gamma_\text{wall}$, both coefficients are positive,
+so \eqref{eq:transformed-e} follows.
+
+On $\Gamma_\text{out}$, the original flux relation and the definition of
+$\rho(S)$ yield
+\[
+    -\Lambda_\text{W}(S)\mat{K}\nabla \Pi\cdot \vect{n}
+    =
+    \rho(S)\Bigl(-\Lambda_\text{G}^\mathrm{N}(P_\text{out},S)\mat{K}\nabla P
+    \cdot \vect{n}\Bigr)
+    =
+    -\Lambda_\text{W}(S)\mat{K}\nabla P\cdot \vect{n},
+\]
+which implies
+\[
+    \mat{K}\nabla(\Pi-P)\cdot \vect{n} = 0.
+\]
+The converse direction is the same argument in reverse.
+\end{proof}
+
+\section{Principal Second-Order Structure}
+
+Because $\mat{K}$ is constant, the transformed system has the explicit
+second-order form
+\begin{equation}
+\label{eq:expanded-gas}
+    -\Lambda_\text{G}^\mathrm{N}(P,S)\mat{K}:\nabla^2 P
+    -
+    \nabla\Lambda_\text{G}^\mathrm{N}(P,S)\cdot\mat{K}\nabla P
+    =
+    \mathbf{1}_{\{Y \le \varphi\}} F_N(P),
+\end{equation}
+and
+\begin{equation}
+\label{eq:expanded-water}
+    -\Lambda_\text{W}(S)\mat{K}:\nabla^2 \Pi
+    -
+    \nabla\Lambda_\text{W}(S)\cdot\mat{K}\nabla \Pi
+    =
+    0,
+\end{equation}
+with $S = \Psi(\Pi-P)$. Moreover,
+\[
+    \nabla S
+    =
+    \Psi'(\Pi-P)(\nabla \Pi - \nabla P).
+\]
+Hence:
+\begin{itemize}
+    \item the gas equation contains only the Hessian of $P$;
+    \item the water equation contains only the Hessian of $\Pi$;
+    \item the coupling survives only through lower-order nonlinear
+    coefficients involving $S = \Psi(\Pi-P)$ and
+    $\nabla S = \Psi'(\Pi-P)(\nabla \Pi - \nabla P)$.
+\end{itemize}
+This is the precise sense in which the mixed second derivatives have been
+removed.
+
+\section{Relation to Global-Pressure Reformulations}
+
+The transformed variable $\Pi$ is pressure-like:
+it is the gas pressure $P$ plus an integrated saturation correction.
+So although the derivation starts from the saturation-dependent term
+$D(S)\nabla S$, the resulting variable is still much closer to the
+global-pressure/Kirchhoff family of reformulations than to a direct
+change of saturation unknown.
+
+What matches the literature in \cite{Amaziane2010,Amaziane2014} is the
+basic mechanism: one conservation law is rewritten in terms of a single
+scalar potential whose mobility depends only on saturation. What does not
+match is just as important:
+\begin{itemize}
+    \item this is not a fully equivalent global-pressure formulation of the
+    entire two-phase system;
+    \item the nitrogen equation still uses the gas pressure $P$ as its
+    principal variable;
+    \item the membrane source term depends directly on $P$;
+    \item the transformed coupling still enters through
+    $S = \Psi(\Pi-P)$ and the outlet condition
+    $\mat{K}\nabla(\Pi-P)\cdot \vect{n} = 0$.
+\end{itemize}
+So the transform separates the principal second-order operators without
+eliminating the nonlinear coupling. It is therefore best viewed as a
+structural reformulation of the strong form, not as an automatic replacement
+for the mixed-expanded formulation currently used for simulation.
+
+\begin{remark}
+If the one-dimensional symmetry reduction is applied after this change of
+variables, the transformed system becomes
+\[
+    -\frac{d}{dY}\left(
+        \Lambda_\text{G}^\mathrm{N}\bigl(P,\Psi(\Pi-P)\bigr)K_{yy}\frac{dP}{dY}
+    \right)
+    =
+    \mathbf{1}_{Y \le \varphi} F_N(P),
+\]
+and
+\[
+    -\frac{d}{dY}\left(
+        \Lambda_\text{W}\bigl(\Psi(\Pi-P)\bigr)K_{yy}\frac{d\Pi}{dY}
+    \right)
+    =
+    0.
+\]
+Thus the transformed 2D formulation recovers the desired 1D separation:
+one equation carries only $P''$ and the other carries only $\Pi''$.
+\end{remark}
+
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+\end{document}

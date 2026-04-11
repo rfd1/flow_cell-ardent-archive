@@ -33,7 +33,10 @@
 \newtheorem{theorem}{Theorem}
 
 \title{
-    Describing Two-Phase Flow in Porous Media Induced by Gas Permeation: Mixed Finite-Element Simulations Compared to Experiment
+    Quantifying Two-Phase Flow in a Spacer-Filled
+    Membrane Permeate Channel Under Liquid Sweep:
+    2D-to-1D Reduction, Mixed-Finite Element Simulations,
+    and Parameter Identification with Experiments
 }
 \author{Rob}
 
@@ -44,42 +47,30 @@
     \clearpage
 
     \section{Abstract}
-    While introducing a liquid sweep into the permeate side of a polymeric membrane
-    (the lower pressure compartment to which gas permeates) can improve
-    its ability to separate a gas mixture,
-    the underlying flow is challenging to understand quantitatively.
-    It involves two-phases flowing through a fibrous porous medium,
-    and the phase ratio decreases from the pure liquid
-    inlet as gas permeates through the membrane.
-    To obtain a quantitative description of the underlying flow,
-    we utilize a combination of mathematical modeling, numerical simulation,
-    and experiments.
-    We develop a mathematical model of the measurement in two dimensions
-    and show that, if a solution is unique and sufficiently smooth,
-    the solution depends only on one dimension.
-    Being interested in the local flow rates of each phase,
-    we use a mixed-expanded finite element method
-    with a Lagrange multiplier boundary condition
-    to discretize the variational form of the problem.
+    Introducing a liquid sweep on the permeate side of a polymeric
+    gas-separation membrane can improve separation performance, 
+    but it also creates partially miscible gas-liquid flow 
+    through the spacer-filled permeate channel.
+    As gas permeates through the membrane, the gas fraction
+    increases downstream from the liquid-only inlet, and the compressibility of the gas phase makes the flow difficult to quantify.
+    To obtain a quantitative description,
+    we combine experiments, mathematical modeling, and mixed finite-element simulations.
+    We formulate a two-dimensional model of the flow cell and show that any unique sufficiently regular solution is independent of the transverse coordinate, reducing the problem to one spatial dimension.
+    Because local phase flow rates are quantities of interest, we solve the reduced problem
+    with a mixed-expanded finite-element formulation
+    that directly approximates pressure, saturation, and phase flow rates
+    while weakly enforcing the nonlinear outlet condition through an auxiliary trace variable.
     Despite possessing nonlinearities and approaching a degeneracy
     near the boundary of pure liquid flow,
-    analysis of the linearized numerical scheme
-    using Babuska{--}Brezzi theory
-    identifies useful prognostics for well-posedness, and experiments
-    investigating the line search identify the
-    efficiency of the iterative scheme.
-    A mesh refinement analysis indicates
+    a mesh refinement analysis indicates
     convergence rates close to those of polynomial
     interpolation in certain parameter regimes of interest.
     With experimental data, the permeability of the
     porous medium and the permeance through the membrane
     are identified by minimizing the error in simulated
     outlet flow-rates using the Nelder{--}Mead algorithm.
-    Observing a small error between simulation and experiment
-    and estimating numerical convergence rates in flow-rate pressure,
-    saturation, and mass-balance error that are close to optimal,
-    we conclude that the numerical simulations
-    provide a quantitative description of the behavior.
+    This framework provides a quantitative tool for analyzing liquid-swept membrane operation and extracting transport parameters from simple flow-cell experiments.
+
 
     \section{Introduction}
     Separation of gas mixtures is essential to provide
@@ -95,81 +86,64 @@
     The mixture to be separated flows at high pressure
     into the feed compartment,
     while the permeate compartment is maintained at low pressure.
-    The membrane is chosen so that a portion of the feed mixture has a larger diffusive
-    flux than the other portion of the mixture. 
-    As a result, the permeate compartment is enriched in the
-    more permeable portion of the mixture, while the other portion of the mixture
-    is enriched in the fluid exiting the feed compartment or retentate.
-    The feed and permeate channel often consist of fibrous porous media
-    referred to as `spacers' that 
-    make up the space of each channel.
-    One way to improve the efficiency of a membrane separation
-    is by flowing an additional `sweep gas' into the permeate compartment.
-    By sweeping away gas molecules that permeate through the membrane,
-    the sweep gas can provide a larger chemical potential
-    difference across the membrane, making the diffusion flux
-    through the membrane larger. The disadvantage of using
-    a sweep gas is that it dilutes the concentration of gas in the
-    permeate channel. As a result, another downstream unit
-    operation may be needed to increase the purity to desired levels.
 
-    An alternative is to flow a sweep liquid into the permeate
-    compartment. In this case, the downstream separation is often
-    much easier, because the sweep fluid is liquid while the mixture
-    of interest is a gas. An added benefit can also be that the sweep
-    liquid diffuses into the membrane and improves its performance.
-    Such is the case for Ardent's Optiperm Olefins membrane.
+    The membrane is chosenn so that one component of the
+    mixture, call it component `A', has 
+    a larger diffusive flux through the membrane
+    than anther portion, call it component `B.'
+    This results in the permeate compartment
+    being enriched in component `A,'
+    while the fluid retained in the feed compartment
+    is enriched in component `B.'
 
-    However, using a liquid sweep induces a two-phase flow through
-    the fibrous porous media comprising the permeate channel.
-    This is inherently more challenging to understand quantitatively
-    than gas-phase flow alone.
-    Motivated by Ardent's application, we consider the case where
-    the sweep fluid is water and the two fluids are partially miscible
-    because water is present in the vapor and liquid phase.
+    In recent years, incorporating liquid
+    water in certain membranes
+    has been identified as an approach to
+    improve the ratio of diffusive fluxes of component
+    `A' and `B' through the membrane,
+    and therefore increasing the performance of
+    the separation \textbf{TODO: cite
+    water as a membrane paper and CMS humidification patents}.
+    However, this comes with the added
+    difficulty of needing to deliver water
+    to a membrane in large scales.
+    The flow external to the membrane are no longer
+    gas-phase only; two-phase flows are required.
+    In a spiral-wound membrane module,
+    the compartments divided by the membrane
+    are filled with \textit{spacers},
+    fibrous-porous media with well-defined microstructurr.
 
-    The underlying mathematical problem is challenging due to the fact
-    that the two phases are partially miscible, the density
-    of the gas phase changes significantly, and the gas flow
-    in the permeate compartment is coupled to the diffusion
-    of gas through the membrane. As a result,
-    it is extremely challenging to reformulate the problem
-    into a pressure-saturation form where the second-order
-    terms with respect to pressure and saturation each
-    are present in separate equations.
-
-    The goal of this work is to obtain a quantitative understanding
-    of this two-phase flow occurring in a permeate channel
-    by means of numerical simulations.
-    In the next section, we present the model of the 
-    experimental system in two dimensions.
-    We then scale the problem and demonstrate that,
-    if a solution exists and is sufficiently smooth,
-    the solution only depends on the primary direction of flow
-    (i.e., it is one-dimensional).
-    We then present a mixed-expanded variational form
-    of the problem and derive conditions under which
-    the linearized problem is well-posed.
-    After performing numerical experiments investigating
-    the discrete iterative solution using Newton's method with
-    a line search, as well as evaluating the well-posedness conditions
-    \textit{a posteriori}, we perform a mesh-refinement analysis
-    and observe convergence rates that are nearly optimal,
-    with a slight decrease in rate attributed to approaching
-    a degeneracy near the inlet boundary condition
-    as well as the nonlinearities present in the problem.
-    Having assessed the accuracy of the numerical simulations, we then use it
-    to identify unknown parameters present in the problem by
-    minimizing the error compared to experiment. 
-    The optimal parameters lead to an error that is comparable
-    to the error in the experimental measurement.
-    Having presented an accurate numerical approximation
-    and compared to experiments, we conclude that the numerical
-    simulations can be used to quantify the behavior of the underlying flow.
-    The more ambitious fully two-dimensional memo-faithful solver route is
-    being preserved in the repository for future study and a later paper,
-    while the present manuscript focuses on the submission-ready
-    one-dimensional simulation story.
+    The goal of this work is to 
+    develop and validate
+    a quantitative description of two-pahse flow
+    through porous media through the permeate
+    channel of a spiral-wound membrane module.
+    We do this with a tightly-coupled
+    approach involving modeling, mixed finite-element
+    simulations, and experiments.
+    First, we present an experimental design
+    to characterize the essential elements of such
+    flows, and an accompanying mathematical
+    model of the system in two-dimensions.
+    We then scale the system and demonstrate that,
+    if a sufficiently-regular solution exists,
+    the problm can be reduced to a one-dimensional flow.
+    We then utilize an expanded-mixed finite
+    element discretization of the problem,
+    which we solve iteratively using Newton's method
+    with a line-search. To assess the accuracy
+    of the discrete approximations, we perform
+    a mesh-refinement analysis and observe empirical
+    convergence rates consistent with polynomial
+    interpolation. We then use the experiments
+    to identify the relative permeability
+    of flow through the spacer as well as the 
+    permeance of gas through the membrane.
+    At the optimal parameters the simulations
+    observe good agreement with the experimental data.
+    We conclude with a discussion of the implications of this work
+    and future directions.
 
     \section{Experimental Setup and Mathematical Model}
     \label{sec:model}
@@ -181,42 +155,38 @@
         \label{fig:flow-cell}
     \end{figure}
     To develop a quantitative understanding of two-phase flow
-    through a spacer-filled permeation channel
+    through a spacer-filled permeate channel
     in a gas-separation membrane,
     we designed and manufactured the apparatus depicted
     in Figure~\ref{fig:flow-cell}.
     The bottom and top plate are both made with aluminum.
-    The bottom plate has a central groove
-    with a recession height $h$ equal to
+    The bottom plate has a recession of 
+    depth $h$ equal to
     the thickness of the spacer,
     and possesses ports allowing for inlet of water,
     exit of water, and a pressure gauge.
-    The spacer is cut to fit inside the grooves,
+    The spacer is cut to fit inside the recession,
     while the membrane is cut to be commensurate
-    with the outer edges of the bottom plate,
-    and the membrane is placed on top of the spacer.
+    with the outer edges of the bottom plate
+    and placed on top of the spacer.
     The polymeric membrane is obtained by coating
     Teflon AF 1600 (The Chemours Company FC, LLC)
-    on top of polyvinylidene fluoride (PVDF)
-    and placed on top of the spacer.
+    on top of polyvinylidene fluoride (PVDF).
     To make a portion of the membrane impermeable,
-    polyurethane is subsequently painted on top.
+    polyurethane (Varathane Clear Satin Oil-Based, Home Depot)
+    is subsequently painted on top.
     The top plate contains a groove for placement of an O-ring,
     ports for pressure measurement and introduction
     of nitrogen gas, and holes on its bottom
     through which gas flows.
     After placing the top portion of the cell on the 
-    membrane layer, 8 bolts are tightened to ensure
+    membrane layer, the bolts are tightened to ensure
     a seal of each compartment on top and bottom of the membrane.
 
-    To model this measurement, we consider flow of gas
-    and liquid through the porous spacer
-    for each $\left(x, y\right)$ in the domain
-    $\widetilde{\Omega} = \left[0, \ell_x\right]\times \left[0, \ell_y\right]$,
-    $\ell_x$ being the width of the channel
-    and $\ell_y$ being the length
-    (the primary direction through which water flows,
-    $\ell_y > \ell_x$).
+    We model the flow of gas and liquid through the recession with
+    domain $\widetilde{\Omega} = \left[0, \ell_x\right]\times \left[0, \ell_y\right]$,
+    where $\ell_y > \ell_x$ is the primary direction
+    through which water flows.
     Since the gas fed to the cell permeates through the membrane,
     it is reasonable to assume that the gas phase above
     the membrane is well-mixed.
@@ -245,8 +215,10 @@
     are strictly decreasing and increasing, respectively,
     and are normalized so that
     $\lambda_\text{G}\left(0\right) = \lambda_\text{L}\left(1\right) = 1,$
-    $\lambda_\text{G}\left(1\right) = \lambda_\text{L}\left(0\right) = 0,$
-    and are assumed to be sufficiently smooth.
+    $\lambda_\text{G}\left(1\right) = \lambda_\text{L}\left(0\right) = 0.$
+    We will assume that $0 < s < 1$ a.e. in $\widetilde{\Omega}$,
+    as all of our measurements involve visualizing
+    two-phases exiting, and that $\lambda_\text{G}, \lambda_\text{L}\in C^2\left(0, 1\right)$.
     The constant diagonal matrix $\mat{k}$
     represents the permeability of fluid through the spacer.
     The constants
@@ -261,17 +233,28 @@
         p_\text{c}\left(s\right) = p_\text{G} - p_\text{L},
     \end{equation}
     a known function of $s$ 
-    that is strictly decreasing and sufficiently smooth
-    and satisfies $p_\text{c}\left(1\right) = 0$. 
+    that is strictly decreasing and 
+    and satisfies $p_\text{c}\left(1\right) = 0$,
+    $p_\text{C}\in C^2\left(0, 1\right)$. 
     Using~\eqref{eq:3},~\eqref{eq:2} can be expressed as
     \begin{equation}
         \label{eq:4}
         \vect{u}_\text{L} = - \frac{\lambda_\text{L}\left(s\right)}{\mu_\text{L}}\mat{k}\left[
             \widetilde{\nabla} p_\text{G} - p_\text{c}^\prime\left(s\right)\widetilde{\nabla}s \right].
     \end{equation}
-
-
-    The density of the gas $d_\text{G}$ is taken from the ideal gas law,
+    The portion of the membrane through which gas permeates
+    is denoted as $(0, \ell_x)\times (0, \varphi \ell_y)$ for some $0 < \varphi < 1$.
+    Since the solubility of $N_\mathrm{2}$ in the membrane is small
+    and the gas above the membrane is well-mixed, 
+    the flux of nitrogen through the membrane can be described as
+    \[
+        f_N\left(p_\mathrm{G}\right)
+        = \pi\left(p_\mathrm{F} - \left(1 - c_\text{G}^\text{w}\right)p_\text{G}\right),
+    \]
+    for $(x,y)\in (0, \ell_x)\times(0, \varphi\ell_y)$,
+    where $p_\mathrm{F}$ is the pressure of the feed gas and $\pi$ is the permeance of nitrogen through the membrane
+    (not to be confused with $\mat{k}$, the permeability through the porous spacer).
+    The molar density of the gas $d_\text{G}$ is taken from the ideal gas law,
     \[
         d_\text{G} = d_\text{G}\left(p_\text{G}\right) = \frac{p_\text{G}}{\mathcal{R}T},
     \]
@@ -279,8 +262,8 @@
     The gas is assumed to be in local equilibrium
     with the liquid, so that the partial pressure
     of water in the gas phase is equal to its
-    saturation pressure $p_\text{G}^\text{w}$.
-    From Dalton's Law, it follows that the
+    saturation pressure, a constant $p_\text{G}^\text{w}$.
+    From Dalton's Law, it then follows that the
     composition of water (mole fraction) in the gas phase
     $c_\text{G}^\text{w}=c_\text{G}^\text{w}\left(p_\text{G}\right)$
     can be expressed as
@@ -289,32 +272,20 @@
         c_\text{G}^\text{w} = \frac{p_\text{G}^\text{w}}{p_\text{G}},
     \end{equation}
     for each $\left(x, y\right) \in \widetilde{\Omega}$.
-    In this notation, conservation of mass of nitrogen
-    dictates that
+
+
+    Conservation of mass of nitrogen and water are expressed as
     \begin{equation}
         \label{eq:6}
         \widetilde{\nabla}\cdot\left(
             \left(1 - c_\text{G}^\text{w}\right)d_\text{G}h\vect{u}_\text{G}
         \right)
         = \begin{cases}
-            \pi\left(p_\text{f} - \left(1 - c_\text{G}^\text{w}\right)p_\text{G}\right), & \text{if } y \le \varphi \ell_y, \\
+            f_N\left(p_\mathrm{G}\right), & \text{if } y \le \varphi \ell_y, \\
             0, & \text{otherwise},  
         \end{cases}
     \end{equation}
-    for each $\left(x, y\right) \in \widetilde{\Omega}$,
-    where 
-    $p_\text{f}$ is the pressure of the feed gas (constant)
-    and $(0,\ell_x)\times(0,\varphi\ell_y)$
-    for some $0 < \varphi < 1$
-    is the subset of $\widetilde{\Omega}$
-    through which gas permeates.
-    In~\eqref{eq:6}, there are two constants including
-    $h$, the height of the spacer-filled channel, and $\pi$,
-    the \textit{permeance} of nitrogen through the membrane
-    (not to be confused with $k$, the permeability
-    through the porous spacer).
-    Similarly, the flow of water in the liquid
-    and the gas is expressed as
+    and
     \begin{equation}
         \label{eq:7}
         h\widetilde{\nabla}\cdot\left(
@@ -324,96 +295,61 @@
     for all $\left(x, y\right) \in \widetilde{\Omega}$,
     where $d_\text{L}$ is a constant
     representing the density of the liquid.
-    In this work, we will assume that
+    The boundary conditions are
     \begin{equation}
-        \label{eq:8}
-        \widetilde{\nabla} c_\text{G}^\text{w}
-        = - c_\text{G}^\text{w}\widetilde{\nabla} \ln{p_\text{G}}
-        \approx 0.
+        \label{eqs:BC1}
+        s = 1, \qquad p_\text{L}\left(p_\text{G}, s\right) = \mathsf{p_{in}},
     \end{equation}
-    This assumption greatly simplifies the mathematical model.
-    It is also a physically-appropriate assumption to use in combination
-    with the assumption~\eqref{eq:5}.
-    If~\eqref{eq:8} was not true, it is likely that~\eqref{eq:5}
-    would also not be true.
-    After using~\eqref{eq:8}, Equations~\eqref{eq:6}
-    and~\eqref{eq:7} can be written as
-    \begin{equation}
-        \label{eq:9}
-        h\widetilde{\nabla} \cdot \left(d_\text{G}\vect{u}_\text{G}\right)
-        = \begin{cases}
-            \pi\left(p_\text{f}/\left(1 - c_\text{G}^\text{w}\right) - p_\text{G}\right),
-            & \text{if }y\le \varphi \ell_y, \\
-            0 & \text{otherwise},
-        \end{cases}
-    \end{equation}
-    and
-    \begin{equation}
-        \label{eq:10}
-        h\widetilde{\nabla} \cdot \left(d_\text{L} \vect{u}_\text{L}\right)
-        = \begin{cases}
-            -c_\text{G}^\text{w}\pi\left(p_\text{f}/\left(1 - c_\text{G}^\text{w}\right) - p_\text{G}\right),
-            & \text{if }y\le \varphi \ell_y, \\
-            0 & \text{otherwise},
-        \end{cases}
-    \end{equation}
-    respectively, where the latter
-    expression results from substitution of the former.
-    The left-hand-side of~\eqref{eq:9} is the divergence
-    of the gas flow-rate, while that of~\eqref{eq:10}
-    is the divergence of the liquid flow rate.
-    Note that the right-hand-side of~\eqref{eq:9}
-    is nonnegative due to gas diffusion through the membrane,
-    while that of~\eqref{eq:10} is nonpositive due
-    to evaportion of water into the gas that
-    permeates the membrane.
-
-    Since the flow in the porous channel occurs in a well-defined groove,
-    the left and right boundaries, defined as
-    $\widetilde{\Gamma}_\text{L}=\{0\}\times(0,\ell_y)$
-    and $\widetilde{\Gamma}_\text{r}=\{\ell_x\}\times(0,\ell_y)$,
-    respectively, consist of aluminum walls.
-    It is therefore reasonable to state that
+    on the inlet $\widetilde{\Gamma}_\text{in} = [0, \ell_x]\times\{0\}$, 
     \begin{equation}
         \label{eq:11}
         \vect{u}_\text{G}\cdot\vect{n} = \vect{u}_\text{L}\cdot \vect{n} = 0,
-        \text{ on } \widetilde{\Gamma}_\text{L}\cup \widetilde{\Gamma}_\text{r},
     \end{equation}
-    where $\vect{n} = \vect{n}\left(x, y\right)$ is the outward-pointing unit normal vector.
-
-    At the inlet to the cell, or the bottom $\widetilde{\Gamma}_\text{b}=[0,\ell_x]\times\{0\}$,
-    the fluid is liquid water and the liquid pressure is $\mathsf{p_{in}}$, so
-    \begin{subequations}
-        \label{eqs:12}
-        \begin{align}
-            s=& 1, &\text{ on }& \widetilde{\Gamma}_\text{b}, \label{eq:12a} \\
-            p_\text{L}\left(p_\text{G}, s\right) =& \mathsf{p_{in}}, &\text{ on }& \widetilde{\Gamma}_\text{b}. \label{eq:12b}
-        \end{align}
-    \end{subequations}
-    Using~\eqref{eq:3},~\eqref{eq:12a},
-    and the fact that $p_\text{c}\left(1\right) = 0$,
-    the boundary condition~\eqref{eq:12b}
-    can be rewritten as
-    \begin{equation}
-        \label{eq:13}
-        p_\text{G} = \mathsf{p_{in}}, \qquad \text{ on } \widetilde{\Gamma}_\text{b}.
-    \end{equation}
-    At the exit of the cell, the top $\widetilde{\Gamma}_\text{t}=[0,\ell_x]\times\{\ell_y\}$,
-    the pressure of the gas is held at atmospheric pressure, or $\mathsf{p_{out}}$, so that
+    on the union of the walls $\widetilde{\Gamma}_\text{wall} = \{0, \ell_x\}\times(0, \ell_y),$
+    where $\vect{n} = \vect{n}\left(x, y\right)$ is the outward-pointing unit normal vector,
+    and
     \begin{equation}
         \label{eq:14}
-        p_\text{G} = \mathsf{p_{out}} < \mathsf{p_{in}}, \qquad \text{ on } \widetilde{\Gamma}_\text{t}.
+        p_\text{G} = \mathsf{p_{out}} < \mathsf{p_{in}}, \qquad
+        \nabla s \cdot\vect{n} = 0,
     \end{equation}
+    on the outlet $\widetilde{\Gamma}_\text{out} = [0, \ell_x]\times\{\ell_y\}$.
+    Since $s=1$ on $\widetilde{\Gamma}_\text{in}$,
+    $p_\mathrm{c} = p_\mathrm{G} - p_\mathrm{L}$,
+    and $p_\mathrm{c}\left(1\right) = 0$,
+    the second equation of~\eqref{eqs:BC1} is equivalent to
+    \begin{equation}
+        \label{eq:12a}
+        p_\text{G} = \mathsf{p_{in}}, \qquad \text{ on }\widetilde{\Gamma}_\text{in}.
+    \end{equation}
+    In what follows, the trace of $\nabla s$ will not
+    be well-defined. Instead, the second if~\eqref{eq:14}
+    can be written as
+    \begin{equation}
+        \vect{u}_\mathrm{L}\cdot \vect{n}
+        = \left(\frac{\lambda_\mathrm{L}\mu_\mathrm{G}}{\lambda_\mathrm{G}\mu_\mathrm{L}}\right)\vect{u}_\mathrm{G}\cdot \vect{n}, \qquad \text{ on } \widetilde{\Gamma}_\text{out}.
+    \end{equation}
+    the liquid velocity on $\widetilde{\Gamma}_\text{in}$
     Finally, we assume that the impermeable region of the cell is long enough
     such that the gradient of the saturation is zero at the top, or
     \begin{equation}
         \label{eq:15}
         \widetilde{\nabla} s \cdot\vect{n} = 0, \qquad \text{ on } \widetilde{\Gamma}_\text{t}.
     \end{equation}
-    In summary, the mathematical model utilized in this work
-    consists of equations~\eqref{eq:9} and~\eqref{eq:10}
-    with the boundary conditions~\eqref{eq:11},~\eqref{eq:12a},~\eqref{eq:13},~\eqref{eq:14},
-    and~\eqref{eq:15}.
+
+    As compared to other models
+    for two-phase flow in pressure-saturation form,
+    this model accounts for the change in density
+    of the gas-phase due to changes in pressure,
+    has a source term that is coupled
+    to the solution inside the domain,
+    and is partially miscible (e.g., water
+    is present in both phases but not nitrogen).
+    As a result, reformulation techniques~\cite{Amaziane2010,Amaziane2014}
+    to reduce the coupling of equations
+    are not straightforward to apply,
+    and the analysis and numerical simulation of the model is challenging.
+
 
     The experimental quantities that can be measured
     are the outlet flow-rates of gas and liquid.
@@ -434,83 +370,6 @@
     where $\vect{n}_\text{y}$ is the unit normal vector
     pointing in the positive $y$-direction.
 
-    It is worth noting the challenging aspects of this mathematical model
-    and comparing the approach to other models of two-phase flow in porous media.
-    The equations~\eqref{eq:9} and~\eqref{eq:10} are presented in the pressure{--}saturation form,
-    with the unknowns being the gas pressure and the saturation,
-    and the fluids are partially miscible (water is present in the
-    liquid and gas phase, but $\mathrm{N}_2$ is only present in the gas phase).
-    The term on the right-hand-side (RHS) of~\eqref{eq:9}
-    representing the permeation of nitrogen through the membrane
-    (as well as that on the RHS of~\eqref{eq:10})
-    is what is commonly referred to as a `source' term.
-    However, unlike most models encountered in the two-phase
-    flow through porous media literature,
-    the source term is dependent on the gas pressure
-    in a nonlinear fashion.
-    Due to the nonlinear source term and
-    the vaporization of water, conventional techniques to
-    reduce the coupling of the equations by reformulation~\cite{Amaziane2010,Amaziane2014}
-    are very challenging.
-    Another challenge associated with analysis and numerical
-    simulation  of this mathematical model
-    results from the boundary condition~\eqref{eq:12a}
-    and the fact that
-    \begin{equation}
-        \label{eq:18}
-        \lim_{s\to 1^-} \lambda_\text{L}^\prime\left(s\right) =
-        \lim_{s\to 1^-} D\left(s\right) = \lim_{s\to 1^{-}} D^\prime\left(s\right)=\infty,
-    \end{equation}
-    and
-    \begin{equation}
-        \label{eq:19}
-        \lim_{s\to 1^-} \lambda_\text{G}\left(s\right) = \lim_{s\to1^{-}} \vect{u}_\text{G}\left(s, p_\text{G}\right) = 0
-    \end{equation}
-    where $D$ is the `water--spacer diffusivity' defined as
-    \[
-        D\left(s\right) = - \lambda_\text{L}\left(s\right)\frac{p_\text{c}^\prime\left(s\right)}{p_\text{f}}.
-    \]
-    To make $\lambda_\text{L}^\prime$ and $D^\prime$
-    bounded, we replace 
-    $\lambda_\text{L}$ and $D$
-    with $\overline{\lambda}_\text{L}$ and $\overline{D}$,
-    respectively, where
-    $\overline{\lambda}_\text{L}$ and $\overline{D}$
-    are defined as
-    \[
-    \begin{aligned}
-        \overline{\lambda}_\text{L}\left(s\right) =&
-        \begin{cases}
-            \lambda_\text{L}\left(s\right), & \text{if } s < s_\star, \\
-            \sum_{i=0}^{4} p_i s^i, & \text{if } s \ge s_\star, 
-        \end{cases}\\
-        \overline{D}\left(s\right) =&
-        \begin{cases}
-            D\left(s\right), & \text{if } s < s_\star, \\
-            \sum_{i=0}^{3} q_i s^i, & \text{if } s \ge s_\star,
-        \end{cases}
-    \end{aligned}
-    \]
-    and $s_\star$ is a constant slightly less than 1,
-    typically $s_\star = 0.995$.
-    The values of the coefficients $\{p_i\}_{i=0}^4$ and $\{q_i\}_{i=0}^3$
-    are chosen so that $\overline{\lambda}_\text{L}$ and $\overline{D}$
-    are twice-continuously differentiable on $[0, 1]$ and
-    \[
-        \overline{\lambda}_\text{L}^\prime\left(1\right) = M_1,
-        \qquad
-        \overline{\lambda}_\text{L}\left(1\right) = 1,
-        \qquad
-        \overline{D}^\prime\left(1\right) = M_2,
-    \]
-    where $M_1$ and $M_2$ are constants typically chosen
-    to be $5\times 10^3$ and $10^4$, respectively.
-    For the second challenge, Equation~\eqref{eq:19},
-    this behavior is physically appropriate and
-    is in line with the experimental observation that
-    vapor bubbles do not enter the liquid inlet line.
-    This is an inherent aspect of the experimental
-    system that we need to consider in the mathematical model.
 
     % DIMENSIONLESS MODEL
     \section{Scaling and Simplification}
@@ -545,25 +404,23 @@
     representing the characteristic gas flow through
     the porous medium divided by the characteristic flow
     through the membrane,
-    Equation~\eqref{eq:9} can be expressed as
+    Equation~\eqref{eq:6} can be expressed as
     \begin{subequations}
         \label{eq:20}
         \begin{align}
-            \nabla \cdot\vect{U}_\text{G} =&
+            \nabla \cdot\vect{N}_\text{N} =&
             \mathbf{1}_{\{Y \le \varphi\}}
-            P F\left(P\right), \\
-            \vect{U}_\text{G} =& P \lambda_\text{G}\left(S\right)\mat{K}\vect{V}_\text{G}, \\
-            \vect{V}_\text{G} =& - \nabla P,
+            F_N\left(P\right), \\
+            \vect{N}_\text{N} =& -\Lambda_\text{G}^\mathrm{N}\left(P, S\right)\mat{K}\nabla P, 
         \end{align}
     \end{subequations}
     for each $\left(X, Y\right) \in \Omega$,
-    where the additional unknowns $\vect{U}_\text{G}$
-    and $\vect{V}_\text{G}$ 
-    represent the molar flow rate of gas and negative
-    pressure gradient, respectively.
-    Here, $F\left(P\right)$ is defined as
+    where $\vect{N}_\mathrm{N}$ represents the molar flow rate of nitrogen.
+    The functions $F_N$ and $\Lambda_\text{G}^\mathrm{N}$ are defined as
     \[
-        F\left(P\right) = \frac{1}{P - P_\text{G}^\text{w}} - 1 > 0,
+        F_N\left(P\right) = 1 - \left(P - P_\text{G}^\text{w}\right),
+        \quad
+        \Lambda_\text{G}^\mathrm{N}\left(P, S\right) = \left(P - P_\text{G}^\text{w}\right)\lambda_\text{G}\left(S\right),
     \]
     and $\mathbf{1}_{\{Y \le \varphi\}}$ is the indicator function
     that is equal to 1 if $Y \le \varphi$ and 0 otherwise.
@@ -577,49 +434,37 @@
     \begin{subequations}
         \label{eq:21}
         \begin{align}
-            \nabla \cdot \vect{U}_\text{L} =&
-            - \mathbf{1}_{\{Y \le \varphi\}} P_\text{G}^\text{w} F\left(P\right), \\
-            \vect{U}_\text{L} =& \nu \mat{K}\left[
-                \lambda_\text{L}\left(S\right)\vect{V}_\text{G}
-                + D\left(S\right)\vect{V}_\text{s}
-            \right], \\
-            \vect{V}_\text{s} =& - \nabla S,
+            \nabla \cdot \vect{N}_\text{W} =& 0, \\
+            \vect{N}_\text{W} =&  -\mat{K}\left[
+                \Lambda_\text{W}\left(P, S\right)\nabla P
+                + D\left(S\right)\nabla S
+            \right],
         \end{align}
     \end{subequations}
-    for each $\left(X, Y\right) \in \Omega$.
-    The boundary conditions~\eqref{eq:11},~\eqref{eq:12a},~\eqref{eq:13},~\eqref{eq:14},
-    and~\eqref{eq:15} become
+    for each $\left(X, Y\right) \in \Omega$,
+    where $\vect{N}_\text{W}$ represents the molar flow rate of water, and
+    \[
+        \Lambda_\mathrm{W}\left(P, S\right)
+        = P_\text{G}^\text{w}\lambda_\text{G}\left(S\right) + \nu \lambda_\text{L}\left(S\right),
+        \quad
+        D\left(S\right) = -\nu \lambda_\text{L}\left(S\right)\frac{p_\text{c}^\prime\left(S\right)}{p_\text{F}}.
+    \]
+    The boundary conditions become
     \begin{equation}
         \label{eq:22}
-        \vect{U}_\text{G}\cdot\vect{n} = \vect{U}_\text{L}\cdot \vect{n} = 0,
+        \vect{N}_\text{N}\cdot\vect{n} = \vect{N}_\text{W}\cdot \vect{n} = 0,
     \end{equation}
-    for $0 < Y < 1$ and
+    on $\Gamma_\text{wall} = \{0, \beta\}\times(0, 1)$ and
     \begin{subequations}
         \label{eqs:23}
         \begin{align}
             S\left(X, 0\right) =& 1, & P\left(X, 0\right) =& P_\text{in} \coloneqq \dfrac{p_\text{in}}{p_\text{f}}, \label{eq:23a}\\
             P\left(X, 1\right) =& P_\text{out} \coloneqq \dfrac{p_\text{out}}{p_\text{f}}, & 
-            \vect{U}_\text{L}\left(X, 1\right)\cdot\vect{n} =& \nu \mat{K}\lambda_L\left(S\right)\vect{V}_\text{G}\cdot\vect{n},\label{eq:23b}
+            \vect{N}_\text{W}\left(X, 1\right)\cdot\vect{n} =& 
+            \frac{\lambda_\text{W}\left(P_\text{out}, S\right)}{\Lambda_\mathrm{G}^\mathrm{N}\left(P_\text{out}, S\right)}\vect{N}_\mathrm{N}\cdot\vect{n},\label{eq:23b}
         \end{align}
     \end{subequations}
     for $0 \le X \le \beta$.
-
-    The outlet flow-rates of gas and liquid, Equations~\eqref{eq:16} and~\eqref{eq:17},
-    become
-    \begin{equation}
-        \label{eq:24}
-        {V}_\text{G} = \int_{0}^\beta \vect{U}_\text{G}\left(X, 1\right)\cdot\vect{n}\, dX,
-    \end{equation}
-    and
-    \begin{equation}
-        \label{eq:25}
-        {V}_\text{L} = 
-        \int_{0}^\beta
-        \vect{U}_\text{L}\left(X, 1\right)\cdot\vect{n}, dX,
-    \end{equation}
-    respectively,
-    where
-    $$V_\alpha \coloneqq \frac{\mathcal{V}_\alpha}{p_\text{f}\ell_y^2\pi}, \quad \alpha=\text{G}, \text{L}.$$
 
     The mathematical problem, Equations~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22}, and~\eqref{eqs:23},
     has underlying symmetry in the $X$-direction that can be exploited.
@@ -628,29 +473,35 @@
     \begin{lemma}
         \label{lem:symmetry}
         Assume the solution to the mathematical problem defined by Equations~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22}, and~\eqref{eqs:23},
-        is unique and define
+        is unique, and define
         \[
             \mathcal{Q}_k
             = \left\{\frac{\beta j}{2^{k+1}}\; :\; j = 0, 1, \ldots, 2^{k+1}\right\}
         \]
-        (the set of $2^{k+1}+1$ equally-spaced points in $[0, \beta]$.)
-        for some non-negative integer $k$.
+        (the set of $2^{k+1}+1$ equally-spaced points in $[0, \beta]$)
+        for some non-negative integer $k$,
+        and let $\vect{n}_X$ be the unit vector in the $X$-direction.
         Then,
         \begin{equation}
             \label{eq:26}
-            \vect{U}_\alpha\cdot \vect{n}_X
-            = \vect{V}_\alpha\cdot\vect{n}_X =\frac{\partial P}{\partial X}\left(X, Y\right) = \frac{\partial S}{\partial X}\left(X, Y\right) = 0
+            \vect{N}_\mathrm{N}\cdot \vect{n}_X
+            = \vect{N}_\mathrm{W}\cdot\vect{n}_X =\frac{\partial P}{\partial X}\left(X, Y\right) = \frac{\partial S}{\partial X}\left(X, Y\right) = 0
         \end{equation}
         for all $\left(X, Y\right) \in \mathcal{Q}_k\times(0, 1)$.
     \end{lemma}
 
-    To prove this result, we perform the transformation
+    To prove this result, we will use induction.
+    We will do this by choosing $i$ and $j$,
+    where we divide $[0, \beta]$ into $2^i$ 
+    equally-spaced intervals and pick the $j$-th interval, 
+    $j\in \left\{0, \ldots, 2^i-1\right\}$.
+    For fixed $i$ and $j$, we perform the transformation
     \begin{equation}
         \label{eq:27}
         \widehat{X}^{(i,j)} = 
             \begin{cases}
-                \dfrac{\beta\left(2j + 1\right)}{2^i} - X, & 
-                \frac{\beta j}{2^i} \le X \le \frac{\beta \left(j + 1\right)}{2^i}, \\
+                \dfrac{\beta\left(j + 1\right)}{2^i} - \left(X - \dfrac{\beta j}{2^i}\right), & 
+                \dfrac{\beta j}{2^i} \le X \le \frac{\beta \left(j + 1\right)}{2^i}, \\
                 X, & \text{otherwise},
             \end{cases}
         \qquad
@@ -665,31 +516,17 @@
     \end{equation}
     \begin{equation}
         \label{eq:29}
-        \widehat{\vect{U}}_\alpha^{(i,j)}
+        \widehat{\vect{N}}_\alpha^{(i,j)}
         = 
             \begin{cases}
                 \begin{pmatrix}
                     -1 & 0 \\ 0 & 1
-                \end{pmatrix}\vect{U}_\alpha, & 
-                \frac{\beta j}{2^i} \le X \le \frac{\beta \left(j + 1\right)}{2^i}, \\
-                \vect{U}_\alpha, & \text{otherwise},
+                \end{pmatrix}\vect{N}_\alpha, & 
+                \dfrac{\beta j}{2^i} \le X \le \frac{\beta \left(j + 1\right)}{2^i}, \\
+                \vect{N}_\alpha, & \text{otherwise},
             \end{cases},
     \end{equation}
-    \begin{equation}
-        \label{eq:30}
-        \widehat{\vect{V}}_\alpha^{(i,j)}
-        = 
-            \begin{cases}
-                \begin{pmatrix}
-                    -1 & 0 \\ 0 & 1
-                \end{pmatrix}\vect{V}_\alpha, & 
-                \frac{\beta j}{2^i} \le X \le \frac{\beta \left(j + 1\right)}{2^i}, \\
-                \vect{V}_\alpha, & \text{otherwise},
-            \end{cases},
-    \end{equation}
-    for $\alpha = \text{G}, \text{L}$.
-    We perform the  transformation with $i=0$
-    and repeat with increased $i$, using induction.
+    for $\alpha = \text{N}, \text{W}$.
     For $i=0$, substitution of~\eqref{eq:27} through~\eqref{eq:30}
     to~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22}, and~\eqref{eqs:23}
     yields the same problem as before.
@@ -697,14 +534,15 @@
     Since the mathematical problem is the same in the two coordinate systems,
     and the solution is assumed to be unique,
     it follows that $P$, $S$, and each component of 
-    $\vect{U}_\alpha$, $\vect{V}_\alpha$ for $\alpha=\text{G}, \text{L}$
+    $\vect{N}_\mathrm{N}$, $\vect{N}_\mathrm{W}$ 
     are symmetric on $\left[\dfrac{\beta j}{2^i}, \dfrac{\beta (j+1)}{2^i}\right]$
-    with respect to the mid point $\dfrac{\beta (2j+1)}{2^{i+1}}$,
+    with respect to the mid point $\xi_{i,j} \coloneqq \dfrac{\beta}{2}\left(
+        \dfrac{j + 1}{2^i} + \dfrac{j}{2^i}
+    \right)$,
     where
     \begin{equation}
         \label{eq:31}
-        \vect{U}_\alpha\cdot\vect{n}_X\left(\frac{\beta\left(2j + 1\right)}{2^{i+1}}, Y\right) = 
-        \vect{V}_\alpha\cdot\vect{n}_X\left(\frac{\beta\left(2j + 1\right)}{2^{i+1}}, Y\right) = 0,
+        \vect{N}_\alpha\cdot\vect{n}_X\left(\xi_{i,j}, Y\right) = 0
         \quad 0 < Y < 1.
     \end{equation}
     for $i=0$.
@@ -714,94 +552,62 @@
     The fact that~\eqref{eq:26} holds for any non-negative integer $k$
     follows from induction.
     Assume that~\eqref{eq:26} holds for $i=k-1$. Thus,
-    we have $2^i-1$ points spaced equally by $\beta/2^i$ in $[0, \beta]$ at which~\eqref{eq:26} holds.
+    we have $2^i+1$ points equally-spaced in $[0, \beta]$ at which~\eqref{eq:26} holds.
     Pick any $j=0$ to $2^i-1$ and apply the transformation~\eqref{eq:27} to~\eqref{eq:30}
     of~\eqref{eq:20},~\eqref{eq:21} with~\eqref{eqs:23} and
     \begin{equation}
         \label{eq:32}
-        \vect{U}_\alpha\cdot\vect{n}_X =\vect{V}_\alpha\cdot\vect{n}_X = 0, \qquad 0 < Y < 1,
+        \vect{N}_\alpha\cdot\vect{n}_X = 0, \qquad 0 < Y < 1,
     \end{equation}
     at $X=\dfrac{\beta j}{2^i}$ and $X=\dfrac{\beta (j+1)}{2^i}$,
     where~\eqref{eq:32} is implied by~\eqref{eq:26} for $i=k-1$.
     This also results in the same problem as before, implying~\eqref{eq:31}.
     Since the argument holds for any $j=0$ to $2^i-1$, 
-    it follows that~\eqref{eq:26} holds for $Q^{i + 1}$.
+    it follows that~\eqref{eq:26} holds for $\mathcal{Q}_{i + 1}=\mathcal{Q}_k$.
     This completes the proof of Lemma~\ref{lem:symmetry}.
 
     As shown in the Appendix, $\mathcal{Q}_\infty$ is a dense subset of $\left[0, \beta\right]$.
     Assuming $\dfrac{\partial P}{\partial X}\left(X, Y\right)$, $\dfrac{\partial S}{\partial X}\left(X, Y\right)$,
-    $\vect{U}_\alpha$, $\vect{V}_\alpha$
+    $\vect{N}_\alpha$
     are continuous functions of $X$, it follows that~\eqref{eq:26} holds for all $X\in[0, \beta]$
     and Equations~\eqref{eq:20} and~\eqref{eq:21} can be expressed as
     \begin{subequations}
         \label{eqs:33}
         \begin{align}
-            \frac{d U_\text{G,y}}{d Y} =& \mathbf{1}_{Y\le \varphi}PF\left(P\right), \label{eq:33a}\\
-            U_\text{G,y} =& P{\lambda}_\text{G}\left(S\right)K_{yy}V_\text{G, y},\label{eq:33b} \\
-            V_{\text{G, y}}=& - \frac{d P}{d Y}, \label{eq:33c}
+            \frac{d N_\text{N,y}}{d Y} =& \mathbf{1}_{Y\le \varphi}F_N\left(P\right), \label{eq:33a}\\
+            N_\text{N,y} =& \Lambda_G^N K_{yy} V_\text{G,y},\label{eq:33b} \\
+            V_{\text{G,y}}=& - \frac{d P}{d Y}, \label{eq:33c}
         \end{align}
     \end{subequations}
     and
     \begin{subequations}
         \label{eqs:34}
         \begin{align}
-            \frac{d U_\text{L,y}}{d Y} =& -\mathbf{1}_{Y\le \varphi}P^\text{w}F\left(P\right), \label{eq:34a}\\
-            U_\text{L,y} =& \nu K_\text{yy}\left(
-                \overline{\lambda}_\text{L} V_\text{G, y} + \overline{D} V_\text{s, y}
+            \frac{d N_\text{W,y}}{d Y} =& 0,
+            N_\text{W,y} =& K_\text{yy}\left(
+                \Lambda_\text{W}\left(P, S\right) V_\text{G,y} + D\left(S\right) V_\text{s,y}
             \right), \label{eq:34b} \\
-            V_{\text{s, y}}=& - \frac{d S}{d Y}, \label{eq:34c}
+            V_{\text{s,y}}=& - \frac{d S}{d Y}, \label{eq:34c}
         \end{align}
     \end{subequations}
     respectively.
+    The expanded variables in~\eqref{eq:33c} and~\eqref{eq:34c}
+    are introduced to facilitate nonlinear solution as a part
+    of the mixed expanded finite element method discussed below.
+    The experimental outlet flow-rates of gas and liquid can be expressed 
+    in terms of $N_\text{N,y}$ and $N_\text{W,y}$ as
+    \begin{equation}
+        \label{eq:35}
+        \mathcal{V}_\text{G} = h\ell_x\frac{p_\text{f}}{\mathcal{R}T}N_\text{N,y}\left(1\right),
+        \qquad
+        \mathcal{V}_\text{L} = h\ell_x d_\text{L}N_\text{W,y}\left(1\right).
+    \end{equation}
     Equations~\eqref{eqs:33} and~\eqref{eqs:34} with
     boundary conditions~\eqref{eqs:23}
     are independent of $X$ and thus entail only a one-dimensional problem.
 
-    % Since gas flows through the membrane,~\eqref{eq:33a} with
-    % the first of~\eqref{eq:23a} and~\eqref{eq:73} illustrates that the gas flow-rate $U_\text{G}$
-    % increases from 0
-    % at $Y=0$ to a value equal to the total
-    % amount of gas that has permeated the membrane at $Y > 0$.
-    % Integrating the first of~\eqref{eqs:33} gives
-    % \begin{equation}
-    %     \label{eq:33}
-    %     U_\text{G}
-    %     = \int_{0}^{Y} \mathbf{1}_{Y\le \varphi}
-    %     P\left(y\right)F\left(P\left(y\right)\right)\, dy.
-    % \end{equation}
-    % Since gas goes through the membrane, $F\left(P\right) > 0$
-    % and $U_\text{G}$ is positive and increasing with $Y$.
-    % From~(??) it also follows that $U_\text{L}$
-    % is decreasing with $Y$ due to evaporation of liquid water into
-    % gas (see right-hand side of~\eqref{eqs:34}).
-    % Upon integrating~\eqref{eq:34a},
-    % we obtain
-    % \begin{equation}
-    %     U_\text{L}\left(Y\right)
-    %     = U_\text{L}\left(0\right)
-    %     - P_\text{G}^\text{w}\int_{0}^{Y} \mathbf{1}_{Y \le \varphi}
-    %     F\left(P\left(y\right)\right)\, dy.
-    % \end{equation}
-    % In order for liquid water to exit the cell
-    % (which is desired in industrial applications),
-    % or to have $U_\text{L}\left(1\right) > 0$,
-    % it follows that
-    % \begin{equation}
-    %     U_\text{L}\left(0\right)
-    %     > P_\text{G}^\text{w}\left[
-    %         \int_0^\varphi\frac{1}{P\left(y\right) - P_\text{G}^\text{w}}\, dy
-    %         - \varphi
-    %     \right].
-    % \end{equation}
-    % Assuming that $P\le P_\text{w}$,
-    % we can obtain a lower bound on $U_\text{L}\left(0\right)$
-    % without solving the PDEs, as
-    % \[
-    %     U_\text{L}\left(0\right)
-    %     > P_\text{G}^\text{w}\varphi \left(\frac{1}{P_\text{w} - P_\text{G}^\text{w}} - 1\right).
-    % \]
 
-\section{Mixed Variational Formulation}
+\section{Expanded Mixed Variational Formulation}
 \label{sec:variational-form}
     In this work, we utilize a mixed expanded variational
     form to obtain an accurate representation of the velocity

@@ -544,6 +544,282 @@ $\Psi$ and $\Psi'$, but not of $\Psi''$, provided the constitutive
 equations are kept in mixed-expanded first-order form.
 \end{remark}
 
+\section{Continuous Mixed Setting and Conditional Well-Posedness}
+
+The mixed system \eqref{eq:transformed-mixed} also suggests a natural
+continuous counterpart. Define
+\[
+    M
+    :=
+    H^{1/2}_{00}(\Gamma_\text{out}),
+    \qquad
+    H^{\mathrm{wall}}(\divop;\Omega)
+    :=
+    \left\{
+        \vect{u}\in H(\divop;\Omega) :
+        \vect{u}\cdot \vect{n}=0 \text{ on }\Gamma_\text{wall}
+    \right\},
+\]
+and
+\[
+    W
+    :=
+    \left[H^{\mathrm{wall}}(\divop;\Omega)\right]^2,
+    \qquad
+    Q^\Pi
+    :=
+    L^2(\Omega)\times L^2(\Omega)\times \left[L^2(\Omega)\right]^2
+    \times \left[L^2(\Omega)\right]^2 \times M.
+\]
+We equip these spaces with the product norms
+\[
+    \|w\|_W^2
+    :=
+    \|\vect{N}_\text{N}\|_{H(\divop;\Omega)}^2
+    + \|\vect{N}_\text{W}\|_{H(\divop;\Omega)}^2,
+\]
+\[
+    \|q\|_{Q^\Pi}^2
+    :=
+    \|P\|_{L^2(\Omega)}^2
+    + \|\Pi\|_{L^2(\Omega)}^2
+    + \|\vect{V}_P\|_{L^2(\Omega)}^2
+    + \|\vect{V}_\Pi\|_{L^2(\Omega)}^2
+    + \|\Theta\|_{M}^2.
+\]
+The form $b$ from \eqref{eq:transformed-saddle-b} extends to
+$Q^\Pi\times W$ by interpreting the outlet term in the duality pairing
+between $M$ and $M'$.
+
+\begin{proposition}[Continuous inf-sup for the constraint form]
+\label{prop:continuous-b}
+The continuous constraint form $b$ is bounded on $Q^\Pi\times W$ and
+there exists $\beta_\mathrm{c}>0$ such that
+\[
+    \inf_{\substack{\widehat{w}\in W\\ \widehat{w}\ne 0}}
+    \sup_{\substack{q\in Q^\Pi\\ q\ne 0}}
+    \frac{b(q,\widehat{w})}{\|q\|_{Q^\Pi}\|\widehat{w}\|_W}
+    \ge \beta_\mathrm{c}.
+\]
+\end{proposition}
+
+\begin{proof}
+Boundedness follows from Cauchy--Schwarz together with the continuity of
+the normal-trace map
+\[
+    \gamma_n^\text{out} :
+    H^{\mathrm{wall}}(\divop;\Omega)
+    \to
+    M'.
+\]
+For the inf-sup bound, fix
+$\widehat{w}=(\widehat{\vect{u}}_\text{N},\widehat{\vect{u}}_\text{W})\in W$,
+let $R_M : M\to M'$ denote the Riesz isomorphism, and choose
+\[
+    q(\widehat{w})
+    :=
+    \left(
+        \divop \widehat{\vect{u}}_\text{N},\,
+        \divop \widehat{\vect{u}}_\text{W},\,
+        -\widehat{\vect{u}}_\text{N},\,
+        -\widehat{\vect{u}}_\text{W},\,
+        -R_M^{-1}\bigl(\gamma_n^\text{out}
+        \widehat{\vect{u}}_\text{W}\bigr)
+    \right).
+\]
+Then
+\[
+    \begin{aligned}
+    b\left(q(\widehat{w}),\widehat{w}\right)
+    =&
+    \|\widehat{\vect{u}}_\text{N}\|_{L^2(\Omega)}^2
+    + \|\divop \widehat{\vect{u}}_\text{N}\|_{L^2(\Omega)}^2 \\
+    &+
+    \|\widehat{\vect{u}}_\text{W}\|_{L^2(\Omega)}^2
+    + \|\divop \widehat{\vect{u}}_\text{W}\|_{L^2(\Omega)}^2 \\
+    &+
+    \left\|
+        R_M^{-1}\bigl(\gamma_n^\text{out}
+        \widehat{\vect{u}}_\text{W}\bigr)
+    \right\|_{M}^2
+    \ge
+    \|\widehat{w}\|_W^2.
+    \end{aligned}
+\]
+The same trace continuity gives
+$\|q(\widehat{w})\|_{Q^\Pi}\le C\|\widehat{w}\|_W$ for some
+$C>0$, so
+\[
+    \sup_{\substack{q\in Q^\Pi\\ q\ne 0}}
+    \frac{b(q,\widehat{w})}{\|q\|_{Q^\Pi}}
+    \ge
+    \frac{b(q(\widehat{w}),\widehat{w})}
+    {\|q(\widehat{w})\|_{Q^\Pi}}
+    \ge
+    C^{-1}\|\widehat{w}\|_W.
+\]
+Taking the infimum over $\widehat{w}\ne 0$ yields the claim.
+\end{proof}
+
+Let $P_D,\Pi_D\in H^1(\Omega)$ be any liftings of the Dirichlet data,
+\[
+    P_D = P_\text{in}\text{ on }\Gamma_\text{in},
+    \qquad
+    P_D = P_\text{out}\text{ on }\Gamma_\text{out},
+    \qquad
+    \Pi_D = P_\text{in}\text{ on }\Gamma_\text{in},
+\]
+and define the homogeneous spaces
+\[
+    X_P
+    :=
+    \left\{
+        p\in H^1(\Omega) :
+        p=0 \text{ on }\Gamma_\text{in}\cup\Gamma_\text{out}
+    \right\},
+    \qquad
+    X_\Pi
+    :=
+    \left\{
+        \pi\in H^1(\Omega) :
+        \pi=0 \text{ on }\Gamma_\text{in}
+    \right\}.
+\]
+Standard distribution and trace arguments show that if
+$q\in Q^\Pi$ satisfies
+\[
+    b(q,\widehat{w}) = g(\widehat{w})
+    \qquad
+    \forall \widehat{w}\in W,
+\]
+then
+\[
+    P\in P_D + X_P,
+    \qquad
+    \Pi\in \Pi_D + X_\Pi,
+    \qquad
+    \vect{V}_P = -\nabla P,
+    \qquad
+    \vect{V}_\Pi = -\nabla \Pi,
+    \qquad
+    \Theta = \Pi|_{\Gamma_\text{out}}.
+\]
+Thus the constraint equation identifies an affine copy of
+$(P_D+X_P)\times(\Pi_D+X_\Pi)$ inside $Q^\Pi$. On that affine set the natural
+continuous norm is therefore equivalent to
+\[
+    \|(P,\Pi)\|_X
+    :=
+    \|\nabla P\|_{L^2(\Omega)}
+    + \|\nabla \Pi\|_{L^2(\Omega)},
+\]
+because each variable carries a nonempty Dirichlet boundary portion.
+
+\begin{proposition}[Conditional continuous well-posedness]
+\label{prop:continuous-wellposed}
+Assume:
+\begin{itemize}
+    \item $\mat{K}$ is symmetric and uniformly positive definite;
+    \item there exist constants $0<s_*<s^*<1$ and $\delta_P>0$, and a
+    nonempty closed convex set
+    \[
+        \mathcal{K}
+        \subset
+        (P_D+X_P)\times(\Pi_D+X_\Pi),
+    \]
+    such that every $(P,\Pi)\in\mathcal{K}$ satisfies
+    \[
+        s_* \le \Psi(\Pi-P) \le s^*
+        \quad\text{and}\quad
+        P-P_\text{G}^\text{w}\ge \delta_P
+        \qquad \text{a.e. in }\Omega;
+    \]
+    \item $F_N$ is continuous with at most linear growth, and the mobility maps
+    $\lambda_\text{G}$ and $\lambda_\text{L}$ are continuous on $[s_*,s^*]$.
+\end{itemize}
+Then the composed coefficient maps
+\[
+    \widehat{\Lambda}_\text{G}(P,\Pi)
+    =
+    \Lambda_\text{G}^\mathrm{N}\bigl(P,\Psi(\Pi-P)\bigr),
+    \qquad
+    \widehat{\Lambda}_\text{W}(P,\Pi)
+    =
+    \Lambda_\text{W}\bigl(\Psi(\Pi-P)\bigr)
+\]
+are bounded and uniformly positive on $\mathcal{K}$. Consequently the
+principal part of the transformed system is uniformly elliptic on
+$X_P\times X_\Pi$, and the continuous transformed problem associated with
+\eqref{eq:transformed-mixed} admits at least one weak solution in
+$\mathcal{K}$.
+
+If, in addition, the reduced operator on $\mathcal{K}$ is strongly monotone in
+the norm $\|\cdot\|_X$, then that weak solution is unique and depends
+continuously on the data. One sufficient regime is that the induced
+coefficient maps are Lipschitz on $\mathcal{K}$ and that their Lipschitz
+variation is small compared with the ellipticity margin.
+\end{proposition}
+
+\begin{proof}
+The admissible-set hypothesis implies the uniform bounds
+\[
+    0 < \underline{\lambda}_\text{G}
+    \le
+    \widehat{\Lambda}_\text{G}(P,\Pi)
+    \le
+    \overline{\lambda}_\text{G},
+    \qquad
+    0 < \underline{\lambda}_\text{W}
+    \le
+    \widehat{\Lambda}_\text{W}(P,\Pi)
+    \le
+    \overline{\lambda}_\text{W},
+\]
+for every $(P,\Pi)\in\mathcal{K}$, and therefore
+\[
+    \widehat{\Lambda}_\text{G}(P,\Pi)\mat{K}\xi\cdot\xi
+    \ge
+    \underline{\lambda}_\text{G}k_*|\xi|^2,
+    \qquad
+    \widehat{\Lambda}_\text{W}(P,\Pi)\mat{K}\xi\cdot\xi
+    \ge
+    \underline{\lambda}_\text{W}k_*|\xi|^2,
+\]
+where $k_*>0$ is the smallest eigenvalue of $\mat{K}$.
+The constraint characterization above identifies the mixed constraint equation
+with an affine $H^1$ setting, so the transformed problem reduces to a semilinear
+elliptic system in the variables $(P,\Pi)$ with lower-order coupling through
+$S=\Psi(\Pi-P)$ and the outlet trace relation.
+
+On bounded subsets of $\mathcal{K}$, the coefficient update is continuous in
+the $L^2$ topology, while the embedding
+$H^1(\Omega)\hookrightarrow L^2(\Omega)$ is compact. Standard existence
+arguments for semilinear uniformly elliptic systems, for example via
+Schauder's fixed-point theorem or the pseudomonotone-operator framework,
+therefore yield at least one weak solution in $\mathcal{K}$.
+
+If the reduced operator is strongly monotone, then testing the difference of
+two solutions by their difference gives
+\[
+    \langle \mathcal{F}(U_1)-\mathcal{F}(U_2), U_1-U_2\rangle
+    \ge
+    c\|U_1-U_2\|_X^2
+\]
+for some $c>0$, which implies uniqueness. The same estimate gives continuous
+dependence on the data. A Lipschitz-small coupling regime is one convenient
+way to enforce that strong monotonicity.
+\end{proof}
+
+\begin{remark}
+Proposition~\ref{prop:continuous-wellposed} isolates the genuinely nontrivial
+continuous assumptions. The main open step is not the mixed inf-sup property
+of $b$, but rather the construction of an admissible set $\mathcal{K}$ that
+keeps $\Psi(\Pi-P)$ away from $0$ and $1$ and keeps $P$ above
+$P_\text{G}^\text{w}$. Establishing such bounds would require a separate
+maximum-principle, barrier, or continuation argument for the transformed
+system.
+\end{remark}
+
 \section{Relation to Global-Pressure Reformulations}
 
 The transformed variable $\Pi$ is pressure-like:

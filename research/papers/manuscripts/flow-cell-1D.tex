@@ -38,7 +38,16 @@
     2D-to-1D Reduction, Mixed-Finite Element Simulations,
     and Parameter Identification with Experiments
 }
-\author{Rob}
+\author{
+    Robert DeJaco\textsuperscript{1},
+    Brandon Burghardt\textsuperscript{1},
+    Ryan Evans\textsuperscript{2}, \\
+    Anthony J. Kearsley\textsuperscript{2},
+    and Lloyd Lobo\textsuperscript{1} \\
+    \textsuperscript{1}Ardent Process Technologies, New Castle, DE \\
+    \textsuperscript{2}National Institute of Standards and Technology, \\
+    Gaithersburg, MD
+}
 
 \begin{document}
     \maketitle 
@@ -55,7 +64,7 @@
     increases downstream from the liquid-only inlet, and the compressibility of the gas phase makes the flow difficult to quantify.
     To obtain a quantitative description,
     we combine experiments, mathematical modeling, and mixed finite-element simulations.
-    We formulate a two-dimensional model of the flow cell and show that any unique sufficiently regular solution is independent of the transverse coordinate, reducing the problem to one spatial dimension.
+    We formulate a two-dimensional model of the flow cell and use a reflection argument to show that uniqueness together with continuity of the relevant transverse derivatives and fluxes reduces the problem to one spatial dimension.
     Because local phase flow rates are quantities of interest, we solve the reduced problem
     with a mixed-expanded finite-element formulation
     that directly approximates pressure, saturation, and phase flow rates
@@ -78,7 +87,7 @@
     standard of living and quality of life.
 
     Chemical membranes can aid in separating gas mixtures
-    with less energy and or cost than existing processes.
+    with less energy and/or cost than existing processes.
     They can also unlock new separations that are not viable by current techniques.
     In such a process, the membrane provides a physical barrier between
     the \textit{feed} and \textit{permeate} compartments
@@ -87,37 +96,36 @@
     into the feed compartment,
     while the permeate compartment is maintained at low pressure.
 
-    The membrane is chosenn so that one component of the
+    The membrane is chosen so that one component of the
     mixture, call it component `A', has 
     a larger diffusive flux through the membrane
-    than anther portion, call it component `B.'
+    than another portion, call it component `B.'
     This results in the permeate compartment
     being enriched in component `A,'
     while the fluid retained in the feed compartment
     is enriched in component `B.'
 
-    In recent years, incorporating liquid
-    water in certain membranes
-    has been identified as an approach to
-    improve the ratio of diffusive fluxes of component
-    `A' and `B' through the membrane,
-    and therefore increasing the performance of
-    the separation \textbf{TODO: cite
-    water as a membrane paper and CMS humidification patents}.
+    In recent years, using water as the selective medium in
+    gas-separation membranes has been explored as an approach
+    to improve separation performance
+    \cite{Lopez2026WaterMembrane}.
+    Related humidification strategies have also been developed
+    for facilitated-transport membrane modules
+    \cite{Loprete2021HumidifyingFTM,Majumdar2022HumidificationSelectivePermeation}.
     However, this comes with the added
     difficulty of needing to deliver water
-    to a membrane in large scales.
-    The flow external to the membrane are no longer
+    to a membrane in large-scale operation.
+    The flows external to the membrane are no longer
     gas-phase only; two-phase flows are required.
     In a spiral-wound membrane module,
     the compartments divided by the membrane
     are filled with \textit{spacers},
-    fibrous-porous media with well-defined microstructurr.
+    fibrous-porous media with well-defined microstructure.
 
     The goal of this work is to 
     develop and validate
-    a quantitative description of two-pahse flow
-    through porous media through the permeate
+    a quantitative description of two-phase flow
+    through porous media in the permeate
     channel of a spiral-wound membrane module.
     We do this with a tightly-coupled
     approach involving modeling, mixed finite-element
@@ -125,10 +133,11 @@
     First, we present an experimental design
     to characterize the essential elements of such
     flows, and an accompanying mathematical
-    model of the system in two-dimensions.
-    We then scale the system and demonstrate that,
-    if a sufficiently-regular solution exists,
-    the problm can be reduced to a one-dimensional flow.
+    model of the system in two dimensions.
+    We then scale the system and use a reflection argument to
+    show that uniqueness together with continuity of the relevant
+    transverse derivatives and fluxes reduces the problem to a
+    one-dimensional flow.
     We then utilize an expanded-mixed finite
     element discretization of the problem,
     which we solve iteratively using Newton's method
@@ -187,16 +196,21 @@
     domain $\widetilde{\Omega} = \left[0, \ell_x\right]\times \left[0, \ell_y\right]$,
     where $\ell_y > \ell_x$ is the primary direction
     through which water flows.
-    Since the gas fed to the cell permeates through the membrane,
-    it is reasonable to assume that the gas phase above
-    the membrane is well-mixed.
+    Since all gas fed to the cell permeates through the membrane,
+    it is reasonable to assume that the pressure 
+    in the gas phase above the membrane is constant.
+    At the scale of the present device, we also treat the
+    spacer-filled channel as an effective homogeneous
+    anisotropic porous medium with principal directions
+    aligned with the coordinate axes, so that $\mat{k}$ is
+    taken diagonal.
 
     The velocity of the gas and liquid
     are expressed in terms of the gas pressure,
     $p_\text{G} = p_\text{G}\left(x, y\right)$,
     and the volume fraction of liquid or saturation,
     $s = s\left(x, y\right)$, 
-    via the Darcy{--}Muskat law
+    via an effective Darcy{--}Muskat law
     \begin{equation}
         \label{eq:1}
         \vect{u}_\text{G} = - \frac{\lambda_\text{G}\left(s\right)}{\mu_\text{G}}\mat{k}\widetilde{\nabla} p_\text{G},
@@ -216,9 +230,15 @@
     and are normalized so that
     $\lambda_\text{G}\left(0\right) = \lambda_\text{L}\left(1\right) = 1,$
     $\lambda_\text{G}\left(1\right) = \lambda_\text{L}\left(0\right) = 0.$
-    We will assume that $0 < s < 1$ a.e. in $\widetilde{\Omega}$,
-    as all of our measurements involve visualizing
-    two-phases exiting, and that $\lambda_\text{G}, \lambda_\text{L}\in C^2\left(0, 1\right)$.
+    We will assume that $0 < s < 1$ for almost every interior
+    point of $\widetilde{\Omega}$,
+    consistent with the fact that all of our measurements involve
+    two-phases exiting the cell.
+    The inlet datum $s=1$ is imposed only in the trace sense on
+    $\widetilde{\Gamma}_\text{in}$, so endpoint saturations may
+    still occur on the boundary.
+    We also assume that
+    $\lambda_\text{G}, \lambda_\text{L}\in C^2\left(0, 1\right)$.
     The constant diagonal matrix $\mat{k}$
     represents the permeability of fluid through the spacer.
     The constants
@@ -233,9 +253,9 @@
         p_\text{c}\left(s\right) = p_\text{G} - p_\text{L},
     \end{equation}
     a known function of $s$ 
-    that is strictly decreasing and 
-    and satisfies $p_\text{c}\left(1\right) = 0$,
-    $p_\text{C}\in C^2\left(0, 1\right)$. 
+    that is strictly decreasing,
+    satisfies $p_\text{c}\left(1\right) = 0$,
+    and belongs to $C^2\left(0, 1\right)$. 
     Using~\eqref{eq:3},~\eqref{eq:2} can be expressed as
     \begin{equation}
         \label{eq:4}
@@ -294,7 +314,7 @@
     \end{equation}
     for all $\left(x, y\right) \in \widetilde{\Omega}$,
     where $d_\text{L}$ is a constant
-    representing the density of the liquid.
+    representing the molar density of the liquid.
     The boundary conditions are
     \begin{equation}
         \label{eqs:BC1}
@@ -311,7 +331,7 @@
     \begin{equation}
         \label{eq:14}
         p_\text{G} = \mathsf{p_{out}} < \mathsf{p_{in}}, \qquad
-        \nabla s \cdot\vect{n} = 0,
+        \widetilde{\nabla} s \cdot\vect{n} = 0,
     \end{equation}
     on the outlet $\widetilde{\Gamma}_\text{out} = [0, \ell_x]\times\{\ell_y\}$.
     Since $s=1$ on $\widetilde{\Gamma}_\text{in}$,
@@ -322,20 +342,19 @@
         \label{eq:12a}
         p_\text{G} = \mathsf{p_{in}}, \qquad \text{ on }\widetilde{\Gamma}_\text{in}.
     \end{equation}
-    In what follows, the trace of $\nabla s$ will not
-    be well-defined. Instead, the second if~\eqref{eq:14}
-    can be written as
+    In the strong form, the second condition in~\eqref{eq:14}
+    together with~\eqref{eq:4} implies
     \begin{equation}
+        \label{eq:14a}
         \vect{u}_\mathrm{L}\cdot \vect{n}
-        = \left(\frac{\lambda_\mathrm{L}\mu_\mathrm{G}}{\lambda_\mathrm{G}\mu_\mathrm{L}}\right)\vect{u}_\mathrm{G}\cdot \vect{n}, \qquad \text{ on } \widetilde{\Gamma}_\text{out}.
+        = \left(\frac{\lambda_\mathrm{L}\left(s\right)\mu_\mathrm{G}}
+        {\lambda_\mathrm{G}\left(s\right)\mu_\mathrm{L}}\right)
+        \vect{u}_\mathrm{G}\cdot \vect{n},
+        \qquad \text{ on } \widetilde{\Gamma}_\text{out}.
     \end{equation}
-    the liquid velocity on $\widetilde{\Gamma}_\text{in}$
-    Finally, we assume that the impermeable region of the cell is long enough
-    such that the gradient of the saturation is zero at the top, or
-    \begin{equation}
-        \label{eq:15}
-        \widetilde{\nabla} s \cdot\vect{n} = 0, \qquad \text{ on } \widetilde{\Gamma}_\text{t}.
-    \end{equation}
+    In the mixed formulation below, we impose~\eqref{eq:14a}
+    as the outlet flux condition, since it only involves normal
+    traces of the phase fluxes.
 
     As compared to other models
     for two-phase flow in pressure-saturation form,
@@ -358,13 +377,13 @@
     \begin{equation}
         \label{eq:16}
         \mathcal{V}_\text{G} = 
-        h\int_{\widetilde{\Gamma}_\text{t}} d_\text{G}\vect{u}_\text{G}\cdot\vect{n}_\text{y}\, dx
+        h\int_{\widetilde{\Gamma}_\text{out}} d_\text{G}\vect{u}_\text{G}\cdot\vect{n}_\text{y}\, dx
     \end{equation}
     and
     \begin{equation}
         \label{eq:17}
         \mathcal{V}_\text{L} 
-        = h d_\text{L}\int_{\widetilde{\Gamma}_\text{t}} \vect{u}_\text{L}\cdot\vect{n}_\text{y}\, dx
+        = h d_\text{L}\int_{\widetilde{\Gamma}_\text{out}} \vect{u}_\text{L}\cdot\vect{n}_\text{y}\, dx
     \end{equation}
     respectively,
     where $\vect{n}_\text{y}$ is the unit normal vector
@@ -387,7 +406,7 @@
     \]
     as well as the dimensionless gas pressure and saturation,
     \[
-        P\left(X, Y\right) = \frac{p_\text{G}\left(x\left(X\right), y\left(Y\right)\right)}{p_\text{f}},
+        P\left(X, Y\right) = \frac{p_\text{G}\left(x\left(X\right), y\left(Y\right)\right)}{p_\mathrm{F}},
         \qquad
         S\left(X, Y\right) = s\left(x\left(X\right), y\left(Y\right)\right)
     \]
@@ -395,11 +414,11 @@
 
     Upon defining 
     \[
-        P_\text{G}^\text{w} = \frac{p_\text{G}^\text{w}}{p_\text{f}},
+        P_\text{G}^\text{w} = \frac{p_\text{G}^\text{w}}{p_\mathrm{F}},
     \]
     the dimensionless partial pressure of water vapor; and
     \[
-        \mat{K} = \left(\frac{p_\text{f}}{\mathcal{R}T\mu_\text{G}}\right)\frac{h}{\ell_\text{y}^2 \pi}\mat{k},
+        \mat{K} = \left(\frac{p_\mathrm{F}}{\mathcal{R}T\mu_\text{G}}\right)\frac{h}{\ell_\text{y}^2 \pi}\mat{k},
     \]
     representing the characteristic gas flow through
     the porous medium divided by the characteristic flow
@@ -424,13 +443,17 @@
     \]
     and $\mathbf{1}_{\{Y \le \varphi\}}$ is the indicator function
     that is equal to 1 if $Y \le \varphi$ and 0 otherwise.
+    We restrict attention to operating conditions for which
+    $P\left(X, Y\right) > P_\text{G}^\text{w}$ in $\Omega$,
+    and in particular $P_\text{out} > P_\text{G}^\text{w}$,
+    so that the gas mobility and the outlet conversion formulas
+    are well-defined.
 
-    If we let the ratio of kinematic viscosity of gas and liquid
-    be defined as
+    Define the dimensionless parameter
     \[
-        \nu = \frac{\mu_\text{G}/\left(p_\text{f}/\left(\mathcal{R}T\right)\right)}{\mu_\text{L}/d_\text{L}}.
+        \nu = \frac{\mu_\text{G}/\left(p_\mathrm{F}/\left(\mathcal{R}T\right)\right)}{\mu_\text{L}/d_\text{L}}.
     \]
-    Equation~\eqref{eq:10} can similarly be written as 
+    Equation~\eqref{eq:7} can similarly be written as 
     \begin{subequations}
         \label{eq:21}
         \begin{align}
@@ -447,9 +470,10 @@
         \Lambda_\mathrm{W}\left(P, S\right)
         = P_\text{G}^\text{w}\lambda_\text{G}\left(S\right) + \nu \lambda_\text{L}\left(S\right),
         \quad
-        D\left(S\right) = -\nu \lambda_\text{L}\left(S\right)\frac{p_\text{c}^\prime\left(S\right)}{p_\text{F}}.
+        D\left(S\right) = -\nu \lambda_\text{L}\left(S\right)\frac{p_\text{c}^\prime\left(S\right)}{p_\mathrm{F}}.
     \]
-    The boundary conditions become
+    With the outlet flux relation~\eqref{eq:14a} used as the
+    weak outlet condition, the boundary conditions become
     \begin{equation}
         \label{eq:22}
         \vect{N}_\text{N}\cdot\vect{n} = \vect{N}_\text{W}\cdot \vect{n} = 0,
@@ -458,36 +482,56 @@
     \begin{subequations}
         \label{eqs:23}
         \begin{align}
-            S\left(X, 0\right) =& 1, & P\left(X, 0\right) =& P_\text{in} \coloneqq \dfrac{p_\text{in}}{p_\text{f}}, \label{eq:23a}\\
-            P\left(X, 1\right) =& P_\text{out} \coloneqq \dfrac{p_\text{out}}{p_\text{f}}, & 
-            \vect{N}_\text{W}\left(X, 1\right)\cdot\vect{n} =& 
-            \frac{\lambda_\text{W}\left(P_\text{out}, S\right)}{\Lambda_\mathrm{G}^\mathrm{N}\left(P_\text{out}, S\right)}\vect{N}_\mathrm{N}\cdot\vect{n},\label{eq:23b}
+            S\left(X, 0\right) =& 1, & P\left(X, 0\right) =& P_\text{in} \coloneqq \dfrac{p_\text{in}}{p_\mathrm{F}}, \label{eq:23a}\\
+            P\left(X, 1\right) =& P_\text{out} \coloneqq \dfrac{p_\text{out}}{p_\mathrm{F}}, & 
+            \vect{N}_\text{W}\left(X, 1\right)\cdot\vect{n} =&
+            \rho\left(S\right)\vect{N}_\mathrm{N}\cdot\vect{n},\label{eq:23b}
         \end{align}
     \end{subequations}
-    for $0 \le X \le \beta$.
+    for $0 \le X \le \beta$,
+    where $\rho$ is defined by
+    \[
+        \rho\left(T\right)
+        \coloneqq
+        \frac{\Lambda_\text{W}\left(P_\text{out}, T\right)}
+        {\Lambda_\text{G}^\mathrm{N}\left(P_\text{out}, T\right)}
+        =
+        \frac{P_\text{G}^\text{w}\lambda_\text{G}\left(T\right)
+        + \nu \lambda_\text{L}\left(T\right)}
+        {\left(P_\text{out} - P_\text{G}^\text{w}\right)\lambda_\text{G}\left(T\right)}.
+    \]
 
     The mathematical problem, Equations~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22}, and~\eqref{eqs:23},
-    has underlying symmetry in the $X$-direction that can be exploited.
-    The significance of this symmetry is captured in the following lemma.
+    is invariant under reflections in the $X$-direction.
+    The next lemma records the consequence of that invariance for
+    unique sufficiently regular solutions.
 
     \begin{lemma}
         \label{lem:symmetry}
-        Assume the solution to the mathematical problem defined by Equations~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22}, and~\eqref{eqs:23},
-        is unique, and define
+        Assume that the mathematical problem defined by
+        Equations~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22},
+        and~\eqref{eqs:23} admits a unique solution with
+        $P,S\in C^1\left(\overline{\Omega}\right)$ and
+        $\vect{N}_\mathrm{N}, \vect{N}_\mathrm{W}
+        \in C\left(\overline{\Omega}\right)^2$.
+        Define
         \[
             \mathcal{Q}_k
             = \left\{\frac{\beta j}{2^{k+1}}\; :\; j = 0, 1, \ldots, 2^{k+1}\right\}
         \]
         (the set of $2^{k+1}+1$ equally-spaced points in $[0, \beta]$)
         for some non-negative integer $k$,
+        define $\mathcal{Q} \coloneqq \bigcup_{m=0}^\infty \mathcal{Q}_m$,
         and let $\vect{n}_X$ be the unit vector in the $X$-direction.
-        Then,
+        Then, for each $k$,
         \begin{equation}
             \label{eq:26}
             \vect{N}_\mathrm{N}\cdot \vect{n}_X
             = \vect{N}_\mathrm{W}\cdot\vect{n}_X =\frac{\partial P}{\partial X}\left(X, Y\right) = \frac{\partial S}{\partial X}\left(X, Y\right) = 0
         \end{equation}
         for all $\left(X, Y\right) \in \mathcal{Q}_k\times(0, 1)$.
+        Since $\mathcal{Q}$ is dense in $\left[0,\beta\right]$,
+        the same identity holds for all $\left(X, Y\right)\in\Omega$.
     \end{lemma}
 
     To prove this result, we will use induction.
@@ -527,33 +571,38 @@
             \end{cases},
     \end{equation}
     for $\alpha = \text{N}, \text{W}$.
-    For $i=0$, substitution of~\eqref{eq:27} through~\eqref{eq:30}
-    to~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22}, and~\eqref{eqs:23}
+    For $i=0$, substitution of~\eqref{eq:27} through~\eqref{eq:29}
+    into~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22}, and~\eqref{eqs:23}
     yields the same problem as before.
-
-    Since the mathematical problem is the same in the two coordinate systems,
-    and the solution is assumed to be unique,
-    it follows that $P$, $S$, and each component of 
-    $\vect{N}_\mathrm{N}$, $\vect{N}_\mathrm{W}$ 
-    are symmetric on $\left[\dfrac{\beta j}{2^i}, \dfrac{\beta (j+1)}{2^i}\right]$
-    with respect to the mid point $\xi_{i,j} \coloneqq \dfrac{\beta}{2}\left(
+    By uniqueness, the reflected and original solutions therefore agree.
+    Consequently, on the interval
+    $\left[\dfrac{\beta j}{2^i}, \dfrac{\beta (j+1)}{2^i}\right]$,
+    the scalar fields $P$ and $S$ and the $Y$-components of
+    $\vect{N}_\mathrm{N}$ and $\vect{N}_\mathrm{W}$ are symmetric with
+    respect to the midpoint
+    $\xi_{i,j} \coloneqq \dfrac{\beta}{2}\left(
         \dfrac{j + 1}{2^i} + \dfrac{j}{2^i}
     \right)$,
-    where
+    whereas the $X$-components of
+    $\vect{N}_\mathrm{N}$ and $\vect{N}_\mathrm{W}$ are antisymmetric.
+    In particular,
     \begin{equation}
         \label{eq:31}
         \vect{N}_\alpha\cdot\vect{n}_X\left(\xi_{i,j}, Y\right) = 0
         \quad 0 < Y < 1.
     \end{equation}
     for $i=0$.
-    Combining~\eqref{eq:31} for $i=0$ with~\eqref{eq:22},
-    it follows that~\eqref{eq:26} holds when $k=0$.
+    Combining~\eqref{eq:31} for $i=0$ with~\eqref{eq:22} shows that the horizontal
+    components of both fluxes vanish on $\mathcal{Q}_0\times(0, 1)$.
+    The constitutive laws in~\eqref{eq:20} and~\eqref{eq:21} then imply
+    $\partial P/\partial X = \partial S/\partial X = 0$ there, so~\eqref{eq:26}
+    holds when $k=0$.
 
     The fact that~\eqref{eq:26} holds for any non-negative integer $k$
     follows from induction.
     Assume that~\eqref{eq:26} holds for $i=k-1$. Thus,
     we have $2^i+1$ points equally-spaced in $[0, \beta]$ at which~\eqref{eq:26} holds.
-    Pick any $j=0$ to $2^i-1$ and apply the transformation~\eqref{eq:27} to~\eqref{eq:30}
+    Pick any $j=0$ to $2^i-1$ and apply the transformation~\eqref{eq:27} to~\eqref{eq:29}
     of~\eqref{eq:20},~\eqref{eq:21} with~\eqref{eqs:23} and
     \begin{equation}
         \label{eq:32}
@@ -561,16 +610,19 @@
     \end{equation}
     at $X=\dfrac{\beta j}{2^i}$ and $X=\dfrac{\beta (j+1)}{2^i}$,
     where~\eqref{eq:32} is implied by~\eqref{eq:26} for $i=k-1$.
-    This also results in the same problem as before, implying~\eqref{eq:31}.
+    This again yields the same problem as before, so uniqueness implies
+    the same symmetry and antisymmetry conclusions as in the base case,
+    and hence~\eqref{eq:31} holds on each subinterval.
     Since the argument holds for any $j=0$ to $2^i-1$, 
     it follows that~\eqref{eq:26} holds for $\mathcal{Q}_{i + 1}=\mathcal{Q}_k$.
-    This completes the proof of Lemma~\ref{lem:symmetry}.
-
-    As shown in the Appendix, $\mathcal{Q}_\infty$ is a dense subset of $\left[0, \beta\right]$.
-    Assuming $\dfrac{\partial P}{\partial X}\left(X, Y\right)$, $\dfrac{\partial S}{\partial X}\left(X, Y\right)$,
-    $\vect{N}_\alpha$
-    are continuous functions of $X$, it follows that~\eqref{eq:26} holds for all $X\in[0, \beta]$
-    and Equations~\eqref{eq:20} and~\eqref{eq:21} can be expressed as
+    As shown in the Appendix, $\mathcal{Q}$ is a dense subset of
+    $\left[0, \beta\right]$.
+    The continuity hypotheses in Lemma~\ref{lem:symmetry} therefore
+    extend~\eqref{eq:26} from $\mathcal{Q}\times(0,1)$ to all of $\Omega$.
+    We use Lemma~\ref{lem:symmetry} as a conditional reduction
+    principle; existence and uniqueness of the full two-dimensional
+    problem are not analyzed separately in this work.
+    Consequently, Equations~\eqref{eq:20} and~\eqref{eq:21} can be expressed as
     \begin{subequations}
         \label{eqs:33}
         \begin{align}
@@ -583,7 +635,7 @@
     \begin{subequations}
         \label{eqs:34}
         \begin{align}
-            \frac{d N_\text{W,y}}{d Y} =& 0,
+            \frac{d N_\text{W,y}}{d Y} =& 0, \\
             N_\text{W,y} =& K_\text{yy}\left(
                 \Lambda_\text{W}\left(P, S\right) V_\text{G,y} + D\left(S\right) V_\text{s,y}
             \right), \label{eq:34b} \\
@@ -594,13 +646,19 @@
     The expanded variables in~\eqref{eq:33c} and~\eqref{eq:34c}
     are introduced to facilitate nonlinear solution as a part
     of the mixed expanded finite element method discussed below.
-    The experimental outlet flow-rates of gas and liquid can be expressed 
+    Using $P\left(1\right)=P_\text{out}$, the corresponding dimensionless
+    outlet flow-rates, obtained by normalizing
+    $\mathcal{V}_\text{G}$ and $\mathcal{V}_\text{L}$ by
+    $\pi p_\mathrm{F}\ell_x\ell_y$, can be expressed
     in terms of $N_\text{N,y}$ and $N_\text{W,y}$ as
     \begin{equation}
         \label{eq:35}
-        \mathcal{V}_\text{G} = h\ell_x\frac{p_\text{f}}{\mathcal{R}T}N_\text{N,y}\left(1\right),
+        \frac{\mathcal{V}_\text{G}}{\pi p_\mathrm{F}\ell_x\ell_y}
+        = \frac{P_\text{out}}{P_\text{out} - P_\text{G}^\text{w}}N_\text{N,y}\left(1\right),
         \qquad
-        \mathcal{V}_\text{L} = h\ell_x d_\text{L}N_\text{W,y}\left(1\right).
+        \frac{\mathcal{V}_\text{L}}{\pi p_\mathrm{F}\ell_x\ell_y}
+        = N_\text{W,y}\left(1\right)
+        - \frac{P_\text{G}^\text{w}}{P_\text{out} - P_\text{G}^\text{w}}N_\text{N,y}\left(1\right).
     \end{equation}
     Equations~\eqref{eqs:33} and~\eqref{eqs:34} with
     boundary conditions~\eqref{eqs:23}
@@ -609,235 +667,162 @@
 
 \section{Expanded Mixed Variational Formulation}
 \label{sec:variational-form}
-    In this work, we utilize a mixed expanded variational
-    form to obtain an accurate representation of the velocity
-    fields of gas and liquid water. 
-    We employ the mixed-expanded
-    method in particular because of its suggested superior
-    behavior in the presence of nonlinearities.
+    We now rewrite the one-dimensional problem
+    \eqref{eqs:33}--\eqref{eqs:34} in mixed-expanded form.
+    After dropping the subscript $y$, we write
+    \[
+        N_\text{N} \coloneqq N_{\text{N},y},
+        \qquad
+        N_\text{W} \coloneqq N_{\text{W},y},
+        \qquad
+        V_\text{G} \coloneqq V_{\text{G},y},
+        \qquad
+        V_\text{s} \coloneqq V_{\text{s},y}.
+    \]
+    Here $N_\text{N}$ and $N_\text{W}$ denote the nitrogen and water
+    molar fluxes, while $V_\text{G}$ and $V_\text{s}$ are auxiliary
+    variables representing the weak derivatives of pressure and saturation.
 
     We define the function spaces
     \[
         W = \left[H^1\left(0, 1\right)\right]^2,
         \qquad
-        Q = \left[L^2\left(0, 1\right)\right]^4 \times \mathbb{R}.
+        Q = \left[L^2\left(0, 1\right)\right]^4 \times \mathbb{R},
     \]
-    with norms 
+    with generic elements
     \[
-        \begin{aligned}
-        \|w\|_W^2 =& \|u_1\|_{H^1}^2 + \|u_2\|_{H^1}^2, 
-        \quad w = \left(u_1, u_2\right) \in W,\\
-        \|q\|_Q^2 =& \|P\|_{L^2}^2 + \|S\|_{L^2}^2
-        + \|V_{\text{g}}\|_{L^2}^2
-        + \|V_{\text{s}}\|_{L^2}^2
-        + |T|^2,
-        \quad
-        q = \left(P, S, V_\text{g}, V_\text{s}, T\right) \in Q,
-        \end{aligned}
+        w = \left(N_\text{N}, N_\text{W}\right),
+        \qquad
+        \hat{w} = \left(\hat{u}_\text{N}, \hat{u}_\text{W}\right) \in W,
     \]
-    After dropping the subscript $y$,
-    multiplying by test functions, integrating,
-    and integrating~\eqref{eq:33c} and~\eqref{eq:34c} by parts,
-    the variational form of the problem becomes the following:
-    find $\left(\left(P, S, V_g, V_s, T\right), \left(U_g, U_L\right)\right) \in Q\times W$
-    such that
+    and
+    \[
+        q = \left(P, S, V_\text{G}, V_\text{s}, T\right),
+        \qquad
+        \hat{q} = \left(\hat{p}, \hat{s}, \hat{v}_\text{G}, \hat{v}_\text{s}, \hat{t}\right) \in Q.
+    \]
+    We equip these spaces with the norms
+    \[
+        \|w\|_W^2
+        \coloneqq \|N_\text{N}\|_{H^1}^2 + \|N_\text{W}\|_{H^1}^2,
+        \qquad
+        \|q\|_Q^2
+        \coloneqq \|P\|_{L^2}^2 + \|S\|_{L^2}^2
+        + \|V_\text{G}\|_{L^2}^2 + \|V_\text{s}\|_{L^2}^2 + |T|^2.
+    \]
+
+    Multiplying~\eqref{eq:33c} and~\eqref{eq:34c} by
+    $H^1\left(0, 1\right)$ test functions and integrating by parts yields
     \begin{subequations}
         \label{eqs:35}
         \begin{align}
-            \left(V_g, \hat{u}_g\right) - \left(P, \hat{u}_g^\prime\right) =& P_\text{in}\hat{u}_g\left(0\right) - P_\text{out}\hat{u}_g\left(1\right), \label{eq:35a}\\
-            \left(V_s, \hat{u}_L\right) - \left(S, \hat{u}_L^\prime\right) + T \hat{u}_L\left(1\right)=& \hat{u}_L\left(0\right), \label{eq:35b}
+            \left(V_\text{G}, \hat{u}_\text{N}\right)
+            - \left(P, \hat{u}_\text{N}^\prime\right)
+            =& P_\text{in}\hat{u}_\text{N}\left(0\right)
+            - P_\text{out}\hat{u}_\text{N}\left(1\right), \label{eq:35a}\\
+            \left(V_\text{s}, \hat{u}_\text{W}\right)
+            - \left(S, \hat{u}_\text{W}^\prime\right)
+            + T \hat{u}_\text{W}\left(1\right)
+            =& \hat{u}_\text{W}\left(0\right), \label{eq:35b}
         \end{align}
     \end{subequations}
-    Using~\eqref{eq:20}, the boundary condition~\eqref{eq:23b},
-    the outlet pressure $P\left(1\right)=P_\text{out}$,
-    and the trace variable $T$ introduced in~\eqref{eq:35b},
-    the nonlinear outlet condition can be written as
+    where the scalar trace variable $T$ represents the outlet saturation
+    in weak form.
+
+    Using~\eqref{eq:23b}, the outlet condition becomes
     \begin{equation}
         \label{eq:35c}
-        U_L\left(1\right) - \rho\left(T\right) U_g\left(1\right) = 0,
+        N_\text{W}\left(1\right) - \rho\left(T\right) N_\text{N}\left(1\right) = 0,
         \qquad
-        \rho\left(T\right)
-        \coloneqq \frac{\nu \overline{\lambda}_L\left(T\right)}{P_\text{out}\lambda_G\left(T\right)}.
     \end{equation}
-    Accordingly, the remaining equations are
+    The balance and constitutive equations become
     \begin{subequations}
         \label{eqs:36}
         \begin{align}
-            \left(U_g^\prime, \hat{p}\right) =& \int_0^\varphi PF\left(P\right)\hat{p}\, dy, \label{eq:36a} \\
-            \left(U_g, \hat{v}_g\right) =& \left(P {\lambda}_\text{G}\left(S\right)KV_g, \hat{v}_g\right), \label{eq:36b}\\
-            \left(U_L^\prime, \hat{s}\right) =& - P_\text{w}^\text{G}\int_0^\varphi F\left(P\right)\hat{s}\, dy, \label{eq:36c}\\
-            \left(U_L, \hat{v}_s\right) =& \left(\nu K\left(\overline{\lambda}_L\left(S\right)V_g + \overline{D}\left(S\right)V_s\right), \hat{v}_s\right), \label{eq:36d}\\
-            \hat{t}\left(U_L\left(1\right) - \rho\left(T\right) U_g\left(1\right)\right) =& 0. \label{eq:36e}
+            \left(N_\text{N}^\prime, \hat{p}\right)
+            =& \int_0^\varphi F_N\left(P\right)\hat{p}\, dy, \label{eq:36a}\\
+            \left(N_\text{N}, \hat{v}_\text{G}\right)
+            =& \left(K \Lambda_\text{G}^\mathrm{N}\left(P, S\right)V_\text{G},
+            \hat{v}_\text{G}\right), \label{eq:36b}\\
+            \left(N_\text{W}^\prime, \hat{s}\right)
+            =& 0, \label{eq:36c}\\
+            \left(N_\text{W}, \hat{v}_\text{s}\right)
+            =& \left(
+                K\left[
+                    \Lambda_\text{W}\left(P, S\right)V_\text{G}
+                    + D\left(S\right)V_\text{s}
+                \right],
+                \hat{v}_\text{s}
+            \right), \label{eq:36d}\\
+            \hat{t}\left(
+                N_\text{W}\left(1\right)
+                - \rho\left(T\right)N_\text{N}\left(1\right)
+            \right)
+            =& 0. \label{eq:36e}
         \end{align}
     \end{subequations}
-    for all 
-    $\left(\left(\hat{p}, \hat{s}, \hat{v}_g, \hat{v}_s, \hat{t}\right),
-    \left(\hat{u}_g, \hat{u}_L\right)\right) \in Q\times W$, where
+    for all $\left(\hat{q}, \hat{w}\right) \in Q\times W$, where
     \[
         \left(f, g\right) \coloneqq \int_0^1 f\left(y\right)g\left(y\right)\, dy.
     \]
-    Note that~\eqref{eq:36e} with the unknown $T$ in~\eqref{eq:35b}
-    implements the second of~\eqref{eq:23b}
-    using only the endpoint traces of the primal variables $U_g$ and $U_L$.
-    Thus both flux variables $V_g$ and $V_s$ may remain in $L^2\left(0, 1\right)$.
 
-    After linearizing~\eqref{eqs:36} about the full iterate
+    The derivative constraints and Dirichlet data are encoded by the
+    bilinear form
+    \begin{equation}
+        \label{eq:42}
+        \begin{aligned}
+        b\left(q, \hat{w}\right)
+        \coloneqq&
+        - \left(V_\text{s}, \hat{u}_\text{W}\right)
+        + \left(S, \hat{u}_\text{W}^\prime\right)
+        - T \hat{u}_\text{W}\left(1\right) \\
+        &- \left(V_\text{G}, \hat{u}_\text{N}\right)
+        + \left(P, \hat{u}_\text{N}^\prime\right),
+        \end{aligned}
+    \end{equation}
+    together with
     \[
-        \left(\left(P^k, S^k, V_\text{G}^k, V_\text{s}^k, T^k\right),
-        \left(U_g^k, U_L^k\right)\right) \in Q\times W
+        g\left(\hat{w}\right)
+        \coloneqq
+        -P_\text{in}\hat{u}_\text{N}\left(0\right)
+        + P_\text{out}\hat{u}_\text{N}\left(1\right)
+        - \hat{u}_\text{W}\left(0\right).
     \]
-    in the direction
-    \[
-        \left(\delta P, \delta S, \delta V_\text{G}, \delta V_\text{s}, \delta T\right)^\top
-        = \left(P - P^k, S - S^k, V_\text{G} - V_\text{G}^k, V_\text{s} - V_\text{s}^k, T - T^k\right)^\top,
-    \]
-    \begin{subequations}
-        \begin{align}
-            PF\left(P\right) \approx& \alpha_1^k P + \alpha_2^k, \\
-            KP\lambda_\text{G}\left(S\right) V_\text{G}
-            \approx& \alpha_3^k P + \alpha_4^k\delta S + \alpha_5^k \delta V_\text{G}, \\
-            F\left(P\right) \approx& F^k + \left(F^{\prime}\right)^k\delta P, \\
-            \nu K \left(\overline{\lambda}_\text{L}\left(S\right)V_\text{G}
-            + \overline{D}\left(S\right) V_\text{s}\right) \approx& 
-            \alpha_7^k V_\text{G} + \alpha_8^k \delta S + \alpha_9^k V_\text{s}, \\
-            \rho\left(T\right) U_g\left(1\right)
-            \approx& \alpha_{10}^k U_g\left(1\right)
-            + \alpha_{11}^k \delta T,
-        \end{align}
-    \end{subequations}
-    where $F^k\coloneqq F\left(P^k\right)$,
-    $\left(F^{\prime}\right)^k\coloneqq F^\prime\left(P^k\right)$, and
-    \begin{subequations}
-        \begin{align}
-            \alpha_1^k \coloneqq& F^k + P^k \left(F^{\prime}\right), \\
-            \alpha_2^k \coloneqq& - \left(P^k\right)^2 \left(F^{\prime}\right)^k, \\
-            \alpha_3^k \coloneqq& K \left(\lambda_\text{G}^\prime\right)^kV_\text{G}^k, \\
-            \alpha_4^k \coloneqq& K P^k V_\text{G}^k \left(\lambda_\text{G}^\prime\right), \\
-            \alpha_5^k \coloneqq& K P^k \lambda_\text{G}^k, \\
-            \alpha_6^k \coloneqq& P_\text{G}^\text{w}\left(F^\prime\right)^k, \\
-            \alpha_7^k \coloneqq& \nu K \overline{\lambda}_\text{L}^k, \\
-            \alpha_8^k \coloneqq& \nu K \left[\left(\overline{\lambda}_\text{L}^\prime\right)^kV_\text{G}^k
-                 + \left(\overline{D}^\prime\right)^k V_\text{s}^k\right], \\
-            \alpha_9^k \coloneqq& \nu K \overline{D}^k, \\
-            \alpha_{10}^k \coloneqq& \rho\left(T^k\right), \\
-            \alpha_{11}^k \coloneqq& \rho^\prime\left(T^k\right) U_g^k\left(1\right),
-        \end{align}
-    \end{subequations}
-    where
-    $\left(\lambda_{\text{G}}^\prime\right)^k \coloneqq \lambda_\text{G}^\prime\left(S^k\right)$,
-    $\left(\overline{\lambda}_{\text{L}}^\prime\right)^k \coloneqq \lambda_\text{L}^\prime\left(S^k\right)$,
-    $\lambda_{\text{G}}^k \coloneqq \lambda_\text{G}\left(S^k\right)$,
-    $\overline{\lambda}_{\text{L}}^k \coloneqq \lambda_\text{L}\left(S^k\right)$,
-    $\left(D^\prime\right)^k \coloneqq D^\prime\left(S^k\right)$,
-    and $D^k \coloneqq D\left(S^k\right)$,
-    Equations~\eqref{eqs:36} can be expressed as 
-    \begin{subequations}
-        \label{eqs:39}
-        \begin{align}
-            \left(U_g^\prime, \hat{p}\right)
-            - \int_0^\varphi \alpha_1^k P \hat{p}\, dy
-             =& \int_0^\varphi \alpha_2^k \hat{p}\, dy, \label{eq:39a} \\
-            \left(U_g, \hat{v}_g\right)
-            - \left(\alpha_3^k P + \alpha_4^k S + \alpha_5^k V_g, \hat{v}_g\right)
-             =& - \left(\alpha_4^k S^k + \alpha_5^k V_g^k, \hat{v}_g\right) \label{eq:39b}\\
-            \left(U_L^\prime, \hat{s}\right)
-            + \int_0^\varphi \alpha_6^k P\hat{s}\, dy
-            =& - P_\text{G}^\text{w}\int_0^\varphi \left(
-                F^k - \left(F^\prime\right)^kP^k
-            \right)\hat{s}\, dy, \label{eq:39c}\\
-            \left(U_L, \hat{v}_s\right)
-            - \left(\alpha_7^k V_\text{G} + \alpha_8^k S + \alpha_9^k V_\text{s}, \hat{v}_s\right)
-            =& - \left(\alpha_8^k S^k, \hat{v}_s\right), \label{eq:39d}\\
-            \hat{t}\left(U_L\left(1\right) 
-            - \alpha_{10}^k U_g\left(1\right)
-            - \alpha_{11}^k T\right) =& - \alpha_{11}^k \hat{t} T^k, \label{eq:39e}
-        \end{align}
-    \end{subequations}
-
-    Upon adding and subtracting~\eqref{eqs:39} and~\eqref{eqs:35},
-    the linearized variational problem becomes:
-    given
-    \[
-        \left(q^k, w^k\right)
-        =
-        \left(
-            \left(P^k, S^k, V_\text{G}^k, V_\text{s}^k, T^k\right),
-            \left(U_g^k, U_L^k\right)
-        \right) \in Q\times W,
-    \]
-    find $\left(\left(P, S, V_\text{G}, V_\text{s}, T\right), \left(U_g, U_L\right)\right) \eqqcolon \left(q, w\right) \in Q\times W$ such that
+    The nonlinear constitutive and balance terms are gathered in the
+    semilinear form
+    \begin{equation}
+        \label{eq:41}
+        \begin{aligned}
+        \mathcal{A}\left(q, w; \hat{q}\right)
+        \coloneqq&
+        - \int_0^\varphi F_N\left(P\right)\hat{p}\, dy
+        + \left(
+            K\Lambda_\text{G}^\mathrm{N}\left(P, S\right)V_\text{G},
+            \hat{v}_\text{G}
+        \right) \\
+        &+ \left(
+            K\left[
+                \Lambda_\text{W}\left(P, S\right)V_\text{G}
+                + D\left(S\right)V_\text{s}
+            \right],
+            \hat{v}_\text{s}
+        \right)
+        + \hat{t}\,\rho\left(T\right)N_\text{N}\left(1\right).
+        \end{aligned}
+    \end{equation}
+    With these definitions, the nonlinear problem takes the standard
+    mixed form: find $\left(q, w\right) \in Q\times W$ such that
     \begin{subequations}
         \label{eqs:40}
         \begin{align}
-            a_k\left(q, \hat{q}\right)
-            + c_k\left(\hat{q}, w\right)
-            =& \ell_k\left(\hat{q}\right), \\
+            \mathcal{A}\left(q, w; \hat{q}\right)
+            + b\left(\hat{q}, w\right)
+            =& 0, \\
             b\left(q, \hat{w}\right)
             =& g\left(\hat{w}\right),
         \end{align}
     \end{subequations}
-    for all $\left(\hat{q}, \hat{w}\right) \in Q\times W$,
-    where $a_k\left(\cdot; \cdot\right): Q\times Q \to \mathbb{R}$ is the bilinear functional
-    \begin{equation}
-        \label{eq:41}
-        \begin{aligned}
-        a_k\left(q, \hat{q}\right)
-        =& - \int_0^\varphi \alpha_1^k P \hat{p}\, dy
-        + \left(\alpha_3^k P + \alpha_4^k S + \alpha_5^k V_g, \hat{v}_g\right) \\
-        &+ \int_0^\varphi \alpha_6^k P\hat{s}\, dy
-        + \left(\alpha_7^k V_\text{G} + \alpha_8^k S + \alpha_9^k V_\text{s}, \hat{v}_s\right) \\
-        &+ \alpha_{11}^k \hat{t} T,
-        \end{aligned}
-    \end{equation}
-    $c_k\left(\cdot, \cdot\right): Q\times W \to \mathbb{R}$ is the bilinear functional
-    \begin{equation}
-        \label{eq:41b}
-        \begin{aligned}
-        c_k\left(\hat{q}, w\right)
-        =& \left(U_g^\prime, \hat{p}\right)
-        + \left(U_g, \hat{v}_g\right)
-        + \left(U_L^\prime, \hat{s}\right)
-        + \left(U_L, \hat{v}_s\right) \\
-        &+ \hat{t}\left(
-            U_L\left(1\right)
-            - \alpha_{10}^k U_g\left(1\right)
-        \right),
-        \end{aligned}
-    \end{equation}
-    $b\left(\cdot, \cdot\right): Q\times W \to \mathbb{R}$ is the bilinear functional
-    \begin{equation}
-        \label{eq:42}
-        b\left(q, \hat{w}\right)
-        = - \left(V_s, \hat{u}_L\right) + \left(S, \hat{u}_L^\prime\right) - T \hat{u}_L\left(1\right)
-        - \left(V_g, \hat{u}_g\right) + \left(P, \hat{u}_g^\prime\right),
-    \end{equation}
-    and $g: W \to \mathbb{R}$ and $\ell_k: Q \to \mathbb{R}$ are the linear functionals
-    \[
-        g\left(\hat{w}\right)
-        \coloneqq -P_\text{in}\hat{u}_g\left(0\right) 
-        + P_\text{out}\hat{u}_g\left(1\right)
-        - \hat{u}_L\left(0\right),
-    \]
-    and
-    \[
-        \ell_k\left(\hat{q}\right)
-        \coloneqq \int_0^\varphi \alpha_2^k \hat{p}\, dy
-        + \left(\alpha_4^k S^k + \alpha_5^k V_g^k, \hat{v}_g\right)
-        - \int_0^\varphi \left(
-            P_\text{G}^\text{w}F\left(P^k\right)
-            - \alpha_6^k P^k
-        \right)\hat{s}\, dy
-        + \left(\alpha_8^k S^k, \hat{v}_s\right)
-        + \alpha_{11}^k \hat{t} T^k,
-    \]
-    respectively.
-
-    Since the outlet coupling in~\eqref{eq:41b} acts directly on the
-    primal trace $U_g\left(1\right)$, the first equation of~\eqref{eqs:40}
-    is no longer the adjoint of the same constraint form~$b$ that appears
-    in the second equation. We therefore focus on the structural properties
-    of the constraint form~$b$ and on the continuity of the forms
-    $a_k$ and $c_k$.
+    for all $\left(\hat{q}, \hat{w}\right)\in Q\times W$.
 
     The form $b$ satisfies the inf-sup condition
     \begin{equation}
@@ -850,27 +835,24 @@
     The continuity of $b$ follows from the
     triangle and Cauchy{--}Schwarz inequalities,
     as illustrated in~\ref{prf:cnt-b}.
-    Continuity of $a_k$ and $c_k$ follows similarly if
-    $\alpha_j^k$ is bounded for $j=1, 3, \ldots, 11$.
-    Additionally $g\in W^\prime$
-    and $\ell_k\in Q^\prime$
-    if $\alpha_j^k$ is bounded for $j=2, 4, 5, 8, 11$.
+    The functional $g$ also belongs to $W^\prime$
+    by the trace inequalities proved in the Appendix.
 
     To see that~\eqref{eq:43} holds with $\beta = 1$,
-    fix $\hat{w} = \left(\hat{u}_g, \hat{u}_L\right)\in W$
+    fix $\hat{w} = \left(\hat{u}_\text{N}, \hat{u}_\text{W}\right)\in W$
     and choose
     \[
         q\left(\hat{w}\right)
         = \left(
-            \hat{u}_g^\prime, \hat{u}_L^\prime,
-            -\hat{u}_g, -\hat{u}_L, -\hat{u}_L\left(1\right)
+            \hat{u}_\text{N}^\prime, \hat{u}_\text{W}^\prime,
+            -\hat{u}_\text{N}, -\hat{u}_\text{W}, -\hat{u}_\text{W}\left(1\right)
         \right) \in Q.
     \]
     Then
     \[
         b\left(q\left(\hat{w}\right), \hat{w}\right)
         = \left\|q\left(\hat{w}\right)\right\|_Q^2
-        = \|\hat{w}\|_W^2 + \left|\hat{u}_L\left(1\right)\right|^2
+        = \|\hat{w}\|_W^2 + \left|\hat{u}_\text{W}\left(1\right)\right|^2
         \ge \|\hat{w}\|_W^2.
     \]
     Hence
@@ -894,8 +876,8 @@ form defined in~\eqref{eq:42}.
 Then $q\in\ker b$ if and only if
 \begin{subequations}
     \begin{align}
-        V_g =& - P^\prime \text{ in }L^2,\quad &P\in H_0^1(0,1), \label{eq:45a}\\
-        V_s =& - S^\prime \text{ in }L^2,\quad &S(0)=0,\quad T=S(1). \label{eq:45b}
+        V_\text{G} =& - P^\prime \text{ in }L^2,\quad &P\in H_0^1(0,1), \label{eq:45a}\\
+        V_\text{s} =& - S^\prime \text{ in }L^2,\quad &S(0)=0,\quad T=S(1). \label{eq:45b}
     \end{align}
 \end{subequations}
 \end{lemma}
@@ -903,66 +885,62 @@ Then $q\in\ker b$ if and only if
 \begin{proof}
     If we assume~\eqref{eq:45a}, integration by parts gives
     \[
-    b\left(q, (\hat u_g,0)\right)
-    = - (V_g,\hat u_g) + (P,\hat u_g')
-    = (P',\hat u_g) + (P,\hat u_g') =0.
+    b\left(q, (\hat u_\text{N},0)\right)
+    = - (V_\text{G},\hat u_\text{N}) + (P,\hat u_\text{N}')
+    = (P',\hat u_\text{N}) + (P,\hat u_\text{N}') =0.
     \]
-    For necessity, pick $\hat{u}_g\in C_c^\infty(0, 1)$
-    and $\hat{u}_L=0$ and assume
-    $b\left(q, \left(\hat{u}_g, \hat{u}_L\right)\right) = 0$.
-    This implies that $\left(P, \hat{u}_g^\prime\right) = \left(V_g, \hat{u}_g\right)$.
+    For necessity, pick $\hat{u}_\text{N}\in C_c^\infty(0, 1)$
+    and $\hat{u}_\text{W}=0$ and assume
+    $b\left(q, \left(\hat{u}_\text{N}, \hat{u}_\text{W}\right)\right) = 0$.
+    This implies that $\left(P, \hat{u}_\text{N}^\prime\right) = \left(V_\text{G}, \hat{u}_\text{N}\right)$.
     The distributional derivative of $P$, $P^\prime\in H^{-1}\left(0, 1\right)$,
     is defined as
     \begin{equation}
         \label{eq:46}
-        \left<P^\prime, \hat{u}_g\right> = - \left(P, \hat{u}_g^\prime\right), \quad \hat{u}_g^\prime\in C_c^\infty\left(0, 1\right).
+        \left<P^\prime, \hat{u}_\text{N}\right> = - \left(P, \hat{u}_\text{N}^\prime\right), \quad \hat{u}_\text{N}^\prime\in C_c^\infty\left(0, 1\right).
     \end{equation}
     Substitution into the former expression
     implies that
     \begin{equation}
         \label{eq:47}
-        - \left<P^\prime, \hat{u}_g\right>
-        = \left(V_g, \hat{u}_g\right).
+        - \left<P^\prime, \hat{u}_\text{N}\right>
+        = \left(V_\text{G}, \hat{u}_\text{N}\right).
     \end{equation}
-    Since $P^\prime$ is unique and $V_g\in L^2\left(0, 1\right)$,
+    Since $P^\prime$ is unique and $V_\text{G}\in L^2\left(0, 1\right)$,
     it follows that $P^\prime \in L^2\left(0, 1\right)$
-    and $V_g = - P^\prime$ in $L^2\left(0, 1\right)$.
+    and $V_\text{G} = - P^\prime$ in $L^2\left(0, 1\right)$.
     Integrating the left-hand-side of~\eqref{eq:46}
     by parts illustrates that $P^\prime$
     is the weak derivative of $P$ and thus $P\in H^1\left(0, 1\right)$.
-    Now, pick $\hat{u}_g\in H^1\left(0, 1\right)$.
-    Since $b\left(q, \left(\hat{u}_g, \hat{u}_L\right)\right) = 0$,
+    Now, pick $\hat{u}_\text{N}\in H^1\left(0, 1\right)$.
+    Since $b\left(q, \left(\hat{u}_\text{N}, \hat{u}_\text{W}\right)\right) = 0$,
     \[
-        \left(P, \hat{u}_g^\prime\right) = \left(V_g, \hat{u}_g\right),
-        \forall \hat{u}_g \in H^1\left(0, 1\right).
+        \left(P, \hat{u}_\text{N}^\prime\right) = \left(V_\text{G}, \hat{u}_\text{N}\right),
+        \forall \hat{u}_\text{N} \in H^1\left(0, 1\right).
     \]
     Integrating the left-hand-side by parts 
     and substituting~\eqref{eq:47} demonstrates
-    that $P\left(1\right)\hat{u}_g\left(1\right) = P\left(0\right)\hat{u}_g\left(0\right).$
-    Picking $\hat{u}_g\in H^1\left(0, 1\right)$
-    such that $\hat{u}_g\left(1\right) = 0$ and
-    then $\hat{u}_g\left(0\right) = 0$
+    that $P\left(1\right)\hat{u}_\text{N}\left(1\right) = P\left(0\right)\hat{u}_\text{N}\left(0\right).$
+    Picking $\hat{u}_\text{N}\in H^1\left(0, 1\right)$
+    such that $\hat{u}_\text{N}\left(1\right) = 0$ and
+    then $\hat{u}_\text{N}\left(0\right) = 0$
     demonstrates that $P\left(0\right)=0$
     and $P\left(1\right)=0$, respectively,
     so $P\in H_0^1\left(0, 1\right)$.
 
     The proof for~\eqref{eq:45b} is similar 
-    picking $\hat{u}_g = 0$
-    $\hat{u}_L\in C_c^\infty\left(0, 1\right)$
-    or $\hat{u}_L\in H^1\left(0, 1\right)$.
+    picking $\hat{u}_\text{N} = 0$ and
+    $\hat{u}_\text{W}\in C_c^\infty\left(0, 1\right)$
+    or $\hat{u}_\text{W}\in H^1\left(0, 1\right)$.
 \end{proof}
 
 Lemma~\ref{lem:ker-b} shows that the constraint equation recovers
 $P,S\in H^1\left(0, 1\right)$, the derivative identities
-$V_g = -P^\prime$ and $V_s = -S^\prime$ in $L^2$,
+$V_\text{G} = -P^\prime$ and $V_\text{s} = -S^\prime$ in $L^2$,
 and the outlet trace relation $T = S\left(1\right)$,
 even though the flux variables are placed only in $L^2\left(0, 1\right)$.
-Since the outlet coupling now enters through the separate form $c_k$
-rather than through the adjoint of~$b$,
-we restrict the present analysis to these structural properties of the
-constraint form together with the discrete inf-sup result below.
-A separate Brezzi-type well-posedness theorem for the full generalized
-block operator is left for future work.
+We therefore focus on these structural properties of the constraint
+equation together with the discrete inf-sup result below.
 
 
 \section{Mixed Finite Element Method}
@@ -1018,13 +996,13 @@ block operator is left for future work.
     where $\mathbb{P}_k$ is the space of polynomials
     of degree at most $k$.
 
-    The discrete variational form of~\eqref{eqs:40} is:
-    find $\left(q_h, w_h\right) \in Q_h \times W_h$ such that
+    The discrete mixed problem is: find
+    $\left(q_h, w_h\right) \in Q_h \times W_h$ such that
     \begin{equation}
         \label{eq:68}
     \begin{aligned}
-    a_k\left(q_h, \hat{q}_h\right) + c_k(\hat q_h, w_h)
-    =& \ell_k\left(\hat{q}_h\right), \\
+    \mathcal{A}\left(q_h, w_h; \hat{q}_h\right) + b(\hat q_h, w_h)
+    =& 0, \\
     b(q_h, \hat w_h)
     =& g(\hat w_h),
     \end{aligned}
@@ -1046,25 +1024,27 @@ block operator is left for future work.
     Here, we use the same product norms as above:
     \[
         \|q_h\|_Q^2 = \|P_h\|_{L^2}^2 + \|S_h\|_{L^2}^2
-        + \|V_{g,h}\|_{L^2}^2 + \|V_{s,h}\|_{L^2}^2 + |T_h|^2,
+        + \|V_{\text{G},h}\|_{L^2}^2 + \|V_{\text{s},h}\|_{L^2}^2 + |T_h|^2,
         \quad
-        \|w_h\|_W^2 = \|u_{g,h}\|_{H^1}^2 + \|u_{L,h}\|_{H^1}^2.
+        \|w_h\|_W^2 = \|u_{\text{N},h}\|_{H^1}^2 + \|u_{\text{W},h}\|_{H^1}^2.
     \]
-    To see this, we note that for any $w_h = \left(\hat{u}_{g,h}, \hat{u}_{L,h}\right) \in W_h$,
-    we can choose $q_h = \left(P_h, S_h, V_{g,h}, V_{s,h}, T_h\right) \in Q_h$ such that
+    To see this, we note that for any
+    $w_h = \left(\hat{u}_{\text{N},h}, \hat{u}_{\text{W},h}\right) \in W_h$,
+    we can choose
+    $q_h = \left(P_h, S_h, V_{\text{G},h}, V_{\text{s},h}, T_h\right) \in Q_h$ such that
     \[
         q_h\left(\hat{w}_h\right) = \left(
-            \hat{u}_{g,h}^\prime, \hat{u}_{L,h}^\prime,
-            -\hat{u}_{g,h}, -\hat{u}_{L,h}, -\hat{u}_{L,h}\left(1\right)
+            \hat{u}_{\text{N},h}^\prime, \hat{u}_{\text{W},h}^\prime,
+            -\hat{u}_{\text{N},h}, -\hat{u}_{\text{W},h}, -\hat{u}_{\text{W},h}\left(1\right)
         \right),
     \]
-    because $\hat{u}_{g,h}^\prime,\hat{u}_{L,h}^\prime \in \mathcal{X}_{k-1}$
-    and $\hat{u}_{g,h},\hat{u}_{L,h} \in \mathcal{X}_k$.
+    because $\hat{u}_{\text{N},h}^\prime,\hat{u}_{\text{W},h}^\prime \in \mathcal{X}_{k-1}$
+    and $\hat{u}_{\text{N},h},\hat{u}_{\text{W},h} \in \mathcal{X}_k$.
     Then
     \[
         b\left(q_h\left(\hat{w}_h\right), \hat{w}_h\right)
         = \|q_h\left(\hat{w}_h\right)\|_Q^2
-        = \|\hat{w}_h\|_W^2 + \left|\hat{u}_{L,h}\left(1\right)\right|^2
+        = \|\hat{w}_h\|_W^2 + \left|\hat{u}_{\text{W},h}\left(1\right)\right|^2
         \ge \|\hat{w}_h\|_W^2.
     \]
     Therefore
@@ -1077,21 +1057,54 @@ block operator is left for future work.
     \]
     and~\eqref{eq:69} follows.
 
-    The discrete variational form~\eqref{eq:68} is solved using
-    Newton's method with a back-tracing line search.
+    We solve~\eqref{eq:68} with Newton's method and a back-tracking line
+    search. Given an iterate $\left(q_h^k, w_h^k\right)$, the Newton
+    correction $\left(\delta q_h, \delta w_h\right)$ is defined by the
+    linearization
+    \[
+        D\mathcal{A}\left(q_h^k, w_h^k; \hat{q}_h\right)
+        \left[\delta q_h, \delta w_h\right]
+        + b\left(\hat{q}_h, \delta w_h\right)
+        =
+        - \mathcal{A}\left(q_h^k, w_h^k; \hat{q}_h\right)
+        - b\left(\hat{q}_h, w_h^k\right),
+    \]
+    together with
+    \[
+        b\left(\delta q_h, \hat{w}_h\right)
+        = g\left(\hat{w}_h\right) - b\left(q_h^k, \hat{w}_h\right),
+    \]
+    for all $\left(\hat{q}_h, \hat{w}_h\right) \in Q_h\times W_h$.
 
-    Using the numerical solution $\left(q_h^\star, w_h^\star\right) \in Q_h \times W_h$,
-    with $q_h ^\star= \left(P_h^\star, S_h^\star, V_{g,h}^\star, V_{s,h}^\star, T_h^\star\right)$,
-    and $w_h^\star = \left(U_{g,h}^\star, U_{L,h}^\star\right)$,
-    the outlet flow-rates of gas and liquid can be computed as
+    Using the converged numerical solution
+    $\left(q_h^\star, w_h^\star\right) \in Q_h \times W_h$,
+    with
+    \[
+        q_h^\star
+        = \left(
+            P_h^\star, S_h^\star,
+            V_{\text{G},h}^\star, V_{\text{s},h}^\star, T_h^\star
+        \right),
+        \qquad
+        w_h^\star
+        = \left(
+            N_{\text{N},h}^\star, N_{\text{W},h}^\star
+        \right),
+    \]
+    the normalized outlet flow-rates follow from~\eqref{eq:35}:
     \begin{equation}
         \label{eq:70}
-        {V}_\text{G} = \frac{\kappa \beta}{K_{yy}} U_g\left(1\right),
+        \frac{\mathcal{V}_\text{G}}{\pi p_\mathrm{F}\ell_x\ell_y}
+        = \frac{P_\text{out}}{P_\text{out} - P_\text{G}^\text{w}}
+        N_{\text{N},h}^\star\left(1\right),
     \end{equation}
     and
     \begin{equation}
         \label{eq:71}
-        {V}_\text{L} = \frac{\kappa\beta}{K_{yy}} U_L\left(1\right),
+        \frac{\mathcal{V}_\text{L}}{\pi p_\mathrm{F}\ell_x\ell_y}
+        = N_{\text{W},h}^\star\left(1\right)
+        - \frac{P_\text{G}^\text{w}}{P_\text{out} - P_\text{G}^\text{w}}
+        N_{\text{N},h}^\star\left(1\right),
     \end{equation}
     respectively.
 
@@ -1188,7 +1201,7 @@ block operator is left for future work.
     \[
         \|X_r - X_{10}\|_{L^2\left(0, 1\right)},
     \]
-    for each $X \in \{P, S, V_g, V_s, U_L, U_g, U_L^\prime, U_g^\prime\}$,
+    for each $X \in \{P, S, V_\text{G}, V_\text{s}, N_\text{W}, N_\text{N}, N_\text{W}^\prime, N_\text{N}^\prime\}$,
     where $X_r$ is the numerical solution
     obtained on the mesh refined $r$
     times, and $X_{10}$ is the numerical solution
@@ -1276,14 +1289,14 @@ block operator is left for future work.
     for some constant $C$ independent of $h$ and $v$.
 
     Thus, if $P^k, S^k \in H^{d}\left(0, 1\right)$
-    and $V_g^k, V_s^k \in H^{d+1}\left(0, 1\right)$,
+    and $V_\text{G}^k, V_\text{s}^k \in H^{d+1}\left(0, 1\right)$,
     then
     \[
         \inf_{\hat{q}_h^\star \in Q_h} \|q^k - \hat{q}_h^\star\|_Q
         \le \|P^k - \Pi_{d-1} P^k\|_{L^2}
         + \|S^k - \Pi_{d-1} S^k\|_{L^2}
-        + \|V_g^k - \Pi_d V_g^k\|_{L^2}
-        + \|V_s^k - \Pi_d V_s^k\|_{L^2},
+        + \|V_\text{G}^k - \Pi_d V_\text{G}^k\|_{L^2}
+        + \|V_\text{s}^k - \Pi_d V_\text{s}^k\|_{L^2},
     \]
     and therefore
     \[
@@ -1292,7 +1305,7 @@ block operator is left for future work.
             \|P^k\|_{H^{d}} + \|S^k\|_{H^{d}}
         \right)
         + C_2^k h^{d+1}\left(
-            \|V_g^k\|_{H^{d+1}} + \|V_s^k\|_{H^{d+1}}
+            \|V_\text{G}^k\|_{H^{d+1}} + \|V_\text{s}^k\|_{H^{d+1}}
         \right),
     \]
     where the term $\|T^k - T_h^k\|$ is omitted since $T^k \in \mathbb{R}$.
@@ -1307,23 +1320,23 @@ block operator is left for future work.
     \end{equation}
     for any $v\in H^{d+1}\left(0, 1\right)$,
     with a constant $C$ independent of $h$ and $v$.
-    Hence, if $U_g^k, U_L^k \in H^{d+1}\left(0, 1\right)$,
+    Hence, if $N_\text{N}^k, N_\text{W}^k \in H^{d+1}\left(0, 1\right)$,
     \begin{equation}
         \label{eq:79}
         \inf_{\hat{w}_h^\star \in W_h} \|w^k - \hat{w}_h^\star\|_W
         \le C_3^k h^d\left(
-            \|U_g^k\|_{H^{d+1}} + \|U_L^k\|_{H^{d+1}}
+            \|N_\text{N}^k\|_{H^{d+1}} + \|N_\text{W}^k\|_{H^{d+1}}
         \right).
     \end{equation}
     From Lemma~\ref{lem:trace}, it also follows that
     \begin{equation}
         \label{eq:80}
-        \left|U_g^{k}\left(1\right) - U_{g,h}^{k}\left(1\right)\right|,
-        \left|U_L^{k}\left(1\right) - U_{L,h}^{k}\left(1\right)\right|
+        \left|N_\text{N}^{k}\left(1\right) - N_{\text{N},h}^{k}\left(1\right)\right|,
+        \left|N_\text{W}^{k}\left(1\right) - N_{\text{W},h}^{k}\left(1\right)\right|
         = O\left(h^d\right).
     \end{equation}
-    These endpoint quantities determine the outlet flow-rates of gas and liquid
-    that are compared to experiment.
+    These endpoint quantities determine the outlet flow-rates through
+    \eqref{eq:70}--\eqref{eq:71}.
     Consequently, once the linearized discrete solve is stable on a given Newton step,
     the natural target rate for the primary variables and outlet traces is $O\left(h^d\right)$.
 
@@ -1336,9 +1349,9 @@ block operator is left for future work.
     goes to zero, $s$, should be approximately equal to $d$.
 
     Figure~\ref{fig:d1} shows that this is indeed the case for
-    $d=1$ with pressure, saturation, gas velocity, and liquid velocity.
-    It is not, however, the gas for the gradient in
-    gas pressure or saturation, where $s$ is $0.89\pm0.06$
+    $d=1$ with pressure, saturation, nitrogen flux, and water flux.
+    It is not, however, the case for the gradients in
+    pressure or saturation, where $s$ is $0.89\pm0.06$
     and $0.58\pm0.06$, respectively.
     This may be due to the regularity of the solution being limited
     as a result of the nonlinearities present in the problem
@@ -1348,18 +1361,18 @@ block operator is left for future work.
     As $d$ is increased to 2 and 3 in Figures~\ref{fig:d2}
     and~\ref{fig:d3}, respectively,
     the rates $s$
-    for each quantity increases except for that of $U_L^\prime$.
+    for each quantity increases except for that of $N_\text{W}^\prime$.
     For $d=2$, $s$ ranges between
-    $1.43\pm0.19$ for $V_g$
-    to $1.75\pm0.12$ for $U_g$.
+    $1.43\pm0.19$ for $V_\text{G}$
+    to $1.75\pm0.12$ for $N_\text{N}$.
     For $d=3$, $s$ ranges between
-    $2.04\pm0.13$ for $U_g$
+    $2.04\pm0.13$ for $N_\text{N}$
     and $2.56\pm0.27$ for $S$.
     For large $d$ and $r$,
-    the error $\|U_{L,r}^\prime - U_{L,10}^\prime|_{L^2}$
+    the error $\|N_{\text{W},r}^\prime - N_{\text{W},10}^\prime\|_{L^2}$
     does not change.
     This may be due to the scaling of the problem
-    and the fact that $U_L^\prime$ is small
+    and the fact that $N_\text{W}^\prime$ is small
     compared to the other variables.
     Overall, the numerical results
     typically exhibit theoretical rates that are slightly
@@ -1372,7 +1385,7 @@ block operator is left for future work.
         \centering
         \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=1-unstructured-velocity-bottom.png}
         \caption{
-            Velocity of gas at $Y=0$ as a function of number of standard refinements
+            Nitrogen flux at $Y=0$ as a function of number of standard refinements
             for finite element degree $d=1$.
         }
         \label{fig:d1-velocity}
@@ -1408,21 +1421,21 @@ block operator is left for future work.
     Another important aspect of the numerical
     simulations is the ability of the numerical 
     solution to conserve mass.
-    Since $U_{g,h}, U_{L,h} \in \mathcal{H}_d$,
+    Since $N_{\text{N},h}, N_{\text{W},h} \in \mathcal{H}_d$,
     each quantity is continuous between each element,
     and therefore mass conservation is guaranteed.
-    However, $U_g\left(0\right)$ is not necessarily
+    However, $N_\text{N}\left(0\right)$ is not necessarily
     zero in the numerical solution
     since the boundary condition $S=1$ at $Y=0$
     is only weakly enforced.
     As a result, the numerical approximation
-    may lead to additional gas entering
+    may lead to additional nitrogen entering
     the flow cell at $Y=0$.
     To investigate this, we also examined
-    how $U_g\left(0\right)$ changes with
+    how $N_\text{N}\left(0\right)$ changes with
     increasing refinement in
     Figure~\ref{fig:d1-velocity} for $d=1$.
-    The figure illustrates that $U_{g,h}\left(0\right)=O\left(h^d\right)$
+    The figure illustrates that $N_{\text{N},h}\left(0\right)=O\left(h^d\right)$
     for $d=1$, as expected from the analysis above.
     As illustrated in Figures~\ref{fig:d2-velocity},~\ref{fig:d3-velocity},
     and~\ref{fig:d4-velocity} the numerical convergence rate increases
@@ -1472,15 +1485,30 @@ block operator is left for future work.
     To convert the outlet flowrates measured experimentally
     in units of mol/s, $\widetilde{Q}_\alpha$ for each phase $\alpha=\text{L, g}$,
     to dimensionless units, they must be divided by
-    $\Pi\coloneqq \pi p_\text{f}\ell_\text{x}\ell_\text{y}$,
+    $\Pi\coloneqq \pi p_\mathrm{F}\ell_\text{x}\ell_\text{y}$,
     which represents the flow of gas in mol/s that would go through
     the membrane if the permeate pressure was 0 and $\varphi = 1$.
+    For each experiment $i$, the corresponding dimensionless model outputs are
+    \[
+        Q_\text{g}^\mathrm{mod}\left(K, i\right)
+        \coloneqq
+        \frac{P_\text{out}}{P_\text{out} - P_\text{G}^\text{w}}
+        N_\text{N}\left(1\right)\left(K, i\right),
+    \]
+    and
+    \[
+        Q_\text{L}^\mathrm{mod}\left(K, i\right)
+        \coloneqq
+        N_\text{W}\left(1\right)\left(K, i\right)
+        - \frac{P_\text{G}^\text{w}}{P_\text{out} - P_\text{G}^\text{w}}
+        N_\text{N}\left(1\right)\left(K, i\right).
+    \]
     In this way, $\Pi$ and $K$ are determined through the argument of
     \begin{equation}
         \label{eq:81}
         \min_{K, \Pi} \left\{
-            \max_{i=1, \ldots, 3} \left| \frac{\widetilde{Q}_L\left(i\right)}{\Pi} - U_L\left(1\right)\left(K, i\right)\right|
-            + 10 \max_{i=1, \ldots, 3} \left| \frac{\widetilde{Q}_g\left(i\right)}{\Pi} - U_g\left(1\right)\left(K, i\right)\right|
+            \max_{i=1, \ldots, 3} \left| \frac{\widetilde{Q}_L\left(i\right)}{\Pi} - Q_\text{L}^\mathrm{mod}\left(K, i\right)\right|
+            + 10 \max_{i=1, \ldots, 3} \left| \frac{\widetilde{Q}_g\left(i\right)}{\Pi} - Q_\text{g}^\mathrm{mod}\left(K, i\right)\right|
         \right\}.
     \end{equation}
     Here, the index $i$ runs over the total number of experiments.
@@ -1522,7 +1550,7 @@ block operator is left for future work.
     linearly with increased pressure drop.
     The decrease is likely due to an increase in the permeate-side
     pressure, which causes less gas to go through
-    the membrane via the term $\pi \left(p_\text{f} - p_\text{G}\right)$.
+    the membrane via the term $\pi \left(p_\mathrm{F} - p_\text{G}\right)$.
     At low pressure drops, the simulated gas flow-rates are nearly independent
     of pressure drop.
     
@@ -1681,102 +1709,36 @@ block operator is left for future work.
     \]
     Rearranging yields the result~\eqref{eq:93}.
 \end{proof}
-	    \begin{proof}[Continuity of $b$]
-	        \label{prf:cnt-b}
-	        Use the triangle and Cauchy{--}Schwarz inequalities.
-	    From~\eqref{eq:42},
-	    \[
-	        \left|b\left(q, \hat{w}\right)\right|
-	        \le \vect{u}\cdot\vect{v}
-	        \le \|\vect{u}\|_{\ell^2}\|\vect{v}\|_{\ell^2},
-	    \]
-	    where
-	    \[
-	        \begin{aligned}
-	        \vect{u} =& \left(\|P\|_{L^2}, \|S\|_{L^2}, \|V_g\|_{L^2}, \|V_s\|_{L^2}, |T|\right), \\
-	        \vect{v} =& \left(\|\hat{u}_g^\prime\|_{L^2}, \|\hat{u}_L^\prime\|_{L^2}, \|\hat{u}_g\|_{L^2}, \|\hat{u}_L\|_{L^2}, |\hat{u}_L\left(1\right)|\right).
-	        \end{aligned}
-	    \]
-	    Since $\|\vect{u}\|_{\ell^2} = \|q\|_Q$, $\|u\|_{L^2} \le \|u\|_{H^1}$ for all
-	    $u\in H^1\left(0, 1\right)$, and
-	    $|\hat{u}_L\left(1\right)| \le C_{tr}\|\hat{u}_L\|_{H^1}$ by Lemma~\ref{lem:trace},
-	    \[
-	        \|\vect{v}\|_{\ell^2}^2
-	        \le \|\hat{u}_g\|_{H^1}^2 + \left(1 + C_{tr}^2\right)\|\hat{u}_L\|_{H^1}^2
-	        \le \left(1 + C_{tr}^2\right)\|\hat{w}\|_W^2.
-	    \]
-	    Thus,
-	    \[
-	        \left|b\left(q, \hat{w}\right)\right|
-	        \le \sqrt{1 + C_{tr}^2}\|q\|_Q \|\hat{w}\|_W.
-	    \]
-	    \end{proof}
-	    
-	    \begin{proof}[Continuity of $a_k$ and $c_k$]
-	        \label{prf:cnt-ak}
-	    For continuity of $a_k$ we follow a procedure
-	    similar to~\ref{prf:cnt-b}. Using the Cauchy{--}Schwarz inequality,
-	    \[
-	        \lvert a_k\left(q, \hat{q}\right)\rvert
-	        \le \vect{u}_a \cdot \vect{v}_a
-	        \le \|\vect{u}_a\|_{\ell^2}\|\vect{v}_a\|_{\ell^2},
-	    \]
-	    where
-	    \[
-	        \vect{u}_a = \left(C_1 \|P\|_{L^2}, 
-	        C_2 \sqrt{\|P\|_{L^2}^2 + \|S\|_{L^2}^2 + \|V_g\|_{L^2}^2},
-	        C_3 \sqrt{\|V_g\|_{L^2}^2 + \|S\|_{L^2}^2  + \|V_s\|_{L^2}^2},
-	        C_4 |T|\right)
-	    \]
-	    where $C_1 \coloneqq \sqrt{\|\alpha_1^k\|_{\infty, (0, \varphi)}^2 + \|\alpha_6^k\|_{\infty, (0, \varphi)}^2}$,
-	    $C_2 \coloneqq \sqrt{\|\alpha_3^k\|_{\infty}^2 + \|\alpha_4^k\|_{\infty}^2 + \|\alpha_5^k\|_{\infty}^2}$,
-	    $C_3 \coloneqq \sqrt{\|\alpha_7^k\|_{\infty}^2 + \|\alpha_8^k\|_{\infty}^2 + \|\alpha_9^k\|_{\infty}^2}$,
-	    $C_4 \coloneqq \left|\alpha_{11}^k\right|$,
-	    and
-	    \[
-	        \vect{v}_a = \left(
-            \sqrt{\|\hat{p}\|_{L^2}^2 + \|\hat{s}\|_{L^2}^2},
-            \|\hat{v}_g\|_{L^2},
-            \|\hat{v}_s\|_{L^2},
-            |\hat{t}|
-        \right).
+\begin{proof}[Continuity of $b$]
+    \label{prf:cnt-b}
+    Use the triangle and Cauchy{--}Schwarz inequalities.
+    From~\eqref{eq:42},
+    \[
+        \left|b\left(q, \hat{w}\right)\right|
+        \le \vect{u}\cdot\vect{v}
+        \le \|\vect{u}\|_{\ell^2}\|\vect{v}\|_{\ell^2},
     \]
-    Similarly, it follows that
-	    \[
-	        a_k\left(q, \hat{q}\right) \le C_u \|q\|_Q \|\hat{q}\|_Q,
-	    \]
-	    where $C_u = \max\{C_1, C_2, C_3, C_4\}$.
-	    For the coupling form~$c_k$, the Cauchy{--}Schwarz inequality and
-	    Lemma~\ref{lem:trace} yield
-	    \[
-	        \begin{aligned}
-	        \left|c_k\left(\hat{q}, w\right)\right|
-	        \le& \|\hat{p}\|_{L^2}\|U_g^\prime\|_{L^2}
-	        + \|\hat{v}_g\|_{L^2}\|U_g\|_{L^2}
-	        + \|\hat{s}\|_{L^2}\|U_L^\prime\|_{L^2}
-	        + \|\hat{v}_s\|_{L^2}\|U_L\|_{L^2} \\
-	        &+ |\hat{t}|\left(
-	            |U_L\left(1\right)| + \left|\alpha_{10}^k\right|\,|U_g\left(1\right)|
-	        \right) \\
-	        \le& C_{c_k} \|\hat{q}\|_Q \|w\|_W,
-	        \end{aligned}
-	    \]
-	    for some constant $C_{c_k}>0$ depending only on
-	    $\alpha_{10}^k$ and $C_{tr}$.
-	    To show that $\ell_k \in Q^\prime$ and $g \in W^\prime$,
-	    we can find constants $C_{\ell_k}, C_g > 0$ such that
-	    \[
-	        |\ell_k\left(\hat{q}\right)| \le C_{\ell_k} \|\hat{q}\|_Q,
-        \quad
-        |g\left(\hat{w}\right)| \le C_g \|\hat{w}\|_W.
+    where
+    \[
+        \begin{aligned}
+        \vect{u} =& \left(\|P\|_{L^2}, \|S\|_{L^2}, \|V_\text{G}\|_{L^2}, \|V_\text{s}\|_{L^2}, |T|\right), \\
+        \vect{v} =& \left(\|\hat{u}_\text{N}^\prime\|_{L^2}, \|\hat{u}_\text{W}^\prime\|_{L^2}, \|\hat{u}_\text{N}\|_{L^2}, \|\hat{u}_\text{W}\|_{L^2}, |\hat{u}_\text{W}\left(1\right)|\right).
+        \end{aligned}
     \]
-    $C_{\ell_k}$ is found by assuming boundedness
-    of $\alpha_i^k$, $i=2,4,5,8, 11$,
-    as well as $P_g^wF\left(P^k\right) - \alpha_6^k P^k$,
-    and $C_g$ arises from the trace inequality,
-    Lemmae~\ref{lem:trace} and~\ref{lem:trace2}.
-	    \end{proof}
-
+    Since $\|\vect{u}\|_{\ell^2} = \|q\|_Q$, $\|u\|_{L^2} \le \|u\|_{H^1}$ for all
+    $u\in H^1\left(0, 1\right)$, and
+    $|\hat{u}_\text{W}\left(1\right)| \le C_{tr}\|\hat{u}_\text{W}\|_{H^1}$ by Lemma~\ref{lem:trace},
+    \[
+        \|\vect{v}\|_{\ell^2}^2
+        \le \|\hat{u}_\text{N}\|_{H^1}^2 + \left(1 + C_{tr}^2\right)\|\hat{u}_\text{W}\|_{H^1}^2
+        \le \left(1 + C_{tr}^2\right)\|\hat{w}\|_W^2.
+    \]
+    Thus,
+    \[
+        \left|b\left(q, \hat{w}\right)\right|
+        \le \sqrt{1 + C_{tr}^2}\|q\|_Q \|\hat{w}\|_W.
+    \]
+\end{proof}
 
 
 \begin{theorem}[Equivalence of the constraint equation and derivative identities]
@@ -1784,17 +1746,19 @@ Let $W:=H^1(0,1)^2$ and
 \[
 Q := [L^2(0,1)]^4 \times \mathbb{R}.
 \]
-Write $q=(P,S,V_g,V_s,T)\in Q$ and $w=(u_g,u_L)\in W$.
+Write $q=(P,S,V_\text{G},V_\text{s},T)\in Q$ and
+$w=(u_\text{N},u_\text{W})\in W$.
 Assume that $b:Q\times W\to \mathbb{R}$ and $g:W\to \mathbb{R}$ are given by
 \begin{align}
 b(q,\hat w)
-&= -(V_s,\hat u_L) + (S,\hat u_L') - T\,\hat u_L(1)
-   \;-\; (V_g,\hat u_g) + (P,\hat u_g'), \label{eq:84}\\
+&= -(V_\text{s},\hat u_\text{W}) + (S,\hat u_\text{W}') - T\,\hat u_\text{W}(1)
+   \;-\; (V_\text{G},\hat u_\text{N}) + (P,\hat u_\text{N}'), \label{eq:84}\\
 g(\hat w)
-&= -P_{\mathrm{in}}\,\hat u_g(0) + P_{\mathrm{out}}\,\hat u_g(1) - \hat u_L(0),
+&= -P_{\mathrm{in}}\,\hat u_\text{N}(0) + P_{\mathrm{out}}\,\hat u_\text{N}(1) - \hat u_\text{W}(0),
 \label{eq:85}
 \end{align}
-for all $\hat w=(\hat u_g,\hat u_L)\in W$, where $(\cdot,\cdot)$ denotes the $L^2(0,1)$ inner product.
+for all $\hat w=(\hat u_\text{N},\hat u_\text{W})\in W$, where
+$(\cdot,\cdot)$ denotes the $L^2(0,1)$ inner product.
 
 Suppose $q\in Q$ satisfies the constraint equation
 \begin{equation}
@@ -1806,7 +1770,7 @@ Then the following hold:
 \item The scalar variables $P,S$ belong to $H^1(0,1)$ and satisfy, in the sense of
 distributions on $(0,1)$,
 \begin{equation}
-V_g = -P',\qquad V_s = -S'. \label{eq:87}
+V_\text{G} = -P',\qquad V_\text{s} = -S'. \label{eq:87}
 \end{equation}
 
 \item The trace variable $T$ coincides with the boundary trace of $S$ at $y=1$:
@@ -1824,80 +1788,83 @@ in the trace sense.
 
 Conversely, if $P,S\in H^1(0,1)$ satisfy \eqref{eq:89} and one defines
 \[
-V_g:=-P',\qquad V_s:=-S',\qquad T:=S(1),
+V_\text{G}:=-P',\qquad V_\text{s}:=-S',\qquad T:=S(1),
 \]
-then $q=(P,S,V_g,V_s,T)\in Q$ satisfies \eqref{eq:86}.
+then $q=(P,S,V_\text{G},V_\text{s},T)\in Q$ satisfies \eqref{eq:86}.
 \end{theorem}
 
 \begin{proof}
-\textbf{Step 1: Recover $P\in H^1$ and $V_g=-P'$.}
-Fix an arbitrary test function $\hat u_g\in H^1(0,1)$ and choose
-$\hat w=(\hat u_g,0)\in W$ in \eqref{eq:86}. Using \eqref{eq:84}--\eqref{eq:85},
+\textbf{Step 1: Recover $P\in H^1$ and $V_\text{G}=-P'$.}
+Fix an arbitrary test function $\hat u_\text{N}\in H^1(0,1)$ and choose
+$\hat w=(\hat u_\text{N},0)\in W$ in \eqref{eq:86}. Using \eqref{eq:84}--\eqref{eq:85},
 \begin{equation}
--(V_g,\hat u_g) + (P,\hat u_g') = -P_{\mathrm{in}}\hat u_g(0) + P_{\mathrm{out}}\hat u_g(1)
-\qquad \forall \hat u_g\in H^1(0,1). \label{eq:90}
+-(V_\text{G},\hat u_\text{N}) + (P,\hat u_\text{N}')
+= -P_{\mathrm{in}}\hat u_\text{N}(0) + P_{\mathrm{out}}\hat u_\text{N}(1)
+\qquad \forall \hat u_\text{N}\in H^1(0,1). \label{eq:90}
 \end{equation}
-Restricting \eqref{eq:90} to $\hat u_g\in H_0^1(0,1)$ yields
+Restricting \eqref{eq:90} to $\hat u_\text{N}\in H_0^1(0,1)$ yields
 \[
-(P,\hat u_g') = (V_g,\hat u_g)\qquad \forall \hat u_g\in H_0^1(0,1).
+(P,\hat u_\text{N}') = (V_\text{G},\hat u_\text{N})
+\qquad \forall \hat u_\text{N}\in H_0^1(0,1).
 \]
 By definition of the distributional derivative, this implies $P\in H^1(0,1)$ and
-$-P'=V_g$ in $\mathcal D'(0,1)$, hence \eqref{eq:87}$_1$.
+$-P'=V_\text{G}$ in $\mathcal D'(0,1)$, hence \eqref{eq:87}$_1$.
 
 Moreover, since $P\in H^1(0,1)$ has well-defined traces at $0$ and $1$, integration
 by parts in \eqref{eq:90} gives
 \[
--(V_g,\hat u_g) + (P,\hat u_g')
-= -(-P',\hat u_g) + (P,\hat u_g')
-= P(1)\hat u_g(1) - P(0)\hat u_g(0),
+-(V_\text{G},\hat u_\text{N}) + (P,\hat u_\text{N}')
+= -(-P',\hat u_\text{N}) + (P,\hat u_\text{N}')
+= P(1)\hat u_\text{N}(1) - P(0)\hat u_\text{N}(0),
 \]
-and comparing with the right-hand side of \eqref{eq:90} yields $P(0)=P_{\mathrm{in}}$ and
-$P(1)=P_{\mathrm{out}}$.
+and comparing with the right-hand side of \eqref{eq:90} yields
+$P(0)=P_{\mathrm{in}}$ and $P(1)=P_{\mathrm{out}}$.
 
-\textbf{Step 2: Recover $S\in H^1$, $V_s=-S'$, and $T=S(1)$.}
-Fix an arbitrary test function $\hat u_L\in H^1(0,1)$ and choose $\hat w=(0,\hat u_L)\in W$
-in \eqref{eq:86}. Using \eqref{eq:84}--\eqref{eq:85},
+\textbf{Step 2: Recover $S\in H^1$, $V_\text{s}=-S'$, and $T=S(1)$.}
+Fix an arbitrary test function $\hat u_\text{W}\in H^1(0,1)$ and choose
+$\hat w=(0,\hat u_\text{W})\in W$ in \eqref{eq:86}. Using \eqref{eq:84}--\eqref{eq:85},
 \begin{equation}
--(V_s,\hat u_L) + (S,\hat u_L') - T\,\hat u_L(1) = -\hat u_L(0)
-\qquad \forall \hat u_L\in H^1(0,1). \label{eq:91}
+-(V_\text{s},\hat u_\text{W}) + (S,\hat u_\text{W}') - T\,\hat u_\text{W}(1) = -\hat u_\text{W}(0)
+\qquad \forall \hat u_\text{W}\in H^1(0,1). \label{eq:91}
 \end{equation}
-Restricting \eqref{eq:91} to $\hat u_L\in H_0^1(0,1)$ yields
+Restricting \eqref{eq:91} to $\hat u_\text{W}\in H_0^1(0,1)$ yields
 \[
-(S,\hat u_L') = (V_s,\hat u_L)\qquad \forall \hat u_L\in H_0^1(0,1),
+(S,\hat u_\text{W}') = (V_\text{s},\hat u_\text{W})
+\qquad \forall \hat u_\text{W}\in H_0^1(0,1),
 \]
-which implies $S\in H^1(0,1)$ and $-S'=V_s$ in $\mathcal D'(0,1)$, hence
+which implies $S\in H^1(0,1)$ and $-S'=V_\text{s}$ in $\mathcal D'(0,1)$, hence
 \eqref{eq:87}$_2$.
 
 Now $S\in H^1(0,1)$ has well-defined traces. Integrating by parts in the left-hand side of
-\eqref{eq:91} and using $V_s=-S'$ gives
+\eqref{eq:91} and using $V_\text{s}=-S'$ gives
 \[
--(V_s,\hat u_L) + (S,\hat u_L')
-= -(-S',\hat u_L) + (S,\hat u_L')
-= S(1)\hat u_L(1) - S(0)\hat u_L(0).
+-(V_\text{s},\hat u_\text{W}) + (S,\hat u_\text{W}')
+= -(-S',\hat u_\text{W}) + (S,\hat u_\text{W}')
+= S(1)\hat u_\text{W}(1) - S(0)\hat u_\text{W}(0).
 \]
 Substituting this into \eqref{eq:91} yields
 \[
-\big(S(1)-T\big)\hat u_L(1) - S(0)\hat u_L(0) = -\hat u_L(0)
-\qquad \forall \hat u_L\in H^1(0,1).
+\big(S(1)-T\big)\hat u_\text{W}(1) - S(0)\hat u_\text{W}(0) = -\hat u_\text{W}(0)
+\qquad \forall \hat u_\text{W}\in H^1(0,1).
 \]
-Choosing $\hat u_L$ with $\hat u_L(1)=0$ and $\hat u_L(0)\neq 0$ gives $S(0)=1$.
-Choosing $\hat u_L$ with $\hat u_L(0)=0$ and $\hat u_L(1)\neq 0$ gives $T=S(1)$.
+Choosing $\hat u_\text{W}$ with $\hat u_\text{W}(1)=0$ and $\hat u_\text{W}(0)\neq 0$ gives $S(0)=1$.
+Choosing $\hat u_\text{W}$ with $\hat u_\text{W}(0)=0$ and $\hat u_\text{W}(1)\neq 0$ gives $T=S(1)$.
 This proves \eqref{eq:88} and the remaining boundary condition in \eqref{eq:89}.
 
 \textbf{Step 3: Converse.}
 Assume $P,S\in H^1(0,1)$ satisfy \eqref{eq:89} and define
-$V_g=-P'$, $V_s=-S'$, and $T=S(1)$. Then for any $\hat w=(\hat u_g,\hat u_L)\in W$,
-integration by parts yields
+$V_\text{G}=-P'$, $V_\text{s}=-S'$, and $T=S(1)$. Then for any
+$\hat w=(\hat u_\text{N},\hat u_\text{W})\in W$, integration by parts yields
 \[
--(V_g,\hat u_g)+(P,\hat u_g')
-= P(1)\hat u_g(1)-P(0)\hat u_g(0)
-= -P_{\mathrm{in}}\hat u_g(0)+P_{\mathrm{out}}\hat u_g(1),
+-(V_\text{G},\hat u_\text{N})+(P,\hat u_\text{N}')
+= P(1)\hat u_\text{N}(1)-P(0)\hat u_\text{N}(0)
+= -P_{\mathrm{in}}\hat u_\text{N}(0)+P_{\mathrm{out}}\hat u_\text{N}(1),
 \]
 and similarly
 \[
--(V_s,\hat u_L)+(S,\hat u_L')-T\hat u_L(1)
-= -S(0)\hat u_L(0)
-= -\hat u_L(0),
+-(V_\text{s},\hat u_\text{W})+(S,\hat u_\text{W}')-T\hat u_\text{W}(1)
+= -S(0)\hat u_\text{W}(0)
+= -\hat u_\text{W}(0),
 \]
 so $b(q,\hat w)=g(\hat w)$ for all $\hat w\in W$, i.e. \eqref{eq:86} holds.
 \end{proof}

@@ -4,6 +4,7 @@
 \usepackage[margin=1in]{geometry}
 
 \newtheorem{proposition}{Proposition}
+\newtheorem{theorem}[proposition]{Theorem}
 \newtheorem{remark}{Remark}
 
 \newcommand{\vect}[1]{\boldsymbol{#1}}
@@ -25,8 +26,14 @@ system so that the principal second-order part of the gas equation involves
 only the gas pressure $P$, while the principal second-order part of the water
 equation involves only one transformed scalar potential. The resulting
 variable is closer in spirit to the global-pressure/Kirchhoff ideas used in
-\cite{Amaziane2010,Amaziane2014} than to a pure saturation
-reparametrization, even though it is built from a saturation integral.
+\cite{Amaziane2010,Amaziane2014} than to a pure saturation reparametrization,
+even though it is built from a saturation integral. The note first derives
+the equivalent transformed strong form, then presents a continuous
+mixed-expanded formulation, a small-data continuous well-posedness theorem
+under explicit regularity assumptions, and the corresponding
+Raviart--Thomas discretization. The intent is to keep the material in a form
+that can later be folded into a separate two-dimensional theory-and-numerics
+paper.
 
 \section{Original Scaled 2D Problem}
 
@@ -69,7 +76,9 @@ saturation $S = S(X,Y)$. The nitrogen and water molar fluxes satisfy
 \end{subequations}
 Here
 \[
-    F_N(P) = 1 - (P - P_\text{G}^\text{w}),
+    P_+ := 1 + P_\text{G}^\text{w},
+    \qquad
+    F_N(P) = P_+ - P,
     \qquad
     \Lambda_\text{G}^\mathrm{N}(P,S)
     = (P - P_\text{G}^\text{w})\lambda_\text{G}(S),
@@ -151,9 +160,23 @@ Then
 \[
     \Phi'(S) = \frac{D(S)}{\Lambda_\text{W}(S)} > 0,
 \]
-so $\Phi$ is strictly increasing and therefore invertible on its range. Let
+so $\Phi$ is strictly increasing and therefore invertible on its range.
+To retain the inlet condition $S=1$, we assume in addition that
+$D/\Lambda_\text{W}$ is integrable near $S=1$, so that $\Phi$ extends
+continuously to $S=1$ with
 \[
-    \Psi := \Phi^{-1}.
+    \Phi(1)=0.
+\]
+Let
+\[
+    \Psi
+    :=
+    \Phi^{-1}
+\]
+on the interior range of $\Phi$, and extend it continuously to the endpoint
+$0$ so that
+\[
+    \Psi(0)=1.
 \]
 We introduce the transformed pressure-like variable
 \begin{equation}
@@ -233,7 +256,7 @@ The bulk water equation follows immediately from \eqref{eq:water-flux} and
 $S = \Psi(\Pi-P)$ is substituted into the coefficient
 $\Lambda_\text{G}^\mathrm{N}(P,S)$.
 
-At the inlet, $S=1$ and \eqref{eq:Phi} gives $\Phi(1)=0$, so
+At the inlet, $S=1$ and the endpoint normalization gives $\Phi(1)=0$, so
 $\Pi = P + \Phi(1) = P_\text{in}$.
 
 On $\Gamma_\text{wall}$, the no-flux conditions read
@@ -259,109 +282,69 @@ which implies
 \[
     \mat{K}\nabla(\Pi-P)\cdot \vect{n} = 0.
 \]
-The converse direction is the same argument in reverse.
+Conversely, if $(P,\Pi)$ solves \eqref{eq:transformed}, then on
+$\Gamma_\text{in}$ we have $\Pi-P=0$, hence
+$S=\Psi(\Pi-P)=\Psi(0)=1$. The remaining identities follow by reversing the
+same calculations.
 \end{proof}
 
-\section{Principal Second-Order Structure}
+\section{Continuous Mixed-Expanded Formulation}
 
-Because $\mat{K}$ is constant, the transformed system has the explicit
-second-order form
-\begin{equation}
-\label{eq:expanded-gas}
-    -\Lambda_\text{G}^\mathrm{N}(P,S)\mat{K}:\nabla^2 P
-    -
-    \nabla\Lambda_\text{G}^\mathrm{N}(P,S)\cdot\mat{K}\nabla P
-    =
-    \mathbf{1}_{\{Y \le \varphi\}} F_N(P),
-\end{equation}
-and
-\begin{equation}
-\label{eq:expanded-water}
-    -\Lambda_\text{W}(S)\mat{K}:\nabla^2 \Pi
-    -
-    \nabla\Lambda_\text{W}(S)\cdot\mat{K}\nabla \Pi
-    =
-    0,
-\end{equation}
-with $S = \Psi(\Pi-P)$. Moreover,
+The transformed strong form suggests a mixed-expanded formulation in which
+each phase flux depends on only one expanded gradient variable. Define the
+transformed saturation and mobilities by
 \[
-    \nabla S
-    =
-    \Psi'(\Pi-P)(\nabla \Pi - \nabla P).
-\]
-Hence:
-\begin{itemize}
-    \item the gas equation contains only the Hessian of $P$;
-    \item the water equation contains only the Hessian of $\Pi$;
-    \item the coupling survives only through lower-order nonlinear
-    coefficients involving $S = \Psi(\Pi-P)$ and
-    $\nabla S = \Psi'(\Pi-P)(\nabla \Pi - \nabla P)$.
-\end{itemize}
-This is the precise sense in which the mixed second derivatives have been
-removed.
-
-\section{A Mixed-Expanded Formulation for the Transformed System}
-
-The transformed strong form also suggests a natural mixed-expanded
-discretization in which each phase flux depends on only one expanded
-gradient variable. Let $\mathcal{T}_h$ be a conforming affine triangular
-mesh of $\Omega$ whose boundary resolves $\Gamma_\text{in}$,
-$\Gamma_\text{out}$, and $\Gamma_\text{wall}$, and let
-$\mathcal{E}_h^\text{out}$ denote the outlet edges.
-Define
-\[
-    \mathrm{RT}_d(\mathcal{T}_h)
-    =
-    \left\{
-        \vect{v}_h \in H(\divop;\Omega) :
-        \vect{v}_h|_K \in \mathrm{RT}_d(K)
-        \quad \forall K \in \mathcal{T}_h
-    \right\},
+    S_\Psi(P,\Pi) := \Psi(\Pi-P),
 \]
 \[
-    \mathcal{X}_d(\mathcal{T}_h)
-    =
-    \left\{
-        v_h \in L^2(\Omega) :
-        v_h|_K \in \mathcal{P}_d(K)
-        \quad \forall K \in \mathcal{T}_h
-    \right\},
-\]
-\[
-    \mathrm{RT}_d^{\mathrm{wall}}(\mathcal{T}_h)
-    =
-    \left\{
-        \vect{v}_h \in \mathrm{RT}_d(\mathcal{T}_h) :
-        \vect{v}_h \cdot \vect{n} = 0
-        \text{ on } \Gamma_\text{wall}
-    \right\},
-\]
-and
-\[
-    \mathcal{M}_d(\mathcal{E}_h^\text{out})
-    =
-    \left\{
-        \mu_h \in L^2(\Gamma_\text{out}) :
-        \mu_h|_E \in \mathcal{P}_d(E)
-        \quad \forall E \in \mathcal{E}_h^\text{out}
-    \right\}.
-\]
-We then take
-\[
-    W_h
-    =
-    \left[\mathrm{RT}_d^{\mathrm{wall}}(\mathcal{T}_h)\right]^2,
+    \widehat{\Lambda}_\text{G}(P,\Pi)
+    :=
+    \Lambda_\text{G}^\mathrm{N}\bigl(P,S_\Psi(P,\Pi)\bigr),
     \qquad
-    Q_h^\Pi
-    =
-    \mathcal{X}_d(\mathcal{T}_h)
-    \times \mathcal{X}_d(\mathcal{T}_h)
-    \times \left[\mathcal{X}_d(\mathcal{T}_h)\right]^2
-    \times \left[\mathcal{X}_d(\mathcal{T}_h)\right]^2
-    \times \mathcal{M}_d(\mathcal{E}_h^\text{out}),
+    \widehat{\Lambda}_\text{W}(P,\Pi)
+    :=
+    \Lambda_\text{W}\bigl(S_\Psi(P,\Pi)\bigr).
 \]
-and, following the notation of the one-dimensional manuscript, we write
-generic elements as
+On $\Gamma_\text{out}$ we have $P=P_\text{out}$, so an outlet trace variable
+$\Theta$ determines the outlet saturation
+\[
+    S_{\Psi,\text{out}}(\Theta)
+    :=
+    \Psi(\Theta-P_\text{out}),
+\]
+and hence the transformed outlet ratio
+\[
+    \rho_\Psi(\Theta)
+    :=
+    \frac{\Lambda_\text{W}\bigl(S_{\Psi,\text{out}}(\Theta)\bigr)}
+    {\Lambda_\text{G}^\mathrm{N}\bigl(P_\text{out},
+    S_{\Psi,\text{out}}(\Theta)\bigr)}.
+\]
+
+For the continuous formulation, define
+\[
+    M
+    :=
+    H^{1/2}_{00}(\Gamma_\text{out}),
+    \qquad
+    H^{\mathrm{wall}}(\divop;\Omega)
+    :=
+    \left\{
+        \vect{u}\in H(\divop;\Omega) :
+        \vect{u}\cdot \vect{n}=0 \text{ on }\Gamma_\text{wall}
+    \right\},
+\]
+\[
+    W
+    :=
+    \left[H^{\mathrm{wall}}(\divop;\Omega)\right]^2,
+    \qquad
+    Q^\Pi
+    :=
+    L^2(\Omega)\times L^2(\Omega)\times \left[L^2(\Omega)\right]^2
+    \times \left[L^2(\Omega)\right]^2 \times M.
+\]
+We write generic elements as
 \[
     w
     =
@@ -376,9 +359,8 @@ generic elements as
         \widehat{\vect{u}}_\text{N},\,
         \widehat{\vect{u}}_\text{W}
     \right)
-    \in W_h,
+    \in W,
 \]
-and
 \[
     q
     =
@@ -399,42 +381,50 @@ and
         \widehat{\vect{v}}_\Pi,\,
         \widehat{\theta}
     \right)
-    \in Q_h^\Pi.
+    \in Q^\Pi.
 \]
-Here $\vect{V}_P$ and $\vect{V}_\Pi$ approximate
-$-\nabla P$ and $-\nabla \Pi$, respectively, while
-$\Theta$ represents the outlet trace of $\Pi$.
+Here $\vect{V}_P$ and $\vect{V}_\Pi$ represent $-\nabla P$ and $-\nabla \Pi$,
+while $\Theta$ represents the outlet trace of $\Pi$.
 
-Define the transformed saturation and mobilities by
+\begin{remark}
+The inlet condition for $\Pi$ is not an independent second pressure datum.
+It encodes the original saturation condition through the endpoint identity
+$\Psi(0)=1$: if $P=\Pi=P_\text{in}$ on $\Gamma_\text{in}$, then
+$S=\Psi(\Pi-P)=1$ there. Without this endpoint extension, the transformed
+problem would only be an interior reformulation and would indeed lose the
+information $S=1$ at the inlet.
+\end{remark}
+
+\begin{remark}
+For the van Genuchten--Mualem law used in the main manuscript, this endpoint
+extension is compatible with the constitutive asymptotics. Indeed,
+$\lambda_\text{L}(S)\to 1$ and $\Lambda_\text{W}(S)\to \nu>0$ as
+$S\to 1^-$, while $-p_\text{c}'(S)\sim C(1-S)^{-m}$ with $0<m<1$, so
+$D(S)/\Lambda_\text{W}(S)\sim C(1-S)^{-m}$ is integrable near $S=1$.
+\end{remark}
+
+We equip these spaces with the product norms
 \[
-    S_\Psi(P,\Pi) := \Psi(\Pi-P),
+    \|w\|_W^2
+    :=
+    \|\vect{N}_\text{N}\|_{H(\divop;\Omega)}^2
+    + \|\vect{N}_\text{W}\|_{H(\divop;\Omega)}^2,
 \]
 \[
-    \widehat{\Lambda}_\text{G}(P,\Pi)
+    \|q\|_{Q^\Pi}^2
     :=
-    \Lambda_\text{G}^\mathrm{N}\bigl(P,S_\Psi(P,\Pi)\bigr),
-    \qquad
-    \widehat{\Lambda}_\text{W}(P,\Pi)
-    :=
-    \Lambda_\text{W}\bigl(S_\Psi(P,\Pi)\bigr).
+    \|P\|_{L^2(\Omega)}^2
+    + \|\Pi\|_{L^2(\Omega)}^2
+    + \|\vect{V}_P\|_{L^2(\Omega)}^2
+    + \|\vect{V}_\Pi\|_{L^2(\Omega)}^2
+    + \|\Theta\|_{M}^2.
 \]
-On $\Gamma_\text{out}$ we have $P=P_\text{out}$, so the outlet trace
-variable $\Theta$ determines the outlet saturation
-\[
-    S_{\Psi,\text{out}}(\Theta)
-    :=
-    \Psi(\Theta-P_\text{out}),
-\]
-and hence the transformed outlet ratio
-\[
-    \rho_\Psi(\Theta)
-    :=
-    \frac{\Lambda_\text{W}\bigl(S_{\Psi,\text{out}}(\Theta)\bigr)}
-    {\Lambda_\text{G}^\mathrm{N}\bigl(P_\text{out},
-    S_{\Psi,\text{out}}(\Theta)\bigr)}.
-\]
-Let $(\cdot,\cdot)$ denote the $L^2(\Omega)$ pairing and
-$\langle \cdot,\cdot\rangle_\Gamma$ the $L^2(\Gamma)$ pairing.
+Let $(\cdot,\cdot)$ denote the $L^2(\Omega)$ pairing. On
+$\Gamma_\text{out}$, let $\langle \cdot,\cdot\rangle_{\Gamma_\text{out}}$
+denote the duality pairing between $M$ and $M'$. On
+$\Gamma_\text{in}\cup\Gamma_\text{out}$, we use the same bracket notation for
+the pairing of boundary data with the normal traces of $H(\divop)$ fields.
+
 The derivative constraints and Dirichlet data are encoded by
 \begin{equation}
 \label{eq:transformed-saddle-b}
@@ -466,15 +456,17 @@ together with
         P_\text{in},\widehat{\vect{u}}_\text{W}\cdot\vect{n}
     \right\rangle_{\Gamma_\text{in}}.
 \]
-The balance, constitutive, and outlet-coupling terms are gathered in the
+On admissible states for which $S_\Psi(P,\Pi)$ and
+$S_{\Psi,\text{out}}(\Theta)$ stay in a compact subinterval of $(0,1)$, the
+balance, constitutive, and outlet-coupling terms are gathered in the
 semilinear form
 \begin{equation}
 \label{eq:transformed-A}
     \begin{aligned}
     \mathcal{A}\left(q,w;\widehat{q}\right)
     \coloneqq&
-    - \left(
-        \mathbf{1}_{\{Y \le \varphi\}}F_N(P),
+    \left(
+        \mathbf{1}_{\{Y \le \varphi\}}P,
         \widehat{p}
     \right)
     + \left(
@@ -492,14 +484,18 @@ semilinear form
     \end{aligned}
 \end{equation}
 With these definitions, the nonlinear transformed problem takes the
-standard mixed saddle-point form: find
-$\left(q,w\right)\in Q_h^\Pi\times W_h$ such that
+continuous mixed saddle-point form: find
+$\left(q,w\right)\in Q^\Pi\times W$ such that
 \begin{subequations}
 \label{eq:transformed-mixed}
 \begin{align}
     \mathcal{A}\left(q,w;\widehat{q}\right)
     + b\left(\widehat{q},w\right)
-    &= 0,
+    &=
+    \left(
+        \mathbf{1}_{\{Y \le \varphi\}}P_+,
+        \widehat{p}
+    \right),
     \label{eq:transformed-mixed-a}
     \\
     b\left(q,\widehat{w}\right)
@@ -507,33 +503,23 @@ $\left(q,w\right)\in Q_h^\Pi\times W_h$ such that
     \label{eq:transformed-mixed-b}
 \end{align}
 \end{subequations}
-for all $\left(\widehat{q},\widehat{w}\right)\in Q_h^\Pi\times W_h$.
+for all $\left(\widehat{q},\widehat{w}\right)\in Q^\Pi\times W$.
 
 \begin{remark}
-This formulation has the same mixed-expanded flavor as the current memo
-discretization, but the constitutive laws are cleaner:
+The constitutive laws become
 \[
-    \vect{N}_{\text{N},h}
+    \vect{N}_\text{N}
     =
-    \widehat{\Lambda}_\text{G}(P_h,\Pi_h)\mat{K}\vect{V}_{P,h},
+    \widehat{\Lambda}_\text{G}(P,\Pi)\mat{K}\vect{V}_P,
     \qquad
-    \vect{N}_{\text{W},h}
+    \vect{N}_\text{W}
     =
-    \widehat{\Lambda}_\text{W}(P_h,\Pi_h)\mat{K}\vect{V}_{\Pi,h}.
+    \widehat{\Lambda}_\text{W}(P,\Pi)\mat{K}\vect{V}_\Pi.
 \]
-Each phase flux depends on only one expanded gradient variable.
-The former mixed constitutive term
-$\Lambda_\text{W}(S)\vect{V}_\text{G} + D(S)\vect{V}_\text{s}$
-is replaced by the single transformed term
-$\widehat{\Lambda}_\text{W}(P,\Pi)\vect{V}_\Pi$.
-Because $\vect{V}_{P,h}$ and $\vect{V}_{\Pi,h}$ now live in
-$[\mathcal{X}_d(\mathcal{T}_h)]^2$, the outlet coupling is imposed through
-the physical fluxes $\vect{N}_{\text{N},h}\cdot\vect{n}$ and
-$\vect{N}_{\text{W},h}\cdot\vect{n}$ rather than through the normal traces
-of the expanded gradients, and it appears in
-\eqref{eq:transformed-A} through the nonlinear trace term
-$\langle \widehat{\theta},
-\rho_\Psi(\Theta)\vect{N}_\text{N}\cdot\vect{n}\rangle_{\Gamma_\text{out}}$.
+Each phase flux therefore depends on only one expanded gradient variable.
+The former mixed water constitutive term
+$\Lambda_\text{W}(S)\nabla P + D(S)\nabla S$ is replaced by the single
+transformed term $\widehat{\Lambda}_\text{W}(P,\Pi)\nabla \Pi$.
 \end{remark}
 
 \begin{remark}
@@ -544,52 +530,7 @@ $\Psi$ and $\Psi'$, but not of $\Psi''$, provided the constitutive
 equations are kept in mixed-expanded first-order form.
 \end{remark}
 
-\section{Continuous Mixed Setting and Conditional Well-Posedness}
-
-The mixed system \eqref{eq:transformed-mixed} also suggests a natural
-continuous counterpart. Define
-\[
-    M
-    :=
-    H^{1/2}_{00}(\Gamma_\text{out}),
-    \qquad
-    H^{\mathrm{wall}}(\divop;\Omega)
-    :=
-    \left\{
-        \vect{u}\in H(\divop;\Omega) :
-        \vect{u}\cdot \vect{n}=0 \text{ on }\Gamma_\text{wall}
-    \right\},
-\]
-and
-\[
-    W
-    :=
-    \left[H^{\mathrm{wall}}(\divop;\Omega)\right]^2,
-    \qquad
-    Q^\Pi
-    :=
-    L^2(\Omega)\times L^2(\Omega)\times \left[L^2(\Omega)\right]^2
-    \times \left[L^2(\Omega)\right]^2 \times M.
-\]
-We equip these spaces with the product norms
-\[
-    \|w\|_W^2
-    :=
-    \|\vect{N}_\text{N}\|_{H(\divop;\Omega)}^2
-    + \|\vect{N}_\text{W}\|_{H(\divop;\Omega)}^2,
-\]
-\[
-    \|q\|_{Q^\Pi}^2
-    :=
-    \|P\|_{L^2(\Omega)}^2
-    + \|\Pi\|_{L^2(\Omega)}^2
-    + \|\vect{V}_P\|_{L^2(\Omega)}^2
-    + \|\vect{V}_\Pi\|_{L^2(\Omega)}^2
-    + \|\Theta\|_{M}^2.
-\]
-The form $b$ from \eqref{eq:transformed-saddle-b} extends to
-$Q^\Pi\times W$ by interpreting the outlet term in the duality pairing
-between $M$ and $M'$.
+\section{Continuous Constraint Theory}
 
 \begin{proposition}[Continuous inf-sup for the constraint form]
 \label{prop:continuous-b}
@@ -685,14 +626,17 @@ and define the homogeneous spaces
         \pi=0 \text{ on }\Gamma_\text{in}
     \right\}.
 \]
-Standard distribution and trace arguments show that if
-$q\in Q^\Pi$ satisfies
+
+\begin{proposition}[Constraint characterization]
+\label{prop:continuous-constraint}
+Let
+$q=(P,\Pi,\vect{V}_P,\vect{V}_\Pi,\Theta)\in Q^\Pi$ satisfy
 \[
     b(q,\widehat{w}) = g(\widehat{w})
     \qquad
-    \forall \widehat{w}\in W,
+    \forall \widehat{w}\in W.
 \]
-then
+Then
 \[
     P\in P_D + X_P,
     \qquad
@@ -704,7 +648,22 @@ then
     \qquad
     \Theta = \Pi|_{\Gamma_\text{out}}.
 \]
-Thus the constraint equation identifies an affine copy of
+Conversely, every pair
+$(P,\Pi)\in (P_D+X_P)\times(\Pi_D+X_\Pi)$ determines a unique
+$q\in Q^\Pi$ with these identities, and that $q$ satisfies the same
+constraint equation.
+\end{proposition}
+
+\begin{proof}
+Testing first with compactly supported smooth fields identifies
+$\vect{V}_P=-\nabla P$ and $\vect{V}_\Pi=-\nabla \Pi$ in the distributional
+sense, hence in $L^2(\Omega)$. Standard Green identities for $H(\divop)$
+fields then recover the boundary data for $P$ and $\Pi$ together with the
+trace relation $\Theta=\Pi|_{\Gamma_\text{out}}$. The converse is the same
+integration-by-parts argument in reverse.
+\end{proof}
+Proposition~\ref{prop:continuous-constraint} identifies the constraint
+equation with an affine copy of
 $(P_D+X_P)\times(\Pi_D+X_\Pi)$ inside $Q^\Pi$. On that affine set the natural
 continuous norm is therefore equivalent to
 \[
@@ -715,140 +674,548 @@ continuous norm is therefore equivalent to
 \]
 because each variable carries a nonempty Dirichlet boundary portion.
 
-\begin{proposition}[Conditional continuous well-posedness]
-\label{prop:continuous-wellposed}
-Assume:
-\begin{itemize}
-    \item $\mat{K}$ is symmetric and uniformly positive definite;
-    \item there exist constants $0<s_*<s^*<1$ and $\delta_P>0$, and a
-    nonempty closed convex set
-    \[
-        \mathcal{K}
-        \subset
-        (P_D+X_P)\times(\Pi_D+X_\Pi),
-    \]
-    such that every $(P,\Pi)\in\mathcal{K}$ satisfies
-    \[
-        s_* \le \Psi(\Pi-P) \le s^*
-        \quad\text{and}\quad
-        P-P_\text{G}^\text{w}\ge \delta_P
-        \qquad \text{a.e. in }\Omega;
-    \]
-    \item $F_N$ is continuous with at most linear growth, and the mobility maps
-    $\lambda_\text{G}$ and $\lambda_\text{L}$ are continuous on $[s_*,s^*]$.
-\end{itemize}
-Then the composed coefficient maps
+It is convenient to write
 \[
-    \widehat{\Lambda}_\text{G}(P,\Pi)
-    =
-    \Lambda_\text{G}^\mathrm{N}\bigl(P,\Psi(\Pi-P)\bigr),
+    \mathbb{X}
+    :=
+    (P_D+X_P)\times(\Pi_D+X_\Pi),
     \qquad
-    \widehat{\Lambda}_\text{W}(P,\Pi)
-    =
-    \Lambda_\text{W}\bigl(\Psi(\Pi-P)\bigr)
+    U_D := (P_D,\Pi_D),
 \]
-are bounded and uniformly positive on $\mathcal{K}$. Consequently the
-principal part of the transformed system is uniformly elliptic on
-$X_P\times X_\Pi$, and the continuous transformed problem associated with
-\eqref{eq:transformed-mixed} admits at least one weak solution in
-$\mathcal{K}$.
+and to identify each $U=(P,\Pi)\in \mathbb{X}$ with the unique constrained
+mixed state
+\[
+    q(U)
+    :=
+    \left(
+        P,\,
+        \Pi,\,
+        -\nabla P,\,
+        -\nabla \Pi,\,
+        \Pi|_{\Gamma_\text{out}}
+    \right)
+    \in Q^\Pi.
+\]
+For a frozen state $U^\sharp=(P^\sharp,\Pi^\sharp)\in \mathbb{X}$, define
+\[
+    \lambda_\text{G}^\sharp
+    :=
+    \widehat{\Lambda}_\text{G}(P^\sharp,\Pi^\sharp),
+    \qquad
+    \lambda_\text{W}^\sharp
+    :=
+    \widehat{\Lambda}_\text{W}(P^\sharp,\Pi^\sharp),
+\]
+\[
+    \rho^\sharp
+    :=
+    \rho_\Psi\bigl(\Pi^\sharp|_{\Gamma_\text{out}}\bigr).
+\]
+We also freeze the semilinear form \eqref{eq:transformed-A} by setting
+\[
+    \begin{aligned}
+    \mathcal{A}^\sharp\left(q,w;\widehat{q}\right)
+    \coloneqq&
+    \left(
+        \mathbf{1}_{\{Y \le \varphi\}}P,
+        \widehat{p}
+    \right)
+    + \left(
+        \lambda_\text{G}^\sharp\mat{K}\vect{V}_P,
+        \widehat{\vect{v}}_P
+    \right) \\
+    &+ \left(
+        \lambda_\text{W}^\sharp\mat{K}\vect{V}_\Pi,
+        \widehat{\vect{v}}_\Pi
+    \right)
+    + \left\langle
+        \widehat{\theta},
+        \rho^\sharp \gamma_n^\text{out}(\vect{N}_\text{N})
+    \right\rangle_{\Gamma_\text{out}},
+    \end{aligned}
+\]
+where
+\[
+    \gamma_n^\text{out} :
+    H^{\mathrm{wall}}(\divop;\Omega)
+    \to
+    M'
+\]
+is the outlet normal-trace map.
 
-If, in addition, the reduced operator on $\mathcal{K}$ is strongly monotone in
-the norm $\|\cdot\|_X$, then that weak solution is unique and depends
-continuously on the data. One sufficient regime is that the induced
-coefficient maps are Lipschitz on $\mathcal{K}$ and that their Lipschitz
-variation is small compared with the ellipticity margin.
+\begin{proposition}[Frozen continuous solve]
+\label{prop:continuous-frozen}
+Assume $\mat{K}$ is symmetric and uniformly positive definite. Let
+$\mathcal{K}\subset \mathbb{X}$ be nonempty and suppose there exist constants
+$0<s_*<s^*<1$ and $\delta_P>0$ such that every
+$U^\sharp=(P^\sharp,\Pi^\sharp)\in \mathcal{K}$ satisfies
+\[
+    s_* \le \Psi(\Pi^\sharp-P^\sharp) \le s^*
+    \qquad \text{a.e. in }\Omega,
+\]
+\[
+    s_*
+    \le
+    S_{\Psi,\text{out}}\bigl(\Pi^\sharp|_{\Gamma_\text{out}}\bigr)
+    \le
+    s^*
+    \qquad \text{a.e. on }\Gamma_\text{out},
+\]
+and
+\[
+    P^\sharp-P_\text{G}^\text{w}\ge \delta_P
+    \qquad \text{a.e. in }\Omega.
+\]
+Assume also that $\Psi$, $\lambda_\text{G}$, and $\lambda_\text{L}$ are
+continuous on the corresponding admissible ranges.
+
+Then for every $U^\sharp\in \mathcal{K}$ there exists a unique
+$T(U^\sharp)=(P,\Pi)\in \mathbb{X}$ such that
+\begin{equation}
+\label{eq:frozen-P}
+    \left(
+        \lambda_\text{G}^\sharp\mat{K}\nabla P,
+        \nabla p
+    \right)
+    +
+    \left(
+        \mathbf{1}_{\{Y \le \varphi\}}P,
+        p
+    \right)
+    =
+    \left(
+        \mathbf{1}_{\{Y \le \varphi\}}P_+,
+        p
+    \right)
+    \qquad
+    \forall p\in X_P,
+\end{equation}
+and, writing
+\[
+    \vect{N}_\text{N}
+    :=
+    -\lambda_\text{G}^\sharp\mat{K}\nabla P,
+\]
+the second component solves
+\begin{equation}
+\label{eq:frozen-Pi}
+    \left(
+        \lambda_\text{W}^\sharp\mat{K}\nabla \Pi,
+        \nabla \pi
+    \right)
+    =
+    \left\langle
+        \rho^\sharp \gamma_n^\text{out}(\vect{N}_\text{N}),
+        \pi|_{\Gamma_\text{out}}
+    \right\rangle_{\Gamma_\text{out}}
+    \qquad
+    \forall \pi\in X_\Pi.
+\end{equation}
+If we then define
+\[
+    \vect{N}_\text{W}
+    :=
+    -\lambda_\text{W}^\sharp\mat{K}\nabla \Pi,
+\]
+the pair
+\[
+    q=q\bigl(T(U^\sharp)\bigr),
+    \qquad
+    w=(\vect{N}_\text{N},\vect{N}_\text{W})
+\]
+is the unique solution of the frozen mixed problem
+\[
+    \mathcal{A}^\sharp\left(q,w;\widehat{q}\right)
+    + b\left(\widehat{q},w\right)
+    =
+    \left(
+        \mathbf{1}_{\{Y \le \varphi\}}P_+,
+        \widehat{p}
+    \right),
+    \qquad
+    b\left(q,\widehat{w}\right)
+    = g\left(\widehat{w}\right),
+\]
+for all $(\widehat{q},\widehat{w})\in Q^\Pi\times W$.
+Moreover there exists a constant $C_\mathrm{fr}>0$, depending only on the
+ellipticity bounds, the trace constants, and $\Omega$, such that
+\[
+    \|T(U^\sharp)-U_D\|_X + \|w\|_W
+    \le
+    C_\mathrm{fr}
+    \left(
+        |P_+|
+        + \|P_D\|_{H^1(\Omega)}
+        + \|\Pi_D\|_{H^1(\Omega)}
+    \right).
+\]
 \end{proposition}
 
 \begin{proof}
-The admissible-set hypothesis implies the uniform bounds
+The admissibility assumptions imply uniform positive lower and upper bounds
+for $\lambda_\text{G}^\sharp$, $\lambda_\text{W}^\sharp$, and $\rho^\sharp$.
+Hence the bilinear form in \eqref{eq:frozen-P} is bounded and coercive on
+$X_P$, while the right-hand side
+$p\mapsto \left(\mathbf{1}_{\{Y \le \varphi\}}P_+,p\right)$ is bounded on
+$X_P$. The Lax--Milgram lemma yields a unique $P\in P_D+X_P$ satisfying
+\eqref{eq:frozen-P}. Testing with $p=P-P_D$ gives the energy estimate
 \[
-    0 < \underline{\lambda}_\text{G}
+    \|P-P_D\|_{H^1(\Omega)}
     \le
-    \widehat{\Lambda}_\text{G}(P,\Pi)
-    \le
-    \overline{\lambda}_\text{G},
-    \qquad
-    0 < \underline{\lambda}_\text{W}
-    \le
-    \widehat{\Lambda}_\text{W}(P,\Pi)
-    \le
-    \overline{\lambda}_\text{W},
+    C\left(
+        |P_+|
+        + \|P_D\|_{H^1(\Omega)}
+    \right).
 \]
-for every $(P,\Pi)\in\mathcal{K}$, and therefore
-\[
-    \widehat{\Lambda}_\text{G}(P,\Pi)\mat{K}\xi\cdot\xi
-    \ge
-    \underline{\lambda}_\text{G}k_*|\xi|^2,
-    \qquad
-    \widehat{\Lambda}_\text{W}(P,\Pi)\mat{K}\xi\cdot\xi
-    \ge
-    \underline{\lambda}_\text{W}k_*|\xi|^2,
-\]
-where $k_*>0$ is the smallest eigenvalue of $\mat{K}$.
-The constraint characterization above identifies the mixed constraint equation
-with an affine $H^1$ setting, so the transformed problem reduces to a semilinear
-elliptic system in the variables $(P,\Pi)$ with lower-order coupling through
-$S=\Psi(\Pi-P)$ and the outlet trace relation.
+The flux $\vect{N}_\text{N}=-\lambda_\text{G}^\sharp\mat{K}\nabla P$ belongs to
+$L^2(\Omega)^2$, and \eqref{eq:frozen-P} implies
+$\divop \vect{N}_\text{N}
+=\mathbf{1}_{\{Y \le \varphi\}}(P_+-P)$ in $L^2(\Omega)$, so
+$\vect{N}_\text{N}\in H(\divop;\Omega)$. The weak formulation also recovers
+the natural wall condition $\vect{N}_\text{N}\cdot\vect{n}=0$ on
+$\Gamma_\text{wall}$, so $\vect{N}_\text{N}\in H^{\mathrm{wall}}(\divop;\Omega)$
+and $\gamma_n^\text{out}(\vect{N}_\text{N})\in M'$ is well defined.
 
-On bounded subsets of $\mathcal{K}$, the coefficient update is continuous in
-the $L^2$ topology, while the embedding
-$H^1(\Omega)\hookrightarrow L^2(\Omega)$ is compact. Standard existence
-arguments for semilinear uniformly elliptic systems, for example via
-Schauder's fixed-point theorem or the pseudomonotone-operator framework,
-therefore yield at least one weak solution in $\mathcal{K}$.
+The right-hand side of \eqref{eq:frozen-Pi} is therefore bounded on $X_\Pi$
+by the continuity of the outlet trace map $X_\Pi\to M$, and the left-hand
+side is again coercive. A second application of Lax--Milgram gives a unique
+$\Pi\in \Pi_D+X_\Pi$. Writing $\vect{N}_\text{W}
+=-\lambda_\text{W}^\sharp\mat{K}\nabla \Pi$, one obtains
+$\vect{N}_\text{W}\in H^{\mathrm{wall}}(\divop;\Omega)$ with
+$\divop \vect{N}_\text{W}=0$ in $\Omega$ and
+$\gamma_n^\text{out}(\vect{N}_\text{W})
+=\rho^\sharp \gamma_n^\text{out}(\vect{N}_\text{N})$ on
+$\Gamma_\text{out}$. Together with
+Proposition~\ref{prop:continuous-constraint}, these identities are exactly the
+frozen version of \eqref{eq:transformed-mixed}. Uniqueness of the mixed state
+follows from uniqueness of $P$ and $\Pi$.
 
-If the reduced operator is strongly monotone, then testing the difference of
-two solutions by their difference gives
+The a priori bound for $\Pi-\Pi_D$ follows from
+\eqref{eq:frozen-Pi}, the boundedness of $\rho^\sharp$, and the continuity of
+the normal-trace map on $H(\divop;\Omega)$. Combining the estimates for $P$,
+$\Pi$, $\vect{N}_\text{N}$, and $\vect{N}_\text{W}$, and using
+$\divop \vect{N}_\text{N}
+=\mathbf{1}_{\{Y \le \varphi\}}(P_+-P)$, yields the stated estimate.
+\end{proof}
+
+\begin{theorem}[Small-data continuous well-posedness]
+\label{thm:continuous-wellposed}
+Assume the hypotheses of Proposition~\ref{prop:continuous-frozen}. Let
 \[
-    \langle \mathcal{F}(U_1)-\mathcal{F}(U_2), U_1-U_2\rangle
-    \ge
-    c\|U_1-U_2\|_X^2
+    B_R(U_D)
+    :=
+    \left\{
+        U\in \mathbb{X} :
+        \|U-U_D\|_X \le R
+    \right\}
 \]
-for some $c>0$, which implies uniqueness. The same estimate gives continuous
-dependence on the data. A Lipschitz-small coupling regime is one convenient
-way to enforce that strong monotonicity.
+be a closed ball such that $B_R(U_D)\subset \mathcal{K}$, and define
+\[
+    D_0
+    :=
+    |P_+|
+    + \|P_D\|_{H^1(\Omega)}
+    + \|\Pi_D\|_{H^1(\Omega)}.
+\]
+Assume further that there exists $r>2$, with
+\[
+    q := \frac{2r}{r-2},
+\]
+such that the following two estimates hold on $B_R(U_D)$.
+
+First, every frozen solve $T(U^\sharp)=(P,\Pi)$ from
+Proposition~\ref{prop:continuous-frozen}, with
+$\vect{N}_\text{N}=-\lambda_\text{G}^\sharp\mat{K}\nabla P$, satisfies the
+uniform regularity bound
+\[
+    \|\nabla P\|_{L^r(\Omega)}
+    + \|\nabla \Pi\|_{L^r(\Omega)}
+    + \|\gamma_n^\text{out}(\vect{N}_\text{N})\|_{L^2(\Gamma_\text{out})}
+    \le
+    C_r D_0.
+\]
+Second, for all $U_1^\sharp,U_2^\sharp\in B_R(U_D)$, the associated frozen
+coefficients satisfy
+\[
+    \|\lambda_{\text{G},1}^\sharp-\lambda_{\text{G},2}^\sharp\|_{L^q(\Omega)}
+    +
+    \|\lambda_{\text{W},1}^\sharp-\lambda_{\text{W},2}^\sharp\|_{L^q(\Omega)}
+    \le
+    L_\Lambda \|U_1^\sharp-U_2^\sharp\|_X,
+\]
+\[
+    \|\rho_1^\sharp-\rho_2^\sharp\|_{L^\infty(\Gamma_\text{out})}
+    \le
+    L_\rho \|U_1^\sharp-U_2^\sharp\|_X.
+\]
+Then there exists a constant $C_\mathrm{ctr}>0$, depending only on the
+ellipticity bounds, the trace constants, $\Omega$, and $r$, such that
+\[
+    \|T(U_1^\sharp)-T(U_2^\sharp)\|_X
+    \le
+    C_\mathrm{ctr}(L_\Lambda+L_\rho)D_0
+    \|U_1^\sharp-U_2^\sharp\|_X
+\]
+for all $U_1^\sharp,U_2^\sharp\in B_R(U_D)$. If, in addition,
+\[
+    C_\mathrm{fr}D_0 \le R,
+    \qquad
+    C_\mathrm{ctr}(L_\Lambda+L_\rho)D_0 < 1,
+\]
+then the continuous transformed problem \eqref{eq:transformed-mixed} admits a
+unique weak solution in $B_R(U_D)$. Equivalently, $T$ has a unique fixed point
+$U\in B_R(U_D)$, and the associated constrained mixed state $q(U)$ together
+with the fluxes from Proposition~\ref{prop:continuous-frozen} solve
+\eqref{eq:transformed-mixed}.
+\end{theorem}
+
+\begin{proof}
+Fix $U_i^\sharp\in B_R(U_D)$ and write
+$T(U_i^\sharp)=(P_i,\Pi_i)$,
+$\vect{N}_{\text{N},i}=-\lambda_{\text{G},i}^\sharp\mat{K}\nabla P_i$,
+$\rho_i^\sharp=\rho_\Psi(\Pi_i^\sharp|_{\Gamma_\text{out}})$ for $i=1,2$.
+Set
+\[
+    \delta P := P_1-P_2,
+    \qquad
+    \delta \Pi := \Pi_1-\Pi_2,
+    \qquad
+    \delta \vect{N}_\text{N}
+    :=
+    \vect{N}_{\text{N},1}-\vect{N}_{\text{N},2}.
+\]
+Subtracting \eqref{eq:frozen-P} for the two frozen states gives
+\[
+    \left(
+        \lambda_{\text{G},1}^\sharp\mat{K}\nabla \delta P,
+        \nabla p
+    \right)
+    +
+    \left(
+        \mathbf{1}_{\{Y \le \varphi\}}\delta P,
+        p
+    \right)
+    =
+    -
+    \left(
+        (\lambda_{\text{G},1}^\sharp-\lambda_{\text{G},2}^\sharp)\mat{K}
+        \nabla P_2,
+        \nabla p
+    \right)
+\]
+for all $p\in X_P$. Choosing $p=\delta P$ and using ellipticity together with
+H\"older's inequality with exponents $(q,r,2)$ yields
+\[
+    \|\nabla \delta P\|_{L^2(\Omega)}
+    \le
+    C L_\Lambda C_r D_0
+    \|U_1^\sharp-U_2^\sharp\|_X.
+\]
+Moreover,
+\[
+    \delta \vect{N}_\text{N}
+    =
+    -\lambda_{\text{G},1}^\sharp\mat{K}\nabla \delta P
+    -(\lambda_{\text{G},1}^\sharp-\lambda_{\text{G},2}^\sharp)\mat{K}
+    \nabla P_2,
+\]
+and the divergence relation for \eqref{eq:frozen-P} gives
+\[
+    \divop \delta \vect{N}_\text{N}
+    =
+    -\mathbf{1}_{\{Y \le \varphi\}}\delta P.
+\]
+Hence $\delta \vect{N}_\text{N}\in H^{\mathrm{wall}}(\divop;\Omega)$ and the
+continuity of the normal-trace map implies
+\[
+    \|\gamma_n^\text{out}(\delta \vect{N}_\text{N})\|_{M'}
+    \le
+    C L_\Lambda C_r D_0
+    \|U_1^\sharp-U_2^\sharp\|_X.
+\]
+Here we also used the Poincar\'e inequality on $X_P$ to control
+$\|\delta P\|_{L^2(\Omega)}$ by $\|\nabla \delta P\|_{L^2(\Omega)}$ in the
+$H(\divop)$ trace estimate.
+
+Subtracting \eqref{eq:frozen-Pi} yields
+\[
+    \begin{aligned}
+    \left(
+        \lambda_{\text{W},1}^\sharp\mat{K}\nabla \delta \Pi,
+        \nabla \pi
+    \right)
+    =&
+    -
+    \left(
+        (\lambda_{\text{W},1}^\sharp-\lambda_{\text{W},2}^\sharp)\mat{K}
+        \nabla \Pi_2,
+        \nabla \pi
+    \right)
+    \\
+    &+
+    \left\langle
+        (\rho_1^\sharp-\rho_2^\sharp)
+        \gamma_n^\text{out}(\vect{N}_{\text{N},2}),
+        \pi|_{\Gamma_\text{out}}
+    \right\rangle_{\Gamma_\text{out}}
+    \\
+    &+
+    \left\langle
+        \rho_1^\sharp\gamma_n^\text{out}(\delta \vect{N}_\text{N}),
+        \pi|_{\Gamma_\text{out}}
+    \right\rangle_{\Gamma_\text{out}}
+    \end{aligned}
+\]
+for all $\pi\in X_\Pi$. Because $B_R(U_D)\subset \mathcal{K}$ and
+$\rho_\Psi$ is continuous on the compact admissible interval
+$[s_*,s^*]$, there is a uniform bound
+$\|\rho_1^\sharp\|_{L^\infty(\Gamma_\text{out})}\le C$. Choosing
+$\pi=\delta \Pi$, using ellipticity, H\"older's inequality, the assumed
+$L^2(\Gamma_\text{out})$ bound on
+$\gamma_n^\text{out}(\vect{N}_{\text{N},2})$, and the continuity of the
+traces $X_\Pi\to L^2(\Gamma_\text{out})$ and $X_\Pi\to M$, we obtain
+\[
+    \|\nabla \delta \Pi\|_{L^2(\Omega)}
+    \le
+    C(L_\Lambda+L_\rho)D_0
+    \|U_1^\sharp-U_2^\sharp\|_X.
+\]
+Combining the bounds for $\delta P$ and $\delta \Pi$ gives the stated
+contraction estimate after absorbing fixed constants into $C_\mathrm{ctr}$.
+
+Finally, Proposition~\ref{prop:continuous-frozen} already yields
+\[
+    \|T(U^\sharp)-U_D\|_X
+    \le
+    C_\mathrm{fr}D_0
+    \le R
+    \qquad
+    \forall U^\sharp\in B_R(U_D),
+\]
+so $T(B_R(U_D))\subset B_R(U_D)$. Since $B_R(U_D)\subset \mathcal{K}$, the
+map is well defined on the whole ball, and the smallness condition
+$C_\mathrm{ctr}(L_\Lambda+L_\rho)D_0<1$ makes it a contraction there.
+Banach's fixed-point theorem therefore gives a unique fixed point
+$U\in B_R(U_D)$. At a fixed point the frozen coefficients coincide with the
+actual coefficients, so the frozen mixed problem is exactly
+\eqref{eq:transformed-mixed}.
 \end{proof}
 
 \begin{remark}
-Proposition~\ref{prop:continuous-wellposed} isolates the genuinely nontrivial
-continuous assumptions. The main open step is not the mixed inf-sup property
-of $b$, but rather the construction of an admissible set $\mathcal{K}$ that
-keeps $\Psi(\Pi-P)$ away from $0$ and $1$ and keeps $P$ above
-$P_\text{G}^\text{w}$. Establishing such bounds would require a separate
-maximum-principle, barrier, or continuation argument for the transformed
-system.
+Theorem~\ref{thm:continuous-wellposed} is the direct analogue of the strategy
+used in the attached reverse-osmosis paper by Bermudez, Camano, Oyarzua, and
+Solano: freeze the nonlinear coefficients, prove well-posedness of the frozen
+problem, derive a self-map estimate, derive a contraction estimate, and then
+apply Banach's fixed-point theorem. The main simplification here is structural.
+In that paper the frozen problems remain perturbed saddle-point systems and
+are handled with Banach--Necas--Babuska and abstract saddle-point theory. Here
+Proposition~\ref{prop:continuous-constraint} reduces the frozen problem to two
+coercive scalar elliptic solves coupled only through the outlet trace.
 \end{remark}
 
-\section{Relation to Global-Pressure Reformulations}
+\begin{remark}
+The theorem is no longer conditional on the solution operator $T$ itself.
+Instead, the genuine analytical burden is isolated in two explicit inputs:
+a uniform $W^{1,r}$-type bound for the frozen scalar solves and Lipschitz
+control of the frozen coefficient maps, especially the outlet multiplier
+$\rho_\Psi$. In practice those estimates would be verified from elliptic
+regularity for the frozen problems together with the constitutive laws on an
+admissible set $\mathcal{K}$ that keeps $\Psi(\Pi-P)$ away from $0$ and $1$
+and keeps $P$ above $P_\text{G}^\text{w}$.
+\end{remark}
 
-The transformed variable $\Pi$ is pressure-like:
-it is the gas pressure $P$ plus an integrated saturation correction.
-So although the derivation starts from the saturation-dependent term
-$D(S)\nabla S$, the resulting variable is still much closer to the
-global-pressure/Kirchhoff family of reformulations than to a direct
-change of saturation unknown.
+\section{Discrete Mixed-Expanded Formulation}
 
-What matches the literature in \cite{Amaziane2010,Amaziane2014} is the
-basic mechanism: one conservation law is rewritten in terms of a single
-scalar potential whose mobility depends only on saturation. What does not
-match is just as important:
-\begin{itemize}
-    \item this is not a fully equivalent global-pressure formulation of the
-    entire two-phase system;
-    \item the nitrogen equation still uses the gas pressure $P$ as its
-    principal variable;
-    \item the membrane source term depends directly on $P$;
-    \item the transformed coupling still enters through
-    $S = \Psi(\Pi-P)$ and the outlet condition
-    $\mat{K}\nabla(\Pi-P)\cdot \vect{n} = 0$.
-\end{itemize}
-So the transform separates the principal second-order operators without
-eliminating the nonlinear coupling. It is therefore best viewed as a
-structural reformulation of the strong form that also admits the alternative
-mixed-expanded system~\eqref{eq:transformed-mixed}. Whether that transformed
-mixed system is more robust than the current memo formulation remains a
-separate numerical question.
+The discrete method is obtained by restricting the continuous mixed forms
+\eqref{eq:transformed-saddle-b} and \eqref{eq:transformed-A} to finite element
+subspaces. Let $\mathcal{T}_h$ be a conforming affine triangular mesh of
+$\Omega$ whose boundary resolves $\Gamma_\text{in}$, $\Gamma_\text{out}$, and
+$\Gamma_\text{wall}$, and let $\mathcal{E}_h^\text{out}$ denote the outlet
+edges. Define
+\[
+    \mathrm{RT}_d(\mathcal{T}_h)
+    =
+    \left\{
+        \vect{v}_h \in H(\divop;\Omega) :
+        \vect{v}_h|_K \in \mathrm{RT}_d(K)
+        \quad \forall K \in \mathcal{T}_h
+    \right\},
+\]
+\[
+    \mathcal{X}_d(\mathcal{T}_h)
+    =
+    \left\{
+        v_h \in L^2(\Omega) :
+        v_h|_K \in \mathcal{P}_d(K)
+        \quad \forall K \in \mathcal{T}_h
+    \right\},
+\]
+\[
+    \mathrm{RT}_d^{\mathrm{wall}}(\mathcal{T}_h)
+    =
+    \left\{
+        \vect{v}_h \in \mathrm{RT}_d(\mathcal{T}_h) :
+        \vect{v}_h \cdot \vect{n} = 0
+        \text{ on } \Gamma_\text{wall}
+    \right\},
+\]
+and
+\[
+    \mathcal{M}_d(\mathcal{E}_h^\text{out})
+    =
+    \left\{
+        \mu_h \in L^2(\Gamma_\text{out}) :
+        \mu_h|_E \in \mathcal{P}_d(E)
+        \quad \forall E \in \mathcal{E}_h^\text{out}
+    \right\}.
+\]
+We then take
+\[
+    W_h
+    =
+    \left[\mathrm{RT}_d^{\mathrm{wall}}(\mathcal{T}_h)\right]^2,
+    \qquad
+    Q_h^\Pi
+    =
+    \mathcal{X}_d(\mathcal{T}_h)
+    \times \mathcal{X}_d(\mathcal{T}_h)
+    \times \left[\mathcal{X}_d(\mathcal{T}_h)\right]^2
+    \times \left[\mathcal{X}_d(\mathcal{T}_h)\right]^2
+    \times \mathcal{M}_d(\mathcal{E}_h^\text{out}).
+\]
+Using the same variable ordering as above, the discrete problem is: find
+$\left(q_h,w_h\right)\in Q_h^\Pi\times W_h$ such that
+\begin{subequations}
+\label{eq:transformed-mixed-discrete}
+\begin{align}
+    \mathcal{A}\left(q_h,w_h;\widehat{q}_h\right)
+    + b\left(\widehat{q}_h,w_h\right)
+    &= 0,
+    \label{eq:transformed-mixed-discrete-a}
+    \\
+    b\left(q_h,\widehat{w}_h\right)
+    &= g\left(\widehat{w}_h\right),
+    \label{eq:transformed-mixed-discrete-b}
+\end{align}
+\end{subequations}
+for all
+$\left(\widehat{q}_h,\widehat{w}_h\right)\in Q_h^\Pi\times W_h$.
+
+\begin{remark}
+The discrete constitutive laws retain the continuous separation
+\[
+    \vect{N}_{\text{N},h}
+    =
+    \widehat{\Lambda}_\text{G}(P_h,\Pi_h)\mat{K}\vect{V}_{P,h},
+    \qquad
+    \vect{N}_{\text{W},h}
+    =
+    \widehat{\Lambda}_\text{W}(P_h,\Pi_h)\mat{K}\vect{V}_{\Pi,h}.
+\]
+This is the main structural advantage of the transformed formulation: the
+water flux is represented by a single transformed gradient variable, and the
+nonlinear outlet coupling is handled through the trace unknown $\Theta_h$.
+\end{remark}
 
 \bibliographystyle{unsrt}
 \bibliography{references}

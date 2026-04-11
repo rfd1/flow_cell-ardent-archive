@@ -742,6 +742,11 @@ where
     M'
 \]
 is the outlet normal-trace map.
+Whenever the frozen problem below has a unique solution, we denote its state
+component by
+\[
+    T(U^\sharp)\in \mathbb{X}.
+\]
 
 \begin{proposition}[Frozen continuous solve]
 \label{prop:continuous-frozen}
@@ -898,9 +903,156 @@ $\divop \vect{N}_\text{N}
 =\mathbf{1}_{\{Y \le \varphi\}}(P_+-P)$, yields the stated estimate.
 \end{proof}
 
+\begin{proposition}[Coefficient Lipschitz bounds on admissible balls]
+\label{prop:continuous-coeff-lipschitz}
+Assume the hypotheses of Proposition~\ref{prop:continuous-frozen}, and assume
+in addition that $\Psi$, $\lambda_\text{G}$, and $\lambda_\text{L}$ are
+locally Lipschitz on the corresponding admissible ranges. Let
+\[
+    B_R(U_D)\subset \mathcal{K}
+\]
+be a closed ball in $\mathbb{X}$. Then for every finite exponent
+$m\in[2,\infty)$ there exist constants
+$C_{S,m}(R)$, $C_{\Lambda,m}(R)$, and $C_{\rho,m}(R)$ such that for all
+$U_i^\sharp=(P_i^\sharp,\Pi_i^\sharp)\in B_R(U_D)$, with
+\[
+    S_i^\sharp := \Psi(\Pi_i^\sharp-P_i^\sharp),
+    \qquad
+    \Theta_i^\sharp := \Pi_i^\sharp|_{\Gamma_\text{out}},
+\]
+one has
+\[
+    \|S_1^\sharp-S_2^\sharp\|_{L^m(\Omega)}
+    +
+    \|S_{\Psi,\text{out}}(\Theta_1^\sharp)
+    -S_{\Psi,\text{out}}(\Theta_2^\sharp)\|_{L^m(\Gamma_\text{out})}
+    \le
+    C_{S,m}(R)\|U_1^\sharp-U_2^\sharp\|_X,
+\]
+\[
+    \|\lambda_{\text{G},1}^\sharp-\lambda_{\text{G},2}^\sharp\|_{L^m(\Omega)}
+    +
+    \|\lambda_{\text{W},1}^\sharp-\lambda_{\text{W},2}^\sharp\|_{L^m(\Omega)}
+    \le
+    C_{\Lambda,m}(R)\|U_1^\sharp-U_2^\sharp\|_X,
+\]
+and
+\[
+    \|\rho_1^\sharp-\rho_2^\sharp\|_{L^m(\Gamma_\text{out})}
+    \le
+    C_{\rho,m}(R)\|U_1^\sharp-U_2^\sharp\|_X.
+\]
+\end{proposition}
+
+\begin{proof}
+Because $U_1^\sharp-U_2^\sharp\in X_P\times X_\Pi$, the Poincar\'e inequality,
+the two-dimensional Sobolev embeddings, and the trace map give, for every
+finite $m\ge 2$,
+\[
+    \|P_1^\sharp-P_2^\sharp\|_{L^m(\Omega)}
+    + \|\Pi_1^\sharp-\Pi_2^\sharp\|_{L^m(\Omega)}
+    + \|\Theta_1^\sharp-\Theta_2^\sharp\|_{L^m(\Gamma_\text{out})}
+    \le
+    C_m\|U_1^\sharp-U_2^\sharp\|_X.
+\]
+Since $\Psi$ is Lipschitz on the compact interval
+$\{\Phi(s): s\in[s_*,s^*]\}$, it follows that
+\[
+    \|S_1^\sharp-S_2^\sharp\|_{L^m(\Omega)}
+    \le
+    L_{\Psi,m}
+    \bigl(
+        \|\Pi_1^\sharp-\Pi_2^\sharp\|_{L^m(\Omega)}
+        +
+        \|P_1^\sharp-P_2^\sharp\|_{L^m(\Omega)}
+    \bigr),
+\]
+and likewise
+\[
+    \|S_{\Psi,\text{out}}(\Theta_1^\sharp)
+    -S_{\Psi,\text{out}}(\Theta_2^\sharp)\|_{L^m(\Gamma_\text{out})}
+    \le
+    L_{\Psi,m}
+    \|\Theta_1^\sharp-\Theta_2^\sharp\|_{L^m(\Gamma_\text{out})}.
+\]
+This gives the first estimate.
+
+Write
+\[
+    \Lambda_\text{W}(S)
+    =
+    P_\text{G}^\text{w}\lambda_\text{G}(S)
+    + \nu\lambda_\text{L}(S).
+\]
+Because $\lambda_\text{G}$ and $\lambda_\text{L}$ are Lipschitz on
+$[s_*,s^*]$, so is $\Lambda_\text{W}$, and hence
+\[
+    \|\lambda_{\text{W},1}^\sharp-\lambda_{\text{W},2}^\sharp\|_{L^m(\Omega)}
+    \le
+    L_{\text{W},m}
+    \|S_1^\sharp-S_2^\sharp\|_{L^m(\Omega)}.
+\]
+For the gas coefficient, decompose
+\[
+    \lambda_{\text{G},1}^\sharp-\lambda_{\text{G},2}^\sharp
+    =
+    (P_1^\sharp-P_2^\sharp)\lambda_\text{G}(S_1^\sharp)
+    +
+    (P_2^\sharp-P_\text{G}^\text{w})
+    \bigl(
+        \lambda_\text{G}(S_1^\sharp)-\lambda_\text{G}(S_2^\sharp)
+    \bigr).
+\]
+The first term is bounded in $L^m(\Omega)$ by the uniform bound of
+$\lambda_\text{G}$ on $[s_*,s^*]$. For the second term, H\"older's
+inequality with exponents $(2m,2m)$ gives
+\[
+    \begin{aligned}
+    \|(P_2^\sharp-P_\text{G}^\text{w})
+    \bigl(
+        \lambda_\text{G}(S_1^\sharp)-\lambda_\text{G}(S_2^\sharp)
+    \bigr)\|_{L^m(\Omega)}
+    \le&
+    \|P_2^\sharp-P_\text{G}^\text{w}\|_{L^{2m}(\Omega)}
+    \\
+    &\cdot
+    L_{\text{G},m}\|S_1^\sharp-S_2^\sharp\|_{L^{2m}(\Omega)}.
+    \end{aligned}
+\]
+Since $U_2^\sharp\in B_R(U_D)$, the same Sobolev estimate gives
+\[
+    \|P_2^\sharp-P_\text{G}^\text{w}\|_{L^{2m}(\Omega)}
+    \le
+    C_{m,R,U_D}.
+\]
+Combining these bounds with the first estimate yields the second claim.
+
+Finally, because $S_{\Psi,\text{out}}(\Theta_i^\sharp)\in[s_*,s^*]$ a.e. on
+$\Gamma_\text{out}$, the scalar function $\rho_\Psi$ is Lipschitz on the
+compact interval
+\[
+    I_\text{out}
+    :=
+    \left\{
+        \Theta\in\mathbb{R} :
+        S_{\Psi,\text{out}}(\Theta)\in[s_*,s^*]
+    \right\}.
+\]
+Therefore
+\[
+    \|\rho_1^\sharp-\rho_2^\sharp\|_{L^m(\Gamma_\text{out})}
+    \le
+    L_{\rho,m}
+    \|\Theta_1^\sharp-\Theta_2^\sharp\|_{L^m(\Gamma_\text{out})},
+\]
+and the trace estimate above gives the stated boundary bound.
+\end{proof}
+
 \begin{theorem}[Small-data continuous well-posedness]
 \label{thm:continuous-wellposed}
-Assume the hypotheses of Proposition~\ref{prop:continuous-frozen}. Let
+Assume the hypotheses of Proposition~\ref{prop:continuous-frozen}. Assume in
+addition that $\Psi$, $\lambda_\text{G}$, and $\lambda_\text{L}$ are locally
+Lipschitz on the corresponding admissible ranges. Let
 \[
     B_R(U_D)
     :=
@@ -917,13 +1069,11 @@ be a closed ball such that $B_R(U_D)\subset \mathcal{K}$, and define
     + \|P_D\|_{H^1(\Omega)}
     + \|\Pi_D\|_{H^1(\Omega)}.
 \]
-Assume further that there exists $r>2$, with
+Assume further that there exists $r>2$, and set
 \[
     q := \frac{2r}{r-2},
 \]
-such that the following two estimates hold on $B_R(U_D)$.
-
-First, every frozen solve $T(U^\sharp)=(P,\Pi)$ from
+so that every frozen solve $T(U^\sharp)=(P,\Pi)$ from
 Proposition~\ref{prop:continuous-frozen}, with
 $\vect{N}_\text{N}=-\lambda_\text{G}^\sharp\mat{K}\nabla P$, satisfies the
 uniform regularity bound
@@ -934,33 +1084,21 @@ uniform regularity bound
     \le
     C_r D_0.
 \]
-Second, for all $U_1^\sharp,U_2^\sharp\in B_R(U_D)$, the associated frozen
-coefficients satisfy
-\[
-    \|\lambda_{\text{G},1}^\sharp-\lambda_{\text{G},2}^\sharp\|_{L^q(\Omega)}
-    +
-    \|\lambda_{\text{W},1}^\sharp-\lambda_{\text{W},2}^\sharp\|_{L^q(\Omega)}
-    \le
-    L_\Lambda \|U_1^\sharp-U_2^\sharp\|_X,
-\]
-\[
-    \|\rho_1^\sharp-\rho_2^\sharp\|_{L^\infty(\Gamma_\text{out})}
-    \le
-    L_\rho \|U_1^\sharp-U_2^\sharp\|_X.
-\]
 Then there exists a constant $C_\mathrm{ctr}>0$, depending only on the
-ellipticity bounds, the trace constants, $\Omega$, and $r$, such that
+ellipticity bounds, the trace constants, $\Omega$, $r$, $R$, the data
+$U_D$, and the local Lipschitz moduli of $\Psi$, $\lambda_\text{G}$, and
+$\lambda_\text{L}$ on the admissible ranges, such that
 \[
     \|T(U_1^\sharp)-T(U_2^\sharp)\|_X
     \le
-    C_\mathrm{ctr}(L_\Lambda+L_\rho)D_0
+    C_\mathrm{ctr}D_0
     \|U_1^\sharp-U_2^\sharp\|_X
 \]
 for all $U_1^\sharp,U_2^\sharp\in B_R(U_D)$. If, in addition,
 \[
     C_\mathrm{fr}D_0 \le R,
     \qquad
-    C_\mathrm{ctr}(L_\Lambda+L_\rho)D_0 < 1,
+    C_\mathrm{ctr}D_0 < 1,
 \]
 then the continuous transformed problem \eqref{eq:transformed-mixed} admits a
 unique weak solution in $B_R(U_D)$. Equivalently, $T$ has a unique fixed point
@@ -974,6 +1112,19 @@ Fix $U_i^\sharp\in B_R(U_D)$ and write
 $T(U_i^\sharp)=(P_i,\Pi_i)$,
 $\vect{N}_{\text{N},i}=-\lambda_{\text{G},i}^\sharp\mat{K}\nabla P_i$,
 $\rho_i^\sharp=\rho_\Psi(\Pi_i^\sharp|_{\Gamma_\text{out}})$ for $i=1,2$.
+Proposition~\ref{prop:continuous-coeff-lipschitz} with exponent $q$ yields
+\[
+    \|\lambda_{\text{G},1}^\sharp-\lambda_{\text{G},2}^\sharp\|_{L^q(\Omega)}
+    +
+    \|\lambda_{\text{W},1}^\sharp-\lambda_{\text{W},2}^\sharp\|_{L^q(\Omega)}
+    \le
+    C_{\Lambda,q}(R)\|U_1^\sharp-U_2^\sharp\|_X,
+\]
+\[
+    \|\rho_1^\sharp-\rho_2^\sharp\|_{L^q(\Gamma_\text{out})}
+    \le
+    C_{\rho,q}(R)\|U_1^\sharp-U_2^\sharp\|_X.
+\]
 Set
 \[
     \delta P := P_1-P_2,
@@ -1008,7 +1159,7 @@ H\"older's inequality with exponents $(q,r,2)$ yields
 \[
     \|\nabla \delta P\|_{L^2(\Omega)}
     \le
-    C L_\Lambda C_r D_0
+    C C_{\Lambda,q}(R) C_r D_0
     \|U_1^\sharp-U_2^\sharp\|_X.
 \]
 Moreover,
@@ -1030,7 +1181,7 @@ continuity of the normal-trace map implies
 \[
     \|\gamma_n^\text{out}(\delta \vect{N}_\text{N})\|_{M'}
     \le
-    C L_\Lambda C_r D_0
+    C C_{\Lambda,q}(R) C_r D_0
     \|U_1^\sharp-U_2^\sharp\|_X.
 \]
 Here we also used the Poincar\'e inequality on $X_P$ to control
@@ -1073,11 +1224,12 @@ $\|\rho_1^\sharp\|_{L^\infty(\Gamma_\text{out})}\le C$. Choosing
 $\pi=\delta \Pi$, using ellipticity, H\"older's inequality, the assumed
 $L^2(\Gamma_\text{out})$ bound on
 $\gamma_n^\text{out}(\vect{N}_{\text{N},2})$, and the continuity of the
-traces $X_\Pi\to L^2(\Gamma_\text{out})$ and $X_\Pi\to M$, we obtain
+traces
+$X_\Pi\to L^{2q/(q-2)}(\Gamma_\text{out})$ and $X_\Pi\to M$, we obtain
 \[
     \|\nabla \delta \Pi\|_{L^2(\Omega)}
     \le
-    C(L_\Lambda+L_\rho)D_0
+    C\bigl(C_{\Lambda,q}(R)+C_{\rho,q}(R)\bigr)D_0
     \|U_1^\sharp-U_2^\sharp\|_X.
 \]
 Combining the bounds for $\delta P$ and $\delta \Pi$ gives the stated
@@ -1094,7 +1246,7 @@ Finally, Proposition~\ref{prop:continuous-frozen} already yields
 \]
 so $T(B_R(U_D))\subset B_R(U_D)$. Since $B_R(U_D)\subset \mathcal{K}$, the
 map is well defined on the whole ball, and the smallness condition
-$C_\mathrm{ctr}(L_\Lambda+L_\rho)D_0<1$ makes it a contraction there.
+$C_\mathrm{ctr}D_0<1$ makes it a contraction there.
 Banach's fixed-point theorem therefore gives a unique fixed point
 $U\in B_R(U_D)$. At a fixed point the frozen coefficients coincide with the
 actual coefficients, so the frozen mixed problem is exactly
@@ -1115,13 +1267,13 @@ coercive scalar elliptic solves coupled only through the outlet trace.
 
 \begin{remark}
 The theorem is no longer conditional on the solution operator $T$ itself.
-Instead, the genuine analytical burden is isolated in two explicit inputs:
-a uniform $W^{1,r}$-type bound for the frozen scalar solves and Lipschitz
-control of the frozen coefficient maps, especially the outlet multiplier
-$\rho_\Psi$. In practice those estimates would be verified from elliptic
-regularity for the frozen problems together with the constitutive laws on an
-admissible set $\mathcal{K}$ that keeps $\Psi(\Pi-P)$ away from $0$ and $1$
-and keeps $P$ above $P_\text{G}^\text{w}$.
+Instead, the remaining genuine analytical burden is the uniform
+$W^{1,r}$-type bound for the frozen scalar solves. The coefficient
+Lipschitz estimates now follow directly from the constitutive laws together
+with Sobolev and trace embeddings on admissible balls. What still requires a
+separate PDE input is the upgrade from the basic $H^1$ energy bound of
+Proposition~\ref{prop:continuous-frozen} to the $L^r$ gradient control needed
+for the contraction estimate.
 \end{remark}
 
 \section{Discrete Mixed-Expanded Formulation}

@@ -325,7 +325,9 @@ For the continuous formulation, define
 \[
     M
     :=
-    H^{1/2}_{00}(\Gamma_\text{out}),
+    \gamma_\text{out}H^1(\Omega)
+    =
+    H^{1/2}(\Gamma_\text{out}),
     \qquad
     H^{\mathrm{wall}}(\divop;\Omega)
     :=
@@ -385,6 +387,14 @@ We write generic elements as
 \]
 Here $\vect{V}_P$ and $\vect{V}_\Pi$ represent $-\nabla P$ and $-\nabla \Pi$,
 while $\Theta$ represents the outlet trace of $\Pi$.
+
+\begin{remark}
+Because $\Theta$ is intended to be the actual outlet trace of $\Pi$, the
+natural ambient boundary space here is the trace space of $H^1(\Omega)$ on
+$\Gamma_\text{out}$ rather than the smaller Lions--Magenes space
+$H^{1/2}_{00}(\Gamma_\text{out})$ that would be more natural for a boundary
+multiplier with homogeneous extension off the outlet.
+\end{remark}
 
 \begin{remark}
 The inlet condition for $\Pi$ is not an independent second pressure datum.
@@ -682,6 +692,15 @@ It is convenient to write
     \qquad
     U_D := (P_D,\Pi_D),
 \]
+and, for each finite exponent $r>2$,
+\[
+    \mathbb{X}_r
+    :=
+    \left\{
+        U=(P,\Pi)\in \mathbb{X} :
+        \nabla P,\nabla \Pi \in L^r(\Omega)^2
+    \right\},
+\]
 and to identify each $U=(P,\Pi)\in \mathbb{X}$ with the unique constrained
 mixed state
 \[
@@ -696,6 +715,19 @@ mixed state
     \right)
     \in Q^\Pi.
 \]
+The Banach fixed-point argument below will be carried out on subsets of
+$\mathbb{X}_r$, while the contraction metric itself will still be induced by
+the energy norm $\|\cdot\|_X$.
+Since $\Omega\subset \mathbb{R}^2$, Morrey's inequality also gives the
+continuous embedding
+\[
+    \mathbb{X}_r
+    \hookrightarrow
+    C^{0,\alpha}(\overline{\Omega})\times C^{0,\alpha}(\overline{\Omega}),
+    \qquad
+    \alpha = 1-\frac{2}{r},
+\]
+for every $r>2$.
 For a frozen state $U^\sharp=(P^\sharp,\Pi^\sharp)\in \mathbb{X}$, define
 \[
     \lambda_\text{G}^\sharp
@@ -747,6 +779,7 @@ component by
 \[
     T(U^\sharp)\in \mathbb{X}.
 \]
+This is the state operator that will enter the Banach fixed-point argument.
 
 \begin{proposition}[Frozen continuous solve]
 \label{prop:continuous-frozen}
@@ -1052,16 +1085,34 @@ and the trace estimate above gives the stated boundary bound.
 \label{thm:continuous-wellposed}
 Assume the hypotheses of Proposition~\ref{prop:continuous-frozen}. Assume in
 addition that $\Psi$, $\lambda_\text{G}$, and $\lambda_\text{L}$ are locally
-Lipschitz on the corresponding admissible ranges. Let
+Lipschitz on the corresponding admissible ranges. Fix $r>2$, let
 \[
     B_R(U_D)
     :=
     \left\{
         U\in \mathbb{X} :
         \|U-U_D\|_X \le R
-    \right\}
+    \right\},
 \]
-be a closed ball such that $B_R(U_D)\subset \mathcal{K}$, and define
+\[
+    \mathbb{B}_{R,M}^{(r)}(U_D)
+    :=
+    \left\{
+        U=(P,\Pi)\in \mathbb{X}_r :
+        \|U-U_D\|_X \le R,
+        \ \|\nabla P\|_{L^r(\Omega)} + \|\nabla \Pi\|_{L^r(\Omega)} \le M
+    \right\},
+\]
+and equip $\mathbb{B}_{R,M}^{(r)}(U_D)$ with the metric
+\[
+    d_X(U_1,U_2)
+    :=
+    \|U_1-U_2\|_X.
+\]
+Assume that
+\[
+    \mathbb{B}_{R,M}^{(r)}(U_D)\subset \mathcal{K}.
+\]
 \[
     D_0
     :=
@@ -1069,14 +1120,16 @@ be a closed ball such that $B_R(U_D)\subset \mathcal{K}$, and define
     + \|P_D\|_{H^1(\Omega)}
     + \|\Pi_D\|_{H^1(\Omega)}.
 \]
-Assume further that there exists $r>2$, and set
+Set
 \[
     q := \frac{2r}{r-2},
 \]
-so that every frozen solve $T(U^\sharp)=(P,\Pi)$ from
+and assume moreover that there exists a constant $C_r>0$ such that every
+frozen solve $T(U^\sharp)=(P,\Pi)$ from
 Proposition~\ref{prop:continuous-frozen}, with
-$\vect{N}_\text{N}=-\lambda_\text{G}^\sharp\mat{K}\nabla P$, satisfies the
-uniform regularity bound
+$\vect{N}_\text{N}=-\lambda_\text{G}^\sharp\mat{K}\nabla P$ and
+$U^\sharp\in \mathbb{B}_{R,M}^{(r)}(U_D)$, satisfies the uniform regularity
+bound
 \[
     \|\nabla P\|_{L^r(\Omega)}
     + \|\nabla \Pi\|_{L^r(\Omega)}
@@ -1085,7 +1138,7 @@ uniform regularity bound
     C_r D_0.
 \]
 Then there exists a constant $C_\mathrm{ctr}>0$, depending only on the
-ellipticity bounds, the trace constants, $\Omega$, $r$, $R$, the data
+ellipticity bounds, the trace constants, $\Omega$, $r$, $R$, $M$, the data
 $U_D$, and the local Lipschitz moduli of $\Psi$, $\lambda_\text{G}$, and
 $\lambda_\text{L}$ on the admissible ranges, such that
 \[
@@ -1094,21 +1147,24 @@ $\lambda_\text{L}$ on the admissible ranges, such that
     C_\mathrm{ctr}D_0
     \|U_1^\sharp-U_2^\sharp\|_X
 \]
-for all $U_1^\sharp,U_2^\sharp\in B_R(U_D)$. If, in addition,
+for all
+$U_1^\sharp,U_2^\sharp\in \mathbb{B}_{R,M}^{(r)}(U_D)$. If, in addition,
 \[
     C_\mathrm{fr}D_0 \le R,
+    \qquad
+    C_r D_0 \le M,
     \qquad
     C_\mathrm{ctr}D_0 < 1,
 \]
 then the continuous transformed problem \eqref{eq:transformed-mixed} admits a
-unique weak solution in $B_R(U_D)$. Equivalently, $T$ has a unique fixed point
-$U\in B_R(U_D)$, and the associated constrained mixed state $q(U)$ together
-with the fluxes from Proposition~\ref{prop:continuous-frozen} solve
-\eqref{eq:transformed-mixed}.
+unique weak solution in $\mathbb{B}_{R,M}^{(r)}(U_D)$. Equivalently, $T$ has
+a unique fixed point $U\in \mathbb{B}_{R,M}^{(r)}(U_D)$, and the associated
+constrained mixed state $q(U)$ together with the fluxes from
+Proposition~\ref{prop:continuous-frozen} solve \eqref{eq:transformed-mixed}.
 \end{theorem}
 
 \begin{proof}
-Fix $U_i^\sharp\in B_R(U_D)$ and write
+Fix $U_i^\sharp\in \mathbb{B}_{R,M}^{(r)}(U_D)$ and write
 $T(U_i^\sharp)=(P_i,\Pi_i)$,
 $\vect{N}_{\text{N},i}=-\lambda_{\text{G},i}^\sharp\mat{K}\nabla P_i$,
 $\rho_i^\sharp=\rho_\Psi(\Pi_i^\sharp|_{\Gamma_\text{out}})$ for $i=1,2$.
@@ -1235,21 +1291,43 @@ $X_\Pi\to L^{2q/(q-2)}(\Gamma_\text{out})$ and $X_\Pi\to M$, we obtain
 Combining the bounds for $\delta P$ and $\delta \Pi$ gives the stated
 contraction estimate after absorbing fixed constants into $C_\mathrm{ctr}$.
 
-Finally, Proposition~\ref{prop:continuous-frozen} already yields
+Finally, $\mathbb{B}_{R,M}^{(r)}(U_D)$ is complete under the metric $d_X$.
+Indeed, if $U_n\in \mathbb{B}_{R,M}^{(r)}(U_D)$ and $U_n\to U$ in
+$\mathbb{X}$ with respect to $d_X$, then the uniform $L^r$ gradient bound
+gives a weakly convergent subsequence in $W^{1,r}(\Omega)^2$, and the strong
+$H^1$ convergence identifies its weak limit with $U$. The weak lower
+semicontinuity of the $L^r$ norm therefore implies
+$U\in \mathbb{B}_{R,M}^{(r)}(U_D)$.
+
+Moreover, Proposition~\ref{prop:continuous-frozen} already yields
 \[
     \|T(U^\sharp)-U_D\|_X
     \le
     C_\mathrm{fr}D_0
     \le R
     \qquad
-    \forall U^\sharp\in B_R(U_D),
+    \forall U^\sharp\in \mathbb{B}_{R,M}^{(r)}(U_D),
 \]
-so $T(B_R(U_D))\subset B_R(U_D)$. Since $B_R(U_D)\subset \mathcal{K}$, the
-map is well defined on the whole ball, and the smallness condition
-$C_\mathrm{ctr}D_0<1$ makes it a contraction there.
+and the assumed regularity estimate gives
+\[
+    \|\nabla P\|_{L^r(\Omega)} + \|\nabla \Pi\|_{L^r(\Omega)}
+    \le
+    C_r D_0
+    \le M
+    \qquad
+    \forall T(U^\sharp)=(P,\Pi),
+    \quad
+    U^\sharp\in \mathbb{B}_{R,M}^{(r)}(U_D).
+\]
+Hence
+$T\bigl(\mathbb{B}_{R,M}^{(r)}(U_D)\bigr)\subset
+\mathbb{B}_{R,M}^{(r)}(U_D)$. Since
+$\mathbb{B}_{R,M}^{(r)}(U_D)\subset B_R(U_D)\subset \mathcal{K}$, the map is
+well defined on this whole set, and the smallness condition
+$C_\mathrm{ctr}D_0<1$ makes it a contraction there with respect to $d_X$.
 Banach's fixed-point theorem therefore gives a unique fixed point
-$U\in B_R(U_D)$. At a fixed point the frozen coefficients coincide with the
-actual coefficients, so the frozen mixed problem is exactly
+$U\in \mathbb{B}_{R,M}^{(r)}(U_D)$. At a fixed point the frozen coefficients
+coincide with the actual coefficients, so the frozen mixed problem is exactly
 \eqref{eq:transformed-mixed}.
 \end{proof}
 
@@ -1267,13 +1345,56 @@ coercive scalar elliptic solves coupled only through the outlet trace.
 
 \begin{remark}
 The theorem is no longer conditional on the solution operator $T$ itself.
-Instead, the remaining genuine analytical burden is the uniform
-$W^{1,r}$-type bound for the frozen scalar solves. The coefficient
-Lipschitz estimates now follow directly from the constitutive laws together
-with Sobolev and trace embeddings on admissible balls. What still requires a
-separate PDE input is the upgrade from the basic $H^1$ energy bound of
-Proposition~\ref{prop:continuous-frozen} to the $L^r$ gradient control needed
-for the contraction estimate.
+Moreover, the fixed-point argument is now set up on the regularity-restricted
+set $\mathbb{B}_{R,M}^{(r)}(U_D)\subset \mathbb{X}_r$ from the outset, rather
+than on a pure $H^1$ ball with stronger estimates introduced only later in the
+proof. The remaining PDE input is the mixed-boundary $W^{1,p}$ theory of
+Gr\"oger \cite{Groger1989} and its later formulation by
+Haller-Dintelmann, Jonsson, Knees, and Rehberg
+\cite[Thm.~4.7]{HallerDintelmannJonssonKneesRehberg2016}. In that theory one
+assumes the usual mixed-boundary flattening condition for the Dirichlet part
+and uniform ellipticity/boundedness of the coefficient matrix; the
+reformulation in \cite{HallerDintelmannJonssonKneesRehberg2016} additionally
+writes the Dirichlet part as a $(d-1)$-set, while
+\cite[Sec.~2]{HallerDintelmannMeyerRehbergSchiela2009} gives a convenient
+two-dimensional interpretation. For the present rectangle
+\[
+    D_P:=\Gamma_\text{in}\cup\Gamma_\text{out},
+    \qquad
+    D_\Pi:=\Gamma_\text{in},
+\]
+these geometric hypotheses are automatic.
+
+On the coefficient side, admissibility already supplies uniform positive lower
+and upper bounds for $\lambda_\text{G}^\sharp$ and $\lambda_\text{W}^\sharp$.
+If $U^\sharp\in\mathbb{B}_{R,M}^{(r)}(U_D)$, then the Morrey embedding above
+implies $P^\sharp,\Pi^\sharp\in C^{0,\alpha}(\overline{\Omega})$ with
+$\alpha=1-2/r$, and the constitutive laws therefore give uniformly
+$C^{0,\alpha}$ frozen mobilities on that ball. Thus the displayed
+$W^{1,r}$-estimate is exactly the standard regularity input furnished by the
+mixed-boundary elliptic theory for some exponent $r>2$ close to $2$.
+
+If one also wants to absorb the separate outlet estimate
+\[
+    \|\gamma_n^\text{out}(\vect{N}_\text{N})\|_{L^2(\Gamma_\text{out})}
+    \le C_r D_0
+\]
+into a single cited regularity package, then one needs a slightly stronger
+boundary-trace theorem. On polygonal domains such as the present rectangle,
+Dauge's mixed-boundary regularity results \cite{Dauge1992} are a natural
+reference for that additional step. For clarity, the theorem above keeps this
+outlet-flux estimate explicit.
+\end{remark}
+
+\begin{remark}[To do for the next revision]
+Two short upgrades would make the continuous section easier to reuse in the
+discrete analysis. First, the mixed-boundary regularity input summarized in
+the previous remark should be promoted to a standalone lemma specialized to
+the present rectangular geometry and frozen coefficients, so that
+Theorem~\ref{thm:continuous-wellposed} can cite a local result rather than a
+long explanatory remark. Second, the admissible set $\mathcal{K}$ and the
+smallness conditions involving $R$, $M$, and $D_0$ should be tied more
+explicitly to concrete bounds on the data and constitutive ranges.
 \end{remark}
 
 \section{Discrete Mixed-Expanded Formulation}
@@ -1313,13 +1434,18 @@ edges. Define
 \]
 and
 \[
-    \mathcal{M}_d(\mathcal{E}_h^\text{out})
+    M_h^{\mathrm{conf}}
     =
     \left\{
-        \mu_h \in L^2(\Gamma_\text{out}) :
+        \mu_h \in C^0(\overline{\Gamma_\text{out}}) :
         \mu_h|_E \in \mathcal{P}_d(E)
         \quad \forall E \in \mathcal{E}_h^\text{out}
     \right\}.
+\]
+Since $\Gamma_\text{out}$ is a single connected outlet segment in the present
+rectangle, no additional endpoint condition is imposed. By construction,
+\[
+    M_h^{\mathrm{conf}} \subset M.
 \]
 We then take
 \[
@@ -1333,7 +1459,7 @@ We then take
     \times \mathcal{X}_d(\mathcal{T}_h)
     \times \left[\mathcal{X}_d(\mathcal{T}_h)\right]^2
     \times \left[\mathcal{X}_d(\mathcal{T}_h)\right]^2
-    \times \mathcal{M}_d(\mathcal{E}_h^\text{out}).
+    \times M_h^{\mathrm{conf}}.
 \]
 Using the same variable ordering as above, the discrete problem is: find
 $\left(q_h,w_h\right)\in Q_h^\Pi\times W_h$ such that
@@ -1342,7 +1468,11 @@ $\left(q_h,w_h\right)\in Q_h^\Pi\times W_h$ such that
 \begin{align}
     \mathcal{A}\left(q_h,w_h;\widehat{q}_h\right)
     + b\left(\widehat{q}_h,w_h\right)
-    &= 0,
+    &=
+    \left(
+        \mathbf{1}_{\{Y \le \varphi\}}P_+,
+        \widehat{p}_h
+    \right),
     \label{eq:transformed-mixed-discrete-a}
     \\
     b\left(q_h,\widehat{w}_h\right)
@@ -1354,19 +1484,625 @@ for all
 $\left(\widehat{q}_h,\widehat{w}_h\right)\in Q_h^\Pi\times W_h$.
 
 \begin{remark}
-The discrete constitutive laws retain the continuous separation
+The discrete first equation keeps the same constitutive separation as the
+continuous transformed system, but only at the level of the tested moments:
+the gas block involves $\vect{V}_{P,h}$ alone, the transformed-water block
+involves $\vect{V}_{\Pi,h}$ alone, and the nonlinear outlet coupling enters
+only through the trace unknown $\Theta_h$. Because
+$\vect{N}_{\text{N},h},\vect{N}_{\text{W},h}\in
+\mathrm{RT}_d^{\mathrm{wall}}(\mathcal{T}_h)$ while the constitutive test
+slots lie in $[\mathcal{X}_d(\mathcal{T}_h)]^2$, these are discrete moment
+identities rather than literal pointwise equalities in the ambient spaces.
+This is still the main structural advantage of the transformed formulation:
+the water flux is represented through a single transformed gradient variable,
+and the outlet nonlinearity is isolated in the trace equation.
+\end{remark}
+
+We equip the discrete spaces with the product norms
 \[
-    \vect{N}_{\text{N},h}
-    =
-    \widehat{\Lambda}_\text{G}(P_h,\Pi_h)\mat{K}\vect{V}_{P,h},
-    \qquad
-    \vect{N}_{\text{W},h}
-    =
-    \widehat{\Lambda}_\text{W}(P_h,\Pi_h)\mat{K}\vect{V}_{\Pi,h}.
+    \|w_h\|_{W_h}^2
+    :=
+    \|\vect{N}_{\text{N},h}\|_{H(\divop;\Omega)}^2
+    + \|\vect{N}_{\text{W},h}\|_{H(\divop;\Omega)}^2,
 \]
-This is the main structural advantage of the transformed formulation: the
-water flux is represented by a single transformed gradient variable, and the
-nonlinear outlet coupling is handled through the trace unknown $\Theta_h$.
+\[
+    \|q_h\|_{Q_h^\Pi}^2
+    :=
+    \|P_h\|_{L^2(\Omega)}^2
+    + \|\Pi_h\|_{L^2(\Omega)}^2
+    + \|\vect{V}_{P,h}\|_{L^2(\Omega)}^2
+    + \|\vect{V}_{\Pi,h}\|_{L^2(\Omega)}^2
+    + \|\Theta_h\|_{L^2(\Gamma_\text{out})}^2.
+\]
+Because $M_h^{\mathrm{conf}}\subset L^2(\Gamma_\text{out})$
+and the normal trace of every Raviart--Thomas field is polynomial on each
+outlet edge, the discrete boundary pairings are ordinary $L^2$ edge
+integrals. We also write
+\[
+    \mathfrak{P}_h :
+    \left[L^2(\Omega)\right]^2
+    \to
+    \left[\mathcal{X}_d(\mathcal{T}_h)\right]^2
+\]
+for the elementwise $L^2$-orthogonal projection.
+
+\begin{proposition}[Discrete Raviart--Thomas tools]
+\label{prop:discrete-rt-tools}
+There exist constants $C_\mathrm{tr},C_\mathrm{RT}>0$, independent of $h$ on
+shape-regular mesh families, such that every
+$\vect{u}_h\in \mathrm{RT}_d^{\mathrm{wall}}(\mathcal{T}_h)$ satisfies
+\[
+    \|\vect{u}_h\cdot\vect{n}\|_{L^2(\Gamma_\text{out})}
+    \le
+    C_\mathrm{tr}\|\vect{u}_h\|_{H(\divop;\Omega)},
+\]
+and
+\[
+    \|\vect{u}_h\|_{H(\divop;\Omega)}
+    \le
+    C_\mathrm{RT}
+    \left(
+        \|\divop \vect{u}_h\|_{L^2(\Omega)}^2
+        + \|\mathfrak{P}_h\vect{u}_h\|_{L^2(\Omega)}^2
+    \right)^{1/2}.
+\]
+\end{proposition}
+
+\begin{proof}
+The trace estimate is standard for conforming Raviart--Thomas spaces. For the
+second bound one argues elementwise with the local Raviart--Thomas degrees of
+freedom: wall-edge normal moments vanish by definition of
+$\mathrm{RT}_d^{\mathrm{wall}}(\mathcal{T}_h)$; interior moments are controlled
+by the projected bulk field $\mathfrak{P}_h\vect{u}_h$; and the remaining edge
+moments on inlet, outlet, and interior edges are recovered from elementwise
+integration by parts against polynomial liftings of the edge basis functions,
+hence from $\divop \vect{u}_h$ and $\mathfrak{P}_h\vect{u}_h$. Standard
+reference-element scaling then yields a mesh-uniform constant. See
+\cite[Chapters~II--IV]{BoffiBrezziFortin2013} for the underlying
+Raviart--Thomas machinery.
+\end{proof}
+
+\begin{proposition}[Discrete inf-sup for the constraint form]
+\label{prop:discrete-b}
+The discrete constraint form $b$ is bounded on $Q_h^\Pi\times W_h$, and there
+exists $\beta_\mathrm{d}>0$, independent of $h$ on shape-regular mesh
+families, such that
+\[
+    \inf_{\substack{\widehat{w}_h\in W_h\\ \widehat{w}_h\ne 0}}
+    \sup_{\substack{q_h\in Q_h^\Pi\\ q_h\ne 0}}
+    \frac{b(q_h,\widehat{w}_h)}
+    {\|q_h\|_{Q_h^\Pi}\|\widehat{w}_h\|_{W_h}}
+    \ge
+    \beta_\mathrm{d}.
+\]
+\end{proposition}
+
+\begin{proof}
+Boundedness follows from Cauchy--Schwarz together with
+Proposition~\ref{prop:discrete-rt-tools}. Fix
+$\widehat{w}_h=(\widehat{\vect{u}}_{\text{N},h},
+\widehat{\vect{u}}_{\text{W},h})\in W_h\setminus\{0\}$ and define
+\[
+    q_h^{(1)}
+    :=
+    \left(
+        \divop \widehat{\vect{u}}_{\text{N},h},\,
+        0,\,
+        -\mathfrak{P}_h\widehat{\vect{u}}_{\text{N},h},\,
+        \vect{0},\,
+        0
+    \right)
+    \in Q_h^\Pi,
+\]
+\[
+    q_h^{(2)}
+    :=
+    \left(
+        0,\,
+        \divop \widehat{\vect{u}}_{\text{W},h},\,
+        \vect{0},\,
+        -\mathfrak{P}_h\widehat{\vect{u}}_{\text{W},h},\,
+        0
+    \right)
+    \in Q_h^\Pi.
+\]
+Since $\divop \widehat{\vect{u}}_{\text{N},h},
+\divop \widehat{\vect{u}}_{\text{W},h}\in \mathcal{X}_d(\mathcal{T}_h)$,
+$\mathfrak{P}_h\widehat{\vect{u}}_{\text{N},h},
+\mathfrak{P}_h\widehat{\vect{u}}_{\text{W},h}\in
+[\mathcal{X}_d(\mathcal{T}_h)]^2$, these are admissible discrete test states.
+A direct computation gives
+\[
+    b\left(q_h^{(1)},\widehat{w}_h\right)
+    =
+    \|\divop \widehat{\vect{u}}_{\text{N},h}\|_{L^2(\Omega)}^2
+    +
+    \|\mathfrak{P}_h\widehat{\vect{u}}_{\text{N},h}\|_{L^2(\Omega)}^2
+    =
+    \|q_h^{(1)}\|_{Q_h^\Pi}^2,
+\]
+and
+\[
+    b\left(q_h^{(2)},\widehat{w}_h\right)
+    =
+    \|\divop \widehat{\vect{u}}_{\text{W},h}\|_{L^2(\Omega)}^2
+    +
+    \|\mathfrak{P}_h\widehat{\vect{u}}_{\text{W},h}\|_{L^2(\Omega)}^2
+    =
+    \|q_h^{(2)}\|_{Q_h^\Pi}^2.
+\]
+Proposition~\ref{prop:discrete-rt-tools} therefore yields
+\[
+    \frac{
+        b\left(q_h^{(1)},\widehat{w}_h\right)
+    }{
+        \|q_h^{(1)}\|_{Q_h^\Pi}
+    }
+    =
+    \|q_h^{(1)}\|_{Q_h^\Pi}
+    \ge
+    C_\mathrm{RT}^{-1}
+    \|\widehat{\vect{u}}_{\text{N},h}\|_{H(\divop;\Omega)},
+\]
+and
+\[
+    \frac{
+        b\left(q_h^{(2)},\widehat{w}_h\right)
+    }{
+        \|q_h^{(2)}\|_{Q_h^\Pi}
+    }
+    =
+    \|q_h^{(2)}\|_{Q_h^\Pi}
+    \ge
+    C_\mathrm{RT}^{-1}
+    \|\widehat{\vect{u}}_{\text{W},h}\|_{H(\divop;\Omega)}.
+\]
+Hence
+\[
+    \sup_{\substack{q_h\in Q_h^\Pi\\ q_h\ne 0}}
+    \frac{b(q_h,\widehat{w}_h)}{\|q_h\|_{Q_h^\Pi}}
+    \ge
+    C_\mathrm{RT}^{-1}
+    \max\!\left\{
+        \|\widehat{\vect{u}}_{\text{N},h}\|_{H(\divop;\Omega)},
+        \|\widehat{\vect{u}}_{\text{W},h}\|_{H(\divop;\Omega)}
+    \right\}.
+\]
+Since $\max\{a,b\}\ge \sqrt{(a^2+b^2)/2}$, this implies
+\[
+    \sup_{\substack{q_h\in Q_h^\Pi\\ q_h\ne 0}}
+    \frac{b(q_h,\widehat{w}_h)}
+    {\|q_h\|_{Q_h^\Pi}\|\widehat{w}_h\|_{W_h}}
+    \ge
+    \frac{1}{\sqrt{2}\,C_\mathrm{RT}}.
+\]
+Taking the infimum over $\widehat{w}_h\ne 0$ proves the claim.
+\end{proof}
+
+It is convenient to split the constraint form into its gas and transformed
+water parts:
+\[
+    b_\text{P}\left((P_h,\vect{V}_{P,h}),\widehat{\vect{u}}_h\right)
+    :=
+    -(\vect{V}_{P,h},\widehat{\vect{u}}_h)
+    + (P_h,\divop \widehat{\vect{u}}_h),
+\]
+\[
+    b_\Pi\left(
+        (\Pi_h,\vect{V}_{\Pi,h},\Theta_h),\widehat{\vect{u}}_h
+    \right)
+    :=
+    -(\vect{V}_{\Pi,h},\widehat{\vect{u}}_h)
+    + (\Pi_h,\divop \widehat{\vect{u}}_h)
+    - \langle \Theta_h,\widehat{\vect{u}}_h\cdot\vect{n}\rangle_{\Gamma_\text{out}}.
+\]
+Let
+\[
+    S_h^d
+    :=
+    \mathcal{X}_d(\mathcal{T}_h)\cap H^1(\Omega),
+\]
+\[
+    X_{P,h}
+    :=
+    \left\{
+        p_h\in S_h^d :
+        p_h = 0 \text{ on }\Gamma_\text{in}\cup\Gamma_\text{out}
+    \right\},
+    \qquad
+    X_{\Pi,h}
+    :=
+    \left\{
+        \pi_h\in S_h^d :
+        \pi_h = 0 \text{ on }\Gamma_\text{in}
+    \right\},
+\]
+and choose any conforming polynomial liftings
+$P_{D,h},\Pi_{D,h}\in S_h^d$ with
+\[
+    P_{D,h}=P_\text{in}\text{ on }\Gamma_\text{in},
+    \qquad
+    P_{D,h}=P_\text{out}\text{ on }\Gamma_\text{out},
+    \qquad
+    \Pi_{D,h}=P_\text{in}\text{ on }\Gamma_\text{in}.
+\]
+We also write
+\[
+    Z_{\text{P},h}
+    :=
+    \left\{
+        (P_h,\vect{V}_{P,h})\in
+        \mathcal{X}_d(\mathcal{T}_h)\times
+        [\mathcal{X}_d(\mathcal{T}_h)]^2 :
+        b_\text{P}\left((P_h,\vect{V}_{P,h}),\widehat{\vect{u}}_h\right)=0
+        \quad
+        \forall \widehat{\vect{u}}_h\in
+        \mathrm{RT}_d^{\mathrm{wall}}(\mathcal{T}_h)
+    \right\},
+\]
+\[
+    Z_{\Pi,h}
+    :=
+    \left\{
+        (\Pi_h,\vect{V}_{\Pi,h},\Theta_h)\in
+        \mathcal{X}_d(\mathcal{T}_h)\times
+        [\mathcal{X}_d(\mathcal{T}_h)]^2\times
+        M_h^{\mathrm{conf}} :
+        b_\Pi\left(
+            (\Pi_h,\vect{V}_{\Pi,h},\Theta_h),\widehat{\vect{u}}_h
+        \right)=0
+        \quad
+        \forall \widehat{\vect{u}}_h\in
+        \mathrm{RT}_d^{\mathrm{wall}}(\mathcal{T}_h)
+    \right\}.
+\]
+
+\begin{proposition}[Discrete constraint characterization]
+\label{prop:discrete-constraint}
+The following hold.
+\begin{enumerate}
+    \item
+    $(P_h,\vect{V}_{P,h})\in Z_{\text{P},h}$ if and only if
+    \[
+        P_h\in X_{P,h}
+    \]
+    and
+    \[
+        (\vect{V}_{P,h},\widehat{\vect{u}}_h)
+        =
+        -(\nabla P_h,\widehat{\vect{u}}_h)
+        \qquad
+        \forall \widehat{\vect{u}}_h\in
+        \mathrm{RT}_d^{\mathrm{wall}}(\mathcal{T}_h).
+    \]
+    \item
+    $(\Pi_h,\vect{V}_{\Pi,h},\Theta_h)\in Z_{\Pi,h}$ if and only if
+    \[
+        \Pi_h\in X_{\Pi,h},
+        \qquad
+        \Theta_h=\Pi_h|_{\Gamma_\text{out}},
+    \]
+    and
+    \[
+        (\vect{V}_{\Pi,h},\widehat{\vect{u}}_h)
+        =
+        -(\nabla \Pi_h,\widehat{\vect{u}}_h)
+        \qquad
+        \forall \widehat{\vect{u}}_h\in
+        \mathrm{RT}_d^{\mathrm{wall}}(\mathcal{T}_h).
+    \]
+    \item
+    If
+    $q_h=(P_h,\Pi_h,\vect{V}_{P,h},\vect{V}_{\Pi,h},\Theta_h)\in Q_h^\Pi$
+    satisfies
+    \[
+        b(q_h,\widehat{w}_h)=g(\widehat{w}_h)
+        \qquad
+        \forall \widehat{w}_h\in W_h,
+    \]
+    then
+    \[
+        P_h\in P_{D,h}+X_{P,h},
+        \qquad
+        \Pi_h\in \Pi_{D,h}+X_{\Pi,h},
+        \qquad
+        \Theta_h=\Pi_h|_{\Gamma_\text{out}},
+    \]
+    and the same mixed gradient identities hold:
+    \[
+        (\vect{V}_{P,h},\widehat{\vect{u}}_h)
+        =
+        -(\nabla P_h,\widehat{\vect{u}}_h),
+        \qquad
+        (\vect{V}_{\Pi,h},\widehat{\vect{u}}_h)
+        =
+        -(\nabla \Pi_h,\widehat{\vect{u}}_h)
+    \]
+    for all
+    $\widehat{\vect{u}}_h\in \mathrm{RT}_d^{\mathrm{wall}}(\mathcal{T}_h)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+The homogeneous gas and water statements are proved in the same way, so we
+only sketch the argument. By standard local Raviart--Thomas extension
+operators, one may test the constraint equation with fields whose normal trace
+is supported on a single interior or boundary edge and realizes any polynomial
+in $\mathcal{P}_d(E)$. Applying this to the homogeneous equation shows that the
+scalar traces are single-valued across interior edges and satisfy the
+homogeneous Dirichlet data on the appropriate boundary edges. Hence
+$P_h\in X_{P,h}$ and $\Pi_h\in X_{\Pi,h}$, with
+$\Theta_h=\Pi_h|_{\Gamma_\text{out}}$ in the water case. Once these scalar
+conformity properties are known, elementwise integration by parts yields the
+displayed mixed gradient identities. The converse direction is the same
+integration-by-parts argument in reverse. The inhomogeneous statement follows
+by subtracting the conforming liftings $P_{D,h}$ and $\Pi_{D,h}$.
+\end{proof}
+
+\begin{remark}[What the discrete constraint does and does not say]
+Proposition~\ref{prop:discrete-constraint} is the correct discrete analogue of
+Proposition~\ref{prop:continuous-constraint}, but it is weaker in one
+important way. The scalar variables are forced into conforming
+piecewise-polynomial spaces with the correct boundary traces, and the vector
+variables agree with the broken gradients when tested against
+$\mathrm{RT}_d^{\mathrm{wall}}(\mathcal{T}_h)$. However,
+$\vect{V}_{P,h},\vect{V}_{\Pi,h}\in [\mathcal{X}_d(\mathcal{T}_h)]^2$ live in
+ambient broken $L^2$ spaces, so the constraint does not by itself identify
+them with $-\nabla P_h$ and $-\nabla \Pi_h$ as literal global equalities in the
+whole vector space. The discrete analysis should therefore proceed through the
+constraint kernel and its induced norms, rather than by pretending that the
+continuous characterization survives unchanged.
+\end{remark}
+
+For a frozen discrete state
+\[
+    U_h^\sharp
+    :=
+    (P_h^\sharp,\Pi_h^\sharp,\Theta_h^\sharp)
+    \in
+    (P_{D,h}+X_{P,h})
+    \times
+    (\Pi_{D,h}+X_{\Pi,h})
+    \times
+    M_h^{\mathrm{conf}},
+\]
+define the frozen coefficients
+\[
+    \lambda_{\text{G},h}^\sharp
+    :=
+    \widehat{\Lambda}_\text{G}(P_h^\sharp,\Pi_h^\sharp),
+    \qquad
+    \lambda_{\text{W},h}^\sharp
+    :=
+    \widehat{\Lambda}_\text{W}(P_h^\sharp,\Pi_h^\sharp),
+\]
+\[
+    \rho_h^\sharp
+    :=
+    \rho_\Psi(\Theta_h^\sharp).
+\]
+The frozen discrete gas block is then: find
+\[
+    \bigl((P_h,\vect{V}_{P,h}),\vect{N}_{\text{N},h}\bigr)
+    \in
+    \left(
+        \mathcal{X}_d(\mathcal{T}_h)\times
+        [\mathcal{X}_d(\mathcal{T}_h)]^2
+    \right)
+    \times
+    \mathrm{RT}_d^{\mathrm{wall}}(\mathcal{T}_h)
+\]
+such that
+\begin{subequations}
+\label{eq:transformed-frozen-discrete-gas}
+\begin{align}
+    \left(
+        \mathbf{1}_{\{Y\le \varphi\}}P_h,\widehat{p}_h
+    \right)
+    +
+    \left(
+        \lambda_{\text{G},h}^\sharp\mat{K}\vect{V}_{P,h},
+        \widehat{\vect{v}}_{P,h}
+    \right)
+    +
+    b_\text{P}\left(
+        (\widehat{p}_h,\widehat{\vect{v}}_{P,h}),
+        \vect{N}_{\text{N},h}
+    \right)
+    &=
+    \left(
+        \mathbf{1}_{\{Y\le \varphi\}}P_+,\widehat{p}_h
+    \right),
+    \\
+    b_\text{P}\left(
+        (P_h,\vect{V}_{P,h}),
+        \widehat{\vect{u}}_h
+    \right)
+    &=
+    \left\langle
+        P_\text{in},\widehat{\vect{u}}_h\cdot\vect{n}
+    \right\rangle_{\Gamma_\text{in}}
+    +
+    \left\langle
+        P_\text{out},\widehat{\vect{u}}_h\cdot\vect{n}
+    \right\rangle_{\Gamma_\text{out}},
+\end{align}
+\end{subequations}
+for all
+$((\widehat{p}_h,\widehat{\vect{v}}_{P,h}),\widehat{\vect{u}}_h)$ in the same
+product space. Given $\vect{N}_{\text{N},h}$ from
+\eqref{eq:transformed-frozen-discrete-gas}, the frozen transformed-water block
+is: find
+\[
+    \bigl(
+        (\Pi_h,\vect{V}_{\Pi,h},\Theta_h),\vect{N}_{\text{W},h}
+    \bigr)
+    \in
+    \left(
+        \mathcal{X}_d(\mathcal{T}_h)\times
+        [\mathcal{X}_d(\mathcal{T}_h)]^2\times
+        M_h^{\mathrm{conf}}
+    \right)
+    \times
+    \mathrm{RT}_d^{\mathrm{wall}}(\mathcal{T}_h)
+\]
+such that
+\begin{subequations}
+\label{eq:transformed-frozen-discrete-water}
+\begin{align}
+    \left(
+        \lambda_{\text{W},h}^\sharp\mat{K}\vect{V}_{\Pi,h},
+        \widehat{\vect{v}}_{\Pi,h}
+    \right)
+    +
+    b_\Pi\left(
+        (\widehat{\pi}_h,\widehat{\vect{v}}_{\Pi,h},\widehat{\theta}_h),
+        \vect{N}_{\text{W},h}
+    \right)
+    &=
+    \left\langle
+        \widehat{\theta}_h,
+        \rho_h^\sharp \vect{N}_{\text{N},h}\cdot\vect{n}
+    \right\rangle_{\Gamma_\text{out}},
+    \\
+    b_\Pi\left(
+        (\Pi_h,\vect{V}_{\Pi,h},\Theta_h),
+        \widehat{\vect{u}}_h
+    \right)
+    &=
+    \left\langle
+        P_\text{in},\widehat{\vect{u}}_h\cdot\vect{n}
+    \right\rangle_{\Gamma_\text{in}},
+\end{align}
+\end{subequations}
+for all
+$((\widehat{\pi}_h,\widehat{\vect{v}}_{\Pi,h},\widehat{\theta}_h),
+\widehat{\vect{u}}_h)$ in the corresponding product space.
+
+\begin{proposition}[Frozen discrete solve under kernel coercivity]
+\label{prop:discrete-frozen}
+Assume $\mat{K}$ is symmetric and uniformly positive definite, and assume the
+frozen coefficients satisfy
+\[
+    0<\lambda_* \le \lambda_{\text{G},h}^\sharp,\lambda_{\text{W},h}^\sharp
+    \le \lambda^*,
+    \qquad
+    0\le \rho_h^\sharp \le \rho^*
+\]
+almost everywhere on the corresponding cells and outlet edges. Assume in
+addition that there exist constants $C_{\text{P},\ker}$ and
+$C_{\Pi,\ker}$ such that
+\[
+    \|P_h\|_{L^2(\Omega)}
+    \le
+    C_{\text{P},\ker}\|\vect{V}_{P,h}\|_{L^2(\Omega)}
+    \qquad
+    \forall (P_h,\vect{V}_{P,h})\in Z_{\text{P},h},
+\]
+and
+\[
+    \|\Pi_h\|_{L^2(\Omega)}
+    +
+    \|\Theta_h\|_{L^2(\Gamma_\text{out})}
+    \le
+    C_{\Pi,\ker}\|\vect{V}_{\Pi,h}\|_{L^2(\Omega)}
+    \qquad
+    \forall (\Pi_h,\vect{V}_{\Pi,h},\Theta_h)\in Z_{\Pi,h}.
+\]
+Then the frozen gas problem
+\eqref{eq:transformed-frozen-discrete-gas} has a unique solution. Given that
+gas solution, the frozen transformed-water problem
+\eqref{eq:transformed-frozen-discrete-water} also has a unique solution.
+Moreover, both subsystems satisfy stability bounds with constants depending
+only on $\lambda_*$, $\lambda^*$, $\rho^*$, the mesh-shape regularity, the
+constraint inf-sup constant from Proposition~\ref{prop:discrete-b}, and the
+kernel constants $C_{\text{P},\ker}$ and $C_{\Pi,\ker}$.
+\end{proposition}
+
+\begin{proof}
+For the gas block, the bilinear part
+\[
+    a_{\text{P},h}^\sharp\left(
+        (P_h,\vect{V}_{P,h}),
+        (\widehat{p}_h,\widehat{\vect{v}}_{P,h})
+    \right)
+    :=
+    \left(
+        \mathbf{1}_{\{Y\le \varphi\}}P_h,\widehat{p}_h
+    \right)
+    +
+    \left(
+        \lambda_{\text{G},h}^\sharp\mat{K}\vect{V}_{P,h},
+        \widehat{\vect{v}}_{P,h}
+    \right)
+\]
+is continuous and is coercive on $Z_{\text{P},h}$ by the lower ellipticity
+bound together with the assumed estimate controlling $P_h$ by
+$\vect{V}_{P,h}$ on the kernel. Proposition~\ref{prop:discrete-b} supplies the
+required inf-sup bound for the coupling form. The finite-dimensional Brezzi
+theorem therefore gives the stated gas well-posedness and stability estimate.
+
+The transformed-water block is identical, with the bilinear form
+\[
+    a_{\Pi,h}^\sharp\left(
+        (\Pi_h,\vect{V}_{\Pi,h},\Theta_h),
+        (\widehat{\pi}_h,\widehat{\vect{v}}_{\Pi,h},\widehat{\theta}_h)
+    \right)
+    :=
+    \left(
+        \lambda_{\text{W},h}^\sharp\mat{K}\vect{V}_{\Pi,h},
+        \widehat{\vect{v}}_{\Pi,h}
+    \right),
+\]
+whose kernel coercivity now follows from the estimate controlling
+$(\Pi_h,\Theta_h)$ by $\vect{V}_{\Pi,h}$. The right-hand side is bounded by the
+discrete trace estimate and the already-established bound for
+$\vect{N}_{\text{N},h}$.
+\end{proof}
+
+\begin{theorem}[Discrete nonlinear routes]
+\label{thm:discrete-nonlinear-roadmap}
+Assume the hypotheses of Proposition~\ref{prop:discrete-frozen} hold for every
+state in an admissible discrete set
+\[
+    \mathcal{K}_h
+    \subset
+    (P_{D,h}+X_{P,h})
+    \times
+    (\Pi_{D,h}+X_{\Pi,h})
+    \times
+    M_h^{\mathrm{conf}}.
+\]
+For each $U_h^\sharp\in\mathcal{K}_h$, let
+$T_h(U_h^\sharp)=(P_h,\Pi_h,\Theta_h)$ denote the scalar-trace component of the
+sequential frozen solve from Proposition~\ref{prop:discrete-frozen}. Then two
+standard nonlinear routes become available.
+\begin{enumerate}
+    \item
+    If $\mathcal{K}_h$ is complete in a metric $d_h$ and $T_h$ is a strict
+    contraction on $\mathcal{K}_h$, then Banach's fixed-point theorem gives a
+    unique discrete solution of \eqref{eq:transformed-mixed-discrete} in
+    $\mathcal{K}_h$.
+    \item
+    Alternatively, if the assembled Jacobian of the nonlinear residual is
+    coercive on the discrete constraint kernel at an iterate and its
+    coefficients are locally Lipschitz on $\mathcal{K}_h$, then a
+    Newton--Kantorovich argument yields local uniqueness and local quadratic
+    convergence of the full discrete Newton iteration. In practice one then
+    combines that local statement with damping or line search to preserve the
+    admissibility bounds defining $\mathcal{K}_h$.
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Next discrete tasks]
+The discrete section should therefore continue in exactly the same order as the
+continuous one, but with a genuinely discrete kernel analysis in place of the
+continuous identity $\vect{V}=-\nabla P$. The immediate technical next step is
+to prove the kernel estimates assumed in Proposition~\ref{prop:discrete-frozen}
+from the edgewise description underlying
+Proposition~\ref{prop:discrete-constraint}. Once those are in hand, one can
+either pursue a small-data discrete fixed-point theorem for $T_h$ or move
+directly to the Newton path that matches the actual solver.
 \end{remark}
 
 \bibliographystyle{unsrt}

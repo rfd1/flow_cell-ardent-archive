@@ -8,7 +8,7 @@ SLIDES_DIR="$PROJECT_ROOT/research/papers/slides"
 OUT_DIR=${LATEX_OUT_DIR:-"$PROJECT_ROOT/artifacts/papers"}
 DOC=${1:-flow-cell-1D.tex}
 LATEXDIFF_BASE=${LATEXDIFF_BASE:-HEAD}
-LATEXDIFF_OPTIONS="--math-markup=off --disable-citation-markup --graphics-markup=none"
+LATEXDIFF_OPTIONS=${LATEXDIFF_OPTIONS:-"--math-markup=off --disable-citation-markup --graphics-markup=none --type=CFONT --subtype=SAFE --floattype=FLOATSAFE"}
 
 choose_build_locale() {
   if ! command -v locale >/dev/null 2>&1; then

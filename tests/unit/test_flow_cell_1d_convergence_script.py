@@ -1,0 +1,177 @@
+"""Focused tests for the legacy 1D convergence driver."""
+
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+import sys
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+pytest.importorskip("gmsh")
+pytest.importorskip("multiphenicsx")
+pytest.importorskip("petsc4py")
+
+
+def _load_module(module_name: str, relative_path: str):
+    path = Path(__file__).resolve().parents[2] / relative_path
+    spec = importlib.util.spec_from_file_location(module_name, path)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_solve_level_forwards_initial_guess_to_solver(monkeypatch) -> None:
+    module = _load_module(
+        "test_run_flow_cell_1d_convergence_solve_level",
+        "scripts/run_flow_cell_1d_convergence.py",
+    )
+
+    class DummyParameters:
+        def scale(self) -> None:
+            self.scaled = True
+
+        def make_kwargs(self) -> dict:
+            return {"dummy": 42}
+
+    class DummyFlowCell:
+        def __init__(self, **kwargs) -> None:
+            self.kwargs = kwargs
+            self.assembled = False
+            self.received_initial_guess = None
+
+        def assemble(self) -> None:
+            self.assembled = True
+
+        def solve_iteratively(self, initial_guess=None):
+            self.received_initial_guess = initial_guess
+            return ("dummy-solution",)
+
+    monkeypatch.setattr(module, "Parameters", DummyParameters)
+    monkeypatch.setattr(module, "FlowCell", DummyFlowCell)
+
+    initial_guess = ("prior-state",)
+    solver, solution = module._solve_level(
+        refinement=4,
+        N=8,
+        k=2,
+        varphi=0.1,
+        initial_guess=initial_guess,
+    )
+
+    assert solver.assembled is True
+    assert solver.received_initial_guess is initial_guess
+    assert solution == ("dummy-solution",)
+    assert solver.kwargs == {
+        "N": 8,
+        "num_refinements": 4,
+        "k": 2,
+        "varphi": 0.1,
+        "structured": False,
+        "dummy": 42,
+    }
+
+
+def test_build_convergence_rows_solves_coarse_to_fine_and_uses_final_reference(monkeypatch) -> None:
+    module = _load_module(
+        "test_run_flow_cell_1d_convergence_rows",
+        "scripts/run_flow_cell_1d_convergence.py",
+    )
+
+    solve_calls: list[tuple[int, object | None]] = []
+    solution_by_refinement: dict[int, tuple] = {}
+
+    class DummyFunction:
+        def __init__(self, function_space) -> None:
+            self.function_space = function_space
+            self.x = SimpleNamespace(array=np.zeros(1, dtype=float))
+
+    class DummyIndexMap:
+        def __init__(self, size_global: int) -> None:
+            self.size_global = size_global
+
+    class DummyDofMap:
+        def __init__(self, size_global: int) -> None:
+            self.index_map = DummyIndexMap(size_global)
+
+    class DummyFunctionSpace:
+        def __init__(self, size_global: int) -> None:
+            self.dofmap = DummyDofMap(size_global)
+
+    class DummyField:
+        def __init__(self, label: str, refinement: int) -> None:
+            self.label = label
+            self.refinement = refinement
+            self.function_space = DummyFunctionSpace(100 + refinement)
+            self.x = SimpleNamespace(array=np.array([float(refinement)], dtype=float))
+
+    class DummySolver:
+        def __init__(self, refinement: int) -> None:
+            self.refinement = refinement
+            self.h = 0.5 ** refinement
+            self.V_Ug = DummyFunctionSpace(200 + refinement)
+            self.Eg_mixed = np.nan
+            self.El_mixed = np.nan
+            self.Eg_mixed_bot = np.nan
+
+        def get_mass_balance_error_mixed(self, Ul, Ug, P) -> None:
+            del Ul, Ug, P
+            self.Eg_mixed = 10.0 + self.refinement
+            self.El_mixed = 20.0 + self.refinement
+            self.Eg_mixed_bot = 30.0 + self.refinement
+
+    def fake_solve_level(*, refinement: int, N: int, k: int, varphi: float, initial_guess=None):
+        del N, k, varphi
+        solve_calls.append((refinement, initial_guess))
+        solver = DummySolver(refinement)
+        solution = tuple(
+            DummyField(label, refinement)
+            for label in ("P", "Vp", "Ug", "Pi", "Vpi", "Ul", "Theta")
+        )
+        solution_by_refinement[refinement] = solution
+        return solver, solution
+
+    def fake_error_l2(u, ref):
+        return float(u.refinement * 100 + getattr(ref, "refinement", -1))
+
+    def fake_error_h1(u, ref):
+        reference_refinement = getattr(ref, "refinement", 0)
+        if reference_refinement == 0:
+            return float(u.refinement * 1000)
+        return float(u.refinement * 1000 + reference_refinement)
+
+    monkeypatch.setattr(module, "_solve_level", fake_solve_level)
+    monkeypatch.setattr(module, "Function", DummyFunction)
+    monkeypatch.setattr(module, "error_L2_refined", fake_error_l2)
+    monkeypatch.setattr(module, "error_H1_refined", fake_error_h1)
+
+    rows = module.build_convergence_rows(
+        N=8,
+        k=1,
+        varphi=0.1,
+        refinement_min=3,
+        refinement_max=5,
+    )
+
+    assert [refinement for refinement, _ in solve_calls] == [3, 4, 5]
+    assert solve_calls[0][1] is None
+    assert solve_calls[1][1] is solution_by_refinement[3]
+    assert solve_calls[2][1] is solution_by_refinement[4]
+
+    assert [row["refinement"] for row in rows] == [3, 4]
+    assert rows[0]["P"] == pytest.approx(305.0)
+    assert rows[1]["P"] == pytest.approx(405.0)
+    assert rows[0]["dUg"] == pytest.approx(3005.0)
+    assert rows[1]["dUl"] == pytest.approx(4005.0)
+    assert rows[0]["Ul_norm"] == pytest.approx(3000.0)
+    assert rows[1]["Ul_norm"] == pytest.approx(4000.0)
+    assert rows[0]["Nv"] == 103
+    assert rows[1]["Nv"] == 104
+    assert rows[0]["E_MBG"] == pytest.approx(13.0)
+    assert rows[1]["E_MBL"] == pytest.approx(24.0)
+    assert rows[1]["E_Ugbot"] == pytest.approx(34.0)

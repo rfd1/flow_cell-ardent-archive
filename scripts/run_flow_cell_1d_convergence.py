@@ -37,10 +37,12 @@ def _solve_level(
     N: int,
     k: int,
     varphi: float,
+    initial_guess: tuple | None = None,
 ) -> tuple[FlowCell, tuple]:
     print(
         f"[convergence] solving k={k}, refinement={refinement}, "
-        f"N={N}, varphi={varphi:0.2f}",
+        f"N={N}, varphi={varphi:0.2f}, "
+        f"warm_start={'yes' if initial_guess is not None else 'no'}",
         flush=True,
     )
     params = Parameters()
@@ -48,7 +50,7 @@ def _solve_level(
     kwargs = dict(k=k, varphi=varphi, structured=False, **params.make_kwargs())
     solver = FlowCell(N=N, num_refinements=refinement, **kwargs)
     solver.assemble()
-    solution = solver.solve_iteratively()
+    solution = solver.solve_iteratively(initial_guess=initial_guess)
     return solver, solution
 
 
@@ -60,24 +62,26 @@ def build_convergence_rows(
     refinement_min: int,
     refinement_max: int,
 ) -> list[dict[str, float | int]]:
-    reference_solver, reference_solution = _solve_level(
-        refinement=refinement_max,
-        N=N,
-        k=k,
-        varphi=varphi,
-    )
-    P_ref, Vp_ref, Ug_ref, Pi_ref, Vpi_ref, Ul_ref, _ = reference_solution
-    zero_ref = Function(reference_solver.V_Ug)
-    zero_ref.x.array[:] = 0.0
-
-    rows: list[dict[str, float | int]] = []
-    for refinement in range(refinement_min, refinement_max):
+    level_results: list[tuple[int, FlowCell, tuple]] = []
+    previous_solution: tuple | None = None
+    for refinement in range(refinement_min, refinement_max + 1):
         solver, solution = _solve_level(
             refinement=refinement,
             N=N,
             k=k,
             varphi=varphi,
+            initial_guess=previous_solution,
         )
+        level_results.append((refinement, solver, solution))
+        previous_solution = solution
+
+    _, reference_solver, reference_solution = level_results[-1]
+    P_ref, Vp_ref, Ug_ref, Pi_ref, Vpi_ref, Ul_ref, _ = reference_solution
+    zero_ref = Function(reference_solver.V_Ug)
+    zero_ref.x.array[:] = 0.0
+
+    rows: list[dict[str, float | int]] = []
+    for refinement, solver, solution in level_results[:-1]:
         P, Vp, Ug, Pi, Vpi, Ul, _ = solution
 
         solver.get_mass_balance_error_mixed(Ul, Ug, P)

@@ -21,10 +21,14 @@ instead of overwriting the paper-ready files.
 
 ## Figure Reproduction For `flow-cell-1D.tex`
 
+`sh scripts/run_flow_cell_1d_suite.sh` now runs the manuscript-default active
+1D workflow end to end. The entries below list the underlying commands when you
+want to rerun only one artifact family.
+
 | Figure | Source |
 | --- | --- |
 | `flow-cell-sketch.png` | tracked source figure in `research/papers/figures/` |
-| `test-results-k1_plot.png` | `sh scripts/run_flow_cell_1d_suite.sh` then `python scripts/plot_test_results_1d.py` |
+| `test-results-k1_plot.png` | `python scripts/run_flow_cell_1d_diagnostics.py --ks 1,2,3,4` then `python scripts/plot_test_results_1d.py --ks 1,2,3,4` |
 | `convergence-flow-cell-varphi0.10-k={1,2,3,4}-all.png` | `python scripts/run_flow_cell_1d_convergence.py --ks 1,2,3,4` then `python scripts/plot_flowcell_1d.py --ks 1,2,3,4` |
 | `output-flowcell-phi=0.10-k={1,2,3,4}-unstructured-velocity-bottom.png` | `python scripts/run_flow_cell_1d_convergence.py --ks 1,2,3,4` then `python scripts/plot_flowcell_1d.py --ks 1,2,3,4` |
 | `parameter-identification.png` | `python research/experiments/compare_to_flow_cell/fit_legacy_1d_results.py`, `python research/experiments/compare_to_flow_cell/run_legacy_1d.py`, and `python research/experiments/compare_to_flow_cell/compare_legacy_1d.py` |

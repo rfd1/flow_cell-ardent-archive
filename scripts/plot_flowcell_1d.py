@@ -151,6 +151,7 @@ def plot_bottom_velocity(
     output = FIGURE_DIR / output_name
     fig.savefig(output, dpi=300, transparent=True)
     plt.close(fig)
+    print(f"[plot] wrote {output}", flush=True)
 
 
 def build_manuscript_plots(
@@ -163,6 +164,7 @@ def build_manuscript_plots(
     allow_incomplete: bool = False,
 ) -> None:
     for k in ks:
+        print(f"[plot] building convergence figures for k={k}", flush=True)
         file = SIMULATION_DIR / convergence_csv_name(
             varphi=varphi,
             k=k,
@@ -235,6 +237,7 @@ def build_manuscript_plots(
         )
         fig.savefig(output, dpi=300, transparent=True)
         plt.close(fig)
+        print(f"[plot] wrote {output}", flush=True)
         plot_bottom_velocity(
             file,
             allow_incomplete=allow_incomplete,

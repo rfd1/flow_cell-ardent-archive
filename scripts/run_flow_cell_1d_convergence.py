@@ -38,6 +38,11 @@ def _solve_level(
     k: int,
     varphi: float,
 ) -> tuple[FlowCell, tuple]:
+    print(
+        f"[convergence] solving k={k}, refinement={refinement}, "
+        f"N={N}, varphi={varphi:0.2f}",
+        flush=True,
+    )
     params = Parameters()
     params.scale()
     kwargs = dict(k=k, varphi=varphi, structured=False, **params.make_kwargs())
@@ -167,6 +172,7 @@ def main() -> None:
 
     ks = tuple(int(value.strip()) for value in args.ks.split(",") if value.strip())
     for k in ks:
+        print(f"[convergence] starting polynomial degree k={k}", flush=True)
         output_path = write_convergence_csv(
             N=args.N,
             k=k,
@@ -174,7 +180,7 @@ def main() -> None:
             refinement_min=args.refinement_min,
             refinement_max=args.refinement_max,
         )
-        print(f"Wrote {output_path}")
+        print(f"[convergence] wrote {output_path}", flush=True)
 
 
 if __name__ == "__main__":

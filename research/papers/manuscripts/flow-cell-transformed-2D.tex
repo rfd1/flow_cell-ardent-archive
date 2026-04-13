@@ -540,6 +540,24 @@ $\Psi$ and $\Psi'$, but not of $\Psi''$, provided the constitutive
 equations are kept in mixed-expanded first-order form.
 \end{remark}
 
+\begin{remark}
+In the numerical implementation used for the one-dimensional workflow, the
+inverse map $\Psi$ is realized as a precomputed monotone surrogate. For fixed
+constitutive parameters, the strictly increasing map $\Phi$ is tabulated on a
+dense saturation grid, the inverse pairs $\left(\Phi\left(S_j\right),S_j\right)$
+are stored, and $\Psi$ is evaluated during assembly by monotone interpolation
+of that inverse table. The Jacobian uses the inverse-function identity
+\[
+    \Psi'(\zeta)
+    =
+    \frac{1}{\Phi'\left(\Psi(\zeta)\right)}
+    =
+    \frac{\Lambda_\mathrm{W}\left(\Psi(\zeta)\right)}
+    {D\left(\Psi(\zeta)\right)},
+\]
+so no additional scalar nonlinear solve is performed at quadrature points.
+\end{remark}
+
 \section{Continuous Constraint Theory}
 
 \begin{proposition}[Continuous inf-sup for the constraint form]

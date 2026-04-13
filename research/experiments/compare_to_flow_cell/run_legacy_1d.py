@@ -1,4 +1,4 @@
-"""Drive the legacy 1D compare-to-measurement sweep."""
+"""Drive the active 1D compare-to-measurement sweep."""
 
 from __future__ import annotations
 
@@ -32,6 +32,7 @@ from flowcell.paths import SIMULATION_ARTIFACTS_DIR, ensure_dir
 OUTPUT_DIR = ensure_dir(SIMULATION_ARTIFACTS_DIR / "flow-cell-1d" / "compare_to_flow_cell")
 DEFAULT_K_YY_SCALE = 0.76262665
 DEFAULT_PI_SCALE = 0.76627054
+DEFAULT_OUTLET_REGULARIZATION = 1.0e-4
 
 
 @contextmanager
@@ -115,12 +116,16 @@ def main() -> None:
                     varphi=args.varphi,
                     structured=False,
                     num_refinements=args.num_refinements,
+                    parameter_update="fixed",
+                    theta_fixed=1.0,
+                    mu_fixed=0.0,
+                    nu_fixed=DEFAULT_OUTLET_REGULARIZATION,
                     **params.make_kwargs(),
                 )
                 solver.assemble()
-                _, _, ug, _, _, ul, trace = solver.solve_iteratively()
+                _, _, ug, _, _, ul, theta = solver.solve_iteratively()
             solver.compute_dimensionless_outlet_velocities(ug, ul)
-            solver.compute_s_out(trace)
+            solver.compute_s_out(theta)
 
             data["Vg out"][index] = np.nan
             data["Vl out"][index] = np.nan

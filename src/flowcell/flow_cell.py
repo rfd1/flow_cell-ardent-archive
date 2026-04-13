@@ -1,8 +1,4 @@
-"""Legacy DOLFINx/multiphenicsx solver retained for historical reference.
-
-Use ``flowcell.memo_flow_cell`` for the active public solver API and
-``flowcell.flow_cell_2d_petsc`` for memo-faithful cross-validation.
-"""
+"""Active manuscript-facing 1D DOLFINx/multiphenicsx flow-cell solver."""
 
 import numpy as np
 import time
@@ -35,6 +31,7 @@ from flowcell.units import (inches_to_meters, celcius_to_kelvin,
 from flowcell.van_genuchten_m import (
     VGM_Expressions, lm_l_below_cut, lm_g_below_cut, p_c_prime_below_cut,
     lm_l_prime_below_cut, negative_lmlpcp_p_below_cut)
+from flowcell.kirchhoff_transform import KirchhoffTransform
 from flowcell.solver_diagnostics import IterationControls, OutletObservables
 
 
@@ -270,6 +267,7 @@ class FlowCell:
             default_scalar_type(self.jacobian_mass_shift)
         )
         self.vgm = VGM_Expressions(R=R, m=m, a=a, b=b)
+        self.lambda_g_b = -0.1
         self.m = Constant(self.mesh, default_scalar_type(self.vgm.m))
         self.n = 1./(1. - self.m)
         self.ps = [
@@ -292,62 +290,84 @@ class FlowCell:
         self.a = Constant(self.mesh, default_scalar_type(self.vgm.a))
         self.b = Constant(self.mesh, default_scalar_type(self.vgm.b))
 
+        self.kirchhoff = KirchhoffTransform(
+            a=float(self.vgm.a),
+            b=float(self.lambda_g_b),
+            m=float(self.vgm.m),
+            R=float(R),
+            p_gw=float(P_gw),
+            nu=float(v),
+            saturation_floor=self.saturation_floor,
+        )
+
         self.V_P = functionspace(self.mesh, ("DG", k - 1))
-        self.V_Vg = functionspace(self.mesh, ("CG", k))
+        self.V_Vp = functionspace(self.mesh, ("CG", k))
         self.V_Ug = functionspace(self.mesh, ("CG", k))
-        self.V_s = functionspace(self.mesh, ("DG", k - 1))
-        self.V_Vs = functionspace(self.mesh, ("DG", k - 1))
+        self.V_Pi = functionspace(self.mesh, ("DG", k - 1))
+        self.V_Vpi = functionspace(self.mesh, ("DG", k - 1))
         self.V_Ul = functionspace(self.mesh, ("CG", k))
-        self.V_R = self.V_Ul.clone()
+        self.V_Theta = self.V_Ul.clone()
+
+        # Backward-compatible aliases for legacy helpers that still inspect
+        # the active 1D solver object directly.
+        self.V_Vg = self.V_Vp
+        self.V_s = self.V_Pi
+        self.V_Vs = self.V_Vpi
+        self.V_R = self.V_Theta
+
         dofs_V_P = np.arange(0, self.V_P.dofmap.index_map.size_local
                              + self.V_P.dofmap.index_map.num_ghosts)
-        dofs_V_Vg = np.arange(0, self.V_Vg.dofmap.index_map.size_local
-                             + self.V_Vg.dofmap.index_map.num_ghosts)
+        dofs_V_Vp = np.arange(0, self.V_Vp.dofmap.index_map.size_local
+                              + self.V_Vp.dofmap.index_map.num_ghosts)
         dofs_V_Ug = np.arange(0, self.V_Ug.dofmap.index_map.size_local
                              + self.V_Ug.dofmap.index_map.num_ghosts)
-        dofs_V_s = np.arange(0, self.V_s.dofmap.index_map.size_local
-                             + self.V_s.dofmap.index_map.num_ghosts)
-        dofs_V_Vs = np.arange(0, self.V_Vs.dofmap.index_map.size_local
-                             + self.V_Vs.dofmap.index_map.num_ghosts)
+        dofs_V_Pi = np.arange(0, self.V_Pi.dofmap.index_map.size_local
+                              + self.V_Pi.dofmap.index_map.num_ghosts)
+        dofs_V_Vpi = np.arange(0, self.V_Vpi.dofmap.index_map.size_local
+                               + self.V_Vpi.dofmap.index_map.num_ghosts)
         dofs_V_Ul = np.arange(0, self.V_Ul.dofmap.index_map.size_local
                              + self.V_Ul.dofmap.index_map.num_ghosts)
-        dofs_V_R = dolfinx.fem.locate_dofs_topological(
-            self.V_R, self.mesh.topology.dim - 1,
+        dofs_V_Theta = dolfinx.fem.locate_dofs_topological(
+            self.V_Theta, self.mesh.topology.dim - 1,
             self.facets_top)
         block_sizes = [
             len(dofs_V_P),
-            len(dofs_V_Vg),
+            len(dofs_V_Vp),
             len(dofs_V_Ug),
-            len(dofs_V_s),
-            len(dofs_V_Vs),
+            len(dofs_V_Pi),
+            len(dofs_V_Vpi),
             len(dofs_V_Ul),
-            len(dofs_V_R),
+            len(dofs_V_Theta),
         ]
         block_offsets = np.cumsum([0] + block_sizes)
         self.vector_slices = {
             "P": slice(block_offsets[0], block_offsets[1]),
-            "Vg": slice(block_offsets[1], block_offsets[2]),
+            "Vp": slice(block_offsets[1], block_offsets[2]),
             "Ug": slice(block_offsets[2], block_offsets[3]),
-            "s": slice(block_offsets[3], block_offsets[4]),
-            "Vs": slice(block_offsets[4], block_offsets[5]),
+            "Pi": slice(block_offsets[3], block_offsets[4]),
+            "Vpi": slice(block_offsets[4], block_offsets[5]),
             "Ul": slice(block_offsets[5], block_offsets[6]),
-            "T": slice(block_offsets[6], block_offsets[7]),
+            "Theta": slice(block_offsets[6], block_offsets[7]),
         }
+        self.vector_slices["Vg"] = self.vector_slices["Vp"]
+        self.vector_slices["s"] = self.vector_slices["Pi"]
+        self.vector_slices["Vs"] = self.vector_slices["Vpi"]
+        self.vector_slices["T"] = self.vector_slices["Theta"]
         self.restrictions = [
             multiphenicsx.fem.DofMapRestriction(
                 self.V_P.dofmap, dofs_V_P),
             multiphenicsx.fem.DofMapRestriction(
-                self.V_Vg.dofmap, dofs_V_Vg),
+                self.V_Vp.dofmap, dofs_V_Vp),
             multiphenicsx.fem.DofMapRestriction(
                 self.V_Ug.dofmap, dofs_V_Ug),
             multiphenicsx.fem.DofMapRestriction(
-                self.V_s.dofmap, dofs_V_s),
+                self.V_Pi.dofmap, dofs_V_Pi),
             multiphenicsx.fem.DofMapRestriction(
-                self.V_Vs.dofmap, dofs_V_Vs),
+                self.V_Vpi.dofmap, dofs_V_Vpi),
             multiphenicsx.fem.DofMapRestriction(
                 self.V_Ul.dofmap, dofs_V_Ul),
             multiphenicsx.fem.DofMapRestriction(
-                self.V_R.dofmap, dofs_V_R)
+                self.V_Theta.dofmap, dofs_V_Theta)
         ]
 
         self.n_y = ufl.unit_vector(1, 2)
@@ -387,34 +407,9 @@ class FlowCell:
         return lm_l__bar, D
 
     def get_lmgbar(self, s, below_cut=False):
-        # one_minus_s = self.one - s
-        # pref = ufl.sqrt(one_minus_s)
-        # lm_g = lm_g_below_cut(s, self.b, self.m)
-        # if below_cut:
-        #     return lm_g
-
-        # lm_g__bar = ufl.conditional(
-        #     ufl.le(s, self.sc),
-        #     lm_g,
-        #     pref*(self.rs[0] + one_minus_s*self.rs[1] + one_minus_s*one_minus_s*self.rs[2])
-        # )
-        # return lm_g_below_cut(s, 0.1, 0.501)
         oms = self.one - s
-        b = -0.1
+        b = self.lambda_g_b
         return (1. + b)*oms/(1. + b*oms)
-        # return self.one - s
-        # coeffs = [self.one, s, s*s, s*s*s, s*s*s*s]
-        # # lm_l = lm_l_below_cut(s, self.a, self.m)
-        # # if below_cut:
-        # #     return lm_l, -lm_l*p_c_prime_below_cut(s, self.R, self.m)
-
-        # lm_g__bar = ufl.conditional(
-        #     ufl.le(s, self.sc_g),
-        #     lm_g_below_cut(s, self.b, self.m),
-        #     sum(i*j for (i, j) in zip(coeffs, self.rs))
-        # )
-        # epsilon = Constant(self.mesh, default_scalar_type(1e-9/self.N_eff))
-        # return lm_g_below_cut(s, self.b, self.m) + epsilon
 
     def get_lmlbar_and_D_prime(self, s, below_cut=False):
         coeffs = [self.zero, self.one, 2.*s, 3.*s*s, 4.*s*s*s]
@@ -438,11 +433,11 @@ class FlowCell:
 
     def init_iterative(self):
         self.P_k = Function(self.V_P)
-        self.s_k = Function(self.V_s)
-        self.T_k = Function(self.V_R)
-        self.Vg_k = Function(self.V_Vg)
-        self.Vs_k = Function(self.V_Vs)
-        self.Vg_kp1 = Function(self.V_Vg)
+        self.Pi_k = Function(self.V_Pi)
+        self.Theta_k = Function(self.V_Theta)
+        self.Vp_k = Function(self.V_Vp)
+        self.Vpi_k = Function(self.V_Vpi)
+        self.Vp_kp1 = Function(self.V_Vp)
         self.P_kp1 = Function(self.V_P)
         self.iteration_history = []
         self.adaptive_iteration_history = []
@@ -450,7 +445,7 @@ class FlowCell:
     def _get_lmgbar_numeric(self, s_values):
         values = np.asarray(s_values, dtype=float)
         one_minus_s = 1.0 - values
-        b = -0.1
+        b = self.lambda_g_b
         return (1.0 + b) * one_minus_s / (1.0 + b * one_minus_s)
 
     def _get_lmlbar_and_D_numeric(self, s_values):
@@ -466,6 +461,27 @@ class FlowCell:
                 safe_values, self.vgm.R, self.vgm.m
             )
         return lm_l, D
+
+    def _get_lambda_w_numeric(self, s_values):
+        values = np.asarray(s_values, dtype=float)
+        lm_l, _ = self._get_lmlbar_and_D_numeric(values)
+        return self.P_gw.value * self._get_lmgbar_numeric(values) + self.v.value * lm_l
+
+    def _recover_saturation_numeric(self, P_values, Pi_values):
+        return self.kirchhoff.psi_numeric(np.asarray(Pi_values, dtype=float) - np.asarray(P_values, dtype=float))
+
+    def _recover_trace_saturation_numeric(self, theta_values):
+        return self.kirchhoff.psi_numeric(np.asarray(theta_values, dtype=float) - self.P_atm.value)
+
+    def _recover_saturation_ufl(self, P, Pi):
+        return self.kirchhoff.psi_ufl(Pi - P)
+
+    def _recover_trace_saturation_ufl(self, Theta):
+        return self.kirchhoff.psi_ufl(Theta - self.P_atm)
+
+    def get_lambda_w(self, saturation):
+        lm_l, _ = self.get_lmlbar_and_D(saturation)
+        return self.P_gw * self.get_lmgbar(saturation) + self.v * lm_l
 
     def _build_problem(self, petsc_options, petsc_options_prefix):
         F, u = self.express_in_variational_form()
@@ -495,21 +511,21 @@ class FlowCell:
     def _compile_jacobian_regularization(self):
         trials = [
             TrialFunction(self.V_P),
-            TrialFunction(self.V_Vg),
+            TrialFunction(self.V_Vp),
             TrialFunction(self.V_Ug),
-            TrialFunction(self.V_s),
-            TrialFunction(self.V_Vs),
+            TrialFunction(self.V_Pi),
+            TrialFunction(self.V_Vpi),
             TrialFunction(self.V_Ul),
-            TrialFunction(self.V_R),
+            TrialFunction(self.V_Theta),
         ]
         tests = [
             TestFunction(self.V_P),
-            TestFunction(self.V_Vg),
+            TestFunction(self.V_Vp),
             TestFunction(self.V_Ug),
-            TestFunction(self.V_s),
-            TestFunction(self.V_Vs),
+            TestFunction(self.V_Pi),
+            TestFunction(self.V_Vpi),
             TestFunction(self.V_Ul),
-            TestFunction(self.V_R),
+            TestFunction(self.V_Theta),
         ]
         J_reg = [
             [
@@ -618,57 +634,56 @@ class FlowCell:
 
     def express_in_variational_form(self):
         """Assemble Entire Problem"""
-        (P, Vg, Ug, s, Vs, Ul, L) = (
+        (P, Vp, Ug, Pi, Vpi, Ul, Theta) = (
             Function(self.V_P),
-            Function(self.V_Vg),
+            Function(self.V_Vp),
             Function(self.V_Ug),
-            Function(self.V_s),
-            Function(self.V_Vs),
+            Function(self.V_Pi),
+            Function(self.V_Vpi),
             Function(self.V_Ul),
-            Function(self.V_R)
+            Function(self.V_Theta)
         )
         (
-            vg, tg, lmd_g, vl, tl, lmd_l, M
+            hat_p, hat_vp, hat_ug, hat_pi, hat_vpi, hat_ul, hat_theta
         ) = (
             TestFunction(self.V_P),
-            TestFunction(self.V_Vg),
+            TestFunction(self.V_Vp),
             TestFunction(self.V_Ug),
-            TestFunction(self.V_s),
-            TestFunction(self.V_Vs),
+            TestFunction(self.V_Pi),
+            TestFunction(self.V_Vpi),
             TestFunction(self.V_Ul),
-            TestFunction(self.V_R)
+            TestFunction(self.V_Theta)
         )
 
-        lm_l__bar, Dbar = self.get_lmlbar_and_D(s)
-        lm_l__bar_T, Dbar_T = self.get_lmlbar_and_D(L)
-
-        lambda_g = self.get_lmgbar(s)
-
+        saturation = self._recover_saturation_ufl(P, Pi)
+        saturation_out = self._recover_trace_saturation_ufl(Theta)
+        lambda_w = self.get_lambda_w(saturation)
+        lambda_w_theta = self.get_lambda_w(saturation_out)
+        lambda_g = self.get_lmgbar(saturation)
         F = [
-            ufl.dot(ufl.grad(Ug), self.n_y)*vg*self.dx
-            -  P*(self.one/(P - self.P_gw) - self.one)*vg*self.dx_active,
+            ufl.dot(ufl.grad(Ug), self.n_y)*hat_p*self.dx
+            - P*(self.one/(P - self.P_gw) - self.one)*hat_p*self.dx_active,
 
-            Ug*tg*self.dx
-            - P*lambda_g*self.K_yy*Vg*tg*self.dx,
+            Ug*hat_vp*self.dx
+            - P*lambda_g*self.K_yy*Vp*hat_vp*self.dx,
 
-            Vg*lmd_g*self.dx
-            - P*ufl.dot(ufl.grad(lmd_g), self.n_y)*self.dx
-            + self.P_atm*lmd_g*self.dGt
-            - self.P_w*lmd_g*self.dGb,
+            Vp*hat_ug*self.dx
+            - P*ufl.dot(ufl.grad(hat_ug), self.n_y)*self.dx
+            + self.P_atm*hat_ug*self.dGt
+            - self.P_w*hat_ug*self.dGb,
 
-            ufl.dot(ufl.grad(Ul), self.n_y)*vl*self.dx
-            +  (self.P_gw/(P - self.P_gw) - self.P_gw)*vl*self.dx_active,
+            ufl.dot(ufl.grad(Ul), self.n_y)*hat_pi*self.dx,
 
-            Ul*tl*self.dx - self.v*self.K_yy*(lm_l__bar*Vg + Dbar*Vs)*tl*self.dx,
+            Ul*hat_vpi*self.dx - self.K_yy*lambda_w*Vpi*hat_vpi*self.dx,
 
-            Vs*lmd_l*self.dx
-            - s*ufl.dot(ufl.grad(lmd_l), self.n_y)*self.dx
-            + L*lmd_l*self.dGt
-            - lmd_l*self.dGb,
+            Vpi*hat_ul*self.dx
+            - Pi*ufl.dot(ufl.grad(hat_ul), self.n_y)*self.dx
+            + Theta*hat_ul*self.dGt
+            - self.P_w*hat_ul*self.dGb,
 
-            M*(Ul - self.v*self.K_yy*lm_l__bar_T*Vg)*self.dGt
+            hat_theta*(Ul - self.K_yy*lambda_w_theta*Vp)*self.dGt
         ]
-        return F, (P, Vg, Ug, s, Vs, Ul, L)
+        return F, (P, Vp, Ug, Pi, Vpi, Ul, Theta)
 
     def assemble(self):
         nonlinear_max_it = 100 if self._adaptive_regularization_active() else 1
@@ -725,18 +740,28 @@ class FlowCell:
             self._interpolate_initial_guess(initial_guess, u)
             return
 
-        P, Vg, Ug, s, Vs, Ul, L = u
-        s.interpolate(lambda x: 0.99 - x[1]*0.3)
+        P, Vp, Ug, Pi, Vpi, Ul, Theta = u
         P.interpolate(lambda x: self.P_w - x[1]*(self.P_w - self.P_atm))
+        Pi.interpolate(
+            lambda x: (
+                self.P_w
+                - x[1]*(self.P_w - self.P_atm)
+                + self.kirchhoff.phi_numeric(0.99 - 0.3*x[1])
+            )
+        )
         # Preserve the historical seed used in the published 1D workflow.
         # The more aggressive flux-based initialization converges to the same
         # state here, but it substantially increases the number of outer
         # iterations on the legacy solve path.
-        Vg.interpolate(lambda x: np.full_like(x[1], 0.1))
+        Vp.interpolate(lambda x: np.full_like(x[1], 0.1))
         Ug.x.array[:] = 0.0
-        Vs.x.array[:] = 0.0
-        Ul.interpolate(lambda x: np.full_like(x[1], 10.0))
-        L.x.array[:] = 0.69
+        Vpi.interpolate(lambda x: np.full_like(x[1], 0.1))
+        Ul.interpolate(
+            lambda x: self.K_yy.value
+            * self.kirchhoff.water_mobility_numeric(0.99 - 0.3*x[1])
+            * 0.1
+        )
+        Theta.x.array[:] = self.P_atm.value + self.kirchhoff.phi_numeric(0.69)
         for field in u:
             field.x.scatter_forward()
 
@@ -797,8 +822,8 @@ class FlowCell:
         alpha = 1.0
         safety = self.fraction_to_boundary_safety
         pressure_lower = self.P_gw.value + self.pressure_floor
-        saturation_lower = self.saturation_floor
-        saturation_upper = 1.0 - self.saturation_floor
+        phi_lower = self.kirchhoff.phi_floor
+        phi_upper = self.kirchhoff.phi_upper
 
         alpha = min(
             alpha,
@@ -809,24 +834,27 @@ class FlowCell:
                 safety=safety,
             ),
         )
+        transformed_gap = x[self.vector_slices["Pi"]] - x[self.vector_slices["P"]]
+        transformed_step = step[self.vector_slices["Pi"]] - step[self.vector_slices["P"]]
         alpha = min(
             alpha,
             self._fraction_to_boundary_bound(
-                x[self.vector_slices["s"]],
-                step[self.vector_slices["s"]],
-                lower=saturation_lower,
-                upper=saturation_upper if self.enforce_saturation_upper_bound else None,
+                transformed_gap,
+                transformed_step,
+                lower=phi_lower,
+                upper=phi_upper if self.enforce_saturation_upper_bound else None,
                 safety=safety,
             ),
         )
         if self.enforce_trace_bounds:
+            trace_gap = x[self.vector_slices["Theta"]] - self.P_atm.value
             alpha = min(
                 alpha,
                 self._fraction_to_boundary_bound(
-                    x[self.vector_slices["T"]],
-                    step[self.vector_slices["T"]],
-                    lower=saturation_lower,
-                    upper=saturation_upper if self.enforce_saturation_upper_bound else None,
+                    trace_gap,
+                    step[self.vector_slices["Theta"]],
+                    lower=phi_lower,
+                    upper=phi_upper if self.enforce_saturation_upper_bound else None,
                     safety=safety,
                 ),
             )
@@ -834,8 +862,8 @@ class FlowCell:
             alpha = min(
                 alpha,
                 self._fraction_to_boundary_bound(
-                    x[self.vector_slices["Vg"]],
-                    step[self.vector_slices["Vg"]],
+                    x[self.vector_slices["Vp"]],
+                    step[self.vector_slices["Vp"]],
                     lower=0.0,
                     safety=safety,
                 ),
@@ -843,8 +871,8 @@ class FlowCell:
             alpha = min(
                 alpha,
                 self._fraction_to_boundary_bound(
-                    x[self.vector_slices["Vs"]],
-                    step[self.vector_slices["Vs"]],
+                    x[self.vector_slices["Vpi"]],
+                    step[self.vector_slices["Vpi"]],
                     lower=0.0,
                     safety=safety,
                 ),
@@ -864,19 +892,42 @@ class FlowCell:
         self._last_fraction_to_boundary_scale = alpha
 
     def _state_margins_from_fields(self, u):
+        saturation = self._recover_saturation_numeric(u[0].x.array, u[3].x.array)
+        trace_saturation = self._recover_trace_saturation_numeric(u[6].x.array)
         margins = {
             "pressure_gap_min": float(np.min(u[0].x.array) - self.P_gw.value),
-            "saturation_min": float(np.min(u[3].x.array)),
+            "saturation_min": float(np.min(saturation)),
+            "transform_gap_min": float(np.min(u[3].x.array - u[0].x.array - self.kirchhoff.phi_floor)),
         }
-        margins["trace_min"] = float(np.min(u[6].x.array))
+        margins["trace_min"] = float(np.min(trace_saturation))
+        margins["trace_transform_gap_min"] = float(np.min(u[6].x.array - self.P_atm.value - self.kirchhoff.phi_floor))
         if self.enforce_saturation_upper_bound:
-            margins["saturation_upper_margin"] = float(np.min(1.0 - u[3].x.array))
+            margins["saturation_upper_margin"] = float(np.min((1.0 - self.saturation_floor) - saturation))
+            margins["transform_upper_margin"] = float(
+                np.min(self.kirchhoff.phi_upper - (u[3].x.array - u[0].x.array))
+            )
             if self.enforce_trace_bounds:
-                margins["trace_upper_margin"] = float(np.min(1.0 - u[6].x.array))
+                margins["trace_upper_margin"] = float(np.min((1.0 - self.saturation_floor) - trace_saturation))
+                margins["trace_transform_upper_margin"] = float(
+                    np.min(self.kirchhoff.phi_upper - (u[6].x.array - self.P_atm.value))
+                )
         if self.enforce_cone_constraints:
-            margins["vg_min"] = float(np.min(u[1].x.array))
-            margins["vs_min"] = float(np.min(u[4].x.array))
+            margins["vp_min"] = float(np.min(u[1].x.array))
+            margins["vpi_min"] = float(np.min(u[4].x.array))
         return margins
+
+    def recover_saturation_field(self, solution=None) -> Function:
+        if solution is None:
+            if not hasattr(self, "problem"):
+                raise RuntimeError("Call assemble() and solve_iteratively() before requesting recovered saturation")
+            solution = self.problem.u
+        saturation = Function(self.V_Pi)
+        saturation.x.array[:] = self._recover_saturation_numeric(
+            solution[0].x.array,
+            solution[3].x.array,
+        )
+        saturation.x.scatter_forward()
+        return saturation
 
     def _state_is_admissible(self, u):
         margins = self._state_margins_from_fields(u)
@@ -892,7 +943,7 @@ class FlowCell:
         if self.enforce_trace_bounds and margins["trace_min"] < self.saturation_floor:
             return False
         if self.enforce_cone_constraints:
-            if margins["vg_min"] < 0.0 or margins["vs_min"] < 0.0:
+            if margins["vp_min"] < 0.0 or margins["vpi_min"] < 0.0:
                 return False
         return True
 
@@ -992,12 +1043,7 @@ class FlowCell:
         if not include_well_posedness:
             return
 
-        P, Vg, Ug, s, Vs, Ul, L = problem.u
-        t2k = self.assess_wp_t2k(s, P, Vs, Vg)
-        t1k = self.assess_wp_t1k(s, P, Vs, Vg)
         if self.iteration_history:
-            self.iteration_history[-1]["t1k"] = t1k
-            self.iteration_history[-1]["t2k"] = t2k
             self.iteration_history[-1].update(self._state_margins_from_fields(problem.u))
 
     def _solve_with_outer_iteration(self):
@@ -1006,32 +1052,9 @@ class FlowCell:
                 self.problem._snes.getConvergedReason() <= 0) and (count < 100):
             for i in range(len(self.problem.u)):
                 self.problem_newton.u[i].x.array[:] = self.problem.u[i].x.array[:]
-                self.old_values[i].x.array[:] = self.problem.u[i].x.array[:]
-
-            alpha_Vs = self.eval_alpha_Vs(self.old_values[3])
-            alpha_Vg = self.eval_alpha_Vg()
-            print("k = %i, alpha_Vsk: %7.5f, alpha_Vgk: %7.5f" % (count, alpha_Vs, alpha_Vg))
-            coeffs = self.eval_coeffs(self.old_values[3], self.old_values[0],
-                                      self.old_values[1], alpha_Vg, alpha_Vs)
-            print("k = %i, coeffs: %7.5f, %7.5f" % (count, coeffs[0], coeffs[1]))
 
             self.problem.solve()
             self.problem_newton.solve()
-
-            t2k = self.assess_wp_t2k(
-                self.problem_newton.u[3], self.problem_newton.u[0],
-                self.problem_newton.u[4], self.problem_newton.u[1],
-                s_k=self.old_values[3], P_k=self.old_values[0],
-                Vg_k=self.old_values[1]
-            )
-            t1k = self.assess_wp_t1k(
-                self.problem_newton.u[3], self.problem_newton.u[0],
-                self.problem_newton.u[4], self.problem_newton.u[1],
-                s_k=self.old_values[3], P_k=self.old_values[0],
-                Vs_k=self.old_values[4]
-            )
-
-            print("k = %i, t1k: %7.5f, t2k: %7.5f" % (count, t1k, t2k))
             controls, requested = self._select_iteration_controls()
             self.iteration_history.append({
                 "iteration": count,
@@ -1041,12 +1064,7 @@ class FlowCell:
                 "mu": controls.mu,
                 "nu": controls.nu,
                 "linearization": "full_newton",
-                "alpha_Vs": alpha_Vs,
-                "alpha_Vg": alpha_Vg,
-                "coeff_Vg": coeffs[0],
-                "coeff_Vs": coeffs[1],
-                "t1k": t1k,
-                "t2k": t2k,
+                **self._state_margins_from_fields(self.problem_newton.u),
             })
             count += 1
 
@@ -1402,27 +1420,26 @@ class FlowCell:
 
     def compute_dimensionless_outlet_velocities(self, Ug, Ul):
         self.Ug_out = assemble_scalar(form(
-            Ug*self.dGt
+            (self.P_atm/(self.P_atm - self.P_gw))*Ug*self.dGt
         ))
         self.Ul_out = assemble_scalar(form(
-            Ul*self.dGt
+            (Ul - self.P_gw/(self.P_atm - self.P_gw)*Ug)*self.dGt
         ))
 
-    def compute_s_out(self, L):
-        self.s_out = assemble_scalar(form(
-            L*self.dGt
-        ))
+    def compute_s_out(self, Theta):
+        theta_out = assemble_scalar(form(Theta*self.dGt))
+        self.s_out = float(self.kirchhoff.psi_numeric(theta_out - self.P_atm.value))
 
     def outlet_observables(self, solution=None) -> OutletObservables:
         if solution is None:
             if not hasattr(self, "problem"):
                 raise RuntimeError("Call assemble() and solve_iteratively() before requesting outlet observables")
             solution = self.problem.u
-        P, Vg, Ug, s, Vs, Ul, L = solution
-        del Vg, Vs
+        P, Vp, Ug, Pi, Vpi, Ul, Theta = solution
+        del Vp, Pi, Vpi
         self.compute_dimensionless_outlet_velocities(Ug, Ul)
-        self.compute_s_out(L)
-        self.get_mass_balance_error_mixed(Ul, Ug, s, P)
+        self.compute_s_out(Theta)
+        self.get_mass_balance_error_mixed(Ul, Ug, P)
         observables = OutletObservables(
             ug_out=float(self.Ug_out),
             ul_out=float(self.Ul_out),
@@ -1558,22 +1575,12 @@ class FlowCell:
 
         Returns
         -------
-        s, Pg
-            saturation, pressure
+        (P, Vp, Ug, Pi, Vpi, Ul, Theta)
+            transformed pressure/water-potential mixed state
         """
         # self.s_guess.interpolate(lambda x: 0.99 - x[1]*0.3)
         # self.P_guess.interpolate(lambda x: self.P_w - x[1]*(self.P_w - self.P_atm))
         # u = self.problem.solve()
-        self.old_values = (
-            Function(self.V_P),
-            Function(self.V_Vg),
-            Function(self.V_Ug),
-            Function(self.V_s),
-            Function(self.V_Vs),
-            Function(self.V_Ul),
-            Function(self.V_R)
-        )
-        self.assemble_alpha_Vg(self.old_values)
         self.iteration_history = []
         target_delta = float(self.boundary_stabilization_delta)
         target_epsilon = float(self.velocity_h1_regularization_epsilon)
@@ -1593,7 +1600,8 @@ class FlowCell:
             initial_guess=initial_guess,
         )
 
-    def get_mass_balance_error_mixed(self, Ul, Ug, s, Pg):
+    def get_mass_balance_error_mixed(self, Ul, Ug, Pg, *unused_legacy_args):
+        del unused_legacy_args
         gas_exiting = assemble_scalar(form(Ug*self.dGt))
         f_active = Pg*(self.one/(Pg - self.P_gw) - self.one)
         gas_entering = assemble_scalar(form(
@@ -1602,11 +1610,7 @@ class FlowCell:
 
         self.Eg_mixed = (gas_exiting - gas_entering) / gas_entering
 
-        liquid_exiting = assemble_scalar(form(Ul*self.dGt))
-        liquid_evaporating = assemble_scalar(form(
-            self.P_gw*(self.one/(Pg - self.P_gw) - self.one)*self.dx_active
-        ))
-        liquid_entering = assemble_scalar(form(Ul*self.dGb))
+        water_exiting = assemble_scalar(form(Ul*self.dGt))
+        water_entering = assemble_scalar(form(Ul*self.dGb))
         self.Eg_mixed_bot = assemble_scalar(form(Ug*self.dGb))
-        # liquid_exiting = assemble_scalar(form(ufl.dot(U_l, self.n_y)*self.dGt))
-        self.El_mixed = (liquid_exiting + liquid_evaporating - liquid_entering) / liquid_entering
+        self.El_mixed = (water_exiting - water_entering) / water_entering

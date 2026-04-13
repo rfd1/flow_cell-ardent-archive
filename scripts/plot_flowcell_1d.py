@@ -1,4 +1,4 @@
-"""Build the legacy 1D convergence figures for flow-cell-1D.tex."""
+"""Build the active 1D convergence figures for flow-cell-1D.tex."""
 
 from __future__ import annotations
 
@@ -184,16 +184,16 @@ def build_manuscript_plots(
         _plot_pair(
             ax=axs[0, 0],
             file=file,
-            columns=("P", "s"),
-            labels=("$P_r$", "$S_r$"),
+            columns=("P", "Pi"),
+            labels=("$P_r$", "$\\Pi_r$"),
             colors=("C0", "C1"),
             annotations=((0.12, 0.18), (0.12, 0.42)),
         )
         _plot_pair(
             ax=axs[0, 1],
             file=file,
-            columns=("Vg", "Vs"),
-            labels=("$V_g$", "$V_s$"),
+            columns=("Vp", "Vpi"),
+            labels=("$V_P$", "$V_\\Pi$"),
             colors=("C0", "C1"),
             annotations=((0.12, 0.18), (0.12, 0.42)),
         )

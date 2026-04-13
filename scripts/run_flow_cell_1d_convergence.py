@@ -1,4 +1,4 @@
-"""Run the legacy 1D flow-cell convergence study used by flow-cell-1D.tex."""
+"""Run the active 1D flow-cell convergence study used by flow-cell-1D.tex."""
 
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ def build_convergence_rows(
         k=k,
         varphi=varphi,
     )
-    P_ref, Vg_ref, Ug_ref, s_ref, Vs_ref, Ul_ref, _ = reference_solution
+    P_ref, Vp_ref, Ug_ref, Pi_ref, Vpi_ref, Ul_ref, _ = reference_solution
     zero_ref = Function(reference_solver.V_Ug)
     zero_ref.x.array[:] = 0.0
 
@@ -73,20 +73,20 @@ def build_convergence_rows(
             k=k,
             varphi=varphi,
         )
-        P, Vg, Ug, s, Vs, Ul, _ = solution
+        P, Vp, Ug, Pi, Vpi, Ul, _ = solution
 
-        solver.get_mass_balance_error_mixed(Ul, Ug, s, P)
+        solver.get_mass_balance_error_mixed(Ul, Ug, P)
 
         rows.append(
             {
                 "refinement": refinement,
                 "h-min": float(solver.h),
                 "P": float(error_L2_refined(P, P_ref)),
-                "Vg": float(error_L2_refined(Vg, Vg_ref)),
+                "Vp": float(error_L2_refined(Vp, Vp_ref)),
                 "Ug": float(error_L2_refined(Ug, Ug_ref)),
                 "dUg": float(error_H1_refined(Ug, Ug_ref)),
-                "s": float(error_L2_refined(s, s_ref)),
-                "Vs": float(error_L2_refined(Vs, Vs_ref)),
+                "Pi": float(error_L2_refined(Pi, Pi_ref)),
+                "Vpi": float(error_L2_refined(Vpi, Vpi_ref)),
                 "Ul": float(error_L2_refined(Ul, Ul_ref)),
                 "dUl": float(error_H1_refined(Ul, Ul_ref)),
                 "Nv": int(Ul.function_space.dofmap.index_map.size_global),
@@ -126,11 +126,11 @@ def write_convergence_csv(
         "refinement",
         "h-min",
         "P",
-        "Vg",
+        "Vp",
         "Ug",
         "dUg",
-        "s",
-        "Vs",
+        "Pi",
+        "Vpi",
         "Ul",
         "dUl",
         "Nv",

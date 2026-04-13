@@ -33,13 +33,21 @@ def test_default_initial_guess_preserves_legacy_flux_seed():
     )
 
     flow_cell._initialize_solution_guess(state)
-    _, Vg, Ug, _, Vs, Ul, L = state
+    P, Vp, Ug, Pi, Vpi, Ul, Theta = state
+    recovered_saturation = flow_cell._recover_saturation_numeric(P.x.array, Pi.x.array)
+    expected_theta = flow_cell.P_atm.value + flow_cell.kirchhoff.phi_numeric(0.69)
+    expected_ul = (
+        flow_cell.K_yy.value
+        * flow_cell.kirchhoff.water_mobility_numeric(0.99 - 0.3 * Ul.function_space.tabulate_dof_coordinates()[:, 1])
+        * 0.1
+    )
 
-    assert np.allclose(Vg.x.array, 0.1)
+    assert np.allclose(Vp.x.array, 0.1)
     assert np.allclose(Ug.x.array, 0.0)
-    assert np.allclose(Vs.x.array, 0.0)
-    assert np.allclose(Ul.x.array, 10.0)
-    assert np.allclose(L.x.array, 0.69)
+    assert np.allclose(Vpi.x.array, 0.1)
+    assert np.allclose(recovered_saturation, 0.99 - 0.3 * P.function_space.tabulate_dof_coordinates()[:, 1])
+    assert np.allclose(Ul.x.array, expected_ul)
+    assert np.allclose(Theta.x.array, expected_theta)
 
 
 @pytest.mark.slow
@@ -63,12 +71,15 @@ def test_flow_cell_stabilized_smoke():
     assert fnorms[-1] < 1.0e-6
     controls = flow_cell.current_iteration_controls()
     diagnostics = flow_cell.solver_diagnostics(solution)
+    recovered_saturation = flow_cell.recover_saturation_field(solution)
     assert controls.theta == pytest.approx(1.0)
     assert flow_cell.latest_requested_parameters is not None
     assert flow_cell.latest_requested_parameters.theta == pytest.approx(0.5)
     assert diagnostics["backend"] == "dolfinx_multiphenicsx"
     assert diagnostics["nu"] >= 1.0e-4
     assert diagnostics["theta_requested"] == pytest.approx(0.5)
+    assert np.min(recovered_saturation.x.array) >= flow_cell.saturation_floor
+    assert np.isfinite(diagnostics["s_out"])
 
 
 @pytest.mark.slow

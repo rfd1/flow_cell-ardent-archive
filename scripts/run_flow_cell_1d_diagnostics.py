@@ -1,4 +1,4 @@
-"""Run the legacy 1D nonlinear diagnostic solves used for test-results-k*.txt."""
+"""Run the active 1D nonlinear diagnostic solves used for test-results-k*.txt."""
 
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ def run_diagnostic_solve(*, N: int, k: int, varphi: float, num_refinements: int)
     with output_path.open("w", encoding="utf-8") as handle:
         with redirect_stdout(handle), redirect_stderr(handle):
             print(
-                "Running legacy 1D diagnostic solve "
+                "Running active 1D diagnostic solve "
                 f"(N={N}, k={k}, varphi={varphi:0.2f}, num_refinements={num_refinements})"
             )
             solver = FlowCell(N=N, num_refinements=num_refinements, **kwargs)

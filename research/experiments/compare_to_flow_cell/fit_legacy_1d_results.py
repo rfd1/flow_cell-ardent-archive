@@ -34,6 +34,7 @@ from flowcell.units import psig_to_Pa
 OUTPUT_DIR = ensure_dir(SIMULATION_ARTIFACTS_DIR / "flow-cell-1d" / "compare_to_flow_cell")
 DEFAULT_K_YY_SCALE = 0.76262665
 DEFAULT_PI_SCALE = 0.76627054
+DEFAULT_OUTLET_REGULARIZATION = 1.0e-4
 
 
 @contextmanager
@@ -68,16 +69,25 @@ def objective(x, *, k: int = 3, varphi: float = 0.1, num_refinements: int = 4) -
         params.scale()
         params.K_yy *= k_yy_scale
 
-        with _quiet_solver_output():
-            solver = FlowCell(
-                k=k,
-                varphi=varphi,
-                structured=False,
-                num_refinements=num_refinements,
-                **params.make_kwargs(),
-            )
-            solver.assemble()
-            _, _, ug, _, _, ul, _ = solver.solve_iteratively()
+        try:
+            with _quiet_solver_output():
+                solver = FlowCell(
+                    k=k,
+                    varphi=varphi,
+                    structured=False,
+                    num_refinements=num_refinements,
+                    parameter_update="fixed",
+                    theta_fixed=1.0,
+                    mu_fixed=0.0,
+                    nu_fixed=DEFAULT_OUTLET_REGULARIZATION,
+                    **params.make_kwargs(),
+                )
+                solver.assemble()
+                _, _, ug, _, _, ul, _ = solver.solve_iteratively()
+        except AssertionError:
+            penalty = 1.0e6 + 1.0e3 * (index + 1)
+            print("Objective penalty, x:", penalty, x)
+            return penalty
 
         pi = params.pi * pi_scale
         characteristic_flux = pi * params.p_f * params.l_x * params.l_y

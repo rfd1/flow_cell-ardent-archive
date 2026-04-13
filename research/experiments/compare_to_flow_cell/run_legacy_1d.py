@@ -73,6 +73,7 @@ def main() -> None:
         varphi=args.varphi,
         num_refinements=args.num_refinements,
     )
+    print(f"Reading input parameters from {fit_file}")
     k_yy_scale, pi_scale, used_default_scales = _load_scales(
         fit_file=fit_file,
         use_default_scales=args.use_default_scales,

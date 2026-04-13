@@ -28,12 +28,19 @@ SIMULATION_DIR = ensure_dir(SIMULATION_ARTIFACTS_DIR / "flow-cell-1d" / "compare
 
 
 def main(results_file: Path) -> None:
-    df = pd.read_csv(DATA_DIR / "sept3.csv")
+    results_file = results_file.resolve()
+    experiment_file = (DATA_DIR / "sept3.csv").resolve()
+    comparison_figure_file = (FIGURE_DIR / compare_figure_name(results_file)).resolve()
+    saturation_figure_file = (FIGURE_DIR / compare_s_out_figure_name(results_file)).resolve()
+
+    print(f"Reading experiment data from {experiment_file}")
+    df = pd.read_csv(experiment_file)
     fig, ax = plt.subplots(nrows=2, figsize=(5.0, 5.0), sharex=True)
     d_gas = psig_to_Pa(0.0) / 8.314 / 298.0 * 1e-6
     u_gas = df["Vgas (mL)"] / df["tgas (s)"] * d_gas
     u_water = df["Vwater (mL)"] / df["twater (s)"] * 1.0 / 18.02
     dps = df["Pw (psig)"]
+    print(f"Reading simulation data from {results_file}")
     df_sim = pd.read_csv(results_file)
 
     ax[0].plot(dps, u_gas * 60.0, "o", label="Experiment", mfc="None")
@@ -51,14 +58,16 @@ def main(results_file: Path) -> None:
     ax[0].legend(facecolor="None")
     ax[1].legend(facecolor="None")
     fig.subplots_adjust(left=0.18, right=0.98, top=0.98, hspace=0.04)
-    fig.savefig(FIGURE_DIR / compare_figure_name(results_file), transparent=True)
+    print(f"Writing comparison figure to {comparison_figure_file}")
+    fig.savefig(comparison_figure_file, transparent=True)
     plt.close(fig)
 
     fig2, ax2 = plt.subplots()
     ax2.plot(df_sim["Pw (psig)"], df_sim["s out"], "--*", label="standard")
     ax2.grid()
     ax2.set_ylabel("Saturation")
-    fig2.savefig(FIGURE_DIR / compare_s_out_figure_name(results_file))
+    print(f"Writing saturation figure to {saturation_figure_file}")
+    fig2.savefig(saturation_figure_file)
     plt.close(fig2)
 
 

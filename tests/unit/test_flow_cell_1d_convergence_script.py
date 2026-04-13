@@ -77,6 +77,66 @@ def test_solve_level_forwards_initial_guess_to_solver(monkeypatch) -> None:
     }
 
 
+def test_solve_level_retries_numeric_factorization_failures_with_tiny_mass_shift(monkeypatch) -> None:
+    module = _load_module(
+        "test_run_flow_cell_1d_convergence_retry",
+        "scripts/run_flow_cell_1d_convergence.py",
+    )
+
+    class DummyPETScError(Exception):
+        pass
+
+    class DummyParameters:
+        def scale(self) -> None:
+            self.scaled = True
+
+        def make_kwargs(self) -> dict:
+            return {"dummy": 42}
+
+    class DummyFlowCell:
+        instances: list["DummyFlowCell"] = []
+
+        def __init__(self, **kwargs) -> None:
+            self.kwargs = kwargs
+            self.assembled = False
+            self.received_initial_guess = None
+            DummyFlowCell.instances.append(self)
+
+        def assemble(self) -> None:
+            self.assembled = True
+
+        def solve_iteratively(self, initial_guess=None):
+            self.received_initial_guess = initial_guess
+            if self.kwargs.get("jacobian_mass_shift", 0.0) == 0.0:
+                raise DummyPETScError(
+                    "error code 76\nMatFactorNumeric_MUMPS()\n"
+                    "MUMPS error in numerical factorization"
+                )
+            return ("retry-solution",)
+
+    monkeypatch.setattr(module, "Parameters", DummyParameters)
+    monkeypatch.setattr(module, "FlowCell", DummyFlowCell)
+    monkeypatch.setattr(module.PETSc, "Error", DummyPETScError)
+
+    initial_guess = ("prior-state",)
+    solver, solution = module._solve_level(
+        refinement=4,
+        N=8,
+        k=3,
+        varphi=0.1,
+        initial_guess=initial_guess,
+    )
+
+    assert len(DummyFlowCell.instances) == 2
+    assert DummyFlowCell.instances[0].received_initial_guess is initial_guess
+    assert DummyFlowCell.instances[1].received_initial_guess is initial_guess
+    assert DummyFlowCell.instances[1].kwargs["jacobian_mass_shift"] == pytest.approx(
+        module.NUMERIC_FACTORIZATION_RETRY_JACOBIAN_SHIFT
+    )
+    assert solver is DummyFlowCell.instances[1]
+    assert solution == ("retry-solution",)
+
+
 def test_build_convergence_rows_solves_coarse_to_fine_and_uses_final_reference(monkeypatch) -> None:
     module = _load_module(
         "test_run_flow_cell_1d_convergence_rows",

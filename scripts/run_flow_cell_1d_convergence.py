@@ -29,6 +29,34 @@ from flowcell.paths import FIGURE_ARTIFACTS_DIR, SIMULATION_ARTIFACTS_DIR, ensur
 
 SIMULATION_DIR = ensure_dir(SIMULATION_ARTIFACTS_DIR / "flow-cell-1d")
 ensure_dir(FIGURE_ARTIFACTS_DIR / "flow-cell-1d")
+NUMERIC_FACTORIZATION_RETRY_JACOBIAN_SHIFT = 1.0e-12
+
+
+def _is_numeric_factorization_failure(exc: PETSc.Error) -> bool:
+    message = str(exc)
+    return (
+        "MUMPS error in numerical factorization" in message
+        or "MatFactorNumeric_MUMPS()" in message
+        or ("PCSetUp_LU()" in message and "error code 76" in message)
+    )
+
+
+def _build_solver(
+    *,
+    refinement: int,
+    N: int,
+    k: int,
+    varphi: float,
+    jacobian_mass_shift: float = 0.0,
+) -> FlowCell:
+    params = Parameters()
+    params.scale()
+    kwargs = dict(k=k, varphi=varphi, structured=False, **params.make_kwargs())
+    if jacobian_mass_shift > 0.0:
+        kwargs["jacobian_mass_shift"] = jacobian_mass_shift
+    solver = FlowCell(N=N, num_refinements=refinement, **kwargs)
+    solver.assemble()
+    return solver
 
 
 def _solve_level(
@@ -45,12 +73,30 @@ def _solve_level(
         f"warm_start={'yes' if initial_guess is not None else 'no'}",
         flush=True,
     )
-    params = Parameters()
-    params.scale()
-    kwargs = dict(k=k, varphi=varphi, structured=False, **params.make_kwargs())
-    solver = FlowCell(N=N, num_refinements=refinement, **kwargs)
-    solver.assemble()
-    solution = solver.solve_iteratively(initial_guess=initial_guess)
+    solver = _build_solver(
+        refinement=refinement,
+        N=N,
+        k=k,
+        varphi=varphi,
+    )
+    try:
+        solution = solver.solve_iteratively(initial_guess=initial_guess)
+    except PETSc.Error as exc:
+        if not _is_numeric_factorization_failure(exc):
+            raise
+        print(
+            "[convergence] numeric factorization failed; retrying with "
+            f"jacobian_mass_shift={NUMERIC_FACTORIZATION_RETRY_JACOBIAN_SHIFT:.1e}",
+            flush=True,
+        )
+        solver = _build_solver(
+            refinement=refinement,
+            N=N,
+            k=k,
+            varphi=varphi,
+            jacobian_mass_shift=NUMERIC_FACTORIZATION_RETRY_JACOBIAN_SHIFT,
+        )
+        solution = solver.solve_iteratively(initial_guess=initial_guess)
     return solver, solution
 
 

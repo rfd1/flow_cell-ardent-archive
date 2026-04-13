@@ -1263,6 +1263,19 @@ saturation is then recovered pointwise as $S=\Psi\left(\Pi-P\right)$.
     times, and $X_{10}$ is the numerical solution
     obtained on the mesh refined 10 times.
 
+    \paragraph{TODO for revision.}
+    The manuscript still needs an explicit discussion of the
+    regularization/stabilization used in the reported 1D runs.
+    In particular, we need to decide what the correct regularization strategy
+    is for this workflow, rather than leaving the present implementation as an
+    ad hoc numerical hack that is only used to get difficult solves through.
+    The revised text should distinguish theorem-level outlet stabilization from
+    solver-only Jacobian regularization, state where each mechanism is used in
+    the convergence and parameter-identification computations, explain whether
+    this changes the interpretation of the reported errors, and assess whether
+    Picard iteration should be considered as an alternative to the current
+    Newton-based regularization path.
+
 
     \begin{figure}[h!]
         \centering

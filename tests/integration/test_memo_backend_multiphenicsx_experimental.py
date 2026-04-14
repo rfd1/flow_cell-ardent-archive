@@ -446,6 +446,8 @@ def _fallback_trigger_candidate_q(solver) -> np.ndarray:
             compute_parameter_estimates(solver, q_candidate),
             theta=0.2,
             mu=0.0,
+            nu=solver.nu_min,
+            rho=solver.rho,
             sigma_theta=solver.sigma_theta,
             theta_previous=solver.theta_initial,
             theta_increment=solver.theta_increment,
@@ -793,7 +795,8 @@ def test_experimental_scalar_manufactured_rhs_matches_reference_after_cell_reord
     layouts, _ = _block_layouts(spaces, kept_dofs, restrictions)
     active_indicator = _active_indicator(solver, msh, reference_to_dolfinx_cells)
     mixed_space = _mixed_space(solver, msh)
-    problem = _build_frozen_bulk_variational_problem(solver, mixed_space, active_indicator)
+    params = _resolve_frozen_iteration_parameters(solver)
+    problem = _build_frozen_bulk_variational_problem(solver, mixed_space, active_indicator, params=params)
 
     experimental_rhs = _experimental_rhs(problem, layouts)
     reference_rhs = _assemble_manufactured_q_rhs(solver, _frozen_exact_solution(solver))
@@ -828,7 +831,8 @@ def test_experimental_reference_ordered_operator_matches_reference(tmp_path) -> 
     trace_data = _build_trace_submesh(solver, msh, t_offset)
     active_indicator = _active_indicator(solver, msh, reference_to_dolfinx_cells)
     mixed_space = _mixed_space(solver, msh)
-    problem = _build_frozen_bulk_variational_problem(solver, mixed_space, active_indicator)
+    params = _resolve_frozen_iteration_parameters(solver)
+    problem = _build_frozen_bulk_variational_problem(solver, mixed_space, active_indicator, params=params)
 
     experimental_matrix, _ = _experimental_matrix(
         solver,
@@ -838,6 +842,7 @@ def test_experimental_reference_ordered_operator_matches_reference(tmp_path) -> 
         problem.jacobian_form,
         layouts,
         trace_data,
+        params=params,
     )
     alignment = _build_d0_reference_alignment(
         solver,

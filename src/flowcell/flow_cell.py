@@ -746,7 +746,7 @@ class FlowCell:
             lambda x: (
                 self.P_w
                 - x[1]*(self.P_w - self.P_atm)
-                + self.kirchhoff.phi_numeric(0.99 - 0.3*x[1])
+                + self.kirchhoff.phi_numeric(0.999 - 0.3*x[1])
             )
         )
         # Preserve the historical seed used in the published 1D workflow.
@@ -758,10 +758,10 @@ class FlowCell:
         Vpi.interpolate(lambda x: np.full_like(x[1], 0.1))
         Ul.interpolate(
             lambda x: self.K_yy.value
-            * self.kirchhoff.water_mobility_numeric(0.99 - 0.3*x[1])
+            * self.kirchhoff.water_mobility_numeric(0.999 - 0.3*x[1])
             * 0.1
         )
-        Theta.x.array[:] = self.P_atm.value + self.kirchhoff.phi_numeric(0.69)
+        Theta.x.array[:] = self.P_atm.value + self.kirchhoff.phi_numeric(0.699)
         for field in u:
             field.x.scatter_forward()
 

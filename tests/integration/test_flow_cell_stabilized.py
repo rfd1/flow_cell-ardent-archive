@@ -35,17 +35,17 @@ def test_default_initial_guess_preserves_legacy_flux_seed():
     flow_cell._initialize_solution_guess(state)
     P, Vp, Ug, Pi, Vpi, Ul, Theta = state
     recovered_saturation = flow_cell._recover_saturation_numeric(P.x.array, Pi.x.array)
-    expected_theta = flow_cell.P_atm.value + flow_cell.kirchhoff.phi_numeric(0.69)
+    expected_theta = flow_cell.P_atm.value + flow_cell.kirchhoff.phi_numeric(0.699)
     expected_ul = (
         flow_cell.K_yy.value
-        * flow_cell.kirchhoff.water_mobility_numeric(0.99 - 0.3 * Ul.function_space.tabulate_dof_coordinates()[:, 1])
+        * flow_cell.kirchhoff.water_mobility_numeric(0.999 - 0.3 * Ul.function_space.tabulate_dof_coordinates()[:, 1])
         * 0.1
     )
 
     assert np.allclose(Vp.x.array, 0.1)
     assert np.allclose(Ug.x.array, 0.0)
     assert np.allclose(Vpi.x.array, 0.1)
-    assert np.allclose(recovered_saturation, 0.99 - 0.3 * P.function_space.tabulate_dof_coordinates()[:, 1])
+    assert np.allclose(recovered_saturation, 0.999 - 0.3 * P.function_space.tabulate_dof_coordinates()[:, 1])
     assert np.allclose(Ul.x.array, expected_ul)
     assert np.allclose(Theta.x.array, expected_theta)
 

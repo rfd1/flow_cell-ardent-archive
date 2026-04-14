@@ -53,7 +53,7 @@ def main(results_file: Path) -> None:
     ax[1].set_ylabel("Outlet flow rate (mol/min)")
     ax[0].grid()
     ax[1].grid()
-    ax[0].set_ylim([0.006, 0.01])
+    ax[0].set_ylim([0.006, 0.011])
     ax[0].set_xlim([10.0, 70.0])
     ax[0].legend(facecolor="None")
     ax[1].legend(facecolor="None")

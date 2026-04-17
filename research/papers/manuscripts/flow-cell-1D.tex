@@ -74,12 +74,18 @@
     near the boundary of pure liquid flow,
     a mesh refinement analysis indicates
     convergence rates close to those of polynomial
-    interpolation in certain parameter regimes of interest.
+    interpolation with parameter values relevant to experimental regimes.
     With experimental data, the permeability of the
     porous medium and the permeance through the membrane
     are identified by minimizing the error in simulated
     outlet flow-rates using the Nelder{--}Mead algorithm.
-    This framework provides a quantitative tool for analyzing liquid-swept membrane operation and extracting transport parameters from simple flow-cell experiments.
+    The difference between simulation and experiment
+    at the optimal parameter values is quite small.
+    As a result, we conclude that the numerical
+    approach can provide a quantitative tool 
+    for simulated liquid-swept membrane
+    operation and extracting transport paramters
+    from laboratory experiments.
 
 
     \section{Introduction}
@@ -139,6 +145,7 @@
     show that uniqueness together with continuity of the relevant
     transverse derivatives and fluxes reduces the problem to a
     one-dimensional flow.
+    (We do not prove uniqueness, however.)
     We then utilize an expanded-mixed finite
     element discretization of the problem,
     which we solve iteratively using Newton's method
@@ -150,8 +157,10 @@
     to identify the relative permeability
     of flow through the spacer as well as the 
     permeance of gas through the membrane.
-    At the optimal parameters the simulations
-    observe good agreement with the experimental data.
+    Simulations performed with optimal
+    parameter values observe good agreement
+    with experimental data, providing
+    validity in its description of two-phase flow.
     We conclude with a discussion of the implications of this work
     and future directions.
 
@@ -165,8 +174,9 @@
         \label{fig:flow-cell}
     \end{figure}
     To develop a quantitative understanding of two-phase flow
-    through a spacer-filled permeate channel
-    in a gas-separation membrane,
+    through a permeate channel
+    filled with a fibrous-porous spacer below
+    a gas-separation membrane,
     we designed and manufactured the apparatus depicted
     in Figure~\ref{fig:flow-cell}.
     The bottom and top plate are both made with aluminum.
@@ -200,7 +210,7 @@
     Since all gas fed to the cell permeates through the membrane,
     it is reasonable to assume that the pressure 
     in the gas phase above the membrane is constant.
-    At the scale of the present device, we also treat the
+    We also view the
     spacer-filled channel as an effective homogeneous
     anisotropic porous medium with principal directions
     aligned with the coordinate axes, so that $\mat{k}$ is
@@ -209,7 +219,7 @@
     The velocity of the gas and liquid
     are expressed in terms of the gas pressure,
     $p_\text{G} = p_\text{G}\left(x, y\right)$,
-    and the volume fraction of liquid or saturation,
+    and the effective liquid saturation,
     $s = s\left(x, y\right)$, 
     via an effective Darcy{--}Muskat law
     \begin{equation}
@@ -222,10 +232,13 @@
         \vect{u}_\text{L} = - \frac{\lambda_\text{L}\left(s\right)}{\mu_\text{L}}\mat{k}\widetilde{\nabla} p_\text{L}\left(p_\text{G}, s\right),
     \end{equation}
     respectively.
+    Here and below, $\widetilde{\nabla} = \widetilde{\nabla}_{x,y}$
+    denotes the gradient with respect to the dimensional coordinates
+    $\left(x, y\right)$.
     In~\eqref{eq:1} and~\eqref{eq:2}, $\lambda_\text{G}\left(s\right)$
     and $\lambda_\text{L}\left(s\right)$ provide the \textit{relative mobility}
     of the gas and liquid, respectively,
-    at saturation $s$.
+    at effective liquid saturation $s$.
     The functions $\lambda_\text{G}$ and $\lambda_\text{L}$
     are strictly decreasing and increasing, respectively,
     and are normalized so that
@@ -235,13 +248,11 @@
     point of $\widetilde{\Omega}$,
     consistent with the fact that all of our measurements involve
     two-phases exiting the cell.
-    The inlet datum $s=1$ is imposed only in the trace sense on
-    $\widetilde{\Gamma}_\text{in}$, so endpoint saturations may
-    still occur on the boundary.
+    On the inlet $\widetilde{\Gamma}_\text{in} \coloneqq [0, \ell_x]\times \{0\}$,
+    the condition $s=1$ in~\eqref{eqs:BC1} below
+    is understood only as a boundary condition.
     We also assume that
     $\lambda_\text{G}, \lambda_\text{L}\in C^2\left(0, 1\right)$.
-    The constant diagonal matrix $\mat{k}$
-    represents the permeability of fluid through the spacer.
     The constants
     $\mu_\text{G}$ and $\mu_\text{L}$ represent
     the viscosity of gas and liquid, respectively.
@@ -412,6 +423,9 @@
         S\left(X, Y\right) = s\left(x\left(X\right), y\left(Y\right)\right)
     \]
     for each $\left(X, Y\right) \in \Omega$.
+    In this scaled setting, $\nabla = \nabla_{X,Y}$
+    denotes the gradient with respect to the dimensionless
+    coordinates $\left(X, Y\right)$.
 
     Upon defining 
     \[
@@ -450,17 +464,13 @@
     so that the gas mobility and the outlet conversion formulas
     are well-defined.
 
-    Define the dimensionless parameter
-    \[
-        \nu = \frac{\mu_\text{G}/\left(p_\mathrm{F}/\left(\mathcal{R}T\right)\right)}{\mu_\text{L}/d_\text{L}}.
-    \]
     Equation~\eqref{eq:7} can similarly be written as 
     \begin{subequations}
         \label{eq:21}
         \begin{align}
             \nabla \cdot \vect{N}_\text{W} =& 0, \\
             \vect{N}_\text{W} =&  -\mat{K}\left[
-                \Lambda_\text{W}\left(P, S\right)\nabla P
+                \Lambda_\text{W}\left(S\right)\nabla P
                 + D\left(S\right)\nabla S
             \right],
         \end{align}
@@ -468,27 +478,32 @@
     for each $\left(X, Y\right) \in \Omega$,
     where $\vect{N}_\text{W}$ represents the molar flow rate of water, and
     \[
-        \Lambda_\mathrm{W}\left(P, S\right)
-        = P_\text{G}^\text{w}\lambda_\text{G}\left(S\right) + \nu \lambda_\text{L}\left(S\right),
+        \Lambda_\mathrm{W}\left(S\right)
+        \coloneqq = P_\text{G}^\text{w}\lambda_\text{G}\left(S\right) + \nu \lambda_\text{L}\left(S\right),
         \quad
-        D\left(S\right) = -\nu \lambda_\text{L}\left(S\right)\frac{p_\text{c}^\prime\left(S\right)}{p_\mathrm{F}}.
+        D\left(S\right) \coloneqq -\nu \lambda_\text{L}\left(S\right)\frac{p_\text{c}^\prime\left(S\right)}{p_\mathrm{F}},
+        \quad
+        \nu \coloneqq \frac{\mu_\text{G}/\left(p_\mathrm{F}/\left(\mathcal{R}T\right)\right)}{\mu_\text{L}/d_\text{L}}.
     \]
-    Since $\Lambda_\mathrm{W}\left(P,S\right) > 0$ and $D\left(S\right) > 0$
-    on the admissible saturation interval, we introduce the strictly increasing
-    Kirchhoff map
+    Since $\Lambda_\mathrm{W}\left(S\right) > 0$ and $D\left(S\right) > 0$
+    if $0 < S < 1$, we introduce the strictly increasing Kirchhoff map
     \begin{equation}
         \label{eq:21phi}
         \Phi\left(S\right)
         \coloneqq
-        \int_1^S \frac{D\left(\sigma\right)}{\Lambda_\mathrm{W}\left(P,\sigma\right)}\, d\sigma,
+        \int_1^S \frac{D\left(\sigma\right)}{\Lambda_\mathrm{W}\left(\sigma\right)}\, d\sigma,
     \end{equation}
     normalized so that $\Phi\left(1\right)=0$.
-    Let
+    Define
     \[
-        \Psi \coloneqq \Phi^{-1}
+        \Psi\left(y\right)
+        \coloneqq
+        \begin{cases}
+            \Phi^{-1}\left(y\right), & \text{if } y \in \Phi\left(\left(0,1\right)\right), \\
+            1, & \text{if } y = 0.
+        \end{cases}
     \]
-    on the interior range of $\Phi$, extended continuously to $0$ so that
-    $\Psi\left(0\right)=1$, and define the transformed potential
+    and define the transformed potential
     \begin{equation}
         \label{eq:21pi}
         \Pi \coloneqq P + \Phi\left(S\right).
@@ -525,7 +540,7 @@
         \end{align}
     \end{subequations}
     for $0 \le X \le \beta$,
-    where $\Theta \coloneqq \Pi\left(X,1\right)$ is the outlet trace,
+    where $\Theta \coloneqq \Pi\left(X,1\right)$ is the outlet boundary value,
     the recovered outlet saturation is
     \[
         S_{\Psi,\mathrm{out}}\left(\Theta\right)

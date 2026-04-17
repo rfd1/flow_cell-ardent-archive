@@ -23,7 +23,11 @@ if str(SRC_DIR) not in sys.path:
 
 from flowcell.error import error_H1_refined, error_L2_refined
 from flowcell.flow_cell import FlowCell, Parameters
-from flowcell.legacy_1d_artifacts import convergence_csv_name
+from flowcell.legacy_1d_artifacts import (
+    CONVERGENCE_DEFAULT_ERROR_MODE,
+    CONVERGENCE_ERROR_MODES,
+    convergence_csv_name,
+)
 from flowcell.paths import FIGURE_ARTIFACTS_DIR, SIMULATION_ARTIFACTS_DIR, ensure_dir
 
 
@@ -107,7 +111,13 @@ def build_convergence_rows(
     varphi: float,
     refinement_min: int,
     refinement_max: int,
-) -> list[dict[str, float | int]]:
+    error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
+) -> list[dict[str, float | int | str]]:
+    if error_mode not in CONVERGENCE_ERROR_MODES:
+        raise ValueError(
+            f"Unsupported convergence error mode {error_mode!r}; "
+            f"expected one of {CONVERGENCE_ERROR_MODES}."
+        )
     level_results: list[tuple[int, FlowCell, tuple]] = []
     previous_solution: tuple | None = None
     for refinement in range(refinement_min, refinement_max + 1):
@@ -121,13 +131,15 @@ def build_convergence_rows(
         level_results.append((refinement, solver, solution))
         previous_solution = solution
 
-    _, reference_solver, reference_solution = level_results[-1]
-    P_ref, Vp_ref, Ug_ref, Pi_ref, Vpi_ref, Ul_ref, _ = reference_solution
-    zero_ref = Function(reference_solver.V_Ug)
-    zero_ref.x.array[:] = 0.0
-
-    rows: list[dict[str, float | int]] = []
-    for refinement, solver, solution in level_results[:-1]:
+    rows: list[dict[str, float | int | str]] = []
+    for index, (refinement, solver, solution) in enumerate(level_results[:-1]):
+        if error_mode == "adjacent-level":
+            comparison_refinement, comparison_solver, comparison_solution = level_results[index + 1]
+        else:
+            comparison_refinement, comparison_solver, comparison_solution = level_results[-1]
+        P_ref, Vp_ref, Ug_ref, Pi_ref, Vpi_ref, Ul_ref, _ = comparison_solution
+        zero_ref = Function(comparison_solver.V_Ug)
+        zero_ref.x.array[:] = 0.0
         P, Vp, Ug, Pi, Vpi, Ul, _ = solution
 
         solver.get_mass_balance_error_mixed(Ul, Ug, P)
@@ -135,6 +147,8 @@ def build_convergence_rows(
         rows.append(
             {
                 "refinement": refinement,
+                "comparison_refinement": comparison_refinement,
+                "error_mode": error_mode,
                 "h-min": float(solver.h),
                 "P": float(error_L2_refined(P, P_ref)),
                 "Vp": float(error_L2_refined(Vp, Vp_ref)),
@@ -162,6 +176,7 @@ def write_convergence_csv(
     varphi: float,
     refinement_min: int,
     refinement_max: int,
+    error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
 ) -> Path:
     rows = build_convergence_rows(
         N=N,
@@ -169,6 +184,7 @@ def write_convergence_csv(
         varphi=varphi,
         refinement_min=refinement_min,
         refinement_max=refinement_max,
+        error_mode=error_mode,
     )
     output_path = SIMULATION_DIR / convergence_csv_name(
         varphi=varphi,
@@ -176,9 +192,12 @@ def write_convergence_csv(
         N=N,
         refinement_min=refinement_min,
         refinement_max=refinement_max,
+        error_mode=error_mode,
     )
     fieldnames = [
         "refinement",
+        "comparison_refinement",
+        "error_mode",
         "h-min",
         "P",
         "Vp",
@@ -216,19 +235,30 @@ def main() -> None:
         "--refinement-max",
         type=int,
         default=10,
-        help="Finest refinement level used as the reference solve.",
+        help="Finest refinement level solved; manuscript plots retain rows up to refinement_max - 1.",
+    )
+    parser.add_argument(
+        "--error-mode",
+        default=CONVERGENCE_DEFAULT_ERROR_MODE,
+        choices=CONVERGENCE_ERROR_MODES,
+        help="How each plotted refinement row is compared: adjacent-level for manuscript self-convergence, or fixed-reference for diagnostics.",
     )
     args = parser.parse_args()
 
     ks = tuple(int(value.strip()) for value in args.ks.split(",") if value.strip())
     for k in ks:
-        print(f"[convergence] starting polynomial degree k={k}", flush=True)
+        print(
+            f"[convergence] starting polynomial degree k={k} "
+            f"with error_mode={args.error_mode}",
+            flush=True,
+        )
         output_path = write_convergence_csv(
             N=args.N,
             k=k,
             varphi=args.varphi,
             refinement_min=args.refinement_min,
             refinement_max=args.refinement_max,
+            error_mode=args.error_mode,
         )
         print(f"[convergence] wrote {output_path}", flush=True)
 

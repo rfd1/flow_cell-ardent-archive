@@ -61,3 +61,44 @@ def compute_rate_and_plot(rate_x: np.array, Es: np.array, f_plot=None,
         f_plot(x_plot[order], vals, '-', **kwargs)
 
     return slope, slope_error
+
+
+def compute_refinement_rate_and_plot(refinement: np.array, Es: np.array, f_plot=None,
+                                     symbol='o', n_ignore=0, x_plot=None, ax=None,
+                                     **kwargs):
+    refinement = np.asarray(refinement, dtype=float)
+    Es = np.asarray(Es, dtype=float)
+    if x_plot is None:
+        x_plot = refinement
+    x_plot = np.asarray(x_plot, dtype=float)
+
+    mask = np.isfinite(refinement) & np.isfinite(Es) & np.isfinite(x_plot)
+    mask &= (Es > 0.0)
+    refinement = refinement[mask]
+    Es = Es[mask]
+    x_plot = x_plot[mask]
+
+    if n_ignore:
+        refinement = refinement[n_ignore:]
+        Es = Es[n_ignore:]
+        x_plot = x_plot[n_ignore:]
+
+    if len(refinement) < 2:
+        return np.nan, np.inf
+
+    log_Es = np.log2(Es)
+    log_slope, intercept, *_ = linregress(refinement, log_Es)
+    displayed_rate = -log_slope
+    slope_error = calculate_slope_error(refinement, log_Es, log_slope, intercept)
+
+    if f_plot is None and ax is not None:
+        f_plot = ax.plot
+    if f_plot is not None:
+        order = np.argsort(x_plot)
+        f_plot(x_plot[order], Es[order], symbol, mfc='None', **kwargs)
+        if 'label' in kwargs:
+            kwargs.pop('label')
+        vals = 2 ** (log_slope * x_plot[order] + intercept)
+        f_plot(x_plot[order], vals, '-', **kwargs)
+
+    return displayed_rate, slope_error

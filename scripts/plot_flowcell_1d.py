@@ -20,24 +20,40 @@ if str(SRC_DIR) not in sys.path:
 
 from flowcell.paths import FIGURE_ARTIFACTS_DIR, SIMULATION_ARTIFACTS_DIR, ensure_dir
 from flowcell.legacy_1d_artifacts import (
+    CONVERGENCE_DEFAULT_ERROR_MODE,
+    CONVERGENCE_ERROR_MODES,
     convergence_bottom_velocity_name,
     convergence_csv_name,
+    convergence_fit_diagnostics_name,
     convergence_plot_name,
     expected_convergence_refinements,
 )
-from flowcell.plot_convergence import compute_rate_and_plot
+from flowcell.plot_convergence import compute_refinement_rate_and_plot
 
 
 SIMULATION_DIR = ensure_dir(SIMULATION_ARTIFACTS_DIR / "flow-cell-1d")
 FIGURE_DIR = ensure_dir(FIGURE_ARTIFACTS_DIR / "flow-cell-1d")
+PRECISION_ABSOLUTE_FLOOR = 1.0e-14
+PRECISION_PLATEAU_WINDOW = 4
+PRECISION_PLATEAU_SPAN_BITS = 1.0
+MIN_FIT_POINTS = 3
 
 
 def _get_refinement_levels(df: pd.DataFrame) -> np.ndarray:
-    return df["refinement"].to_numpy()
+    return df["refinement"].to_numpy(dtype=float)
 
 
-def _get_reference_level(df: pd.DataFrame) -> int:
-    return int(_get_refinement_levels(df)[-1] + 1)
+def _get_comparison_levels(df: pd.DataFrame) -> np.ndarray:
+    return df["comparison_refinement"].to_numpy(dtype=int)
+
+
+def _comparison_refinement_token(df: pd.DataFrame) -> str:
+    levels = []
+    for value in _get_comparison_levels(df):
+        ivalue = int(value)
+        if ivalue not in levels:
+            levels.append(ivalue)
+    return ",".join(str(value) for value in levels)
 
 
 def _validate_manuscript_dataset(
@@ -46,10 +62,33 @@ def _validate_manuscript_dataset(
     *,
     refinement_min: int,
     refinement_max: int,
+    error_mode: str,
     allow_incomplete: bool,
 ) -> None:
     refinements = tuple(int(value) for value in _get_refinement_levels(df))
     expected = expected_convergence_refinements(refinement_min, refinement_max)
+    missing_columns = [name for name in ("comparison_refinement", "error_mode") if name not in df.columns]
+    if missing_columns:
+        raise ValueError(
+            f"Expected convergence metadata columns {missing_columns} in {file}. "
+            "Re-run scripts/run_flow_cell_1d_convergence.py with the current manuscript workflow."
+        )
+    modes = tuple(df["error_mode"].dropna().astype(str).unique())
+    if modes != (error_mode,):
+        raise ValueError(
+            f"Expected convergence CSV {file} to use error_mode={error_mode!r}, "
+            f"but found {modes!r}."
+        )
+    comparison = tuple(int(value) for value in _get_comparison_levels(df))
+    if error_mode == "adjacent-level":
+        expected_comparison = tuple(refinement + 1 for refinement in refinements)
+    else:
+        expected_comparison = tuple(refinement_max for _ in refinements)
+    if comparison != expected_comparison:
+        raise ValueError(
+            "Expected comparison_refinement values "
+            f"{expected_comparison} in {file}, but found {comparison}."
+        )
     if allow_incomplete:
         return
     if refinements != expected:
@@ -72,18 +111,133 @@ def _annotate_rate(ax, slope: float, error: float, color: str, xy: tuple[float, 
     )
 
 
+def _classify_precision_limit(
+    refinement: np.ndarray,
+    values: np.ndarray,
+) -> tuple[bool, str | None, int | None]:
+    positive_mask = np.isfinite(refinement) & np.isfinite(values) & (values > 0.0)
+    positive_refinement = refinement[positive_mask]
+    positive_values = values[positive_mask]
+    if positive_values.size == 0:
+        return False, None, None
+
+    floor_hits = positive_values <= PRECISION_ABSOLUTE_FLOOR
+    if np.any(floor_hits):
+        first_index = int(np.flatnonzero(floor_hits)[0])
+        return True, "abs_floor", int(positive_refinement[first_index])
+
+    if positive_values.size >= PRECISION_PLATEAU_WINDOW:
+        tail_log_values = np.log2(positive_values[-PRECISION_PLATEAU_WINDOW:])
+        if float(np.max(tail_log_values) - np.min(tail_log_values)) < PRECISION_PLATEAU_SPAN_BITS:
+            return True, "plateau", int(positive_refinement[-PRECISION_PLATEAU_WINDOW])
+
+    return False, None, None
+
+
+def _build_series_diagnostic(
+    *,
+    field: str,
+    error_mode: str,
+    comparison_refinement: str,
+    fit_displayed: bool,
+    precision_limited: bool,
+    precision_limit_reason: str,
+    num_points_total: int,
+    num_points_fit: int,
+    display_rate: float | None,
+) -> dict[str, object]:
+    return {
+        "field": field,
+        "error_mode": error_mode,
+        "comparison_refinement": comparison_refinement,
+        "fit_displayed": fit_displayed,
+        "precision_limited": precision_limited,
+        "precision_limit_reason": precision_limit_reason,
+        "num_points_total": num_points_total,
+        "num_points_fit": num_points_fit,
+        "display_rate": display_rate,
+    }
+
+
+def _plot_series(
+    *,
+    ax,
+    refinement: np.ndarray,
+    values: np.ndarray,
+    field: str,
+    label: str,
+    color: str,
+    marker: str,
+    annotation_xy: tuple[float, float],
+    error_mode: str,
+    comparison_refinement: str,
+) -> dict[str, object]:
+    plot_mask = np.isfinite(refinement) & np.isfinite(values) & (values > 0.0)
+    plot_refinement = refinement[plot_mask]
+    plot_values = values[plot_mask]
+    if plot_values.size == 0:
+        raise ValueError(f"Field {field} does not contain any positive finite values to plot.")
+
+    precision_limited, precision_limit_reason, first_precision_refinement = _classify_precision_limit(
+        plot_refinement,
+        plot_values,
+    )
+    if precision_limited:
+        ax.plot(plot_refinement, plot_values, marker, mfc="None", color=color, label=label)
+        return _build_series_diagnostic(
+            field=field,
+            error_mode=error_mode,
+            comparison_refinement=comparison_refinement,
+            fit_displayed=False,
+            precision_limited=True,
+            precision_limit_reason=f"{precision_limit_reason}@r={first_precision_refinement}",
+            num_points_total=int(plot_values.size),
+            num_points_fit=0,
+            display_rate=None,
+        )
+
+    if plot_values.size < MIN_FIT_POINTS:
+        raise ValueError(
+            f"Field {field} in error_mode={error_mode!r} has only {plot_values.size} positive fit points, "
+            "which is not enough for a manuscript slope annotation."
+        )
+
+    slope, error = compute_refinement_rate_and_plot(
+        plot_refinement,
+        plot_values,
+        symbol=marker,
+        color=color,
+        label=label,
+        f_plot=ax.plot,
+    )
+    _annotate_rate(ax, slope, error, color, annotation_xy)
+    return _build_series_diagnostic(
+        field=field,
+        error_mode=error_mode,
+        comparison_refinement=comparison_refinement,
+        fit_displayed=True,
+        precision_limited=False,
+        precision_limit_reason="",
+        num_points_total=int(plot_values.size),
+        num_points_fit=int(plot_values.size),
+        display_rate=float(slope),
+    )
+
+
 def _plot_pair(
     *,
     ax,
-    file: Path,
+    df: pd.DataFrame,
     columns: tuple[str, str],
     labels: tuple[str, str],
     colors: tuple[str, str],
     annotations: tuple[tuple[float, float], tuple[float, float]],
+    error_mode: str,
     absolute: bool = False,
-) -> None:
-    df = pd.read_csv(file)
+) -> list[dict[str, object]]:
     refinement = _get_refinement_levels(df)
+    comparison_refinement = _comparison_refinement_token(df)
+    diagnostics: list[dict[str, object]] = []
     for column, label, color, marker, xy in zip(
         columns,
         labels,
@@ -91,67 +245,68 @@ def _plot_pair(
         ("o", "x"),
         annotations,
     ):
-        values = np.abs(df[column]) if absolute else df[column]
-        finite_mask = np.isfinite(refinement) & np.isfinite(values)
-        if finite_mask.sum() < 2:
-            ax.plot(refinement[finite_mask], values[finite_mask], marker, mfc="None", color=color, label=label)
-            continue
-        slope, error = compute_rate_and_plot(
-            refinement,
-            values,
-            symbol=marker,
-            color=color,
-            label=label,
-            f_plot=ax.plot,
+        raw_values = df[column].to_numpy(dtype=float)
+        values = np.abs(raw_values) if absolute else raw_values
+        diagnostics.append(
+            _plot_series(
+                ax=ax,
+                refinement=refinement,
+                values=values,
+                field=column,
+                label=label,
+                color=color,
+                marker=marker,
+                annotation_xy=xy,
+                error_mode=error_mode,
+                comparison_refinement=comparison_refinement,
+            )
         )
-        _annotate_rate(ax, slope, error, color, xy)
     ax.legend()
     ax.set_yscale("log", base=2)
     ax.grid()
+    return diagnostics
+
+
+def _main_error_ylabel(df: pd.DataFrame, error_mode: str) -> str:
+    if error_mode == "adjacent-level":
+        return "$\\left\\| X_r - X_{r+1}\\right\\|_{L^2}$"
+    comparison_levels = tuple(int(value) for value in _get_comparison_levels(df))
+    reference_level = comparison_levels[0]
+    return f"$\\left\\| X_r - X_{{{reference_level}}}\\right\\|_{{L^2}}$"
 
 
 def plot_bottom_velocity(
-    file: Path,
+    df: pd.DataFrame,
     *,
-    allow_incomplete: bool,
-    refinement_min: int,
-    refinement_max: int,
+    error_mode: str,
     output_name: str,
-) -> None:
-    df = pd.read_csv(file)
-    _validate_manuscript_dataset(
-        file,
-        df,
-        refinement_min=refinement_min,
-        refinement_max=refinement_max,
-        allow_incomplete=allow_incomplete,
-    )
+) -> dict[str, object]:
     refinement = _get_refinement_levels(df)
     values = np.abs(df["E_Ugbot"])
     fig, ax = plt.subplots(figsize=(5.0, 5.0))
-    finite_mask = np.isfinite(refinement) & np.isfinite(values)
-    if finite_mask.sum() < 2:
-        ax.plot(refinement[finite_mask], values[finite_mask], "o", mfc="None", color="C3", label="$U_g(0)$")
-    else:
-        slope, error = compute_rate_and_plot(
-            refinement,
-            values,
-            symbol="o",
-            color="C3",
-            label="$U_g(0)$",
-            f_plot=ax.plot,
-        )
-        _annotate_rate(ax, slope, error, "C3", (0.18, 0.18))
+    diagnostic = _plot_series(
+        ax=ax,
+        refinement=refinement,
+        values=values,
+        field="E_Ugbot",
+        label="$U_g(0)$",
+        color="C3",
+        marker="o",
+        annotation_xy=(0.18, 0.18),
+        error_mode=error_mode,
+        comparison_refinement=_comparison_refinement_token(df),
+    )
     ax.legend()
     ax.set_yscale("log", base=2)
     ax.set_xlabel("Number of standard refinements, $r$")
-    ax.set_ylabel("$U_{g,h}(0)$")
+    ax.set_ylabel("$|U_{g,h}(0)|$")
     ax.grid()
     fig.subplots_adjust(left=0.18, bottom=0.12, top=0.96, right=0.96)
     output = FIGURE_DIR / output_name
     fig.savefig(output, dpi=300, transparent=True)
     plt.close(fig)
     print(f"[plot] wrote {output}", flush=True)
+    return diagnostic
 
 
 def build_manuscript_plots(
@@ -160,6 +315,7 @@ def build_manuscript_plots(
     N: int = 8,
     refinement_min: int = 3,
     refinement_max: int = 10,
+    error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
     *,
     allow_incomplete: bool = False,
 ) -> None:
@@ -171,6 +327,7 @@ def build_manuscript_plots(
             N=N,
             refinement_min=refinement_min,
             refinement_max=refinement_max,
+            error_mode=error_mode,
         )
         df = pd.read_csv(file)
         _validate_manuscript_dataset(
@@ -178,55 +335,61 @@ def build_manuscript_plots(
             df,
             refinement_min=refinement_min,
             refinement_max=refinement_max,
+            error_mode=error_mode,
             allow_incomplete=allow_incomplete,
         )
-        reference_level = _get_reference_level(df)
         fig, axs = plt.subplots(figsize=(5.5, 5.5), nrows=2, ncols=2, sharex=True)
+        diagnostics: list[dict[str, object]] = []
 
-        _plot_pair(
+        diagnostics.extend(_plot_pair(
             ax=axs[0, 0],
-            file=file,
+            df=df,
             columns=("P", "Pi"),
             labels=("$P_r$", "$\\Pi_r$"),
             colors=("C0", "C1"),
             annotations=((0.12, 0.18), (0.12, 0.42)),
-        )
-        _plot_pair(
+            error_mode=error_mode,
+        ))
+        diagnostics.extend(_plot_pair(
             ax=axs[0, 1],
-            file=file,
+            df=df,
             columns=("Vp", "Vpi"),
             labels=("$V_P$", "$V_\\Pi$"),
             colors=("C0", "C1"),
             annotations=((0.12, 0.18), (0.12, 0.42)),
-        )
-        _plot_pair(
+            error_mode=error_mode,
+        ))
+        diagnostics.extend(_plot_pair(
             ax=axs[1, 0],
-            file=file,
+            df=df,
             columns=("Ug", "Ul"),
             labels=("$U_g$", "$U_l$"),
             colors=("C0", "C1"),
             annotations=((0.12, 0.18), (0.12, 0.42)),
-        )
-        _plot_pair(
+            error_mode=error_mode,
+        ))
+        diagnostics.extend(_plot_pair(
             ax=axs[1, 1],
-            file=file,
+            df=df,
             columns=("dUg", "dUl"),
             labels=("$U_g^\\prime$", "$U_l^\\prime$"),
             colors=("C0", "C1"),
             annotations=((0.12, 0.18), (0.12, 0.42)),
-        )
+            error_mode=error_mode,
+        ))
 
         axs[1, 0].set_xlabel("Num. std. refinements, $r$")
         axs[1, 1].set_xlabel("Num. std. refinements, $r$")
-        axs[0, 0].set_ylabel(f"$\\left\\| X_r - X_{{{reference_level}}}\\right\\|_{{L^2}}$")
-        axs[1, 0].set_ylabel(f"$\\left\\| X_r - X_{{{reference_level}}}\\right\\|_{{L^2}}$")
-        axs[0, 1].set_ylabel(f"$\\left\\| X_r - X_{{{reference_level}}}\\right\\|_{{L^2}}$")
-        axs[1, 1].set_ylabel(f"$\\left\\| X_r - X_{{{reference_level}}}\\right\\|_{{L^2}}$")
+        ylabel = _main_error_ylabel(df, error_mode)
+        axs[0, 0].set_ylabel(ylabel)
+        axs[1, 0].set_ylabel(ylabel)
+        axs[0, 1].set_ylabel(ylabel)
+        axs[1, 1].set_ylabel(ylabel)
         fig.subplots_adjust(wspace=0.28, hspace=0.18, right=0.98, top=0.97, left=0.12)
 
+        xticks = [int(value) for value in _get_refinement_levels(df)]
         for ax in axs.flat:
-            xlims = ax.get_xlim()
-            ax.set_xticks(list(range(int(xlims[0]) + 1, int(xlims[-1]) + 1)))
+            ax.set_xticks(xticks)
 
         output = FIGURE_DIR / convergence_plot_name(
             varphi=varphi,
@@ -234,23 +397,33 @@ def build_manuscript_plots(
             N=N,
             refinement_min=refinement_min,
             refinement_max=refinement_max,
+            error_mode=error_mode,
         )
         fig.savefig(output, dpi=300, transparent=True)
         plt.close(fig)
         print(f"[plot] wrote {output}", flush=True)
-        plot_bottom_velocity(
-            file,
-            allow_incomplete=allow_incomplete,
-            refinement_min=refinement_min,
-            refinement_max=refinement_max,
+        diagnostics.append(plot_bottom_velocity(
+            df,
+            error_mode=error_mode,
             output_name=convergence_bottom_velocity_name(
                 varphi=varphi,
                 k=k,
                 N=N,
                 refinement_min=refinement_min,
                 refinement_max=refinement_max,
+                error_mode=error_mode,
             ),
+        ))
+        diagnostics_path = SIMULATION_DIR / convergence_fit_diagnostics_name(
+            varphi=varphi,
+            k=k,
+            N=N,
+            refinement_min=refinement_min,
+            refinement_max=refinement_max,
+            error_mode=error_mode,
         )
+        pd.DataFrame(diagnostics).to_csv(diagnostics_path, index=False)
+        print(f"[plot] wrote {diagnostics_path}", flush=True)
 
 
 def main() -> None:
@@ -268,7 +441,13 @@ def main() -> None:
         "--refinement-max",
         type=int,
         default=10,
-        help="Reference refinement level used when building the convergence CSV.",
+        help="Finest refinement level solved in the convergence CSV.",
+    )
+    parser.add_argument(
+        "--error-mode",
+        default=CONVERGENCE_DEFAULT_ERROR_MODE,
+        choices=CONVERGENCE_ERROR_MODES,
+        help="Expected convergence CSV contract: adjacent-level for manuscript plots, fixed-reference for diagnostics.",
     )
     parser.add_argument(
         "--allow-incomplete",
@@ -283,6 +462,7 @@ def main() -> None:
         N=args.N,
         refinement_min=args.refinement_min,
         refinement_max=args.refinement_max,
+        error_mode=args.error_mode,
         allow_incomplete=args.allow_incomplete,
     )
 

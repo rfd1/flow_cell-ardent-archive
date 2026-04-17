@@ -405,9 +405,9 @@
     % DIMENSIONLESS MODEL
     \section{Scaling and Simplification}
     \label{sec:scaling}
-    In this section, we scale the mathematical model
-    and present a useful analytical simplification
-    of the problem.
+    In this section, we rewrite the two-dimensional model directly in
+    the dimensionless pressure $P$ and the Kirchhoff-transformed potential
+    $\Pi$ that are used throughout the remainder of the paper.
     We define the dimensionless domain $\Omega = \left(0, \beta\right)\times \left(0, 1\right)$,
     where $\beta = \ell_x/\ell_y$ is the aspect ratio,
     via the coordinates
@@ -416,47 +416,81 @@
         \qquad
         Y = \frac{y}{\ell_y},
     \]
-    as well as the dimensionless gas pressure and saturation,
+    and write the gas pressure in scaled form while keeping the same symbol
+    for saturation, now viewed as a function of $\left(X,Y\right)$:
     \[
         P\left(X, Y\right) = \frac{p_\text{G}\left(x\left(X\right), y\left(Y\right)\right)}{p_\mathrm{F}},
         \qquad
-        S\left(X, Y\right) = s\left(x\left(X\right), y\left(Y\right)\right)
+        s\left(X, Y\right) = s\left(x\left(X\right), y\left(Y\right)\right)
     \]
     for each $\left(X, Y\right) \in \Omega$.
     In this scaled setting, $\nabla = \nabla_{X,Y}$
     denotes the gradient with respect to the dimensionless
     coordinates $\left(X, Y\right)$.
 
-    Upon defining 
+    Define
     \[
         P_\text{G}^\text{w} = \frac{p_\text{G}^\text{w}}{p_\mathrm{F}},
-    \]
-    the dimensionless partial pressure of water vapor; and
-    \[
+        \qquad
+        P_+ \coloneqq 1 + P_\text{G}^\text{w},
+        \qquad
         \mat{K} = \left(\frac{p_\mathrm{F}}{\mathcal{R}T\mu_\text{G}}\right)\frac{h}{\ell_\text{y}^2 \pi}\mat{k},
+        \qquad
+        \nu \coloneqq \frac{\mu_\text{G}/\left(p_\mathrm{F}/\left(\mathcal{R}T\right)\right)}{\mu_\text{L}/d_\text{L}},
     \]
-    representing the characteristic gas flow through
-    the porous medium divided by the characteristic flow
-    through the membrane,
-    Equation~\eqref{eq:6} can be expressed as
+    where $P_\text{G}^\text{w}$ is the dimensionless partial pressure of water vapor,
+    $P_+$ makes the nitrogen source term affine in $P$,
+    $\mat{K}$ compares characteristic gas flow through the porous medium
+    to characteristic flow through the membrane, and $\nu$ is the
+    dimensionless viscosity-density ratio appearing in the water flux.
+    We also define
+    \[
+        P_\text{c}^\prime\left(s\right) \coloneqq \frac{p_\text{c}^\prime\left(s\right)}{p_\mathrm{F}}.
+    \]
+    Since $p_\text{c}^\prime\left(s\right) < 0$ and $0 < s < 1$, the Kirchhoff map
+    \[
+        \Phi\left(s\right)
+        \coloneqq
+        -\int_1^s
+        \frac{\nu \lambda_\text{L}\left(\sigma\right)P_\text{c}^\prime\left(\sigma\right)}
+        {P_\text{G}^\text{w}\lambda_\text{G}\left(\sigma\right) + \nu \lambda_\text{L}\left(\sigma\right)}
+        \, d\sigma
+    \]
+    is strictly increasing. We therefore define
+    \[
+        \Psi\left(y\right)
+        \coloneqq
+        \begin{cases}
+            \Phi^{-1}\left(y\right), & \text{if } y \in \Phi\left(\left(0,1\right)\right), \\
+            1, & \text{if } y = 0,
+        \end{cases}
+        \qquad
+        \Pi \coloneqq P + \Phi\left(s\right),
+    \]
+    so that $s = \Psi\left(\Pi - P\right)$. We therefore write
+    \[
+        \Lambda_\text{G}^\mathrm{N}\left(P,\Pi\right)
+        \coloneqq
+        \left(P - P_\text{G}^\text{w}\right)\lambda_\text{G}\left(\Psi\left(\Pi-P\right)\right),
+        \qquad
+        \Lambda_\text{W}\left(P,\Pi\right)
+        \coloneqq
+        P_\text{G}^\text{w}\lambda_\text{G}\left(\Psi\left(\Pi-P\right)\right)
+        + \nu \lambda_\text{L}\left(\Psi\left(\Pi-P\right)\right).
+    \]
+    The two-dimensional strong form becomes
     \begin{subequations}
         \label{eq:20}
         \begin{align}
             \nabla \cdot\vect{N}_\text{N} =&
             \mathbf{1}_{\{Y \le \varphi\}}
-            F_N\left(P\right), \\
-            \vect{N}_\text{N} =& -\Lambda_\text{G}^\mathrm{N}\left(P, S\right)\mat{K}\nabla P, 
+            \left(P_+ - P\right), \\
+            \vect{N}_\text{N} =& -\Lambda_\text{G}^\mathrm{N}\left(P,\Pi\right)\mat{K}\nabla P,
         \end{align}
     \end{subequations}
     for each $\left(X, Y\right) \in \Omega$,
     where $\vect{N}_\mathrm{N}$ represents the molar flow rate of nitrogen.
-    The functions $F_N$ and $\Lambda_\text{G}^\mathrm{N}$ are defined as
-    \[
-        F_N\left(P\right) = 1 - \left(P - P_\text{G}^\text{w}\right),
-        \quad
-        \Lambda_\text{G}^\mathrm{N}\left(P, S\right) = \left(P - P_\text{G}^\text{w}\right)\lambda_\text{G}\left(S\right),
-    \]
-    and $\mathbf{1}_{\{Y \le \varphi\}}$ is the indicator function
+    Here $\mathbf{1}_{\{Y \le \varphi\}}$ is the indicator function
     that is equal to 1 if $Y \le \varphi$ and 0 otherwise.
     We restrict attention to operating conditions for which
     $P\left(X, Y\right) > P_\text{G}^\text{w}$ in $\Omega$,
@@ -464,67 +498,22 @@
     so that the gas mobility and the outlet conversion formulas
     are well-defined.
 
-    Equation~\eqref{eq:7} can similarly be written as 
+    Equation~\eqref{eq:7} becomes
     \begin{subequations}
         \label{eq:21}
         \begin{align}
             \nabla \cdot \vect{N}_\text{W} =& 0, \\
-            \vect{N}_\text{W} =&  -\mat{K}\left[
-                \Lambda_\text{W}\left(S\right)\nabla P
-                + D\left(S\right)\nabla S
-            \right],
+            \vect{N}_\text{W} =&  -\Lambda_\text{W}\left(P,\Pi\right)\mat{K}\nabla \Pi,
         \end{align}
     \end{subequations}
     for each $\left(X, Y\right) \in \Omega$,
-    where $\vect{N}_\text{W}$ represents the molar flow rate of water, and
-    \[
-        \Lambda_\mathrm{W}\left(S\right)
-        \coloneqq = P_\text{G}^\text{w}\lambda_\text{G}\left(S\right) + \nu \lambda_\text{L}\left(S\right),
-        \quad
-        D\left(S\right) \coloneqq -\nu \lambda_\text{L}\left(S\right)\frac{p_\text{c}^\prime\left(S\right)}{p_\mathrm{F}},
-        \quad
-        \nu \coloneqq \frac{\mu_\text{G}/\left(p_\mathrm{F}/\left(\mathcal{R}T\right)\right)}{\mu_\text{L}/d_\text{L}}.
-    \]
-    Since $\Lambda_\mathrm{W}\left(S\right) > 0$ and $D\left(S\right) > 0$
-    if $0 < S < 1$, we introduce the strictly increasing Kirchhoff map
-    \begin{equation}
-        \label{eq:21phi}
-        \Phi\left(S\right)
-        \coloneqq
-        \int_1^S \frac{D\left(\sigma\right)}{\Lambda_\mathrm{W}\left(\sigma\right)}\, d\sigma,
-    \end{equation}
-    normalized so that $\Phi\left(1\right)=0$.
-    Define
-    \[
-        \Psi\left(y\right)
-        \coloneqq
-        \begin{cases}
-            \Phi^{-1}\left(y\right), & \text{if } y \in \Phi\left(\left(0,1\right)\right), \\
-            1, & \text{if } y = 0.
-        \end{cases}
-    \]
-    and define the transformed potential
-    \begin{equation}
-        \label{eq:21pi}
-        \Pi \coloneqq P + \Phi\left(S\right).
-    \end{equation}
-    Then
-    \[
-        S = \Psi\left(\Pi - P\right),
-    \]
-    and the water constitutive law becomes
-    \begin{equation}
-        \label{eq:21watertransformed}
-        \vect{N}_\text{W}
-        =
-        -\Lambda_\mathrm{W}\left(P,\Psi\left(\Pi-P\right)\right)\mat{K}\nabla \Pi.
-    \end{equation}
+    where $\vect{N}_\text{W}$ represents the molar flow rate of water.
     In contrast with the global-pressure formulations of
     Amaziane et al.~\cite{Amaziane2010,Amaziane2014}, saturation is not kept
     as a primary unknown in the reduced model below; instead it is recovered
     pointwise from the transformed gap $\Pi-P$.
-    With the outlet flux relation~\eqref{eq:14a} used as the
-    weak outlet condition, the boundary conditions become
+    Since $\Phi\left(1\right)=0$ and the outlet flux relation~\eqref{eq:14a}
+    is used as the weak outlet condition, the boundary conditions become
     \begin{equation}
         \label{eq:22}
         \vect{N}_\text{N}\cdot\vect{n} = \vect{N}_\text{W}\cdot \vect{n} = 0,
@@ -543,7 +532,7 @@
     where $\Theta \coloneqq \Pi\left(X,1\right)$ is the outlet boundary value,
     the recovered outlet saturation is
     \[
-        S_{\Psi,\mathrm{out}}\left(\Theta\right)
+        s_{\Psi,\mathrm{out}}\left(\Theta\right)
         \coloneqq
         \Psi\left(\Theta - P_\text{out}\right),
     \]
@@ -551,12 +540,9 @@
     \[
         \rho_\Psi\left(\Theta\right)
         \coloneqq
-        \frac{\Lambda_\text{W}\left(P_\text{out}, S_{\Psi,\mathrm{out}}\left(\Theta\right)\right)}
-        {\Lambda_\text{G}^\mathrm{N}\left(P_\text{out}, S_{\Psi,\mathrm{out}}\left(\Theta\right)\right)}
-        =
-        \frac{P_\text{G}^\text{w}\lambda_\text{G}\left(S_{\Psi,\mathrm{out}}\left(\Theta\right)\right)
-        + \nu \lambda_\text{L}\left(S_{\Psi,\mathrm{out}}\left(\Theta\right)\right)}
-        {\left(P_\text{out} - P_\text{G}^\text{w}\right)\lambda_\text{G}\left(S_{\Psi,\mathrm{out}}\left(\Theta\right)\right)}.
+        \frac{P_\text{G}^\text{w}\lambda_\text{G}\left(s_{\Psi,\mathrm{out}}\left(\Theta\right)\right)
+        + \nu \lambda_\text{L}\left(s_{\Psi,\mathrm{out}}\left(\Theta\right)\right)}
+        {\left(P_\text{out} - P_\text{G}^\text{w}\right)\lambda_\text{G}\left(s_{\Psi,\mathrm{out}}\left(\Theta\right)\right)}.
     \]
 
     The mathematical problem, Equations~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22}, and~\eqref{eqs:23},
@@ -632,7 +618,7 @@
     \end{equation}
     for $\alpha = \text{N}, \text{W}$.
     For $i=0$, substitution of~\eqref{eq:27} through~\eqref{eq:29}
-    into~\eqref{eq:20},~\eqref{eq:21watertransformed},~\eqref{eq:22}, and~\eqref{eqs:23}
+    into~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22}, and~\eqref{eqs:23}
     yields the same problem as before.
     By uniqueness, the reflected and original solutions therefore agree.
     Consequently, on the interval
@@ -654,7 +640,7 @@
     for $i=0$.
     Combining~\eqref{eq:31} for $i=0$ with~\eqref{eq:22} shows that the horizontal
     components of both fluxes vanish on $\mathcal{Q}_0\times(0, 1)$.
-    The constitutive laws in~\eqref{eq:20} and~\eqref{eq:21watertransformed}
+    The constitutive laws in~\eqref{eq:20} and~\eqref{eq:21}
     then imply
     $\partial P/\partial X = \partial \Pi/\partial X = 0$ there, so~\eqref{eq:26}
     holds when $k=0$.
@@ -664,7 +650,7 @@
     Assume that~\eqref{eq:26} holds for $i=k-1$. Thus,
     we have $2^i+1$ points equally-spaced in $[0, \beta]$ at which~\eqref{eq:26} holds.
     Pick any $j=0$ to $2^i-1$ and apply the transformation~\eqref{eq:27} to~\eqref{eq:29}
-    of~\eqref{eq:20},~\eqref{eq:21watertransformed} with~\eqref{eqs:23} and
+    of~\eqref{eq:20},~\eqref{eq:21} with~\eqref{eqs:23} and
     \begin{equation}
         \label{eq:32}
         \vect{N}_\alpha\cdot\vect{n}_X = 0, \qquad 0 < Y < 1,
@@ -683,12 +669,12 @@
     We use Lemma~\ref{lem:symmetry} as a conditional reduction
     principle; existence and uniqueness of the full two-dimensional
     problem are not analyzed separately in this work.
-    Consequently, Equations~\eqref{eq:20} and~\eqref{eq:21watertransformed} can be expressed as
+    Consequently, Equations~\eqref{eq:20} and~\eqref{eq:21} can be expressed as
     \begin{subequations}
         \label{eqs:33}
         \begin{align}
-            \frac{d N_\text{N,y}}{d Y} =& \mathbf{1}_{Y\le \varphi}F_N\left(P\right), \label{eq:33a}\\
-            N_\text{N,y} =& \widehat{\Lambda}_G\left(P,\Pi\right) K_{yy} V_{P,y},\label{eq:33b} \\
+            \frac{d N_\text{N,y}}{d Y} =& \mathbf{1}_{Y\le \varphi}\left(P_+ - P\right), \label{eq:33a}\\
+            N_\text{N,y} =& \Lambda_\text{G}^\mathrm{N}\left(P,\Pi\right) K_{yy} V_{P,y},\label{eq:33b} \\
             V_{P,y}=& - \frac{d P}{d Y}, \label{eq:33c}
         \end{align}
     \end{subequations}
@@ -697,21 +683,12 @@
         \label{eqs:34}
         \begin{align}
             \frac{d N_\text{W,y}}{d Y} =& 0, \\
-            N_\text{W,y} =& K_\text{yy}\widehat{\Lambda}_\text{W}\left(P,\Pi\right) V_{\Pi,y},
+            N_\text{W,y} =& K_\text{yy}\Lambda_\text{W}\left(P,\Pi\right) V_{\Pi,y},
             \label{eq:34b} \\
             V_{\Pi,y}=& - \frac{d \Pi}{d Y}, \label{eq:34c}
         \end{align}
     \end{subequations}
-    respectively, where
-    \[
-        \widehat{\Lambda}_G\left(P,\Pi\right)
-        \coloneqq
-        \Lambda_\mathrm{G}^\mathrm{N}\left(P,\Psi\left(\Pi-P\right)\right),
-        \qquad
-        \widehat{\Lambda}_\mathrm{W}\left(P,\Pi\right)
-        \coloneqq
-        \Lambda_\mathrm{W}\left(P,\Psi\left(\Pi-P\right)\right).
-    \]
+    respectively.
     The expanded variables in~\eqref{eq:33c} and~\eqref{eq:34c}
     are introduced to facilitate nonlinear solution as a part
     of the mixed expanded finite element method discussed below.
@@ -814,15 +791,15 @@
         \label{eqs:36}
         \begin{align}
             \left(N_\text{N}^\prime, \hat{p}\right)
-            =& \int_0^\varphi F_N\left(P\right)\hat{p}\, dy, \label{eq:36a}\\
+            =& \int_0^\varphi \left(P_+ - P\right)\hat{p}\, dy, \label{eq:36a}\\
             \left(N_\text{N}, \hat{v}_P\right)
-            =& \left(K \widehat{\Lambda}_\text{G}\left(P, \Pi\right)V_P,
+            =& \left(K \Lambda_\text{G}^\mathrm{N}\left(P, \Pi\right)V_P,
             \hat{v}_P\right), \label{eq:36b}\\
             \left(N_\text{W}^\prime, \hat{\pi}\right)
             =& 0, \label{eq:36c}\\
             \left(N_\text{W}, \hat{v}_\Pi\right)
             =& \left(
-                K\widehat{\Lambda}_\text{W}\left(P, \Pi\right)V_\Pi,
+                K\Lambda_\text{W}\left(P, \Pi\right)V_\Pi,
                 \hat{v}_\Pi
             \right), \label{eq:36d}\\
             \hat{\theta}\left(
@@ -866,13 +843,13 @@
         \begin{aligned}
         \mathcal{A}\left(q, w; \hat{q}\right)
         \coloneqq&
-        - \int_0^\varphi F_N\left(P\right)\hat{p}\, dy
+        - \int_0^\varphi \left(P_+ - P\right)\hat{p}\, dy
         + \left(
-            K\widehat{\Lambda}_\text{G}\left(P, \Pi\right)V_P,
+            K\Lambda_\text{G}^\mathrm{N}\left(P, \Pi\right)V_P,
             \hat{v}_P
         \right) \\
         &+ \left(
-            K\widehat{\Lambda}_\text{W}\left(P, \Pi\right)V_\Pi,
+            K\Lambda_\text{W}\left(P, \Pi\right)V_\Pi,
             \hat{v}_\Pi
         \right)
         + \hat{\theta}\,\rho_\Psi\left(\Theta\right)N_\text{N}\left(1\right).
@@ -1009,7 +986,7 @@ and the outlet trace relation $\Theta = \Pi\left(1\right)$,
 even though the flux variables are placed only in $L^2\left(0, 1\right)$.
 We therefore focus on these structural properties of the constraint
 equation together with the discrete inf-sup result below. The physical
-saturation is then recovered pointwise as $S=\Psi\left(\Pi-P\right)$.
+saturation is then recovered pointwise as $s=\Psi\left(\Pi-P\right)$.
 
 
 \section{Mixed Finite Element Method}
@@ -1225,23 +1202,29 @@ saturation is then recovered pointwise as $S=\Psi\left(\Pi-P\right)$.
     and $\mathrm{sgn}\left(\lambda_\text{G}^{\prime\prime}\left(s\right)\right) = \mathrm{sgn}\left(b\right)$,
     where $\mathrm{sgn}\left(x\right)$ is positive if $x > 0$, zero if $x= 0$, and negative otherwise.
     In the numerical implementation, the inverse Kirchhoff map $\Psi$ is not
-    computed by solving $\Phi\left(S\right)=z$ at each quadrature point.
+    computed by solving $\Phi\left(s\right)=z$ at each quadrature point.
     Instead, for the fixed constitutive parameters used in a solve, we
     precompute the strictly increasing map $\Phi$ on a dense saturation grid
-    $S\in\left[s_{\min},1\right]$, store the tabulated pairs
-    $\left(\Phi\left(S_j\right), S_j\right)$, and use the resulting inverse table
+    $s\in\left[s_{\min},1\right]$, store the tabulated pairs
+    $\left(\Phi\left(s_j\right), s_j\right)$, and use the resulting inverse table
     as a monotone surrogate for $\Psi$ on
     $\left[\Phi\left(s_{\min}\right),0\right]$.
     During assembly, $\Psi\left(z\right)$ is evaluated by monotone interpolation
     in this precomputed table, so no additional nonlinear scalar solve is
-    required inside Newton's method. Once $S=\Psi\left(z\right)$ is recovered,
+    required inside Newton's method. Once $s=\Psi\left(z\right)$ is recovered,
     the derivative needed in the Jacobian is obtained from the inverse-function
     identity
     \[
         \Psi^\prime\left(z\right)
         = \frac{1}{\Phi^\prime\left(\Psi\left(z\right)\right)}
-        = \frac{\Lambda_\mathrm{W}\left(\Psi\left(z\right)\right)}
-        {D\left(\Psi\left(z\right)\right)}.
+        =
+        \frac{
+            P_\text{G}^\text{w}\lambda_\text{G}\left(\Psi\left(z\right)\right)
+            + \nu \lambda_\text{L}\left(\Psi\left(z\right)\right)
+        }{
+            -\nu \lambda_\text{L}\left(\Psi\left(z\right)\right)
+            P_\text{c}^\prime\left(\Psi\left(z\right)\right)
+        }.
     \]
 
     To assess the accuracy of the numerical solution,
@@ -1249,7 +1232,7 @@ saturation is then recovered pointwise as $S=\Psi\left(\Pi-P\right)$.
     and investigated the dependence of the numerical solution
     on the amount of mesh refinement.
     The initial mesh was constructed as above
-    with $N=10$ and was refined a total of 3 to 10 times.
+    with $N=8$ and was refined a total of 3 to 10 times.
     Each mesh was generated with the standard refinement; i.e.,
     by bisecting each line segment in half.
     The values of parameters chosen for the
@@ -1266,17 +1249,17 @@ saturation is then recovered pointwise as $S=\Psi\left(\Pi-P\right)$.
     % times, and $S_8$ and $P_8$ are the numerical solutions
     % obtained on the mesh refined 8 times.
     To investigate the dependence of the numerical solution on the
-    amount of refinement, we estimated the error in
-    the $L^2$ norm as a function of number of refinements $r=3,\ldots, 10$,
+    amount of refinement, we estimated the adjacent-level difference in
+    the $L^2$ norm as a function of number of refinements $r=3,\ldots, 9$,
     via
     \[
-        \|X_r - X_{10}\|_{L^2\left(0, 1\right)},
+        \|X_r - X_{r+1}\|_{L^2\left(0, 1\right)},
     \]
     for each $X \in \{P, \Pi, V_P, V_\Pi, N_\text{W}, N_\text{N}, N_\text{W}^\prime, N_\text{N}^\prime\}$,
     where $X_r$ is the numerical solution
     obtained on the mesh refined $r$
-    times, and $X_{10}$ is the numerical solution
-    obtained on the mesh refined 10 times.
+    times, and $X_{r+1}$ is the numerical solution
+    obtained on the next refinement level.
 
     \paragraph{TODO for revision.}
     The manuscript still needs an explicit discussion of the
@@ -1296,7 +1279,7 @@ saturation is then recovered pointwise as $S=\Psi\left(\Pi-P\right)$.
         \centering
         \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=1-all.png}
         \caption{
-            Estimated $L^2$ error as a function of number of standard refinements
+            Estimated adjacent-level $L^2$ difference as a function of number of standard refinements
             for finite element degree $d=1$.
             Note that the number of vertexes of line segments doubles
             each refinement.
@@ -1335,8 +1318,8 @@ saturation is then recovered pointwise as $S=\Psi\left(\Pi-P\right)$.
 
 
 
-    The results for finite element degrees $d=1$, 2, and 3
-    are shown in Figures~\ref{fig:d1},~\ref{fig:d2}, and~\ref{fig:d3}, respectively.
+    The results for finite element degrees $d=1$, 2, 3, and 4
+    are shown in Figures~\ref{fig:d1}--\ref{fig:d4}.
     The figures illustrate that the estimated error in the $L^2$ norm,
     $E_2$, can be expressed as
     \[
@@ -1424,46 +1407,44 @@ saturation is then recovered pointwise as $S=\Psi\left(\Pi-P\right)$.
     Consequently, once the linearized discrete solve is stable on a given Newton step,
     the natural target rate for the primary variables and outlet traces is $O\left(h^d\right)$.
 
-    If we assume that the refined mesh solutions
-    $\left(q_{10}^k, w_{10}^k\right)$
-    for large $k$
-    are sufficiently close to the analytical solution,
-    the analysis above indicates that
-    the estimated rate at which the error $E_2$
-    goes to zero, $s$, should be approximately equal to $d$.
+    If the adjacent-level differences are already measuring the asymptotic
+    discretization error, the analysis above indicates that
+    the estimated rate at which $E_2$
+    goes to zero, $s$, should be comparable to $d$.
 
-    Figure~\ref{fig:d1} shows that this is indeed the case for
-    $d=1$ with pressure, transformed potential, nitrogen flux, and water flux.
-    It is not, however, the case for the gradients in
-    pressure or transformed potential, where $s$ is $0.89\pm0.06$
-    and $0.58\pm0.06$, respectively.
-    This may be due to the regularity of the solution being limited
-    as a result of the nonlinearities present in the problem
-    and the jump the source function between the permeable
-    and impermeable sections of the membrane.
+    Figure~\ref{fig:d1} shows a clean first-order regime for $d=1$.
+    The displayed slopes are approximately $1.00$ for $P$ and $\Pi$,
+    $0.98$ for $N_\text{N}$, $0.96$ for $N_\text{W}$,
+    and $1.00$ for $N_\text{N}^\prime$.
+    The one noticeably slower primary-field rate is $V_P$,
+    which is about $0.54$ on the current ladder.
+    The liquid-gradient difference $N_\text{W}^\prime$
+    does not decay in this adjacent-level diagnostic and instead carries a
+    negative fitted slope, so it should not be interpreted as convergence
+    evidence.
 
-    As $d$ is increased to 2 and 3 in Figures~\ref{fig:d2}
-    and~\ref{fig:d3}, respectively,
-    the rates $s$
-    for each quantity increases except for that of $N_\text{W}^\prime$.
-    For $d=2$, $s$ ranges between
-    $1.43\pm0.19$ for $V_P$
-    to $1.75\pm0.12$ for $N_\text{N}$.
-    For $d=3$, $s$ ranges between
-    $2.04\pm0.13$ for $N_\text{N}$
-    and $2.56\pm0.27$ for $\Pi$.
-    For large $d$ and $r$,
-    the error $\|N_{\text{W},r}^\prime - N_{\text{W},10}^\prime\|_{L^2}$
-    does not change.
-    This may be due to the scaling of the problem
-    and the fact that $N_\text{W}^\prime$ is small
-    compared to the other variables.
-    Overall, the numerical results
-    typically exhibit theoretical rates that are slightly
-    smaller than idealized rates for linear problems.
-    The smaller rates may be due to
-    the nonlinearities present in the problem
-    and the limited regularity of the solution.
+    For $d=2$, the primary-field adjacent-level differences drop to the
+    numerical floor by the last two refinement levels, so the plots retain the
+    data markers but omit slope overlays on those saturated traces.
+    The two quantities that still admit stable fitted rates on this ladder are
+    $N_\text{N}^\prime$, with a slope about $2.95$, and the outlet nitrogen
+    flux, with a slope about $1.50$.
+
+    For $d=3$ and $d=4$, the same saturation occurs even earlier:
+    the $P$, $\Pi$, $V_P$, $V_\Pi$, $N_\text{N}$, and $N_\text{W}$ traces reach
+    the numerical floor by roughly $r=6$--$7$ for $d=3$ and by $r=5$--$6$ for
+    $d=4$.
+    On these ladders the only consistently visible fitted rates are those for
+    $N_\text{N}^\prime$, approximately $2.79$ for $d=3$ and $2.02$ for $d=4$.
+    The liquid-gradient difference $N_\text{W}^\prime$ again carries a
+    negative slope, close to $-1.0$, so it does not provide a convergent
+    adjacent-level signal.
+
+    Overall, the adjacent-level plots show that the present refinement window
+    is sufficient to expose a broad first-order regime for $d=1$, but for
+    $d\ge 2$ many primary quantities become so small that the high-order
+    differences are dominated by the floating-point floor before an extended
+    asymptotic range can be measured.
 
     \begin{figure}[h]
         \centering
@@ -1519,16 +1500,12 @@ saturation is then recovered pointwise as $S=\Psi\left(\Pi-P\right)$.
     how $N_\text{N}\left(0\right)$ changes with
     increasing refinement in
     Figure~\ref{fig:d1-velocity} for $d=1$.
-    The figure illustrates that $N_{\text{N},h}\left(0\right)=O\left(h^d\right)$
-    for $d=1$, as expected from the analysis above.
-    As illustrated in Figures~\ref{fig:d2-velocity},~\ref{fig:d3-velocity},
-    and~\ref{fig:d4-velocity} the numerical convergence rate increases
-    to approximately $1.69\pm0.06$, $2.01\pm0.10$,
-    and $2.07\pm0.10$ for $d=2$, 3, and 4, respectively.
-    The reason that the rate does not increase above 2
-    when $d$ is increased above 2 may be due to the limited regularity
-    of the solution as a result of the nonlinearities
-    present in the problem and the degeneracy at $Y=0$.
+    The figure illustrates that $N_{\text{N},h}\left(0\right)$ decays at an
+    observed rate of about $0.96$ for $d=1$, and
+    Figure~\ref{fig:d2-velocity} gives an observed rate about $1.50$ for $d=2$.
+    For $d=3$ and $d=4$, the outlet quantity drops to a numerical plateau by
+    about $r=6$, so the figures retain the markers but omit slope overlays on
+    those saturated tails.
 
     \section{Parameter Identification}
     Having observed numerical errors tending

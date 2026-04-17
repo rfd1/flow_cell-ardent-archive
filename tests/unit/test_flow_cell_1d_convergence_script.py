@@ -137,7 +137,7 @@ def test_solve_level_retries_numeric_factorization_failures_with_tiny_mass_shift
     assert solution == ("retry-solution",)
 
 
-def test_build_convergence_rows_solves_coarse_to_fine_and_uses_final_reference(monkeypatch) -> None:
+def test_build_convergence_rows_solves_coarse_to_fine_and_uses_adjacent_reference(monkeypatch) -> None:
     module = _load_module(
         "test_run_flow_cell_1d_convergence_rows",
         "scripts/run_flow_cell_1d_convergence.py",
@@ -224,9 +224,13 @@ def test_build_convergence_rows_solves_coarse_to_fine_and_uses_final_reference(m
     assert solve_calls[2][1] is solution_by_refinement[4]
 
     assert [row["refinement"] for row in rows] == [3, 4]
-    assert rows[0]["P"] == pytest.approx(305.0)
+    assert rows[0]["comparison_refinement"] == 4
+    assert rows[1]["comparison_refinement"] == 5
+    assert rows[0]["error_mode"] == "adjacent-level"
+    assert rows[1]["error_mode"] == "adjacent-level"
+    assert rows[0]["P"] == pytest.approx(304.0)
     assert rows[1]["P"] == pytest.approx(405.0)
-    assert rows[0]["dUg"] == pytest.approx(3005.0)
+    assert rows[0]["dUg"] == pytest.approx(3004.0)
     assert rows[1]["dUl"] == pytest.approx(4005.0)
     assert rows[0]["Ul_norm"] == pytest.approx(3000.0)
     assert rows[1]["Ul_norm"] == pytest.approx(4000.0)
@@ -235,3 +239,90 @@ def test_build_convergence_rows_solves_coarse_to_fine_and_uses_final_reference(m
     assert rows[0]["E_MBG"] == pytest.approx(13.0)
     assert rows[1]["E_MBL"] == pytest.approx(24.0)
     assert rows[1]["E_Ugbot"] == pytest.approx(34.0)
+
+
+def test_build_convergence_rows_can_still_use_fixed_reference_diagnostics(monkeypatch) -> None:
+    module = _load_module(
+        "test_run_flow_cell_1d_convergence_rows_fixed_reference",
+        "scripts/run_flow_cell_1d_convergence.py",
+    )
+
+    solve_calls: list[tuple[int, object | None]] = []
+
+    class DummyFunction:
+        def __init__(self, function_space) -> None:
+            self.function_space = function_space
+            self.x = SimpleNamespace(array=np.zeros(1, dtype=float))
+
+    class DummyIndexMap:
+        def __init__(self, size_global: int) -> None:
+            self.size_global = size_global
+
+    class DummyDofMap:
+        def __init__(self, size_global: int) -> None:
+            self.index_map = DummyIndexMap(size_global)
+
+    class DummyFunctionSpace:
+        def __init__(self, size_global: int) -> None:
+            self.dofmap = DummyDofMap(size_global)
+
+    class DummyField:
+        def __init__(self, label: str, refinement: int) -> None:
+            self.label = label
+            self.refinement = refinement
+            self.function_space = DummyFunctionSpace(100 + refinement)
+            self.x = SimpleNamespace(array=np.array([float(refinement)], dtype=float))
+
+    class DummySolver:
+        def __init__(self, refinement: int) -> None:
+            self.refinement = refinement
+            self.h = 0.5 ** refinement
+            self.V_Ug = DummyFunctionSpace(200 + refinement)
+            self.Eg_mixed = np.nan
+            self.El_mixed = np.nan
+            self.Eg_mixed_bot = np.nan
+
+        def get_mass_balance_error_mixed(self, Ul, Ug, P) -> None:
+            del Ul, Ug, P
+            self.Eg_mixed = 10.0 + self.refinement
+            self.El_mixed = 20.0 + self.refinement
+            self.Eg_mixed_bot = 30.0 + self.refinement
+
+    def fake_solve_level(*, refinement: int, N: int, k: int, varphi: float, initial_guess=None):
+        del N, k, varphi
+        solve_calls.append((refinement, initial_guess))
+        solver = DummySolver(refinement)
+        solution = tuple(
+            DummyField(label, refinement)
+            for label in ("P", "Vp", "Ug", "Pi", "Vpi", "Ul", "Theta")
+        )
+        return solver, solution
+
+    def fake_error_l2(u, ref):
+        return float(u.refinement * 100 + getattr(ref, "refinement", -1))
+
+    def fake_error_h1(u, ref):
+        reference_refinement = getattr(ref, "refinement", 0)
+        if reference_refinement == 0:
+            return float(u.refinement * 1000)
+        return float(u.refinement * 1000 + reference_refinement)
+
+    monkeypatch.setattr(module, "_solve_level", fake_solve_level)
+    monkeypatch.setattr(module, "Function", DummyFunction)
+    monkeypatch.setattr(module, "error_L2_refined", fake_error_l2)
+    monkeypatch.setattr(module, "error_H1_refined", fake_error_h1)
+
+    rows = module.build_convergence_rows(
+        N=8,
+        k=1,
+        varphi=0.1,
+        refinement_min=3,
+        refinement_max=5,
+        error_mode="fixed-reference",
+    )
+
+    assert [refinement for refinement, _ in solve_calls] == [3, 4, 5]
+    assert [row["comparison_refinement"] for row in rows] == [5, 5]
+    assert [row["error_mode"] for row in rows] == ["fixed-reference", "fixed-reference"]
+    assert rows[0]["P"] == pytest.approx(305.0)
+    assert rows[1]["P"] == pytest.approx(405.0)

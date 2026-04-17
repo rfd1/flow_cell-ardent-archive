@@ -10,6 +10,8 @@ LEGACY_1D_DEFAULT_VARPHI = 0.10
 CONVERGENCE_DEFAULT_N = 8
 CONVERGENCE_DEFAULT_REFINEMENT_MIN = 3
 CONVERGENCE_DEFAULT_REFINEMENT_MAX = 10
+CONVERGENCE_DEFAULT_ERROR_MODE = "adjacent-level"
+CONVERGENCE_ERROR_MODES = ("adjacent-level", "fixed-reference")
 
 DIAGNOSTIC_DEFAULT_N = 10
 DIAGNOSTIC_DEFAULT_REFINEMENT = 0
@@ -32,29 +34,95 @@ def expected_convergence_refinements(refinement_min: int, refinement_max: int) -
     return tuple(range(refinement_min, refinement_max))
 
 
-def convergence_suffix(*, N: int, refinement_min: int, refinement_max: int) -> str:
-    if (
-        N == CONVERGENCE_DEFAULT_N
-        and refinement_min == CONVERGENCE_DEFAULT_REFINEMENT_MIN
-        and refinement_max == CONVERGENCE_DEFAULT_REFINEMENT_MAX
-    ):
-        return ""
-    return f"-N={N}-rmin={refinement_min}-rmax={refinement_max}"
+def convergence_suffix(
+    *,
+    N: int,
+    refinement_min: int,
+    refinement_max: int,
+    error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
+) -> str:
+    parts: list[str] = []
+    if N != CONVERGENCE_DEFAULT_N:
+        parts.append(f"N={N}")
+    if refinement_min != CONVERGENCE_DEFAULT_REFINEMENT_MIN:
+        parts.append(f"rmin={refinement_min}")
+    if refinement_max != CONVERGENCE_DEFAULT_REFINEMENT_MAX:
+        parts.append(f"rmax={refinement_max}")
+    if error_mode != CONVERGENCE_DEFAULT_ERROR_MODE:
+        parts.append(f"mode={_safe_token(error_mode)}")
+    return "" if not parts else "-" + "-".join(parts)
 
 
-def convergence_csv_name(*, varphi: float, k: int, N: int, refinement_min: int, refinement_max: int) -> str:
-    suffix = convergence_suffix(N=N, refinement_min=refinement_min, refinement_max=refinement_max)
+def convergence_csv_name(
+    *,
+    varphi: float,
+    k: int,
+    N: int,
+    refinement_min: int,
+    refinement_max: int,
+    error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
+) -> str:
+    suffix = convergence_suffix(
+        N=N,
+        refinement_min=refinement_min,
+        refinement_max=refinement_max,
+        error_mode=error_mode,
+    )
     return f"output-flowcell-phi={varphi:0.2f}-k={k}-unstructured{suffix}.csv"
 
 
-def convergence_plot_name(*, varphi: float, k: int, N: int, refinement_min: int, refinement_max: int) -> str:
-    suffix = convergence_suffix(N=N, refinement_min=refinement_min, refinement_max=refinement_max)
+def convergence_plot_name(
+    *,
+    varphi: float,
+    k: int,
+    N: int,
+    refinement_min: int,
+    refinement_max: int,
+    error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
+) -> str:
+    suffix = convergence_suffix(
+        N=N,
+        refinement_min=refinement_min,
+        refinement_max=refinement_max,
+        error_mode=error_mode,
+    )
     return f"convergence-flow-cell-varphi{varphi:0.2f}-k={k}-all{suffix}.png"
 
 
-def convergence_bottom_velocity_name(*, varphi: float, k: int, N: int, refinement_min: int, refinement_max: int) -> str:
-    suffix = convergence_suffix(N=N, refinement_min=refinement_min, refinement_max=refinement_max)
+def convergence_bottom_velocity_name(
+    *,
+    varphi: float,
+    k: int,
+    N: int,
+    refinement_min: int,
+    refinement_max: int,
+    error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
+) -> str:
+    suffix = convergence_suffix(
+        N=N,
+        refinement_min=refinement_min,
+        refinement_max=refinement_max,
+        error_mode=error_mode,
+    )
     return f"output-flowcell-phi={varphi:0.2f}-k={k}-unstructured{suffix}-velocity-bottom.png"
+
+
+def convergence_fit_diagnostics_name(
+    *,
+    varphi: float,
+    k: int,
+    N: int,
+    refinement_min: int,
+    refinement_max: int,
+    error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
+) -> str:
+    suffix = convergence_suffix(
+        N=N,
+        refinement_min=refinement_min,
+        refinement_max=refinement_max,
+        error_mode=error_mode,
+    )
+    return f"output-flowcell-phi={varphi:0.2f}-k={k}-unstructured{suffix}-fit-diagnostics.csv"
 
 
 def diagnostics_suffix(*, N: int, varphi: float, num_refinements: int) -> str:

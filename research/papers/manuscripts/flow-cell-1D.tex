@@ -520,7 +520,7 @@
         Equations~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22},
         and~\eqref{eqs:23} admits a unique solution with
         $P,\Pi\in C^1\left(\overline{\Omega}\right)$ and
-        $\vect{N}_\mathrm{N}, \vect{N}_\mathrm{W}
+        $\vect{N}^\mathrm{N}, \vect{N}^\mathrm{W}
         \in C\left(\overline{\Omega}\right)^2$.
         Define
         \[
@@ -534,8 +534,8 @@
         Then, for each $k$,
         \begin{equation}
             \label{eq:26}
-            \vect{N}_\mathrm{N}\cdot \vect{n}_X
-            = \vect{N}_\mathrm{W}\cdot\vect{n}_X
+            \vect{N}^\mathrm{N}\cdot \vect{n}_X
+            = \vect{N}^\mathrm{W}\cdot\vect{n}_X
             = \frac{\partial P}{\partial X}\left(X, Y\right)
             = \frac{\partial \Pi}{\partial X}\left(X, Y\right) = 0
         \end{equation}
@@ -570,17 +570,17 @@
     \end{equation}
     \begin{equation}
         \label{eq:29}
-        \widehat{\vect{N}}_\alpha^{(i,j)}
+        \widehat{\vect{N}}^{\alpha,(i,j)}
         = 
             \begin{cases}
                 \begin{pmatrix}
                     -1 & 0 \\ 0 & 1
-                \end{pmatrix}\vect{N}_\alpha, & 
+                \end{pmatrix}\vect{N}^\alpha, & 
                 \dfrac{\beta j}{2^i} \le X \le \frac{\beta \left(j + 1\right)}{2^i}, \\
-                \vect{N}_\alpha, & \text{otherwise},
+                \vect{N}^\alpha, & \text{otherwise},
             \end{cases},
     \end{equation}
-    for $\alpha = \text{N}, \text{W}$.
+    for $\alpha = \mathrm{N}, \mathrm{W}$.
     For $i=0$, substitution of~\eqref{eq:27} through~\eqref{eq:29}
     into~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22}, and~\eqref{eqs:23}
     yields the same problem as before.
@@ -588,17 +588,17 @@
     Consequently, on the interval
     $\left[\dfrac{\beta j}{2^i}, \dfrac{\beta (j+1)}{2^i}\right]$,
     the scalar fields $P$ and $\Pi$ and the $Y$-components of
-    $\vect{N}_\mathrm{N}$ and $\vect{N}_\mathrm{W}$ are symmetric with
+    $\vect{N}^\mathrm{N}$ and $\vect{N}^\mathrm{W}$ are symmetric with
     respect to the midpoint
     $\xi_{i,j} \coloneqq \dfrac{\beta}{2}\left(
         \dfrac{j + 1}{2^i} + \dfrac{j}{2^i}
     \right)$,
     whereas the $X$-components of
-    $\vect{N}_\mathrm{N}$ and $\vect{N}_\mathrm{W}$ are antisymmetric.
+    $\vect{N}^\mathrm{N}$ and $\vect{N}^\mathrm{W}$ are antisymmetric.
     In particular,
     \begin{equation}
         \label{eq:31}
-        \vect{N}_\alpha\cdot\vect{n}_X\left(\xi_{i,j}, Y\right) = 0
+        \vect{N}^\alpha\cdot\vect{n}_X\left(\xi_{i,j}, Y\right) = 0
         \quad 0 < Y < 1.
     \end{equation}
     for $i=0$.
@@ -617,7 +617,7 @@
     of~\eqref{eq:20},~\eqref{eq:21} with~\eqref{eqs:23} and
     \begin{equation}
         \label{eq:32}
-        \vect{N}_\alpha\cdot\vect{n}_X = 0, \qquad 0 < Y < 1,
+        \vect{N}^\alpha\cdot\vect{n}_X = 0, \qquad 0 < Y < 1,
     \end{equation}
     at $X=\dfrac{\beta j}{2^i}$ and $X=\dfrac{\beta (j+1)}{2^i}$,
     where~\eqref{eq:32} is implied by~\eqref{eq:26} for $i=k-1$.
@@ -637,8 +637,8 @@
     \begin{subequations}
         \label{eqs:33}
         \begin{align}
-            \frac{d N_\text{N,y}}{d Y} =& \mathbf{1}_{Y\le \varphi}\left(P_+ - P\right), \label{eq:33a}\\
-            N_\text{N,y} =& \Lambda_\text{G}^\mathrm{N}\left(P,\Pi\right) K_{yy} V_{P,y},\label{eq:33b} \\
+            \frac{d N_y^\mathrm{N}}{d Y} =& \mathbf{1}_{Y\le \varphi}\left(P_+ - P\right), \label{eq:33a}\\
+            N_y^\mathrm{N} =& \Lambda_\text{G}^\mathrm{N}\left(P,\Pi\right) K_{yy} V_{P,y},\label{eq:33b} \\
             V_{P,y}=& - \frac{d P}{d Y}, \label{eq:33c}
         \end{align}
     \end{subequations}
@@ -646,8 +646,8 @@
     \begin{subequations}
         \label{eqs:34}
         \begin{align}
-            \frac{d N_\text{W,y}}{d Y} =& 0, \\
-            N_\text{W,y} =& K_\text{yy}\Lambda_\text{W}\left(P,\Pi\right) V_{\Pi,y},
+            \frac{d N_y^\mathrm{W}}{d Y} =& 0, \\
+            N_y^\mathrm{W} =& K_\text{yy}\Lambda^\mathrm{W}\left(P,\Pi\right) V_{\Pi,y},
             \label{eq:34b} \\
             V_{\Pi,y}=& - \frac{d \Pi}{d Y}, \label{eq:34c}
         \end{align}
@@ -660,15 +660,15 @@
     outlet flow-rates, obtained by normalizing
     $\mathcal{V}_\text{G}$ and $\mathcal{V}_\text{L}$ by
     $\pi p_\mathrm{F}\ell_x\ell_y$, can be expressed
-    in terms of $N_\text{N,y}$ and $N_\text{W,y}$ as
+    in terms of $N_y^\mathrm{N}$ and $N_y^\mathrm{W}$ as
     \begin{equation}
         \label{eq:35}
         \frac{\mathcal{V}_\text{G}}{\pi p_\mathrm{F}\ell_x\ell_y}
-        = \frac{P_\text{out}}{P_\text{out} - P_\text{G}^\text{w}}N_\text{N,y}\left(1\right),
+        = \frac{P_\text{out}}{P_\text{out} - P_\text{G}^\text{w}}N_y^\mathrm{N}\left(1\right),
         \qquad
         \frac{\mathcal{V}_\text{L}}{\pi p_\mathrm{F}\ell_x\ell_y}
-        = N_\text{W,y}\left(1\right)
-        - \frac{P_\text{G}^\text{w}}{P_\text{out} - P_\text{G}^\text{w}}N_\text{N,y}\left(1\right).
+        = N_y^\mathrm{W}\left(1\right)
+        - \frac{P_\text{G}^\text{w}}{P_\text{out} - P_\text{G}^\text{w}}N_y^\mathrm{N}\left(1\right).
     \end{equation}
     Equations~\eqref{eqs:33} and~\eqref{eqs:34} with
     boundary conditions~\eqref{eqs:23}
@@ -682,8 +682,8 @@
     in mixed-expanded form.
     For ease in notation, we drop the subscript $y$;
     that is, we write
-    $N_\text{N} \coloneqq N_{\text{N},y}$,
-    $N_\text{W} \coloneqq N_{\text{W},y}$,
+    $N^\mathrm{N} \coloneqq N_y^\mathrm{N}$,
+    $N^\mathrm{W} \coloneqq N_y^\mathrm{W}$,
     $V_P \coloneqq V_{P,y}$,
     $V_\Pi \coloneqq V_{\Pi,y}$,
     and $K\coloneqq K_{yy}$.
@@ -713,9 +713,9 @@
     \]
     with generic elements
     \[
-        w = \left(N_\text{N}, N_\text{W}\right),
+        w = \left(N^\mathrm{N}, N^\mathrm{W}\right),
         \qquad
-        \hat{w} = \left(\hat{u}_\text{N}, \hat{u}_\text{W}\right) \in W_h,
+        \hat{w} = \left(\hat{u}^\mathrm{N}, \hat{u}^\mathrm{W}\right) \in W_h,
     \]
     and
     \[
@@ -726,7 +726,7 @@
     We equip these spaces with the norms
     \[
         \|w\|_{W_h}^2
-        \coloneqq \|N_\text{N}\|_{H^1}^2 + \|N_\text{W}\|_{H^1}^2,
+        \coloneqq \|N^\mathrm{N}\|_{H^1}^2 + \|N^\mathrm{W}\|_{H^1}^2,
         \qquad
         \|q\|_{Q_h}^2
         \coloneqq \|P\|_{L^2}^2 + \|\Pi\|_{L^2}^2
@@ -738,14 +738,14 @@
     \begin{subequations}
         \label{eqs:35}
         \begin{align}
-            \left(V_P, \hat{u}_\text{N}\right)
-            - \left(P, \hat{u}_\text{N}^\prime\right)
-            =& P_\text{in}\hat{u}_\text{N}\left(0\right)
-            - P_\text{out}\hat{u}_\text{N}\left(1\right), \label{eq:35a}\\
-            \left(V_\Pi, \hat{u}_\text{W}\right)
-            - \left(\Pi, \hat{u}_\text{W}^\prime\right)
-            + \Theta \hat{u}_\text{W}\left(1\right)
-            =& P_\text{in}\hat{u}_\text{W}\left(0\right), \label{eq:35b}
+            \left(V_P, \hat{u}^\mathrm{N}\right)
+            - \left(P, \left(\hat{u}^\mathrm{N}\right)^\prime\right)
+            =& P_\text{in}\hat{u}^\mathrm{N}\left(0\right)
+            - P_\text{out}\hat{u}^\mathrm{N}\left(1\right), \label{eq:35a}\\
+            \left(V_\Pi, \hat{u}^\mathrm{W}\right)
+            - \left(\Pi, \left(\hat{u}^\mathrm{W}\right)^\prime\right)
+            + \Theta \hat{u}^\mathrm{W}\left(1\right)
+            =& P_\text{in}\hat{u}^\mathrm{W}\left(0\right), \label{eq:35b}
         \end{align}
     \end{subequations}
     where the scalar trace variable $\Theta$ represents the outlet value of
@@ -754,21 +754,21 @@
     \begin{subequations}
         \label{eqs:36}
         \begin{align}
-            \left(N_\text{N}^\prime, \hat{p}\right)
+            \left(\left(N^\mathrm{N}\right)^\prime, \hat{p}\right)
             =& \int_0^\varphi \left(P_+ - P\right)\hat{p}\, dy, \label{eq:36a}\\
-            \left(N_\text{N}, \hat{v}_P\right)
+            \left(N^\mathrm{N}, \hat{v}_P\right)
             =& \left(K \Lambda_\text{G}^\mathrm{N}\left(P, \Pi\right)V_P,
             \hat{v}_P\right), \label{eq:36b}\\
-            \left(N_\text{W}^\prime, \hat{\pi}\right)
+            \left(\left(N^\mathrm{W}\right)^\prime, \hat{\pi}\right)
             =& 0, \label{eq:36c}\\
-            \left(N_\text{W}, \hat{v}_\Pi\right)
+            \left(N^\mathrm{W}, \hat{v}_\Pi\right)
             =& \left(
-                K\Lambda_\text{W}\left(P, \Pi\right)V_\Pi,
+                K\Lambda^\mathrm{W}\left(P, \Pi\right)V_\Pi,
                 \hat{v}_\Pi
             \right), \label{eq:36d}\\
             \hat{\theta}\left(
-                N_\text{W}\left(1\right)
-                - \rho_\Psi\left(\Theta\right)N_\text{N}\left(1\right)
+                N^\mathrm{W}\left(1\right)
+                - \rho_\Psi\left(\Theta\right)N^\mathrm{N}\left(1\right)
             \right)
             =& 0. \label{eq:36e}
         \end{align}
@@ -785,20 +785,20 @@
         \begin{aligned}
         b\left(q, \hat{w}\right)
         \coloneqq&
-        - \left(V_\Pi, \hat{u}_\text{W}\right)
-        + \left(\Pi, \hat{u}_\text{W}^\prime\right)
-        - \Theta \hat{u}_\text{W}\left(1\right) \\
-        &- \left(V_P, \hat{u}_\text{N}\right)
-        + \left(P, \hat{u}_\text{N}^\prime\right),
+        - \left(V_\Pi, \hat{u}^\mathrm{W}\right)
+        + \left(\Pi, \left(\hat{u}^\mathrm{W}\right)^\prime\right)
+        - \Theta \hat{u}^\mathrm{W}\left(1\right) \\
+        &- \left(V_P, \hat{u}^\mathrm{N}\right)
+        + \left(P, \left(\hat{u}^\mathrm{N}\right)^\prime\right),
         \end{aligned}
     \end{equation}
     together with
     \[
         g\left(\hat{w}\right)
         \coloneqq
-        -P_\text{in}\hat{u}_\text{N}\left(0\right)
-        + P_\text{out}\hat{u}_\text{N}\left(1\right)
-        - P_\text{in}\hat{u}_\text{W}\left(0\right).
+        -P_\text{in}\hat{u}^\mathrm{N}\left(0\right)
+        + P_\text{out}\hat{u}^\mathrm{N}\left(1\right)
+        - P_\text{in}\hat{u}^\mathrm{W}\left(0\right).
     \]
     The nonlinear constitutive and balance terms are gathered in the
     semilinear form
@@ -813,10 +813,10 @@
             \hat{v}_P
         \right) \\
         &+ \left(
-            K\Lambda_\text{W}\left(P, \Pi\right)V_\Pi,
+            K\Lambda^\mathrm{W}\left(P, \Pi\right)V_\Pi,
             \hat{v}_\Pi
         \right)
-        + \hat{\theta}\,\rho_\Psi\left(\Theta\right)N_\text{N}\left(1\right).
+        + \hat{\theta}\,\rho_\Psi\left(\Theta\right)N^\mathrm{N}\left(1\right).
         \end{aligned}
     \end{equation}
     With these definitions, the nonlinear problem takes the standard
@@ -848,20 +848,20 @@
     by the trace inequalities proved in the Appendix.
 
     To see that~\eqref{eq:43} holds with $\beta = 1$,
-    fix $\hat{w} = \left(\hat{u}_\text{N}, \hat{u}_\text{W}\right)\in W$
+    fix $\hat{w} = \left(\hat{u}^\mathrm{N}, \hat{u}^\mathrm{W}\right)\in W$
     and choose
     \[
         q\left(\hat{w}\right)
         = \left(
-            \hat{u}_\text{N}^\prime, \hat{u}_\text{W}^\prime,
-            -\hat{u}_\text{N}, -\hat{u}_\text{W}, -\hat{u}_\text{W}\left(1\right)
+            \left(\hat{u}^\mathrm{N}\right)^\prime, \left(\hat{u}^\mathrm{W}\right)^\prime,
+            -\hat{u}^\mathrm{N}, -\hat{u}^\mathrm{W}, -\hat{u}^\mathrm{W}\left(1\right)
         \right) \in Q.
     \]
     Then
     \[
         b\left(q\left(\hat{w}\right), \hat{w}\right)
         = \left\|q\left(\hat{w}\right)\right\|_Q^2
-        = \|\hat{w}\|_W^2 + \left|\hat{u}_\text{W}\left(1\right)\right|^2
+        = \|\hat{w}\|_W^2 + \left|\hat{u}^\mathrm{W}\left(1\right)\right|^2
         \ge \|\hat{w}\|_W^2.
     \]
     Hence
@@ -894,26 +894,26 @@ Then $q\in\ker b$ if and only if
 \begin{proof}
     If we assume~\eqref{eq:45a}, integration by parts gives
     \[
-    b\left(q, (\hat u_\text{N},0)\right)
-    = - (V_P,\hat u_\text{N}) + (P,\hat u_\text{N}')
-    = (P',\hat u_\text{N}) + (P,\hat u_\text{N}') =0.
+    b\left(q, (\hat u^\mathrm{N},0)\right)
+    = - (V_P,\hat u^\mathrm{N}) + (P,(\hat u^\mathrm{N})')
+    = (P',\hat u^\mathrm{N}) + (P,(\hat u^\mathrm{N})') =0.
     \]
-    For necessity, pick $\hat{u}_\text{N}\in C_c^\infty(0, 1)$
-    and $\hat{u}_\text{W}=0$ and assume
-    $b\left(q, \left(\hat{u}_\text{N}, \hat{u}_\text{W}\right)\right) = 0$.
-    This implies that $\left(P, \hat{u}_\text{N}^\prime\right) = \left(V_P, \hat{u}_\text{N}\right)$.
+    For necessity, pick $\hat{u}^\mathrm{N}\in C_c^\infty(0, 1)$
+    and $\hat{u}^\mathrm{W}=0$ and assume
+    $b\left(q, \left(\hat{u}^\mathrm{N}, \hat{u}^\mathrm{W}\right)\right) = 0$.
+    This implies that $\left(P, \left(\hat{u}^\mathrm{N}\right)^\prime\right) = \left(V_P, \hat{u}^\mathrm{N}\right)$.
     The distributional derivative of $P$, $P^\prime\in H^{-1}\left(0, 1\right)$,
     is defined as
     \begin{equation}
         \label{eq:46}
-        \left<P^\prime, \hat{u}_\text{N}\right> = - \left(P, \hat{u}_\text{N}^\prime\right), \quad \hat{u}_\text{N}^\prime\in C_c^\infty\left(0, 1\right).
+        \left<P^\prime, \hat{u}^\mathrm{N}\right> = - \left(P, \left(\hat{u}^\mathrm{N}\right)^\prime\right), \quad \left(\hat{u}^\mathrm{N}\right)^\prime\in C_c^\infty\left(0, 1\right).
     \end{equation}
     Substitution into the former expression
     implies that
     \begin{equation}
         \label{eq:47}
-        - \left<P^\prime, \hat{u}_\text{N}\right>
-        = \left(V_P, \hat{u}_\text{N}\right).
+        - \left<P^\prime, \hat{u}^\mathrm{N}\right>
+        = \left(V_P, \hat{u}^\mathrm{N}\right).
     \end{equation}
     Since $P^\prime$ is unique and $V_P\in L^2\left(0, 1\right)$,
     it follows that $P^\prime \in L^2\left(0, 1\right)$
@@ -921,26 +921,26 @@ Then $q\in\ker b$ if and only if
     Integrating the left-hand-side of~\eqref{eq:46}
     by parts illustrates that $P^\prime$
     is the weak derivative of $P$ and thus $P\in H^1\left(0, 1\right)$.
-    Now, pick $\hat{u}_\text{N}\in H^1\left(0, 1\right)$.
-    Since $b\left(q, \left(\hat{u}_\text{N}, \hat{u}_\text{W}\right)\right) = 0$,
+    Now, pick $\hat{u}^\mathrm{N}\in H^1\left(0, 1\right)$.
+    Since $b\left(q, \left(\hat{u}^\mathrm{N}, \hat{u}^\mathrm{W}\right)\right) = 0$,
     \[
-        \left(P, \hat{u}_\text{N}^\prime\right) = \left(V_P, \hat{u}_\text{N}\right),
-        \forall \hat{u}_\text{N} \in H^1\left(0, 1\right).
+        \left(P, \left(\hat{u}^\mathrm{N}\right)^\prime\right) = \left(V_P, \hat{u}^\mathrm{N}\right),
+        \forall \hat{u}^\mathrm{N} \in H^1\left(0, 1\right).
     \]
     Integrating the left-hand-side by parts 
     and substituting~\eqref{eq:47} demonstrates
-    that $P\left(1\right)\hat{u}_\text{N}\left(1\right) = P\left(0\right)\hat{u}_\text{N}\left(0\right).$
-    Picking $\hat{u}_\text{N}\in H^1\left(0, 1\right)$
-    such that $\hat{u}_\text{N}\left(1\right) = 0$ and
-    then $\hat{u}_\text{N}\left(0\right) = 0$
+    that $P\left(1\right)\hat{u}^\mathrm{N}\left(1\right) = P\left(0\right)\hat{u}^\mathrm{N}\left(0\right).$
+    Picking $\hat{u}^\mathrm{N}\in H^1\left(0, 1\right)$
+    such that $\hat{u}^\mathrm{N}\left(1\right) = 0$ and
+    then $\hat{u}^\mathrm{N}\left(0\right) = 0$
     demonstrates that $P\left(0\right)=0$
     and $P\left(1\right)=0$, respectively,
     so $P\in H_0^1\left(0, 1\right)$.
 
     The proof for~\eqref{eq:45b} is similar 
-    picking $\hat{u}_\text{N} = 0$ and
-    $\hat{u}_\text{W}\in C_c^\infty\left(0, 1\right)$
-    or $\hat{u}_\text{W}\in H^1\left(0, 1\right)$.
+    picking $\hat{u}^\mathrm{N} = 0$ and
+    $\hat{u}^\mathrm{W}\in C_c^\infty\left(0, 1\right)$
+    or $\hat{u}^\mathrm{W}\in H^1\left(0, 1\right)$.
 \end{proof}
 
 Lemma~\ref{lem:ker-b} shows that the constraint equation recovers
@@ -1019,25 +1019,25 @@ saturation is then recovered pointwise as $s=\Psi\left(\Pi-P\right)$.
         \|q_h\|_Q^2 = \|P_h\|_{L^2}^2 + \|\Pi_h\|_{L^2}^2
         + \|V_{P,h}\|_{L^2}^2 + \|V_{\Pi,h}\|_{L^2}^2 + |\Theta_h|^2,
         \quad
-        \|w_h\|_W^2 = \|u_{\text{N},h}\|_{H^1}^2 + \|u_{\text{W},h}\|_{H^1}^2.
+        \|w_h\|_W^2 = \|u_h^\mathrm{N}\|_{H^1}^2 + \|u_h^\mathrm{W}\|_{H^1}^2.
     \]
     To see this, we note that for any
-    $w_h = \left(\hat{u}_{\text{N},h}, \hat{u}_{\text{W},h}\right) \in W_h$,
+    $w_h = \left(\hat{u}_h^\mathrm{N}, \hat{u}_h^\mathrm{W}\right) \in W_h$,
     we can choose
     $q_h = \left(P_h, \Pi_h, V_{P,h}, V_{\Pi,h}, \Theta_h\right) \in Q_h$ such that
     \[
         q_h\left(\hat{w}_h\right) = \left(
-            \hat{u}_{\text{N},h}^\prime, \hat{u}_{\text{W},h}^\prime,
-            -\hat{u}_{\text{N},h}, -\hat{u}_{\text{W},h}, -\hat{u}_{\text{W},h}\left(1\right)
+            \left(\hat{u}_h^\mathrm{N}\right)^\prime, \left(\hat{u}_h^\mathrm{W}\right)^\prime,
+            -\hat{u}_h^\mathrm{N}, -\hat{u}_h^\mathrm{W}, -\hat{u}_h^\mathrm{W}\left(1\right)
         \right),
     \]
-    because $\hat{u}_{\text{N},h}^\prime,\hat{u}_{\text{W},h}^\prime \in \mathcal{X}_{k-1}$
-    and $\hat{u}_{\text{N},h},\hat{u}_{\text{W},h} \in \mathcal{X}_k$.
+    because $\left(\hat{u}_h^\mathrm{N}\right)^\prime,\left(\hat{u}_h^\mathrm{W}\right)^\prime \in \mathcal{X}_{k-1}$
+    and $\hat{u}_h^\mathrm{N},\hat{u}_h^\mathrm{W} \in \mathcal{X}_k$.
     Then
     \[
         b\left(q_h\left(\hat{w}_h\right), \hat{w}_h\right)
         = \|q_h\left(\hat{w}_h\right)\|_Q^2
-        = \|\hat{w}_h\|_W^2 + \left|\hat{u}_{\text{W},h}\left(1\right)\right|^2
+        = \|\hat{w}_h\|_W^2 + \left|\hat{u}_h^\mathrm{W}\left(1\right)\right|^2
         \ge \|\hat{w}_h\|_W^2.
     \]
     Therefore
@@ -1081,7 +1081,7 @@ saturation is then recovered pointwise as $s=\Psi\left(\Pi-P\right)$.
         \qquad
         w_h^\star
         = \left(
-            N_{\text{N},h}^\star, N_{\text{W},h}^\star
+            N_h^{\mathrm{N},\star}, N_h^{\mathrm{W},\star}
         \right),
     \]
     the normalized outlet flow-rates follow from~\eqref{eq:35}:
@@ -1089,15 +1089,15 @@ saturation is then recovered pointwise as $s=\Psi\left(\Pi-P\right)$.
         \label{eq:70}
         \frac{\mathcal{V}_\text{G}}{\pi p_\mathrm{F}\ell_x\ell_y}
         = \frac{P_\text{out}}{P_\text{out} - P_\text{G}^\text{w}}
-        N_{\text{N},h}^\star\left(1\right),
+        N_h^{\mathrm{N},\star}\left(1\right),
     \end{equation}
     and
     \begin{equation}
         \label{eq:71}
         \frac{\mathcal{V}_\text{L}}{\pi p_\mathrm{F}\ell_x\ell_y}
-        = N_{\text{W},h}^\star\left(1\right)
+        = N_h^{\mathrm{W},\star}\left(1\right)
         - \frac{P_\text{G}^\text{w}}{P_\text{out} - P_\text{G}^\text{w}}
-        N_{\text{N},h}^\star\left(1\right),
+        N_h^{\mathrm{N},\star}\left(1\right),
     \end{equation}
     respectively.
 
@@ -1219,7 +1219,7 @@ saturation is then recovered pointwise as $s=\Psi\left(\Pi-P\right)$.
     \[
         \|X_r - X_{r+1}\|_{L^2\left(0, 1\right)},
     \]
-    for each $X \in \{P, \Pi, V_P, V_\Pi, N_\text{W}, N_\text{N}, N_\text{W}^\prime, N_\text{N}^\prime\}$,
+    for each $X \in \{P, \Pi, V_P, V_\Pi, N^\mathrm{W}, N^\mathrm{N}, \left(N^\mathrm{W}\right)^\prime, \left(N^\mathrm{N}\right)^\prime\}$,
     where $X_r$ is the numerical solution
     obtained on the mesh refined $r$
     times, and $X_{r+1}$ is the numerical solution
@@ -1351,19 +1351,19 @@ saturation is then recovered pointwise as $s=\Psi\left(\Pi-P\right)$.
     \end{equation}
     for any $v\in H^{d+1}\left(0, 1\right)$,
     with a constant $C$ independent of $h$ and $v$.
-    Hence, if $N_\text{N}^k, N_\text{W}^k \in H^{d+1}\left(0, 1\right)$,
+    Hence, if $\left(N^\mathrm{N}\right)^k, \left(N^\mathrm{W}\right)^k \in H^{d+1}\left(0, 1\right)$,
     \begin{equation}
         \label{eq:79}
         \inf_{\hat{w}_h^\star \in W_h} \|w^k - \hat{w}_h^\star\|_W
         \le C_3^k h^d\left(
-            \|N_\text{N}^k\|_{H^{d+1}} + \|N_\text{W}^k\|_{H^{d+1}}
+            \|\left(N^\mathrm{N}\right)^k\|_{H^{d+1}} + \|\left(N^\mathrm{W}\right)^k\|_{H^{d+1}}
         \right).
     \end{equation}
     From Lemma~\ref{lem:trace}, it also follows that
     \begin{equation}
         \label{eq:80}
-        \left|N_\text{N}^{k}\left(1\right) - N_{\text{N},h}^{k}\left(1\right)\right|,
-        \left|N_\text{W}^{k}\left(1\right) - N_{\text{W},h}^{k}\left(1\right)\right|
+        \left|\left(N^\mathrm{N}\right)^{k}\left(1\right) - N_h^{\mathrm{N},k}\left(1\right)\right|,
+        \left|\left(N^\mathrm{W}\right)^{k}\left(1\right) - N_h^{\mathrm{W},k}\left(1\right)\right|
         = O\left(h^d\right).
     \end{equation}
     These endpoint quantities determine the outlet flow-rates through
@@ -1378,11 +1378,11 @@ saturation is then recovered pointwise as $s=\Psi\left(\Pi-P\right)$.
 
     Figure~\ref{fig:d1} shows a clean first-order regime for $d=1$.
     The displayed slopes are approximately $1.00$ for $P$ and $\Pi$,
-    $0.98$ for $N_\text{N}$, $0.96$ for $N_\text{W}$,
-    and $1.00$ for $N_\text{N}^\prime$.
+    $0.98$ for $N^\mathrm{N}$, $0.96$ for $N^\mathrm{W}$,
+    and $1.00$ for $\left(N^\mathrm{N}\right)^\prime$.
     The one noticeably slower primary-field rate is $V_P$,
     which is about $0.54$ on the current ladder.
-    The liquid-gradient difference $N_\text{W}^\prime$
+    The liquid-gradient difference $\left(N^\mathrm{W}\right)^\prime$
     does not decay in this adjacent-level diagnostic and instead carries a
     negative fitted slope, so it should not be interpreted as convergence
     evidence.
@@ -1391,16 +1391,16 @@ saturation is then recovered pointwise as $s=\Psi\left(\Pi-P\right)$.
     numerical floor by the last two refinement levels, so the plots retain the
     data markers but omit slope overlays on those saturated traces.
     The two quantities that still admit stable fitted rates on this ladder are
-    $N_\text{N}^\prime$, with a slope about $2.95$, and the outlet nitrogen
+    $\left(N^\mathrm{N}\right)^\prime$, with a slope about $2.95$, and the outlet nitrogen
     flux, with a slope about $1.50$.
 
     For $d=3$ and $d=4$, the same saturation occurs even earlier:
-    the $P$, $\Pi$, $V_P$, $V_\Pi$, $N_\text{N}$, and $N_\text{W}$ traces reach
+    the $P$, $\Pi$, $V_P$, $V_\Pi$, $N^\mathrm{N}$, and $N^\mathrm{W}$ traces reach
     the numerical floor by roughly $r=6$--$7$ for $d=3$ and by $r=5$--$6$ for
     $d=4$.
     On these ladders the only consistently visible fitted rates are those for
-    $N_\text{N}^\prime$, approximately $2.79$ for $d=3$ and $2.02$ for $d=4$.
-    The liquid-gradient difference $N_\text{W}^\prime$ again carries a
+    $\left(N^\mathrm{N}\right)^\prime$, approximately $2.79$ for $d=3$ and $2.02$ for $d=4$.
+    The liquid-gradient difference $\left(N^\mathrm{W}\right)^\prime$ again carries a
     negative slope, close to $-1.0$, so it does not provide a convergent
     adjacent-level signal.
 
@@ -1450,10 +1450,10 @@ saturation is then recovered pointwise as $s=\Psi\left(\Pi-P\right)$.
     Another important aspect of the numerical
     simulations is the ability of the numerical 
     solution to conserve mass.
-    Since $N_{\text{N},h}, N_{\text{W},h} \in \mathcal{H}_d$,
+    Since $N_h^\mathrm{N}, N_h^\mathrm{W} \in \mathcal{H}_d$,
     each quantity is continuous between each element,
     and therefore mass conservation is guaranteed.
-    However, $N_\text{N}\left(0\right)$ is not necessarily
+    However, $N^\mathrm{N}\left(0\right)$ is not necessarily
     zero in the numerical solution
     since the transformed inlet conditions $P=P_\text{in}$ and $\Pi=P_\text{in}$
     are only weakly enforced.
@@ -1461,10 +1461,10 @@ saturation is then recovered pointwise as $s=\Psi\left(\Pi-P\right)$.
     may lead to additional nitrogen entering
     the flow cell at $Y=0$.
     To investigate this, we also examined
-    how $N_\text{N}\left(0\right)$ changes with
+    how $N^\mathrm{N}\left(0\right)$ changes with
     increasing refinement in
     Figure~\ref{fig:d1-velocity} for $d=1$.
-    The figure illustrates that $N_{\text{N},h}\left(0\right)$ decays at an
+    The figure illustrates that $N_h^\mathrm{N}\left(0\right)$ decays at an
     observed rate of about $0.96$ for $d=1$, and
     Figure~\ref{fig:d2-velocity} gives an observed rate about $1.50$ for $d=2$.
     For $d=3$ and $d=4$, the outlet quantity drops to a numerical plateau by
@@ -1518,15 +1518,15 @@ saturation is then recovered pointwise as $s=\Psi\left(\Pi-P\right)$.
         Q_\text{g}^\mathrm{mod}\left(K, i\right)
         \coloneqq
         \frac{P_\text{out}}{P_\text{out} - P_\text{G}^\text{w}}
-        N_\text{N}\left(1\right)\left(K, i\right),
+        N^\mathrm{N}\left(1\right)\left(K, i\right),
     \]
     and
     \[
         Q_\text{L}^\mathrm{mod}\left(K, i\right)
         \coloneqq
-        N_\text{W}\left(1\right)\left(K, i\right)
+        N^\mathrm{W}\left(1\right)\left(K, i\right)
         - \frac{P_\text{G}^\text{w}}{P_\text{out} - P_\text{G}^\text{w}}
-        N_\text{N}\left(1\right)\left(K, i\right).
+        N^\mathrm{N}\left(1\right)\left(K, i\right).
     \]
     In this way, $\Pi$ and $K$ are determined through the argument of
     \begin{equation}
@@ -1747,15 +1747,15 @@ saturation is then recovered pointwise as $s=\Psi\left(\Pi-P\right)$.
     \[
         \begin{aligned}
         \vect{u} =& \left(\|P\|_{L^2}, \|\Pi\|_{L^2}, \|V_P\|_{L^2}, \|V_\Pi\|_{L^2}, |\Theta|\right), \\
-        \vect{v} =& \left(\|\hat{u}_\text{N}^\prime\|_{L^2}, \|\hat{u}_\text{W}^\prime\|_{L^2}, \|\hat{u}_\text{N}\|_{L^2}, \|\hat{u}_\text{W}\|_{L^2}, |\hat{u}_\text{W}\left(1\right)|\right).
+        \vect{v} =& \left(\|\left(\hat{u}^\mathrm{N}\right)^\prime\|_{L^2}, \|\left(\hat{u}^\mathrm{W}\right)^\prime\|_{L^2}, \|\hat{u}^\mathrm{N}\|_{L^2}, \|\hat{u}^\mathrm{W}\|_{L^2}, |\hat{u}^\mathrm{W}\left(1\right)|\right).
         \end{aligned}
     \]
     Since $\|\vect{u}\|_{\ell^2} = \|q\|_Q$, $\|u\|_{L^2} \le \|u\|_{H^1}$ for all
     $u\in H^1\left(0, 1\right)$, and
-    $|\hat{u}_\text{W}\left(1\right)| \le C_{tr}\|\hat{u}_\text{W}\|_{H^1}$ by Lemma~\ref{lem:trace},
+    $|\hat{u}^\mathrm{W}\left(1\right)| \le C_{tr}\|\hat{u}^\mathrm{W}\|_{H^1}$ by Lemma~\ref{lem:trace},
     \[
         \|\vect{v}\|_{\ell^2}^2
-        \le \|\hat{u}_\text{N}\|_{H^1}^2 + \left(1 + C_{tr}^2\right)\|\hat{u}_\text{W}\|_{H^1}^2
+        \le \|\hat{u}^\mathrm{N}\|_{H^1}^2 + \left(1 + C_{tr}^2\right)\|\hat{u}^\mathrm{W}\|_{H^1}^2
         \le \left(1 + C_{tr}^2\right)\|\hat{w}\|_W^2.
     \]
     Thus,
@@ -1772,17 +1772,17 @@ Let $W:=H^1(0,1)^2$ and
 Q := [L^2(0,1)]^4 \times \mathbb{R}.
 \]
 Write $q=(P,\Pi,V_P,V_\Pi,\Theta)\in Q$ and
-$w=(u_\text{N},u_\text{W})\in W$.
+$w=(u^\mathrm{N},u^\mathrm{W})\in W$.
 Assume that $b:Q\times W\to \mathbb{R}$ and $g:W\to \mathbb{R}$ are given by
 \begin{align}
 b(q,\hat w)
-&= -(V_\Pi,\hat u_\text{W}) + (\Pi,\hat u_\text{W}') - \Theta\,\hat u_\text{W}(1)
-   \;-\; (V_P,\hat u_\text{N}) + (P,\hat u_\text{N}'), \label{eq:84}\\
+&= -(V_\Pi,\hat u^\mathrm{W}) + (\Pi,(\hat u^\mathrm{W})') - \Theta\,\hat u^\mathrm{W}(1)
+   \;-\; (V_P,\hat u^\mathrm{N}) + (P,(\hat u^\mathrm{N})'), \label{eq:84}\\
 g(\hat w)
-&= -P_{\mathrm{in}}\,\hat u_\text{N}(0) + P_{\mathrm{out}}\,\hat u_\text{N}(1) - P_{\mathrm{in}}\hat u_\text{W}(0),
+&= -P_{\mathrm{in}}\,\hat u^\mathrm{N}(0) + P_{\mathrm{out}}\,\hat u^\mathrm{N}(1) - P_{\mathrm{in}}\hat u^\mathrm{W}(0),
 \label{eq:85}
 \end{align}
-for all $\hat w=(\hat u_\text{N},\hat u_\text{W})\in W$, where
+for all $\hat w=(\hat u^\mathrm{N},\hat u^\mathrm{W})\in W$, where
 $(\cdot,\cdot)$ denotes the $L^2(0,1)$ inner product.
 
 Suppose $q\in Q$ satisfies the constraint equation
@@ -1820,17 +1820,17 @@ then $q=(P,\Pi,V_P,V_\Pi,\Theta)\in Q$ satisfies \eqref{eq:86}.
 
 \begin{proof}
 \textbf{Step 1: Recover $P\in H^1$ and $V_P=-P'$.}
-Fix an arbitrary test function $\hat u_\text{N}\in H^1(0,1)$ and choose
-$\hat w=(\hat u_\text{N},0)\in W$ in \eqref{eq:86}. Using \eqref{eq:84}--\eqref{eq:85},
+Fix an arbitrary test function $\hat u^\mathrm{N}\in H^1(0,1)$ and choose
+$\hat w=(\hat u^\mathrm{N},0)\in W$ in \eqref{eq:86}. Using \eqref{eq:84}--\eqref{eq:85},
 \begin{equation}
--(V_P,\hat u_\text{N}) + (P,\hat u_\text{N}')
-= -P_{\mathrm{in}}\hat u_\text{N}(0) + P_{\mathrm{out}}\hat u_\text{N}(1)
-\qquad \forall \hat u_\text{N}\in H^1(0,1). \label{eq:90}
+-(V_P,\hat u^\mathrm{N}) + (P,(\hat u^\mathrm{N})')
+= -P_{\mathrm{in}}\hat u^\mathrm{N}(0) + P_{\mathrm{out}}\hat u^\mathrm{N}(1)
+\qquad \forall \hat u^\mathrm{N}\in H^1(0,1). \label{eq:90}
 \end{equation}
-Restricting \eqref{eq:90} to $\hat u_\text{N}\in H_0^1(0,1)$ yields
+Restricting \eqref{eq:90} to $\hat u^\mathrm{N}\in H_0^1(0,1)$ yields
 \[
-(P,\hat u_\text{N}') = (V_P,\hat u_\text{N})
-\qquad \forall \hat u_\text{N}\in H_0^1(0,1).
+(P,(\hat u^\mathrm{N})') = (V_P,\hat u^\mathrm{N})
+\qquad \forall \hat u^\mathrm{N}\in H_0^1(0,1).
 \]
 By definition of the distributional derivative, this implies $P\in H^1(0,1)$ and
 $-P'=V_P$ in $\mathcal D'(0,1)$, hence \eqref{eq:87}$_1$.
@@ -1838,24 +1838,24 @@ $-P'=V_P$ in $\mathcal D'(0,1)$, hence \eqref{eq:87}$_1$.
 Moreover, since $P\in H^1(0,1)$ has well-defined traces at $0$ and $1$, integration
 by parts in \eqref{eq:90} gives
 \[
-= -(V_P,\hat u_\text{N}) + (P,\hat u_\text{N}')
-= -(-P',\hat u_\text{N}) + (P,\hat u_\text{N}')
-= P(1)\hat u_\text{N}(1) - P(0)\hat u_\text{N}(0),
+= -(V_P,\hat u^\mathrm{N}) + (P,(\hat u^\mathrm{N})')
+= -(-P',\hat u^\mathrm{N}) + (P,(\hat u^\mathrm{N})')
+= P(1)\hat u^\mathrm{N}(1) - P(0)\hat u^\mathrm{N}(0),
 \]
 and comparing with the right-hand side of \eqref{eq:90} yields
 $P(0)=P_{\mathrm{in}}$ and $P(1)=P_{\mathrm{out}}$.
 
 \textbf{Step 2: Recover $\Pi\in H^1$, $V_\Pi=-\Pi'$, and $\Theta=\Pi(1)$.}
-Fix an arbitrary test function $\hat u_\text{W}\in H^1(0,1)$ and choose
-$\hat w=(0,\hat u_\text{W})\in W$ in \eqref{eq:86}. Using \eqref{eq:84}--\eqref{eq:85},
+Fix an arbitrary test function $\hat u^\mathrm{W}\in H^1(0,1)$ and choose
+$\hat w=(0,\hat u^\mathrm{W})\in W$ in \eqref{eq:86}. Using \eqref{eq:84}--\eqref{eq:85},
 \begin{equation}
--(V_\Pi,\hat u_\text{W}) + (\Pi,\hat u_\text{W}') - \Theta\,\hat u_\text{W}(1) = -P_{\mathrm{in}}\hat u_\text{W}(0)
-\qquad \forall \hat u_\text{W}\in H^1(0,1). \label{eq:91}
+-(V_\Pi,\hat u^\mathrm{W}) + (\Pi,(\hat u^\mathrm{W})') - \Theta\,\hat u^\mathrm{W}(1) = -P_{\mathrm{in}}\hat u^\mathrm{W}(0)
+\qquad \forall \hat u^\mathrm{W}\in H^1(0,1). \label{eq:91}
 \end{equation}
-Restricting \eqref{eq:91} to $\hat u_\text{W}\in H_0^1(0,1)$ yields
+Restricting \eqref{eq:91} to $\hat u^\mathrm{W}\in H_0^1(0,1)$ yields
 \[
-(\Pi,\hat u_\text{W}') = (V_\Pi,\hat u_\text{W})
-\qquad \forall \hat u_\text{W}\in H_0^1(0,1),
+(\Pi,(\hat u^\mathrm{W})') = (V_\Pi,\hat u^\mathrm{W})
+\qquad \forall \hat u^\mathrm{W}\in H_0^1(0,1),
 \]
 which implies $\Pi\in H^1(0,1)$ and $-\Pi'=V_\Pi$ in $\mathcal D'(0,1)$, hence
 \eqref{eq:87}$_2$.
@@ -1863,33 +1863,33 @@ which implies $\Pi\in H^1(0,1)$ and $-\Pi'=V_\Pi$ in $\mathcal D'(0,1)$, hence
 Now $\Pi\in H^1(0,1)$ has well-defined traces. Integrating by parts in the left-hand side of
 \eqref{eq:91} and using $V_\Pi=-\Pi'$ gives
 \[
--(V_\Pi,\hat u_\text{W}) + (\Pi,\hat u_\text{W}')
-= -(-\Pi',\hat u_\text{W}) + (\Pi,\hat u_\text{W}')
-= \Pi(1)\hat u_\text{W}(1) - \Pi(0)\hat u_\text{W}(0).
+= -(V_\Pi,\hat u^\mathrm{W}) + (\Pi,(\hat u^\mathrm{W})')
+= -(-\Pi',\hat u^\mathrm{W}) + (\Pi,(\hat u^\mathrm{W})')
+= \Pi(1)\hat u^\mathrm{W}(1) - \Pi(0)\hat u^\mathrm{W}(0).
 \]
 Substituting this into \eqref{eq:91} yields
 \[
-\big(\Pi(1)-\Theta\big)\hat u_\text{W}(1) - \Pi(0)\hat u_\text{W}(0) = -P_{\mathrm{in}}\hat u_\text{W}(0)
-\qquad \forall \hat u_\text{W}\in H^1(0,1).
+\big(\Pi(1)-\Theta\big)\hat u^\mathrm{W}(1) - \Pi(0)\hat u^\mathrm{W}(0) = -P_{\mathrm{in}}\hat u^\mathrm{W}(0)
+\qquad \forall \hat u^\mathrm{W}\in H^1(0,1).
 \]
-Choosing $\hat u_\text{W}$ with $\hat u_\text{W}(1)=0$ and $\hat u_\text{W}(0)\neq 0$ gives $\Pi(0)=P_{\mathrm{in}}$.
-Choosing $\hat u_\text{W}$ with $\hat u_\text{W}(0)=0$ and $\hat u_\text{W}(1)\neq 0$ gives $\Theta=\Pi(1)$.
+Choosing $\hat u^\mathrm{W}$ with $\hat u^\mathrm{W}(1)=0$ and $\hat u^\mathrm{W}(0)\neq 0$ gives $\Pi(0)=P_{\mathrm{in}}$.
+Choosing $\hat u^\mathrm{W}$ with $\hat u^\mathrm{W}(0)=0$ and $\hat u^\mathrm{W}(1)\neq 0$ gives $\Theta=\Pi(1)$.
 This proves \eqref{eq:88} and the remaining boundary condition in \eqref{eq:89}.
 
 \textbf{Step 3: Converse.}
 Assume $P,\Pi\in H^1(0,1)$ satisfy \eqref{eq:89} and define
 $V_P=-P'$, $V_\Pi=-\Pi'$, and $\Theta=\Pi(1)$. Then for any
-$\hat w=(\hat u_\text{N},\hat u_\text{W})\in W$, integration by parts yields
+$\hat w=(\hat u^\mathrm{N},\hat u^\mathrm{W})\in W$, integration by parts yields
 \[
-= -(V_P,\hat u_\text{N})+(P,\hat u_\text{N}')
-= P(1)\hat u_\text{N}(1)-P(0)\hat u_\text{N}(0)
-= -P_{\mathrm{in}}\hat u_\text{N}(0)+P_{\mathrm{out}}\hat u_\text{N}(1),
+= -(V_P,\hat u^\mathrm{N})+(P,(\hat u^\mathrm{N})')
+= P(1)\hat u^\mathrm{N}(1)-P(0)\hat u^\mathrm{N}(0)
+= -P_{\mathrm{in}}\hat u^\mathrm{N}(0)+P_{\mathrm{out}}\hat u^\mathrm{N}(1),
 \]
 and similarly
 \[
-= -(V_\Pi,\hat u_\text{W})+(\Pi,\hat u_\text{W}')-\Theta\hat u_\text{W}(1)
-= -\Pi(0)\hat u_\text{W}(0)
-= -P_{\mathrm{in}}\hat u_\text{W}(0),
+= -(V_\Pi,\hat u^\mathrm{W})+(\Pi,(\hat u^\mathrm{W})')-\Theta\hat u^\mathrm{W}(1)
+= -\Pi(0)\hat u^\mathrm{W}(0)
+= -P_{\mathrm{in}}\hat u^\mathrm{W}(0),
 \]
 so $b(q,\hat w)=g(\hat w)$ for all $\hat w\in W$, i.e. \eqref{eq:86} holds.
 \end{proof}

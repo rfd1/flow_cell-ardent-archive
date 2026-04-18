@@ -56,25 +56,26 @@
     \clearpage
 
     \section{Abstract}
-    Introducing a liquid sweep on the permeate side of a polymeric
+    While introducing a liquid sweep on the permeate side of a
     gas-separation membrane can improve separation performance, 
-    but it also creates partially miscible gas-liquid flow 
-    through the spacer-filled permeate channel.
+    it creates partially miscible gas-liquid flow 
+    through fibrous-porous media.
     As gas permeates through the membrane, the gas fraction
     increases downstream from the liquid-only inlet, and the compressibility of the gas phase makes the flow difficult to quantify.
     To obtain a quantitative description,
     we combine experiments, mathematical modeling, and mixed finite-element simulations.
-    We formulate a two-dimensional model of the flow cell and use a reflection argument to show that uniqueness together with continuity of the relevant transverse derivatives and fluxes reduces the problem to one spatial dimension.
+    We formulate a two-dimensional model of the flow cell and use a reflection argument to show that uniqueness together 
+    with continuity of the relevant transverse derivatives and fluxes reduces the problem to one spatial dimension.
     Because local phase flow rates are quantities of interest, we solve the reduced problem
     with a mixed-expanded finite-element formulation
     that directly approximates pressure, a Kirchhoff-transformed water potential,
-    and phase flow rates, with saturation recovered afterward
+    and phase flow rates, 
     while weakly enforcing the nonlinear outlet condition through an auxiliary trace variable.
     Despite possessing nonlinearities and approaching a degeneracy
     near the boundary of pure liquid flow,
-    a mesh refinement analysis indicates
-    convergence rates close to those of polynomial
-    interpolation with parameter values relevant to experimental regimes.
+    a mesh refinement analysis in an
+    experimentally-relevant parameter regime indicates
+    convergence rates close to those of polynomial interpolation.
     With experimental data, the permeability of the
     porous medium and the permeance through the membrane
     are identified by minimizing the error in simulated
@@ -83,51 +84,23 @@
     at the optimal parameter values is quite small.
     As a result, we conclude that the numerical
     approach can provide a quantitative tool 
-    for simulated liquid-swept membrane
-    operation and extracting transport paramters
+    for simulating liquid-swept membrane
+    operation and extracting transport parameters
     from laboratory experiments.
 
 
     \section{Introduction}
-    Separation of gas mixtures is essential to provide
-    the fuels and products we use to maintain our
-    standard of living and quality of life.
-
-    Chemical membranes can aid in separating gas mixtures
-    with less energy and/or cost than existing processes.
-    They can also unlock new separations that are not viable by current techniques.
-    In such a process, the membrane provides a physical barrier between
-    the \textit{feed} and \textit{permeate} compartments
-    through which gas flows.
-    The mixture to be separated flows at high pressure
-    into the feed compartment,
-    while the permeate compartment is maintained at low pressure.
-
-    The membrane is chosen so that one component of the
-    mixture, call it component `A', has 
-    a larger diffusive flux through the membrane
-    than another portion, call it component `B.'
-    This results in the permeate compartment
-    being enriched in component `A,'
-    while the fluid retained in the feed compartment
-    is enriched in component `B.'
-
-    In recent years, using water as the selective medium in
-    gas-separation membranes has been explored as an approach
-    to improve separation performance
-    \cite{Lopez2026WaterMembrane}.
-    Related humidification strategies have also been developed
-    for facilitated-transport membrane modules
-    \cite{Loprete2021HumidifyingFTM,Majumdar2022HumidificationSelectivePermeation}.
-    However, this comes with the added
-    difficulty of needing to deliver water
-    to a membrane in large-scale operation.
-    The flows external to the membrane are no longer
-    gas-phase only; two-phase flows are required.
-    In a spiral-wound membrane module,
-    the compartments divided by the membrane
-    are filled with \textit{spacers},
-    fibrous-porous media with well-defined microstructure.
+    Gas mixtures can be separated with
+    high-throughput and purity by using
+    a nonporous membrane that provides
+    a high diffusive flux for one portion of the mixture
+    and a low diffusive flux for the other portion.
+    In recent years, adding liquid water to membranes
+    has been identified as a promising approach to
+    improve performance~\cite{Lopez2026WaterMembrane,Loprete2021HumidifyingFTM,Majumdar2022HumidificationSelectivePermeation}.
+    In large-scale operation, such as within
+    a spiral-wound membrane module, this requires
+    two-phase flow through a channel filled with a fibrous-porous spacer.
 
     The goal of this work is to 
     develop and validate
@@ -139,7 +112,7 @@
     simulations, and experiments.
     First, we present an experimental design
     to characterize the essential elements of such
-    flows, and an accompanying mathematical
+    flows and an accompanying mathematical
     model of the system in two dimensions.
     We then scale the system and use a reflection argument to
     show that uniqueness together with continuity of the relevant
@@ -164,28 +137,42 @@
     We conclude with a discussion of the implications of this work
     and future directions.
 
-    \section{Experimental Setup and Mathematical Model}
+    \section{Flow Cell Design and Mathematical Model}
     \label{sec:model}
 
     \begin{figure}[h]
         \centering
         \includegraphics[width=0.5\textwidth]{flow-cell-sketch.png}
-        \caption{Sketch of the flow cell used in the experiments.}
+        \caption{
+            Sketch of the flow cell used in the experiments.
+            The spacer (purple) sits in the recession
+            of the bottom plate,
+            while the membrane 
+            possesses an active region (yellow)
+            through which gas permeates and
+            an impermeable region (blue) through.
+        }
         \label{fig:flow-cell}
     \end{figure}
     To develop a quantitative understanding of two-phase flow
     through a permeate channel
     filled with a fibrous-porous spacer below
     a gas-separation membrane,
-    we designed and manufactured the apparatus depicted
-    in Figure~\ref{fig:flow-cell}.
+    the apparatus depicted
+    in Figure~\ref{fig:flow-cell}
+    was designed and manufactured.
     The bottom and top plate are both made with aluminum.
     The bottom plate has a recession of 
     depth $h$ equal to
     the thickness of the spacer,
     and possesses ports allowing for inlet of water,
     exit of water, and a pressure gauge.
-    The spacer is cut to fit inside the recession,
+    The top plate contains a groove for placement of an O-ring,
+    ports for pressure measurement and introduction
+    of $\mathrm{N}_2$ gas, and holes on its bottom
+    through which gas flows.
+    In a typical experiment,
+    the spacer is cut to fit inside the recession,
     while the membrane is cut to be commensurate
     with the outer edges of the bottom plate
     and placed on top of the spacer.
@@ -195,10 +182,6 @@
     To make a portion of the membrane impermeable,
     polyurethane (Varathane Clear Satin Oil-Based, Home Depot)
     is subsequently painted on top.
-    The top plate contains a groove for placement of an O-ring,
-    ports for pressure measurement and introduction
-    of nitrogen gas, and holes on its bottom
-    through which gas flows.
     After placing the top portion of the cell on the 
     membrane layer, the bolts are tightened to ensure
     a seal of each compartment on top and bottom of the membrane.
@@ -240,6 +223,7 @@
     of the gas and liquid, respectively,
     at effective liquid saturation $s$.
     The functions $\lambda_\text{G}$ and $\lambda_\text{L}$
+    belong to $C^2\left(0, 1\right)$ and
     are strictly decreasing and increasing, respectively,
     and are normalized so that
     $\lambda_\text{G}\left(0\right) = \lambda_\text{L}\left(1\right) = 1,$
@@ -251,9 +235,7 @@
     On the inlet $\widetilde{\Gamma}_\text{in} \coloneqq [0, \ell_x]\times \{0\}$,
     the condition $s=1$ in~\eqref{eqs:BC1} below
     is understood only as a boundary condition.
-    We also assume that
-    $\lambda_\text{G}, \lambda_\text{L}\in C^2\left(0, 1\right)$.
-    The constants
+    The positive constants
     $\mu_\text{G}$ and $\mu_\text{L}$ represent
     the viscosity of gas and liquid, respectively.
     In~\eqref{eq:2}, the liquid pressure
@@ -276,7 +258,7 @@
     \end{equation}
     The portion of the membrane through which gas permeates
     is denoted as $(0, \ell_x)\times (0, \varphi \ell_y)$ for some $0 < \varphi < 1$.
-    Since the solubility of $N_\mathrm{2}$ in the membrane is small
+    Since the solubility of $\mathrm{N}_2$ in the membrane is small
     and the gas above the membrane is well-mixed, 
     the flux of nitrogen through the membrane can be described as
     \[
@@ -285,7 +267,7 @@
     \]
     for $(x,y)\in (0, \ell_x)\times(0, \varphi\ell_y)$,
     where $p_\mathrm{F}$ is the pressure of the feed gas and $\pi$ is the permeance of nitrogen through the membrane
-    (not to be confused with $\mat{k}$, the permeability through the porous spacer).
+    (not to be confused with $\mat{k}$, the \textit{permeability} through the porous spacer).
     The molar density of the gas $d_\text{G}$ is taken from the ideal gas law,
     \[
         d_\text{G} = d_\text{G}\left(p_\text{G}\right) = \frac{p_\text{G}}{\mathcal{R}T},
@@ -294,9 +276,10 @@
     The gas is assumed to be in local equilibrium
     with the liquid, so that the partial pressure
     of water in the gas phase is equal to its
-    saturation pressure, a constant $p_\text{G}^\text{w}$.
+    saturation pressure, a positive constant $p_\text{G}^\text{w}$.
     From Dalton's Law, it then follows that the
-    composition of water (mole fraction) in the gas phase
+    composition of water (in units of
+    moles of water per moles of gas) in the gas phase
     $c_\text{G}^\text{w}=c_\text{G}^\text{w}\left(p_\text{G}\right)$
     can be expressed as
     \begin{equation}
@@ -304,6 +287,13 @@
         c_\text{G}^\text{w} = \frac{p_\text{G}^\text{w}}{p_\text{G}},
     \end{equation}
     for each $\left(x, y\right) \in \widetilde{\Omega}$.
+    We will assume that, at each $\left(x, y\right) \in \widetilde{\Omega}$,
+    there is a mixture of nitrogen and water in the gas phase,
+    or $0 < c_\text{G}^\text{W}$, implying that
+    \begin{equation}
+        \label{eq:gas-mixture}
+        p_\text{G} > p_\text{G}^\text{W}.
+    \end{equation}
 
 
     Conservation of mass of nitrogen and water are expressed as
@@ -324,6 +314,7 @@
             c_\text{G}^\text{w}d_\text{G}\vect{u}_\text{G} + d_\text{L}\vect{u}_\text{L}
             \right) = 0,
     \end{equation}
+    respectively,
     for all $\left(x, y\right) \in \widetilde{\Omega}$,
     where $d_\text{L}$ is a constant
     representing the molar density of the liquid.
@@ -332,12 +323,12 @@
         \label{eqs:BC1}
         s = 1, \qquad p_\text{L}\left(p_\text{G}, s\right) = \mathsf{p_{in}},
     \end{equation}
-    on the inlet $\widetilde{\Gamma}_\text{in} = [0, \ell_x]\times\{0\}$, 
+    on $\widetilde{\Gamma}_\text{in}$, 
     \begin{equation}
         \label{eq:11}
         \vect{u}_\text{G}\cdot\vect{n} = \vect{u}_\text{L}\cdot \vect{n} = 0,
     \end{equation}
-    on the union of the walls $\widetilde{\Gamma}_\text{wall} = \{0, \ell_x\}\times(0, \ell_y),$
+    on the union of the walls, $\widetilde{\Gamma}_\text{wall} = \{0, \ell_x\}\times(0, \ell_y),$
     where $\vect{n} = \vect{n}\left(x, y\right)$ is the outward-pointing unit normal vector,
     and
     \begin{equation}
@@ -355,7 +346,7 @@
         p_\text{G} = \mathsf{p_{in}}, \qquad \text{ on }\widetilde{\Gamma}_\text{in}.
     \end{equation}
     In the strong form, the second condition in~\eqref{eq:14}
-    together with~\eqref{eq:4} implies
+    together with~\eqref{eq:4} and~\eqref{eq:1} implies
     \begin{equation}
         \label{eq:14a}
         \vect{u}_\mathrm{L}\cdot \vect{n}
@@ -401,14 +392,13 @@
     where $\vect{n}_\text{y}$ is the unit normal vector
     pointing in the positive $y$-direction.
 
-
     % DIMENSIONLESS MODEL
     \section{Scaling and Simplification}
     \label{sec:scaling}
-    In this section, we rewrite the two-dimensional model directly in
-    the dimensionless pressure $P$ and the Kirchhoff-transformed potential
-    $\Pi$ that are used throughout the remainder of the paper.
-    We define the dimensionless domain $\Omega = \left(0, \beta\right)\times \left(0, 1\right)$,
+    In this section, we transform the mathematical model
+    and present a useful simplification of the problem.
+    We define the dimensionless domain
+    $\Omega = \left(0, \beta\right)\times \left(0, 1\right)$,
     where $\beta = \ell_x/\ell_y$ is the aspect ratio,
     via the coordinates
     \[
@@ -416,19 +406,16 @@
         \qquad
         Y = \frac{y}{\ell_y},
     \]
-    and write the gas pressure in scaled form while keeping the same symbol
-    for saturation, now viewed as a function of $\left(X,Y\right)$:
+    and similarly denote $\Gamma_\mathrm{in} = \left[0, \beta\right]\times \left\{0\right\}$,
+    $\Gamma_\mathrm{wall}=\left\{0, \beta\right\}\times \left(0, 1\right)$,
+    $\Gamma_\mathrm{out} = \left[0, \beta\right]\times \left\{1\right\}$.
+    We scale the pressure and capillary pressure as
     \[
-        P\left(X, Y\right) = \frac{p_\text{G}\left(x\left(X\right), y\left(Y\right)\right)}{p_\mathrm{F}},
+        P = \frac{p_\mathrm{G}}{p_\mathrm{F}},
         \qquad
-        s\left(X, Y\right) = s\left(x\left(X\right), y\left(Y\right)\right)
+        P_\mathrm{c} = \frac{p_\mathrm{c}}{p_\mathrm{F}},
     \]
-    for each $\left(X, Y\right) \in \Omega$.
-    In this scaled setting, $\nabla = \nabla_{X,Y}$
-    denotes the gradient with respect to the dimensionless
-    coordinates $\left(X, Y\right)$.
-
-    Define
+    and define the constants
     \[
         P_\text{G}^\text{w} = \frac{p_\text{G}^\text{w}}{p_\mathrm{F}},
         \qquad
@@ -436,27 +423,27 @@
         \qquad
         \mat{K} = \left(\frac{p_\mathrm{F}}{\mathcal{R}T\mu_\text{G}}\right)\frac{h}{\ell_\text{y}^2 \pi}\mat{k},
         \qquad
-        \nu \coloneqq \frac{\mu_\text{G}/\left(p_\mathrm{F}/\left(\mathcal{R}T\right)\right)}{\mu_\text{L}/d_\text{L}},
+        \nu \coloneqq \frac{\mu_\text{G}/\left(p_\mathrm{F}/\left(\mathcal{R}T\right)\right)}{\mu_\text{L}/d_\text{L}}.
     \]
-    where $P_\text{G}^\text{w}$ is the dimensionless partial pressure of water vapor,
-    $P_+$ makes the nitrogen source term affine in $P$,
-    $\mat{K}$ compares characteristic gas flow through the porous medium
-    to characteristic flow through the membrane, and $\nu$ is the
-    dimensionless viscosity-density ratio appearing in the water flux.
-    We also define
-    \[
-        P_\text{c}^\prime\left(s\right) \coloneqq \frac{p_\text{c}^\prime\left(s\right)}{p_\mathrm{F}}.
-    \]
-    Since $p_\text{c}^\prime\left(s\right) < 0$ and $0 < s < 1$, the Kirchhoff map
+    Following~\cite{Arbogast1992,Amaziane2010,CaoPop2016},
+    we utilize the Kirchoff map
     \[
         \Phi\left(s\right)
         \coloneqq
-        -\int_1^s
+        \int_s^1
         \frac{\nu \lambda_\text{L}\left(\sigma\right)P_\text{c}^\prime\left(\sigma\right)}
-        {P_\text{G}^\text{w}\lambda_\text{G}\left(\sigma\right) + \nu \lambda_\text{L}\left(\sigma\right)}
+        {\Lambda^\mathrm{W}\left(\sigma\right)}
         \, d\sigma
     \]
-    is strictly increasing. We therefore define
+    for $0 < s < 1$ to formulate 
+    the problem in terms of a complementary pressure
+    \[
+        \Pi \coloneqq P + \Phi\left(s\right),
+    \]
+    where $\Lambda^\mathrm{W}\left(s\right) = P_\mathrm{G}^\mathrm{G}\lambda_\mathrm{G}\left(s\right) + \nu \lambda_\mathrm{L}\left(s\right)$.
+    Note that, since $0 < s < 1$ and $P_\mathrm{c}^\prime\left(s\right) < 0$,
+    $\Phi\left(s\right) < 0$ and is strictly increasing.
+    We therefore define
     \[
         \Psi\left(y\right)
         \coloneqq
@@ -464,21 +451,9 @@
             \Phi^{-1}\left(y\right), & \text{if } y \in \Phi\left(\left(0,1\right)\right), \\
             1, & \text{if } y = 0,
         \end{cases}
-        \qquad
-        \Pi \coloneqq P + \Phi\left(s\right),
     \]
-    so that $s = \Psi\left(\Pi - P\right)$. We therefore write
-    \[
-        \Lambda_\text{G}^\mathrm{N}\left(P,\Pi\right)
-        \coloneqq
-        \left(P - P_\text{G}^\text{w}\right)\lambda_\text{G}\left(\Psi\left(\Pi-P\right)\right),
-        \qquad
-        \Lambda_\text{W}\left(P,\Pi\right)
-        \coloneqq
-        P_\text{G}^\text{w}\lambda_\text{G}\left(\Psi\left(\Pi-P\right)\right)
-        + \nu \lambda_\text{L}\left(\Psi\left(\Pi-P\right)\right).
-    \]
-    The two-dimensional strong form becomes
+    so that $s = \Psi\left(\Pi - P\right)$.
+    The two-dimensional strong form of the nitrogen balance becomes
     \begin{subequations}
         \label{eq:20}
         \begin{align}
@@ -489,67 +464,56 @@
         \end{align}
     \end{subequations}
     for each $\left(X, Y\right) \in \Omega$,
-    where $\vect{N}_\mathrm{N}$ represents the molar flow rate of nitrogen.
+    where $\Lambda_\text{G}^\mathrm{N}\left(P,\Pi\right)
+    \coloneqq
+    \left(P - P_\text{G}^\text{w}\right)\lambda_\text{G}\left(\Psi\left(\Pi-P\right)\right)$
+    and $\vect{N}^\mathrm{N}$ represents the molar flow rate of nitrogen.
     Here $\mathbf{1}_{\{Y \le \varphi\}}$ is the indicator function
     that is equal to 1 if $Y \le \varphi$ and 0 otherwise.
-    We restrict attention to operating conditions for which
-    $P\left(X, Y\right) > P_\text{G}^\text{w}$ in $\Omega$,
-    and in particular $P_\text{out} > P_\text{G}^\text{w}$,
-    so that the gas mobility and the outlet conversion formulas
-    are well-defined.
-
-    Equation~\eqref{eq:7} becomes
+    Note that~\eqref{eq:gas-mixture} implies that $P > P_\mathrm{G}^\mathrm{W}$.
+    The water balance Equation~\eqref{eq:7} becomes
     \begin{subequations}
         \label{eq:21}
         \begin{align}
-            \nabla \cdot \vect{N}_\text{W} =& 0, \\
-            \vect{N}_\text{W} =&  -\Lambda_\text{W}\left(P,\Pi\right)\mat{K}\nabla \Pi,
+            \nabla \cdot \vect{N}^\text{W} =& 0, \\
+            \vect{N}^\text{W} =&  -\Lambda_\text{W}\left(\Psi\left(\Pi - P\right)\right)\mat{K}\nabla \Pi,
         \end{align}
     \end{subequations}
     for each $\left(X, Y\right) \in \Omega$,
-    where $\vect{N}_\text{W}$ represents the molar flow rate of water.
-    In contrast with the global-pressure formulations of
-    Amaziane et al.~\cite{Amaziane2010,Amaziane2014}, saturation is not kept
-    as a primary unknown in the reduced model below; instead it is recovered
-    pointwise from the transformed gap $\Pi-P$.
+    where $\vect{N}^\text{W}$ represents the molar flow rate of water.
     Since $\Phi\left(1\right)=0$ and the outlet flux relation~\eqref{eq:14a}
     is used as the weak outlet condition, the boundary conditions become
     \begin{equation}
         \label{eq:22}
-        \vect{N}_\text{N}\cdot\vect{n} = \vect{N}_\text{W}\cdot \vect{n} = 0,
+        \vect{N}^\text{N}\cdot\vect{n} = \vect{N}^\text{W}\cdot \vect{n} = 0,
     \end{equation}
     on $\Gamma_\text{wall} = \{0, \beta\}\times(0, 1)$ and
     \begin{subequations}
         \label{eqs:23}
         \begin{align}
-            \Pi\left(X, 0\right) =& P_\text{in}, & P\left(X, 0\right) =& P_\text{in} \coloneqq \dfrac{p_\text{in}}{p_\mathrm{F}}, \label{eq:23a}\\
+            \Pi\left(X, 0\right) =& P_\text{in}, & P\left(X, 0\right) =& P_\text{in} \coloneqq \dfrac{p_\text{in}}{p_\mathrm{F}}, &\text{on }&\Gamma_\mathrm{in},\label{eq:23a}\\
             P\left(X, 1\right) =& P_\text{out} \coloneqq \dfrac{p_\text{out}}{p_\mathrm{F}}, & 
-            \vect{N}_\text{W}\left(X, 1\right)\cdot\vect{n} =&
-            \rho_\Psi\left(\Theta\right)\vect{N}_\mathrm{N}\cdot\vect{n},\label{eq:23b}
+            \vect{N}^\text{W}\left(X, 1\right)\cdot\vect{n} =&
+            \rho_\Psi\left(\Theta\right)\vect{N}^\mathrm{N}\cdot\vect{n},&\text{on }&\Gamma_\mathrm{out},\label{eq:23b}
         \end{align}
     \end{subequations}
-    for $0 \le X \le \beta$,
     where $\Theta \coloneqq \Pi\left(X,1\right)$ is the outlet boundary value,
-    the recovered outlet saturation is
+    and $\rho$ is defined by
     \[
-        s_{\Psi,\mathrm{out}}\left(\Theta\right)
-        \coloneqq
-        \Psi\left(\Theta - P_\text{out}\right),
-    \]
-    and $\rho_\Psi$ is defined by
-    \[
-        \rho_\Psi\left(\Theta\right)
-        \coloneqq
-        \frac{P_\text{G}^\text{w}\lambda_\text{G}\left(s_{\Psi,\mathrm{out}}\left(\Theta\right)\right)
-        + \nu \lambda_\text{L}\left(s_{\Psi,\mathrm{out}}\left(\Theta\right)\right)}
-        {\left(P_\text{out} - P_\text{G}^\text{w}\right)\lambda_\text{G}\left(s_{\Psi,\mathrm{out}}\left(\Theta\right)\right)}.
+        \rho\left(\Theta\right)
+        =
+            \frac{
+                \Lambda^\mathrm{W}\left(\Psi\left(\Theta - P_\text{out}\right)\right)
+                }
+                {
+                \Lambda_\text{G}^\mathrm{N}\left(P_\text{out},\Theta\right)    
+                }.
     \]
 
     The mathematical problem, Equations~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22}, and~\eqref{eqs:23},
     is invariant under reflections in the $X$-direction.
     The next lemma records the consequence of that invariance for
     unique sufficiently regular solutions.
-
     \begin{lemma}
         \label{lem:symmetry}
         Assume that the mathematical problem defined by

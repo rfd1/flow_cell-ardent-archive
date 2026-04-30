@@ -8,3 +8,4 @@
 - When cleaning up manuscript notation, preserve the established source-term and coefficient conventions (`P_+ - P`, direct linear structure) and avoid layering helper symbols like `F_N` or extra mobilities unless they clearly make the exposition easier to read.
 - When transformed coefficients are reused after a variable change, introduce them at the first transformed strong-form equation and keep the same names downstream; avoid temporary hats or duplicate aliases unless they distinguish genuinely different objects.
 - When a manuscript request asks to "write out the derivation," default to providing the derivation in chat unless the user explicitly asks for source edits.
+- When stating regularity for fluxes in a strong-form PDE, do not assume continuity alone is enough; require interior differentiability or an explicitly weak-divergence space so `\nabla\cdot \mathbf{N}` is well defined in the intended sense.

@@ -57,15 +57,16 @@
 
     \section{Abstract}
     While introducing a liquid sweep on the permeate side of a
-    gas-separation membrane can improve separation performance, 
+    spiral-wound gas-separation membrane module can improve separation performance, 
     it creates partially miscible gas-liquid flow 
     through fibrous-porous media.
     As gas permeates through the membrane, the gas fraction
-    increases downstream from the liquid-only inlet, and the compressibility of the gas phase makes the flow difficult to quantify.
+    increases from the liquid-only inlet, and the compressibility of the gas phase makes the flow difficult to quantify.
     To obtain a quantitative description,
     we combine experiments, mathematical modeling, and mixed finite-element simulations.
-    We formulate a two-dimensional model of the flow cell and use a reflection argument to show that uniqueness together 
-    with continuity of the relevant transverse derivatives and fluxes reduces the problem to one spatial dimension.
+    We formulate a two-dimensional model of the flow cell and use a reflection argument to show that,
+    if the solution is unique and sufficiently regular,
+    the problem is reduced to one spatial dimension.
     Because local phase flow rates are quantities of interest, we solve the reduced problem
     with a mixed-expanded finite-element formulation
     that directly approximates pressure, a Kirchhoff-transformed water potential,
@@ -99,14 +100,14 @@
     has been identified as a promising approach to
     improve performance~\cite{Lopez2026WaterMembrane,Loprete2021HumidifyingFTM,Majumdar2022HumidificationSelectivePermeation}.
     In large-scale operation, such as within
-    a spiral-wound membrane module, this requires
+    a spiral-wound membrane module~\cite{DaConceicao2023GasSeparationMembraneModuleModeling}, this requires
     two-phase flow through a channel filled with a fibrous-porous spacer.
 
     The goal of this work is to 
     develop and validate
     a quantitative description of two-phase flow
     through porous media in the permeate
-    channel of a spiral-wound membrane module.
+    channel of such a device.
     We do this with a tightly-coupled
     approach involving modeling, mixed finite-element
     simulations, and experiments.
@@ -115,10 +116,11 @@
     flows and an accompanying mathematical
     model of the system in two dimensions.
     We then scale the system and use a reflection argument to
-    show that uniqueness together with continuity of the relevant
-    transverse derivatives and fluxes reduces the problem to a
+    show that, if the solution is unique
+    and the relevant transverse derivatives
+    and fluxes are continuous,
+    the problem reduces to a
     one-dimensional flow.
-    (We do not prove uniqueness, however.)
     We then utilize an expanded-mixed finite
     element discretization of the problem,
     which we solve iteratively using Newton's method
@@ -219,7 +221,7 @@
     denotes the gradient with respect to the dimensional coordinates
     $\left(x, y\right)$.
     In~\eqref{eq:1} and~\eqref{eq:2}, $\lambda_\text{G}\left(s\right)$
-    and $\lambda_\text{L}\left(s\right)$ provide the \textit{relative mobility}
+    and $\lambda_\text{L}\left(s\right)$ provide the \textit{relative mobility}~\cite{Helmig1997}
     of the gas and liquid, respectively,
     at effective liquid saturation $s$.
     The functions $\lambda_\text{G}$ and $\lambda_\text{L}$
@@ -228,10 +230,12 @@
     and are normalized so that
     $\lambda_\text{G}\left(0\right) = \lambda_\text{L}\left(1\right) = 1,$
     $\lambda_\text{G}\left(1\right) = \lambda_\text{L}\left(0\right) = 0.$
-    We will assume that $0 < s < 1$ for almost every interior
-    point of $\widetilde{\Omega}$,
+    We will assume that $0 < s < 1$,
     consistent with the fact that all of our measurements involve
     two-phases exiting the cell.
+    The analytical expressions
+    used for $\lambda_\alpha$, $\alpha = \text{G, L}$,
+    are presented in Section~\ref{sec:numerical}.
     On the inlet $\widetilde{\Gamma}_\text{in} \coloneqq [0, \ell_x]\times \{0\}$,
     the condition $s=1$ in~\eqref{eqs:BC1} below
     is understood only as a boundary condition.
@@ -246,10 +250,11 @@
         \label{eq:3}
         p_\text{c}\left(s\right) = p_\text{G} - p_\text{L},
     \end{equation}
-    a known function of $s$ 
-    that is strictly decreasing,
-    satisfies $p_\text{c}\left(1\right) = 0$,
-    and belongs to $C^2\left(0, 1\right)$. 
+    a known function of effective liquid saturation $s$.
+    We assume $p_\text{c}$ is strictly
+    decreasing, belongs to $C^2\left(0, 1\right)$,
+    and is normalized so that
+    satisfies $p_\text{c}\left(1\right) = 0$.
     Using~\eqref{eq:3},~\eqref{eq:2} can be expressed as
     \begin{equation}
         \label{eq:4}
@@ -367,11 +372,6 @@
     to the solution inside the domain,
     and is partially miscible (e.g., water
     is present in both phases but not nitrogen).
-    As a result, reformulation techniques~\cite{Amaziane2010,Amaziane2014}
-    to reduce the coupling of equations
-    are not straightforward to apply,
-    and the analysis and numerical simulation of the model is challenging.
-
 
     The experimental quantities that can be measured
     are the outlet flow-rates of gas and liquid.
@@ -416,15 +416,16 @@
         P_\mathrm{c} = \frac{p_\mathrm{c}}{p_\mathrm{F}},
     \]
     and define the constants
+    $P_\text{G}^\text{w} = p_\text{G}^\text{w}/p_\mathrm{F}$, $P_\text{out} = p_\text{out}/p_\mathrm{F}$,
+    $P_\text{in} = p_\text{in}/p_\text{F}$, and $P_+ \coloneqq 1 + P_\text{G}^\text{w}$.
+    We also define $\mat{K}$, the ratio of characteristic gas flow through the porous medium and characteristic flow through the membrane,
+    and $\nu$, the ratio of viscosity and molar density of the gas divided by the liquid, as
     \[
-        P_\text{G}^\text{w} = \frac{p_\text{G}^\text{w}}{p_\mathrm{F}},
-        \qquad
-        P_+ \coloneqq 1 + P_\text{G}^\text{w},
-        \qquad
         \mat{K} = \left(\frac{p_\mathrm{F}}{\mathcal{R}T\mu_\text{G}}\right)\frac{h}{\ell_\text{y}^2 \pi}\mat{k},
         \qquad
         \nu \coloneqq \frac{\mu_\text{G}/\left(p_\mathrm{F}/\left(\mathcal{R}T\right)\right)}{\mu_\text{L}/d_\text{L}}.
     \]
+    Physically, $\mat{K}$ compares characteristic gas flow through the porous medium with characteristic flow through the membrane, while $\nu$ is the gas-to-liquid kinematic-viscosity ratio.
     Following~\cite{Arbogast1992,Amaziane2010,CaoPop2016},
     we utilize the Kirchoff map
     \[
@@ -433,23 +434,23 @@
         \int_s^1
         \frac{\nu \lambda_\text{L}\left(\sigma\right)P_\text{c}^\prime\left(\sigma\right)}
         {\Lambda^\mathrm{W}\left(\sigma\right)}
-        \, d\sigma
+        \, d\sigma,  \quad 0 < s < 1,
     \]
-    for $0 < s < 1$ to formulate 
+    where $\Lambda^\mathrm{W}\left(s\right) = P_\mathrm{G}^\mathrm{W}\lambda_\mathrm{G}\left(s\right) + \nu \lambda_\mathrm{L}\left(s\right)$,
+    to formulate 
     the problem in terms of a complementary pressure
     \[
-        \Pi \coloneqq P + \Phi\left(s\right),
+        \Pi \coloneqq P + \Phi\left(s\right).
     \]
-    where $\Lambda^\mathrm{W}\left(s\right) = P_\mathrm{G}^\mathrm{G}\lambda_\mathrm{G}\left(s\right) + \nu \lambda_\mathrm{L}\left(s\right)$.
     Note that, since $0 < s < 1$ and $P_\mathrm{c}^\prime\left(s\right) < 0$,
-    $\Phi\left(s\right) < 0$ and is strictly increasing.
+    $\Phi\left(s\right) < 0$ and $\Phi$ is strictly increasing.
     We therefore define
     \[
-        \Psi\left(y\right)
+        \Psi\left(\eta\right)
         \coloneqq
         \begin{cases}
-            \Phi^{-1}\left(y\right), & \text{if } y \in \Phi\left(\left(0,1\right)\right), \\
-            1, & \text{if } y = 0,
+            \Phi^{-1}\left(\eta\right), & \text{if } \Phi\left(0\right) < \eta < \Phi\left(1\right), \\
+            1, & \text{if } \eta = 0,
         \end{cases}
     \]
     so that $s = \Psi\left(\Pi - P\right)$.
@@ -470,19 +471,19 @@
     and $\vect{N}^\mathrm{N}$ represents the molar flow rate of nitrogen.
     Here $\mathbf{1}_{\{Y \le \varphi\}}$ is the indicator function
     that is equal to 1 if $Y \le \varphi$ and 0 otherwise.
-    Note that~\eqref{eq:gas-mixture} implies that $P > P_\mathrm{G}^\mathrm{W}$.
+    Note that the assumption~\eqref{eq:gas-mixture} 
+    can be restated as $P > P_\mathrm{G}^\mathrm{W}$.
     The water balance Equation~\eqref{eq:7} becomes
     \begin{subequations}
         \label{eq:21}
         \begin{align}
             \nabla \cdot \vect{N}^\text{W} =& 0, \\
-            \vect{N}^\text{W} =&  -\Lambda_\text{W}\left(\Psi\left(\Pi - P\right)\right)\mat{K}\nabla \Pi,
+            \vect{N}^\text{W} =&  -\Lambda^\text{W}\left(\Psi\left(\Pi - P\right)\right)\mat{K}\nabla \Pi,
         \end{align}
     \end{subequations}
     for each $\left(X, Y\right) \in \Omega$,
     where $\vect{N}^\text{W}$ represents the molar flow rate of water.
-    Since $\Phi\left(1\right)=0$ and the outlet flux relation~\eqref{eq:14a}
-    is used as the weak outlet condition, the boundary conditions become
+    Since $\Phi\left(1\right)=0$, the boundary conditions become
     \begin{equation}
         \label{eq:22}
         \vect{N}^\text{N}\cdot\vect{n} = \vect{N}^\text{W}\cdot \vect{n} = 0,
@@ -491,10 +492,10 @@
     \begin{subequations}
         \label{eqs:23}
         \begin{align}
-            \Pi\left(X, 0\right) =& P_\text{in}, & P\left(X, 0\right) =& P_\text{in} \coloneqq \dfrac{p_\text{in}}{p_\mathrm{F}}, &\text{on }&\Gamma_\mathrm{in},\label{eq:23a}\\
-            P\left(X, 1\right) =& P_\text{out} \coloneqq \dfrac{p_\text{out}}{p_\mathrm{F}}, & 
+            \Pi\left(X, 0\right) =& P_\text{in}, & P\left(X, 0\right) =& P_\text{in}, &\text{on }&\Gamma_\mathrm{in},\label{eq:23a}\\
+            P\left(X, 1\right) =& P_\text{out}, & 
             \vect{N}^\text{W}\left(X, 1\right)\cdot\vect{n} =&
-            \rho_\Psi\left(\Theta\right)\vect{N}^\mathrm{N}\cdot\vect{n},&\text{on }&\Gamma_\mathrm{out},\label{eq:23b}
+            \rho\left(\Theta\right)\vect{N}^\mathrm{N}\cdot\vect{n},&\text{on }&\Gamma_\mathrm{out},\label{eq:23b}
         \end{align}
     \end{subequations}
     where $\Theta \coloneqq \Pi\left(X,1\right)$ is the outlet boundary value,
@@ -521,7 +522,7 @@
         and~\eqref{eqs:23} admits a unique solution with
         $P,\Pi\in C^1\left(\overline{\Omega}\right)$ and
         $\vect{N}^\mathrm{N}, \vect{N}^\mathrm{W}
-        \in C\left(\overline{\Omega}\right)^2$.
+        \in C^1\left(\Omega\right)^2 \cap C\left(\overline{\Omega}\right)^2$.
         Define
         \[
             \mathcal{Q}_k
@@ -547,15 +548,18 @@
     To prove this result, we will use induction.
     We will do this by choosing $i$ and $j$,
     where we divide $[0, \beta]$ into $2^i$ 
-    equally-spaced intervals and pick the $j$-th interval, 
-    $j\in \left\{0, \ldots, 2^i-1\right\}$.
+    equally-spaced intervals, pick the $j$-th interval, 
+    $j\in \left\{0, \ldots, 2^i-1\right\}$;
+    make a reflection transformation
+    that yields the same problem as before,
+    and obtain new information assuming the problem is unique.
     For fixed $i$ and $j$, we perform the transformation
     \begin{equation}
         \label{eq:27}
         \widehat{X}^{(i,j)} = 
             \begin{cases}
                 \dfrac{\beta\left(j + 1\right)}{2^i} - \left(X - \dfrac{\beta j}{2^i}\right), & 
-                \dfrac{\beta j}{2^i} \le X \le \frac{\beta \left(j + 1\right)}{2^i}, \\
+                \dfrac{\beta j}{2^i} \le X \le \dfrac{\beta \left(j + 1\right)}{2^i}, \\
                 X, & \text{otherwise},
             \end{cases}
         \qquad
@@ -576,7 +580,7 @@
                 \begin{pmatrix}
                     -1 & 0 \\ 0 & 1
                 \end{pmatrix}\vect{N}^\alpha, & 
-                \dfrac{\beta j}{2^i} \le X \le \frac{\beta \left(j + 1\right)}{2^i}, \\
+                \dfrac{\beta j}{2^i} \le X \le \dfrac{\beta \left(j + 1\right)}{2^i}, \\
                 \vect{N}^\alpha, & \text{otherwise},
             \end{cases},
     \end{equation}
@@ -630,10 +634,8 @@
     $\left[0, \beta\right]$.
     The continuity hypotheses in Lemma~\ref{lem:symmetry} therefore
     extend~\eqref{eq:26} from $\mathcal{Q}\times(0,1)$ to all of $\Omega$.
-    We use Lemma~\ref{lem:symmetry} as a conditional reduction
-    principle; existence and uniqueness of the full two-dimensional
-    problem are not analyzed separately in this work.
-    Consequently, Equations~\eqref{eq:20} and~\eqref{eq:21} can be expressed as
+    Consequently, assuming uniqueness and regularity
+    of the 2D problem, Equations~\eqref{eq:20} and~\eqref{eq:21} can be expressed as
     \begin{subequations}
         \label{eqs:33}
         \begin{align}
@@ -653,6 +655,14 @@
         \end{align}
     \end{subequations}
     respectively.
+    Equations~\eqref{eqs:33} and~\eqref{eqs:34} with
+    boundary conditions~\eqref{eqs:23}
+    are independent of $X$ and thus entail only a one-dimensional problem.
+    While this dramatically reduces the computational
+    cost of the numerical simulations, it also provides
+    an important result for parameter identification.
+    The solution of~\eqref{eqs:33} and~\eqref{eqs:34}
+    is independent of $K_{xx}$.
     The expanded variables in~\eqref{eq:33c} and~\eqref{eq:34c}
     are introduced to facilitate nonlinear solution as a part
     of the mixed expanded finite element method discussed below.
@@ -670,9 +680,6 @@
         = N_y^\mathrm{W}\left(1\right)
         - \frac{P_\text{G}^\text{w}}{P_\text{out} - P_\text{G}^\text{w}}N_y^\mathrm{N}\left(1\right).
     \end{equation}
-    Equations~\eqref{eqs:33} and~\eqref{eqs:34} with
-    boundary conditions~\eqref{eqs:23}
-    are independent of $X$ and thus entail only a one-dimensional problem.
 
 
 \section{Expanded Mixed Finite Element Method}
@@ -731,7 +738,7 @@
 
     Multiplying~\eqref{eq:33c} and~\eqref{eq:34c} by
     $\left(\widehat{N}^\mathrm{N}, \widehat{N}^\mathrm{W}\right)\in W_h$,
-    integrating by parts, and subtracting yields
+    integrating by parts and applying~\eqref{eq:23a}, the first of~\eqref{eq:23b}, and $\Theta = \Pi\left(1\right)$, and subtracting yields
     \begin{equation}
         \label{eq:constr}
         b\left(q, \hat{w}\right) = g\left(\hat{w}\right),
@@ -749,12 +756,10 @@
             - P_\text{in}\left(\widehat{N}^\mathrm{N}\left(0\right) + \widehat{N}^\mathrm{W}\left(0\right)\right).
         \end{aligned}
     \]
-    where 
+    and
     \[
-        \left(f, g\right) \coloneqq \int_0^1 f\left(y\right)g\left(y\right)\, dy
+        \left(f, g\right) \coloneqq \int_0^1 f\left(y\right)g\left(y\right)\, dy.
     \]
-    and the scalar trace variable $\Theta$ represents the outlet value of
-    $\Pi$ in weak form.
     The balance and constitutive equations become
     \begin{subequations}
         \label{eqs:36}
@@ -772,7 +777,7 @@
                 \widehat{V}_\Pi
             \right) - \left(N^\mathrm{W}, \widehat{V}_\Pi\right)
             =& 0, \label{eq:36d}\\
-            \rho\left(\theta\right)N^\mathrm{N}\left(1\right)
+            \widehat{\Theta}\rho\left(\Theta\right)N^\mathrm{N}\left(1\right)
             - 
             \widehat{\Theta}
                 N^\mathrm{W}\left(1\right)
@@ -1084,6 +1089,7 @@ saturation is then recovered pointwise as $s=\Psi\left(\Pi-P\right)$.
     respectively.
 
     \section{Numerical Experiments}
+    \label{sec:numerical}
     A variety of numerical experiments
     were performed to assess the accuracy
     and convergence of the mixed finite element method

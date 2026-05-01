@@ -171,12 +171,30 @@ def _plot_series(
     annotation_xy: tuple[float, float],
     error_mode: str,
     comparison_refinement: str,
+    suppress_slope: bool = False,
 ) -> dict[str, object]:
     plot_mask = np.isfinite(refinement) & np.isfinite(values) & (values > 0.0)
     plot_refinement = refinement[plot_mask]
     plot_values = values[plot_mask]
     if plot_values.size == 0:
         raise ValueError(f"Field {field} does not contain any positive finite values to plot.")
+
+    if suppress_slope:
+        # The continuous solution has (N^W)' = 0 by (27a), so the adjacent-level
+        # diagnostic for this field is dominated by floating-point cancellation
+        # rather than discretization error. Plot the markers but omit a fit.
+        ax.plot(plot_refinement, plot_values, marker, mfc="None", color=color, label=label)
+        return _build_series_diagnostic(
+            field=field,
+            error_mode=error_mode,
+            comparison_refinement=comparison_refinement,
+            fit_displayed=False,
+            precision_limited=False,
+            precision_limit_reason="slope_suppressed",
+            num_points_total=int(plot_values.size),
+            num_points_fit=0,
+            display_rate=None,
+        )
 
     precision_limited, precision_limit_reason, first_precision_refinement = _classify_precision_limit(
         plot_refinement,
@@ -224,6 +242,9 @@ def _plot_series(
     )
 
 
+SLOPE_SUPPRESSED_FIELDS = frozenset({"dUl"})
+
+
 def _plot_pair(
     *,
     ax,
@@ -259,6 +280,7 @@ def _plot_pair(
                 annotation_xy=xy,
                 error_mode=error_mode,
                 comparison_refinement=comparison_refinement,
+                suppress_slope=column in SLOPE_SUPPRESSED_FIELDS,
             )
         )
     ax.legend()

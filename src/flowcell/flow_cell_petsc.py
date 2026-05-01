@@ -29,6 +29,7 @@ from flowcell.van_genuchten_m import (
     negative_lmlpcp_p_below_cut,
     p_c_prime_below_cut,
 )
+from flowcell.solver_diagnostics import OutletObservables
 
 
 PETSc.Sys.pushErrorHandler("python")
@@ -48,6 +49,29 @@ ADAPTIVE_OUTLET_REGULARIZATION_DECREASE_FACTOR = 0.5
 ADAPTIVE_OUTLET_REGULARIZATION_INCREASE_FACTOR = 2.0
 ADAPTIVE_OUTLET_REGULARIZATION_MAX_FACTOR = 10.0
 ADAPTIVE_OUTLET_REGULARIZATION_ACCEPT_EPS = 1.0e-4
+PICARD_STATE_METHODS = ("picard-state", "picard-pure-state")
+PICARD_DEFECT_METHODS = ("picard-defect", "picard-pure-defect")
+PICARD_METHODS = PICARD_STATE_METHODS + PICARD_DEFECT_METHODS
+NEWTON_ABLATION_METHODS = (
+    "newton-ablate-gas",
+    "newton-ablate-liquid",
+    "newton-ablate-outlet",
+    "newton-ablate-coefficients",
+)
+NEWTON_ABLATION_OMITS = {
+    "newton-ablate-gas": frozenset({"gas"}),
+    "newton-ablate-liquid": frozenset({"liquid"}),
+    "newton-ablate-outlet": frozenset({"outlet"}),
+    "newton-ablate-coefficients": frozenset({"gas", "liquid", "outlet"}),
+}
+DENSE_DEFECT_METHODS = PICARD_DEFECT_METHODS + NEWTON_ABLATION_METHODS
+NONLINEAR_METHODS = ("newton",) + PICARD_METHODS + NEWTON_ABLATION_METHODS
+DEFAULT_PICARD_MAX_IT = 200
+DEFAULT_PICARD_RESIDUAL_TOL = 1.0e-8
+DEFAULT_PICARD_STEP_TOL = 1.0e-10
+DEFAULT_PICARD_LINE_SEARCH_BETA = 0.5
+DEFAULT_PICARD_MIN_ALPHA = 1.0e-10
+DEFAULT_PICARD_ARMIJO = 1.0e-4
 
 
 def get_p_wg(T: float) -> float:
@@ -217,11 +241,27 @@ class FlowCellPETSc1D:
         fraction_to_boundary_safety: float = DEFAULT_FRACTION_TO_BOUNDARY_SAFETY,
         use_adaptive_regularization: bool = False,
         line_search_type: str = "bt",
+        nonlinear_method: str = "newton",
+        lambda_g_b: float = -0.1,
+        sigma_min_diagnostics: bool = True,
+        sigma_min_max_dofs: int = 768,
+        picard_max_it: int = DEFAULT_PICARD_MAX_IT,
+        picard_residual_tol: float = DEFAULT_PICARD_RESIDUAL_TOL,
+        picard_step_tol: float = DEFAULT_PICARD_STEP_TOL,
+        picard_line_search_beta: float = DEFAULT_PICARD_LINE_SEARCH_BETA,
+        picard_min_alpha: float = DEFAULT_PICARD_MIN_ALPHA,
+        picard_armijo: float = DEFAULT_PICARD_ARMIJO,
     ) -> None:
         if k < 1:
             raise ValueError("k must be at least 1")
         if v is None:
             raise ValueError("v must be provided, e.g. via Parameters().make_kwargs()")
+        if nonlinear_method not in NONLINEAR_METHODS:
+            raise ValueError(
+                f"nonlinear_method must be one of {NONLINEAR_METHODS}, got {nonlinear_method!r}"
+            )
+        if lambda_g_b <= -1.0:
+            raise ValueError("lambda_g_b must be greater than -1 so gas mobility stays finite")
 
         self.k = int(k)
         self.p = self.k - 1
@@ -251,12 +291,21 @@ class FlowCellPETSc1D:
         self.fraction_to_boundary_safety = float(fraction_to_boundary_safety)
         self.use_adaptive_regularization = bool(use_adaptive_regularization)
         self.petsc_options = dict(petsc_options or {})
+        self.nonlinear_method = nonlinear_method
+        self.sigma_min_diagnostics = bool(sigma_min_diagnostics)
+        self.sigma_min_max_dofs = int(sigma_min_max_dofs)
+        self.picard_max_it = int(picard_max_it)
+        self.picard_residual_tol = float(picard_residual_tol)
+        self.picard_step_tol = float(picard_step_tol)
+        self.picard_line_search_beta = float(picard_line_search_beta)
+        self.picard_min_alpha = float(picard_min_alpha)
+        self.picard_armijo = float(picard_armijo)
 
         self.vgm = VGM_Expressions(R=R, m=m, a=a, b=b)
         self.a = float(self.vgm.a)
         self.b = float(self.vgm.b)
         self.m = float(self.vgm.m)
-        self._lambda_g_b = -0.1
+        self._lambda_g_b = float(lambda_g_b)
 
         self.vertices = (
             make_structured_vertices(
@@ -311,6 +360,8 @@ class FlowCellPETSc1D:
         self.options_prefix = f"flow_cell_petsc_{id(self)}_"
         self.iteration_history = []
         self.adaptive_iteration_history = []
+        self.linearized_sigma_min_history: list[float] = []
+        self._last_linearized_sigma_min = np.nan
         self._last_fraction_to_boundary_scale = 1.0
 
         self.Eg_mixed: Optional[float] = None
@@ -327,7 +378,11 @@ class FlowCellPETSc1D:
             f"R = {self.R}, m = {self.m}, varphi = {self.varphi}, "
             f"boundary_stabilization_delta = {self.boundary_stabilization_delta}, "
             f"velocity_h1_regularization_epsilon = {self.velocity_h1_regularization_epsilon}, "
-            f"jacobian_mass_shift = {self.jacobian_mass_shift}"
+            f"jacobian_mass_shift = {self.jacobian_mass_shift}, "
+            f"nonlinear_method = {self.nonlinear_method}, "
+            f"lambda_g_b = {self._lambda_g_b}, "
+            f"sigma_min_diagnostics = {self.sigma_min_diagnostics}, "
+            f"sigma_min_max_dofs = {self.sigma_min_max_dofs}"
         )
 
     def _cg_element_dofs(self, cell: int) -> np.ndarray:
@@ -761,6 +816,258 @@ class FlowCellPETSc1D:
             jacobian[self.layout.T.start, self.layout.Vg.stop - 1] -= nuK * lambda_l_T
             jacobian[self.layout.T.start, self.layout.T.start] -= nuK * lambda_l_T_p * Vg[-1]
 
+    @staticmethod
+    def _matrix_sigma_min(matrix: np.ndarray) -> float:
+        try:
+            singular_values = np.linalg.svd(matrix, compute_uv=False)
+        except np.linalg.LinAlgError:
+            return float("nan")
+        if singular_values.size == 0:
+            return float("nan")
+        return float(singular_values[-1])
+
+    def _record_linearized_sigma_min(self, matrix: np.ndarray) -> float:
+        if not self.sigma_min_diagnostics or self.num_dofs > self.sigma_min_max_dofs:
+            self._last_linearized_sigma_min = np.nan
+            self.linearized_sigma_min_history.append(np.nan)
+            return float("nan")
+        sigma_min = self._matrix_sigma_min(matrix)
+        self._last_linearized_sigma_min = sigma_min
+        self.linearized_sigma_min_history.append(sigma_min)
+        return sigma_min
+
+    def _assemble_newton_coefficient_derivative_matrix(
+        self,
+        x: np.ndarray,
+        *,
+        include_gas: bool,
+        include_liquid: bool,
+        include_outlet: bool,
+    ) -> np.ndarray:
+        matrix = np.zeros((self.num_dofs, self.num_dofs), dtype=float)
+        P, Vg, _, s, Vs, _, T = self._split(x)
+
+        phi = self.cg_basis.values
+        psi = self.dg_basis.values
+        nuK = self.v * self.K_yy
+
+        for cell in range(self.num_elements):
+            h = self.element_lengths[cell]
+            cg_dofs = self._cg_element_dofs(cell)
+            dg_dofs = self._dg_element_dofs(cell)
+
+            rows_Vg = self.layout.Vg.start + cg_dofs
+            rows_Vs = self.layout.Vs.start + dg_dofs
+
+            P_loc = P[dg_dofs]
+            Vg_loc = Vg[cg_dofs]
+            s_loc = s[dg_dofs]
+            Vs_loc = Vs[dg_dofs]
+
+            for q, weight in enumerate(self.quad_w):
+                phi_q = phi[q]
+                psi_q = psi[q]
+                mass = h * weight
+
+                P_q = float(psi_q @ P_loc)
+                Vg_q = float(phi_q @ Vg_loc)
+                s_q = float(psi_q @ s_loc)
+                Vs_q = float(psi_q @ Vs_loc)
+
+                if include_gas:
+                    lambda_g_q = float(self._get_lmgbar(s_q))
+                    lambda_g_p_q = float(self._get_lmgbar_prime(s_q))
+                    matrix[np.ix_(rows_Vg, self.layout.P.start + dg_dofs)] -= (
+                        mass * self.K_yy * lambda_g_q * Vg_q * np.outer(phi_q, psi_q)
+                    )
+                    matrix[np.ix_(rows_Vg, self.layout.s.start + dg_dofs)] -= (
+                        mass * self.K_yy * P_q * lambda_g_p_q * Vg_q * np.outer(phi_q, psi_q)
+                    )
+
+                if include_liquid:
+                    lambda_l_p_q = float(self._get_lmlbar_and_D_prime(s_q)[0])
+                    D_p_q = float(self._get_lmlbar_and_D_prime(s_q)[1])
+                    matrix[np.ix_(rows_Vs, self.layout.s.start + dg_dofs)] -= (
+                        mass
+                        * nuK
+                        * (lambda_l_p_q * Vg_q + D_p_q * Vs_q)
+                        * np.outer(psi_q, psi_q)
+                    )
+
+        if include_outlet:
+            lambda_l_T_p = float(self._get_lmlbar_and_D_prime(T)[0])
+            matrix[self.layout.T.start, self.layout.T.start] -= nuK * lambda_l_T_p * Vg[-1]
+
+        return matrix
+
+    def assemble_newton_ablation_matrix(self, x: np.ndarray, method: str) -> np.ndarray:
+        """Assemble a Newton defect matrix with selected coefficient sensitivities removed."""
+
+        if method not in NEWTON_ABLATION_OMITS:
+            raise ValueError(f"Unknown Newton ablation method {method!r}")
+        matrix = np.zeros((self.num_dofs, self.num_dofs), dtype=float)
+        self._assemble_system(np.asarray(x, dtype=float), residual=None, jacobian=matrix)
+        omits = NEWTON_ABLATION_OMITS[method]
+        matrix -= self._assemble_newton_coefficient_derivative_matrix(
+            np.asarray(x, dtype=float),
+            include_gas="gas" in omits,
+            include_liquid="liquid" in omits,
+            include_outlet="outlet" in omits,
+        )
+        return matrix
+
+    def assemble_picard_matrix(self, x: np.ndarray, *, include_regularization: bool = True) -> np.ndarray:
+        """Assemble the frozen-coefficient Picard defect matrix at ``x``.
+
+        The exact nonlinear residual remains defined by ``_assemble_system``.
+        This matrix freezes nonlinear coefficients at the current state and
+        omits coefficient-derivative blocks from the Newton Jacobian.
+        """
+
+        matrix = self._assemble_picard_base_matrix(np.asarray(x, dtype=float))
+        if include_regularization:
+            matrix += self._assemble_picard_regularization_matrix()
+        return matrix
+
+    def _assemble_picard_base_matrix(self, x: np.ndarray) -> np.ndarray:
+        matrix = np.zeros((self.num_dofs, self.num_dofs), dtype=float)
+        P, Vg, _, s, _, _, T = self._split(x)
+        del Vg
+
+        phi = self.cg_basis.values
+        dphi = self.cg_basis.derivatives
+        psi = self.dg_basis.values
+        weights = self.quad_w
+        nuK = self.v * self.K_yy
+
+        for cell in range(self.num_elements):
+            h = self.element_lengths[cell]
+            cg_dofs = self._cg_element_dofs(cell)
+            dg_dofs = self._dg_element_dofs(cell)
+
+            rows_P = self.layout.P.start + dg_dofs
+            rows_Vg = self.layout.Vg.start + cg_dofs
+            rows_Ug = self.layout.Ug.start + cg_dofs
+            rows_s = self.layout.s.start + dg_dofs
+            rows_Vs = self.layout.Vs.start + dg_dofs
+            rows_Ul = self.layout.Ul.start + cg_dofs
+
+            P_loc = P[dg_dofs]
+            s_loc = s[dg_dofs]
+            active = self.active_cells[cell]
+
+            for q, weight in enumerate(weights):
+                phi_q = phi[q]
+                dphi_q = dphi[q]
+                psi_q = psi[q]
+                mass = h * weight
+                grad = weight
+
+                P_q = float(psi_q @ P_loc)
+                s_q = float(psi_q @ s_loc)
+                F_q = float(self._safe_F(P_q)[0])
+                lambda_g_q = float(self._get_lmgbar(s_q))
+                lambda_l_q, D_q = self._get_lmlbar_and_D(s_q)
+                lambda_l_q = float(lambda_l_q)
+                D_q = float(D_q)
+
+                matrix[np.ix_(rows_P, self.layout.Ug.start + cg_dofs)] += grad * np.outer(psi_q, dphi_q)
+                if active:
+                    matrix[np.ix_(rows_P, self.layout.P.start + dg_dofs)] -= (
+                        mass * F_q * np.outer(psi_q, psi_q)
+                    )
+
+                matrix[np.ix_(rows_Vg, self.layout.Ug.start + cg_dofs)] += mass * np.outer(phi_q, phi_q)
+                matrix[np.ix_(rows_Vg, self.layout.Vg.start + cg_dofs)] -= (
+                    mass * self.K_yy * P_q * lambda_g_q * np.outer(phi_q, phi_q)
+                )
+
+                matrix[np.ix_(rows_Ug, self.layout.P.start + dg_dofs)] -= grad * np.outer(dphi_q, psi_q)
+                matrix[np.ix_(rows_Ug, self.layout.Vg.start + cg_dofs)] += mass * np.outer(phi_q, phi_q)
+
+                matrix[np.ix_(rows_s, self.layout.Ul.start + cg_dofs)] += grad * np.outer(psi_q, dphi_q)
+
+                matrix[np.ix_(rows_Vs, self.layout.Ul.start + cg_dofs)] += mass * np.outer(psi_q, phi_q)
+                matrix[np.ix_(rows_Vs, self.layout.Vg.start + cg_dofs)] -= (
+                    mass * nuK * lambda_l_q * np.outer(psi_q, phi_q)
+                )
+                matrix[np.ix_(rows_Vs, self.layout.Vs.start + dg_dofs)] -= (
+                    mass * nuK * D_q * np.outer(psi_q, psi_q)
+                )
+
+                matrix[np.ix_(rows_Ul, self.layout.s.start + dg_dofs)] -= grad * np.outer(dphi_q, psi_q)
+                matrix[np.ix_(rows_Ul, self.layout.Vs.start + dg_dofs)] += mass * np.outer(phi_q, psi_q)
+
+        matrix[self.layout.Ul.stop - 1, self.layout.T.start] += 1.0
+        lambda_l_T = float(self._get_lmlbar_and_D(T)[0])
+        matrix[self.layout.T.start, self.layout.Ul.stop - 1] += 1.0
+        matrix[self.layout.T.start, self.layout.Vg.stop - 1] -= nuK * lambda_l_T
+        return matrix
+
+    def _assemble_picard_regularization_matrix(self) -> np.ndarray:
+        matrix = np.zeros((self.num_dofs, self.num_dofs), dtype=float)
+        outlet_shift = self.outlet_regularization_shift
+        velocity_h1_shift = self.velocity_h1_regularization_shift
+        mass_shift = self.jacobian_mass_shift
+
+        if mass_shift > 0.0 or velocity_h1_shift > 0.0:
+            phi = self.cg_basis.values
+            dphi = self.cg_basis.derivatives
+            psi = self.dg_basis.values
+            for cell in range(self.num_elements):
+                h = self.element_lengths[cell]
+                cg_dofs = self._cg_element_dofs(cell)
+                dg_dofs = self._dg_element_dofs(cell)
+                rows_P = self.layout.P.start + dg_dofs
+                rows_Vg = self.layout.Vg.start + cg_dofs
+                rows_s = self.layout.s.start + dg_dofs
+                rows_Vs = self.layout.Vs.start + dg_dofs
+                for q, weight in enumerate(self.quad_w):
+                    if mass_shift > 0.0:
+                        dg_mass = mass_shift * h * weight * np.outer(psi[q], psi[q])
+                        cg_mass = mass_shift * h * weight * np.outer(phi[q], phi[q])
+                        matrix[np.ix_(rows_P, rows_P)] += dg_mass
+                        matrix[np.ix_(rows_Vg, rows_Vg)] += cg_mass
+                        matrix[np.ix_(rows_s, rows_s)] += dg_mass
+                        matrix[np.ix_(rows_Vs, rows_Vs)] += dg_mass
+                    if velocity_h1_shift > 0.0:
+                        matrix[np.ix_(rows_Vg, rows_Vg)] += (
+                            velocity_h1_shift * (weight / h) * np.outer(dphi[q], dphi[q])
+                        )
+
+        matrix[self.layout.Vg.stop - 1, self.layout.Vg.stop - 1] += outlet_shift
+        if mass_shift > 0.0:
+            matrix[self.layout.T.start, self.layout.T.start] += mass_shift
+        return matrix
+
+    def _assemble_picard_state_system(self, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        matrix = self._assemble_picard_base_matrix(x)
+        rhs = np.zeros(self.num_dofs, dtype=float)
+        P, _, _, _, _, _, _ = self._split(x)
+        psi = self.dg_basis.values
+
+        for cell in range(self.num_elements):
+            if not self.active_cells[cell]:
+                continue
+            h = self.element_lengths[cell]
+            dg_dofs = self._dg_element_dofs(cell)
+            rows_s = self.layout.s.start + dg_dofs
+            P_loc = P[dg_dofs]
+            for q, weight in enumerate(self.quad_w):
+                psi_q = psi[q]
+                P_q = float(psi_q @ P_loc)
+                F_q = float(self._safe_F(P_q)[0])
+                rhs[rows_s] -= h * weight * self.P_gw * F_q * psi_q
+
+        rhs[self.layout.Ug.start] += self.P_w
+        rhs[self.layout.Ug.stop - 1] -= self.P_atm
+        rhs[self.layout.Ul.start] += 1.0
+
+        regularization = self._assemble_picard_regularization_matrix()
+        matrix += regularization
+        rhs += regularization @ x
+        return matrix, rhs
+
     def _petsc_residual(self, snes: PETSc.SNES, x: PETSc.Vec, f: PETSc.Vec) -> None:
         x_arr = x.getArray(readonly=True)
         self._assemble_system(x_arr, residual=self._residual_buffer, jacobian=None)
@@ -770,6 +1077,7 @@ class FlowCellPETSc1D:
     def _petsc_jacobian(self, snes: PETSc.SNES, x: PETSc.Vec, J: PETSc.Mat, Pmat: PETSc.Mat) -> None:
         x_arr = x.getArray(readonly=True)
         self._assemble_system(x_arr, residual=None, jacobian=self._jacobian_buffer)
+        self._record_linearized_sigma_min(self._jacobian_buffer)
         J_arr = J.getDenseArray()
         J_arr[:, :] = self._jacobian_buffer
         J.assemble()
@@ -793,20 +1101,39 @@ class FlowCellPETSc1D:
     def _store_final_history(self) -> None:
         assert self.snes is not None
         fnorms, lit_counts = self.snes.getConvergenceHistory()
-        self.iteration_history = [
-            {
-                "iteration": i,
-                "fnorm": fnorm,
-                "linear_its": int(lits),
-                "outlet_regularization_shift": self.outlet_regularization_shift,
-                "velocity_h1_regularization_shift": self.velocity_h1_regularization_shift,
-                "jacobian_mass_shift": self.jacobian_mass_shift,
-            }
-            for i, (fnorm, lits) in enumerate(zip(fnorms, lit_counts))
-        ]
+        if (
+            self.sigma_min_diagnostics
+            and not any(np.isfinite(value) for value in self.linearized_sigma_min_history)
+            and self._solution_vec is not None
+        ):
+            self._assemble_system(self.solution_array(), residual=None, jacobian=self._jacobian_buffer)
+            self._record_linearized_sigma_min(self._jacobian_buffer)
+        rows = []
+        for i, (fnorm, lits) in enumerate(zip(fnorms, lit_counts)):
+            sigma_min = (
+                self.linearized_sigma_min_history[i]
+                if i < len(self.linearized_sigma_min_history)
+                else self._last_linearized_sigma_min
+            )
+            rows.append(
+                {
+                    "iteration": i,
+                    "nonlinear_method": "newton",
+                    "linearization": "newton",
+                    "fnorm": fnorm,
+                    "linear_its": int(lits),
+                    "linearized_sigma_min": sigma_min,
+                    "outlet_regularization_shift": self.outlet_regularization_shift,
+                    "velocity_h1_regularization_shift": self.velocity_h1_regularization_shift,
+                    "jacobian_mass_shift": self.jacobian_mass_shift,
+                }
+            )
+        self.iteration_history = rows
 
     def _solve_direct_snes(self, x0: np.ndarray) -> np.ndarray:
         assert self.snes is not None
+        self.linearized_sigma_min_history = []
+        self._last_linearized_sigma_min = np.nan
         self._set_solution_array(x0)
         self.snes.solve(None, self._solution_vec)
         reason = self.snes.getConvergedReason()
@@ -982,6 +1309,332 @@ class FlowCellPETSc1D:
             raise RuntimeError(f"Adaptive regularized Newton failed: best residual is {best_norm:.6e}")
         return best_x
 
+    def _picard_linear_update(
+        self,
+        x: np.ndarray,
+        residual: np.ndarray,
+        *,
+        iteration: int,
+    ) -> tuple[np.ndarray, str, float]:
+        if self.nonlinear_method in PICARD_DEFECT_METHODS:
+            matrix = self.assemble_picard_matrix(x)
+            rhs = -residual
+        elif self.nonlinear_method in PICARD_STATE_METHODS:
+            matrix, rhs = self._assemble_picard_state_system(x)
+        elif self.nonlinear_method in NEWTON_ABLATION_METHODS:
+            matrix = self.assemble_newton_ablation_matrix(x, self.nonlinear_method)
+            rhs = -residual
+        else:
+            raise RuntimeError(f"Unexpected dense defect method {self.nonlinear_method!r}")
+
+        sigma_min = self._record_linearized_sigma_min(matrix)
+        try:
+            solved = np.linalg.solve(matrix, rhs)
+        except np.linalg.LinAlgError as exc:
+            raise RuntimeError(
+                f"{self.nonlinear_method} linear solve failed at iteration {iteration}"
+            ) from exc
+
+        if self.nonlinear_method in PICARD_STATE_METHODS:
+            return solved - x, "dense_solve", sigma_min
+        return solved, "dense_solve", sigma_min
+
+    def _picard_uses_line_search(self) -> bool:
+        return self.nonlinear_method in ("picard-state", "picard-defect") + NEWTON_ABLATION_METHODS
+
+    def _solve_picard(self, x0: np.ndarray) -> np.ndarray:
+        if self.nonlinear_method in NEWTON_ABLATION_METHODS:
+            method_family = "Newton ablation"
+        else:
+            method_family = "Picard"
+        if self.use_adaptive_regularization and self._adaptive_regularization_active():
+            raise RuntimeError(
+                "Adaptive regularization is currently implemented only for Newton; "
+                f"run {method_family} with fixed boundary/velocity shifts for the prototype study."
+            )
+
+        self._set_outlet_regularization_shift(self.boundary_stabilization_delta)
+        self._set_velocity_h1_regularization_shift(self.velocity_h1_regularization_epsilon)
+        x = np.asarray(x0, dtype=float).copy()
+        if not self._state_is_admissible(x):
+            raise RuntimeError(f"Initial guess is not admissible for {method_family} iteration")
+
+        self.iteration_history = []
+        self.adaptive_iteration_history = []
+        self.linearized_sigma_min_history = []
+        self._last_linearized_sigma_min = np.nan
+        previous_step_norm = np.nan
+        self._set_solution_array(x)
+        residual = self.residual_array(x)
+        residual_norm = float(np.linalg.norm(residual))
+        if residual_norm <= self.picard_residual_tol:
+            self.iteration_history.append(
+                {
+                    "iteration": 0,
+                    "nonlinear_method": self.nonlinear_method,
+                    "linearization": self.nonlinear_method,
+                    "fnorm_before": residual_norm,
+                    "fnorm_after": residual_norm,
+                    "alpha": 0.0,
+                    "rejections": 0,
+                    "step_norm": 0.0,
+                    "linearized_sigma_min": np.nan,
+                    "residual_contraction": 1.0,
+                    "update_contraction": np.nan,
+                    "accepted": True,
+                    "stop_reason": "initial_residual",
+                    **self._state_margins(x),
+                }
+            )
+            return x
+
+        for iteration in range(self.picard_max_it):
+            delta, linear_reason, sigma_min = self._picard_linear_update(
+                x,
+                residual,
+                iteration=iteration,
+            )
+            if not np.all(np.isfinite(delta)):
+                raise RuntimeError(f"{self.nonlinear_method} produced a non-finite update")
+
+            if not self._picard_uses_line_search():
+                alpha = 1.0
+                trial = x + delta
+                trial_norm = self._current_residual_norm(trial)
+                admissible = self._state_is_admissible(trial)
+                finite = np.isfinite(trial_norm)
+                step_norm = float(np.linalg.norm(delta))
+                state_norm = max(float(np.linalg.norm(x)), 1.0)
+                residual_contraction = trial_norm / residual_norm if residual_norm > 0.0 else np.nan
+                update_contraction = (
+                    step_norm / previous_step_norm
+                    if np.isfinite(previous_step_norm) and previous_step_norm > 0.0
+                    else np.nan
+                )
+                if not admissible or not finite:
+                    stop_reason = "inadmissible" if not admissible else "nonfinite_residual"
+                    self.iteration_history.append(
+                        {
+                            "iteration": iteration,
+                            "nonlinear_method": self.nonlinear_method,
+                            "linearization": self.nonlinear_method,
+                            "linear_solve_reason": linear_reason,
+                            "fnorm_before": residual_norm,
+                            "fnorm_after": float(trial_norm),
+                            "alpha": alpha,
+                            "rejections": 0,
+                            "step_norm": step_norm,
+                            "state_norm": state_norm,
+                            "linearized_sigma_min": sigma_min,
+                            "residual_contraction": residual_contraction,
+                            "update_contraction": update_contraction,
+                            "accepted": False,
+                            "armijo_satisfied": False,
+                            "stop_reason": stop_reason,
+                            "outlet_regularization_shift": self.outlet_regularization_shift,
+                            "velocity_h1_regularization_shift": self.velocity_h1_regularization_shift,
+                            "jacobian_mass_shift": self.jacobian_mass_shift,
+                            **self._state_margins(trial),
+                        }
+                    )
+                    raise RuntimeError(
+                        f"{self.nonlinear_method} full Picard step produced {stop_reason}"
+                    )
+
+                stop_reason = ""
+                if trial_norm <= self.picard_residual_tol:
+                    stop_reason = "residual"
+                elif step_norm <= self.picard_step_tol * state_norm:
+                    stop_reason = "step"
+
+                margins = self._state_margins(trial)
+                self.iteration_history.append(
+                    {
+                        "iteration": iteration,
+                        "nonlinear_method": self.nonlinear_method,
+                        "linearization": self.nonlinear_method,
+                        "linear_solve_reason": linear_reason,
+                        "fnorm_before": residual_norm,
+                        "fnorm_after": trial_norm,
+                        "alpha": alpha,
+                        "rejections": 0,
+                        "step_norm": step_norm,
+                        "state_norm": state_norm,
+                        "linearized_sigma_min": sigma_min,
+                        "residual_contraction": residual_contraction,
+                        "update_contraction": update_contraction,
+                        "accepted": True,
+                        "armijo_satisfied": False,
+                        "stop_reason": stop_reason,
+                        "outlet_regularization_shift": self.outlet_regularization_shift,
+                        "velocity_h1_regularization_shift": self.velocity_h1_regularization_shift,
+                        "jacobian_mass_shift": self.jacobian_mass_shift,
+                        **margins,
+                    }
+                )
+                self.adaptive_iteration_history.append(
+                    {
+                        "iteration": iteration,
+                        "rejection": 0,
+                        "nonlinear_method": self.nonlinear_method,
+                        "linearization": self.nonlinear_method,
+                        "alpha": alpha,
+                        "accepted": True,
+                        "admissible": True,
+                        "residual": trial_norm,
+                        "linearized_sigma_min": sigma_min,
+                        "armijo_satisfied": False,
+                    }
+                )
+
+                x = trial
+                self._set_solution_array(x)
+                residual = self.residual_array(x)
+                residual_norm = float(trial_norm)
+                previous_step_norm = step_norm
+                if stop_reason:
+                    return x
+                continue
+
+            alpha = self._fraction_to_boundary_scale(x, delta)
+            rejection = 0
+            accepted = False
+            trial = x.copy()
+            trial_norm = residual_norm
+            armijo_satisfied = False
+            while alpha >= self.picard_min_alpha:
+                candidate = x + alpha * delta
+                candidate_norm = self._current_residual_norm(candidate)
+                admissible = self._state_is_admissible(candidate)
+                finite = np.isfinite(candidate_norm)
+                armijo_satisfied = bool(
+                    admissible
+                    and finite
+                    and candidate_norm <= (1.0 - self.picard_armijo * alpha) * residual_norm
+                )
+                decreased = bool(
+                    admissible
+                    and finite
+                    and candidate_norm < residual_norm - 1.0e-14 * max(1.0, residual_norm)
+                )
+                if armijo_satisfied or decreased:
+                    trial = candidate
+                    trial_norm = float(candidate_norm)
+                    accepted = True
+                    break
+                self.adaptive_iteration_history.append(
+                    {
+                        "iteration": iteration,
+                        "rejection": rejection,
+                        "nonlinear_method": self.nonlinear_method,
+                        "linearization": self.nonlinear_method,
+                        "alpha": alpha,
+                        "accepted": False,
+                        "admissible": admissible,
+                        "residual": float(candidate_norm),
+                        "linearized_sigma_min": sigma_min,
+                        "armijo_satisfied": armijo_satisfied,
+                    }
+                )
+                alpha *= self.picard_line_search_beta
+                rejection += 1
+
+            if not accepted:
+                self.iteration_history.append(
+                    {
+                        "iteration": iteration,
+                        "nonlinear_method": self.nonlinear_method,
+                        "linearization": self.nonlinear_method,
+                        "linear_solve_reason": linear_reason,
+                        "fnorm_before": residual_norm,
+                        "fnorm_after": trial_norm,
+                        "alpha": alpha,
+                        "rejections": rejection,
+                        "step_norm": np.nan,
+                        "state_norm": max(float(np.linalg.norm(x)), 1.0),
+                        "linearized_sigma_min": sigma_min,
+                        "residual_contraction": np.nan,
+                        "update_contraction": np.nan,
+                        "accepted": False,
+                        "armijo_satisfied": False,
+                        "stop_reason": "line_search_failed",
+                        "outlet_regularization_shift": self.outlet_regularization_shift,
+                        "velocity_h1_regularization_shift": self.velocity_h1_regularization_shift,
+                        "jacobian_mass_shift": self.jacobian_mass_shift,
+                        **self._state_margins(x),
+                    }
+                )
+                raise RuntimeError(
+                    f"{self.nonlinear_method} line search failed to decrease the exact residual"
+                )
+
+            step_norm = float(np.linalg.norm(alpha * delta))
+            state_norm = max(float(np.linalg.norm(x)), 1.0)
+            residual_contraction = trial_norm / residual_norm if residual_norm > 0.0 else np.nan
+            update_contraction = (
+                step_norm / previous_step_norm
+                if np.isfinite(previous_step_norm) and previous_step_norm > 0.0
+                else np.nan
+            )
+            stop_reason = ""
+            if trial_norm <= self.picard_residual_tol:
+                stop_reason = "residual"
+            elif step_norm <= self.picard_step_tol * state_norm:
+                stop_reason = "step"
+
+            margins = self._state_margins(trial)
+            self.iteration_history.append(
+                {
+                    "iteration": iteration,
+                    "nonlinear_method": self.nonlinear_method,
+                    "linearization": self.nonlinear_method,
+                    "linear_solve_reason": linear_reason,
+                    "fnorm_before": residual_norm,
+                    "fnorm_after": trial_norm,
+                    "alpha": alpha,
+                    "rejections": rejection,
+                    "step_norm": step_norm,
+                    "state_norm": state_norm,
+                    "linearized_sigma_min": sigma_min,
+                    "residual_contraction": residual_contraction,
+                    "update_contraction": update_contraction,
+                    "accepted": True,
+                    "armijo_satisfied": armijo_satisfied,
+                    "stop_reason": stop_reason,
+                    "outlet_regularization_shift": self.outlet_regularization_shift,
+                    "velocity_h1_regularization_shift": self.velocity_h1_regularization_shift,
+                    "jacobian_mass_shift": self.jacobian_mass_shift,
+                    **margins,
+                }
+            )
+            self.adaptive_iteration_history.append(
+                {
+                    "iteration": iteration,
+                    "rejection": rejection,
+                    "nonlinear_method": self.nonlinear_method,
+                    "linearization": self.nonlinear_method,
+                    "alpha": alpha,
+                    "accepted": True,
+                    "admissible": True,
+                    "residual": trial_norm,
+                    "linearized_sigma_min": sigma_min,
+                    "armijo_satisfied": armijo_satisfied,
+                }
+            )
+
+            x = trial
+            self._set_solution_array(x)
+            residual = self.residual_array(x)
+            residual_norm = trial_norm
+            previous_step_norm = step_norm
+            if stop_reason:
+                return x
+
+        raise RuntimeError(
+            f"{self.nonlinear_method} did not converge within {self.picard_max_it} iterations; "
+            f"final residual {residual_norm:.6e}"
+        )
+
     def solve_iteratively(self, initial_guess: Optional[np.ndarray] = None) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, float]:
         self.assemble()
         assert self._solution_vec is not None
@@ -991,7 +1644,9 @@ class FlowCellPETSc1D:
         if x0.shape != (self.num_dofs,):
             raise ValueError(f"initial_guess must have shape {(self.num_dofs,)}, got {x0.shape}")
 
-        if self.use_adaptive_regularization and self._adaptive_regularization_active():
+        if self.nonlinear_method != "newton":
+            solution = self._solve_picard(x0)
+        elif self.use_adaptive_regularization and self._adaptive_regularization_active():
             solution = self._solve_with_adaptive_regularization(x0)
         else:
             self._set_outlet_regularization_shift(self.boundary_stabilization_delta)
@@ -1053,3 +1708,24 @@ class FlowCellPETSc1D:
         liquid_exiting = float(Ul[-1])
         self.El_mixed = (liquid_exiting + liquid_evaporating - liquid_entering) / liquid_entering
         self.Eg_mixed_bot = float(Ug[0])
+
+    def outlet_observables(
+        self,
+        solution: Optional[
+            tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, float]
+        ] = None,
+    ) -> OutletObservables:
+        if solution is None:
+            solution = self._split(self.solution_array())
+        P, Vg, Ug, s, Vs, Ul, T = solution
+        self.compute_dimensionless_outlet_velocities(Ug, Ul)
+        self.compute_s_out(T)
+        self.get_mass_balance_error_mixed(P, Vg, Ug, s, Vs, Ul, T)
+        return OutletObservables(
+            ug_out=float(self.Ug_out),
+            ul_out=float(self.Ul_out),
+            s_out=float(self.s_out),
+            eg_mixed=float(self.Eg_mixed),
+            el_mixed=float(self.El_mixed),
+            eg_mixed_bot=float(self.Eg_mixed_bot),
+        )

@@ -73,6 +73,12 @@ def test_solve_level_forwards_initial_guess_to_solver(monkeypatch) -> None:
         "k": 2,
         "varphi": 0.1,
         "structured": False,
+        "sigma_min_diagnostics": False,
+        "sigma_min_method": "auto",
+        "sigma_min_dense_max_dofs": 2048,
+        "sigma_min_dense_max_bytes": 256 * 1024**2,
+        "sigma_min_tol": 1.0e-10,
+        "sigma_min_max_it": 1000,
         "dummy": 42,
     }
 
@@ -185,7 +191,15 @@ def test_build_convergence_rows_solves_coarse_to_fine_and_uses_adjacent_referenc
             self.El_mixed = 20.0 + self.refinement
             self.Eg_mixed_bot = 30.0 + self.refinement
 
-    def fake_solve_level(*, refinement: int, N: int, k: int, varphi: float, initial_guess=None):
+    def fake_solve_level(
+        *,
+        refinement: int,
+        N: int,
+        k: int,
+        varphi: float,
+        initial_guess=None,
+        **_unused,
+    ):
         del N, k, varphi
         solve_calls.append((refinement, initial_guess))
         solver = DummySolver(refinement)
@@ -210,13 +224,14 @@ def test_build_convergence_rows_solves_coarse_to_fine_and_uses_adjacent_referenc
     monkeypatch.setattr(module, "error_L2_refined", fake_error_l2)
     monkeypatch.setattr(module, "error_H1_refined", fake_error_h1)
 
-    rows = module.build_convergence_rows(
+    rows, sigma_rows = module.build_convergence_rows(
         N=8,
         k=1,
         varphi=0.1,
         refinement_min=3,
         refinement_max=5,
     )
+    assert sigma_rows == []
 
     assert [refinement for refinement, _ in solve_calls] == [3, 4, 5]
     assert solve_calls[0][1] is None
@@ -288,7 +303,15 @@ def test_build_convergence_rows_can_still_use_fixed_reference_diagnostics(monkey
             self.El_mixed = 20.0 + self.refinement
             self.Eg_mixed_bot = 30.0 + self.refinement
 
-    def fake_solve_level(*, refinement: int, N: int, k: int, varphi: float, initial_guess=None):
+    def fake_solve_level(
+        *,
+        refinement: int,
+        N: int,
+        k: int,
+        varphi: float,
+        initial_guess=None,
+        **_unused,
+    ):
         del N, k, varphi
         solve_calls.append((refinement, initial_guess))
         solver = DummySolver(refinement)
@@ -312,7 +335,7 @@ def test_build_convergence_rows_can_still_use_fixed_reference_diagnostics(monkey
     monkeypatch.setattr(module, "error_L2_refined", fake_error_l2)
     monkeypatch.setattr(module, "error_H1_refined", fake_error_h1)
 
-    rows = module.build_convergence_rows(
+    rows, sigma_rows = module.build_convergence_rows(
         N=8,
         k=1,
         varphi=0.1,
@@ -320,9 +343,125 @@ def test_build_convergence_rows_can_still_use_fixed_reference_diagnostics(monkey
         refinement_max=5,
         error_mode="fixed-reference",
     )
+    assert sigma_rows == []
 
     assert [refinement for refinement, _ in solve_calls] == [3, 4, 5]
     assert [row["comparison_refinement"] for row in rows] == [5, 5]
     assert [row["error_mode"] for row in rows] == ["fixed-reference", "fixed-reference"]
     assert rows[0]["P"] == pytest.approx(305.0)
     assert rows[1]["P"] == pytest.approx(405.0)
+
+
+def test_build_convergence_rows_writes_sigma_traces_and_summary(monkeypatch, tmp_path) -> None:
+    module = _load_module(
+        "test_run_flow_cell_1d_convergence_sigma_rows",
+        "scripts/run_flow_cell_1d_convergence.py",
+    )
+
+    class DummyFunction:
+        def __init__(self, function_space) -> None:
+            self.function_space = function_space
+            self.x = SimpleNamespace(array=np.zeros(1, dtype=float))
+
+    class DummyIndexMap:
+        def __init__(self, size_global: int) -> None:
+            self.size_global = size_global
+
+    class DummyDofMap:
+        def __init__(self, size_global: int) -> None:
+            self.index_map = DummyIndexMap(size_global)
+
+    class DummyFunctionSpace:
+        def __init__(self, size_global: int) -> None:
+            self.dofmap = DummyDofMap(size_global)
+
+    class DummyField:
+        def __init__(self, refinement: int) -> None:
+            self.refinement = refinement
+            self.function_space = DummyFunctionSpace(100 + refinement)
+            self.x = SimpleNamespace(array=np.array([float(refinement)], dtype=float))
+
+    class DummyStarResult:
+        value = 0.25
+        epsilon_threshold = 1.0e-12
+
+        def as_dict(self, prefix="linearized_sigma_min_star"):
+            return {
+                prefix: self.value,
+                f"{prefix}_method": "dense_svd",
+                f"{prefix}_epsilon_threshold": self.epsilon_threshold,
+            }
+
+    class DummySolver:
+        def __init__(self, refinement: int, record_sigma: bool) -> None:
+            self.refinement = refinement
+            self.h = 0.5 ** refinement
+            self.V_Ug = DummyFunctionSpace(200 + refinement)
+            self.Eg_mixed = 0.0
+            self.El_mixed = 0.0
+            self.Eg_mixed_bot = 0.0
+            self.iteration_history = [{}, {}]
+            if record_sigma:
+                self.linearized_sigma_min_results = [
+                    {
+                        "linearized_sigma_min": 0.3,
+                        "linearized_sigma_min_method": "dense_svd",
+                        "linearized_sigma_min_epsilon_threshold": 1.0e-12,
+                        "linearized_sigma_min_role": "newton_iterate",
+                    },
+                    {
+                        "linearized_sigma_min": 0.25,
+                        "linearized_sigma_min_method": "dense_svd",
+                        "linearized_sigma_min_epsilon_threshold": 1.0e-12,
+                        "linearized_sigma_min_role": "converged",
+                    },
+                ]
+                self.linearized_sigma_min_star_result = DummyStarResult()
+            else:
+                self.linearized_sigma_min_results = []
+                self.linearized_sigma_min_star_result = None
+
+        def get_mass_balance_error_mixed(self, Ul, Ug, P) -> None:
+            del Ul, Ug, P
+
+    solve_calls: list[tuple[int, bool]] = []
+
+    def fake_solve_level(
+        *,
+        refinement: int,
+        N: int,
+        k: int,
+        varphi: float,
+        initial_guess=None,
+        sigma_min_diagnostics=False,
+        **_unused,
+    ):
+        del N, k, varphi, initial_guess
+        solve_calls.append((refinement, sigma_min_diagnostics))
+        solver = DummySolver(refinement, record_sigma=sigma_min_diagnostics)
+        solution = tuple(DummyField(refinement) for _ in range(7))
+        return solver, solution
+
+    monkeypatch.setattr(module, "SIMULATION_DIR", tmp_path)
+    monkeypatch.setattr(module, "_solve_level", fake_solve_level)
+    monkeypatch.setattr(module, "Function", DummyFunction)
+    monkeypatch.setattr(module, "error_L2_refined", lambda u, ref: 0.0)
+    monkeypatch.setattr(module, "error_H1_refined", lambda u, ref: 0.0)
+
+    rows, sigma_rows = module.build_convergence_rows(
+        N=8,
+        k=1,
+        varphi=0.1,
+        refinement_min=3,
+        refinement_max=5,
+        sigma_min_diagnostics=True,
+        sigma_min_refinement_max=4,
+        sigma_run_label="test",
+    )
+
+    assert [call[1] for call in solve_calls] == [True, True, False]
+    assert [row["refinement"] for row in rows] == [3, 4]
+    assert [row["r"] for row in sigma_rows] == [3, 4]
+    assert sigma_rows[0]["min_k_sigma_min"] == pytest.approx(0.25)
+    assert sigma_rows[0]["sigma_min_star"] == pytest.approx(0.25)
+    assert len(list(tmp_path.glob("sigma-min-trace-*.csv"))) == 2

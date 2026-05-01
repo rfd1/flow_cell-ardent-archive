@@ -32,6 +32,7 @@ from flowcell.van_genuchten_m import (
     VGM_Expressions, lm_l_below_cut, lm_g_below_cut, p_c_prime_below_cut,
     lm_l_prime_below_cut, negative_lmlpcp_p_below_cut)
 from flowcell.kirchhoff_transform import KirchhoffTransform
+from flowcell.linear_algebra import SigmaMinResult, compute_sigma_min
 from flowcell.solver_diagnostics import IterationControls, OutletObservables
 
 
@@ -48,6 +49,10 @@ DEFAULT_THETA_INITIAL = 1.0
 DEFAULT_THETA_INCREMENT = 0.0
 DEFAULT_MU_MIN = 0.0
 DEFAULT_NU_MIN = 0.0
+DEFAULT_SIGMA_MIN_DENSE_MAX_DOFS = 2048
+DEFAULT_SIGMA_MIN_DENSE_MAX_BYTES = 256 * 1024**2
+DEFAULT_SIGMA_MIN_TOL = 1.0e-10
+DEFAULT_SIGMA_MIN_MAX_IT = 1000
 ADAPTIVE_OUTLET_REGULARIZATION_MAX_STAGES = 12
 ADAPTIVE_OUTLET_REGULARIZATION_STAGE_MAX_IT = 25
 ADAPTIVE_OUTLET_REGULARIZATION_CLEANUP_MAX_IT = 80
@@ -162,6 +167,12 @@ class FlowCell:
                  theta_fixed: float | None = None,
                  mu_fixed: float | None = None,
                  nu_fixed: float | None = None,
+                 sigma_min_diagnostics: bool = False,
+                 sigma_min_method: str = "auto",
+                 sigma_min_dense_max_dofs: int = DEFAULT_SIGMA_MIN_DENSE_MAX_DOFS,
+                 sigma_min_dense_max_bytes: int = DEFAULT_SIGMA_MIN_DENSE_MAX_BYTES,
+                 sigma_min_tol: float = DEFAULT_SIGMA_MIN_TOL,
+                 sigma_min_max_it: int = DEFAULT_SIGMA_MIN_MAX_IT,
                  mesh_output_dir=None):
 
         # assert that varphi is consistent with N
@@ -254,6 +265,17 @@ class FlowCell:
         self.theta_fixed = None if theta_fixed is None else float(theta_fixed)
         self.mu_fixed = None if mu_fixed is None else float(mu_fixed)
         self.nu_fixed = None if nu_fixed is None else float(nu_fixed)
+        self.sigma_min_diagnostics = bool(sigma_min_diagnostics)
+        self.sigma_min_method = str(sigma_min_method)
+        self.sigma_min_dense_max_dofs = int(sigma_min_dense_max_dofs)
+        self.sigma_min_dense_max_bytes = int(sigma_min_dense_max_bytes)
+        self.sigma_min_tol = float(sigma_min_tol)
+        self.sigma_min_max_it = int(sigma_min_max_it)
+        self.linearized_sigma_min_results: list[dict[str, object]] = []
+        self.linearized_sigma_min_star_result: SigmaMinResult | None = None
+        self._sigma_min_capture_active = False
+        self._sigma_min_capture_role = ""
+        self._sigma_min_capture_results: list[dict[str, object]] = []
         self.outlet_regularization_shift = Constant(
             self.mesh,
             default_scalar_type(self.boundary_stabilization_delta)
@@ -387,6 +409,7 @@ class FlowCell:
         print(f"boundary_stabilization_delta = {self.boundary_stabilization_delta}")
         print(f"velocity_h1_regularization_epsilon = {self.velocity_h1_regularization_epsilon}")
         print(f"jacobian_mass_shift = {self.jacobian_mass_shift}")
+        print(f"sigma_min_diagnostics = {self.sigma_min_diagnostics}")
 
     def get_lmlbar_and_D(self, s, below_cut=False):
         coeffs = [self.one, s, s*s, s*s*s, s*s*s*s]
@@ -569,6 +592,72 @@ class FlowCell:
         if self.enable_fraction_to_boundary:
             problem.solver.setLineSearchPreCheck(self._line_search_precheck)
 
+    def _begin_sigma_min_capture(self, role: str) -> None:
+        self._sigma_min_capture_active = bool(self.sigma_min_diagnostics)
+        self._sigma_min_capture_role = role
+        self._sigma_min_capture_results = []
+
+    def _end_sigma_min_capture(self) -> list[dict[str, object]]:
+        captured = list(self._sigma_min_capture_results)
+        self._sigma_min_capture_active = False
+        self._sigma_min_capture_role = ""
+        self._sigma_min_capture_results = []
+        return captured
+
+    def _sigma_min_result_payload(self, result: SigmaMinResult, *, role: str) -> dict[str, object]:
+        payload = dict(result.as_dict())
+        payload["linearized_sigma_min_role"] = role
+        payload["linearized_sigma_min_index"] = len(self.linearized_sigma_min_results)
+        return payload
+
+    def _record_linearized_sigma_min(self, matrix, *, role: str) -> SigmaMinResult:
+        result = compute_sigma_min(
+            matrix,
+            method=self.sigma_min_method,
+            dense_max_dofs=self.sigma_min_dense_max_dofs,
+            dense_max_bytes=self.sigma_min_dense_max_bytes,
+            tol=self.sigma_min_tol,
+            max_it=self.sigma_min_max_it,
+        )
+        payload = self._sigma_min_result_payload(result, role=role)
+        self.linearized_sigma_min_results.append(payload)
+        if self._sigma_min_capture_active:
+            self._sigma_min_capture_results.append(payload)
+        if role == "converged":
+            self.linearized_sigma_min_star_result = result
+        return result
+
+    def _capture_current_solution_sigma_min(self, problem, *, role: str = "converged") -> SigmaMinResult | None:
+        if not self.sigma_min_diagnostics:
+            return None
+        spaces = [
+            self.V_P,
+            self.V_Vp,
+            self.V_Ug,
+            self.V_Pi,
+            self.V_Vpi,
+            self.V_Ul,
+            self.V_Theta,
+        ]
+        x = multiphenicsx.fem.petsc.create_vector(
+            spaces,
+            kind=PETSc.Vec.Type.MPI,
+            restriction=self.restrictions,
+        )
+        multiphenicsx.fem.petsc.assign(problem.u, x, restriction=self.restrictions)
+        self._begin_sigma_min_capture(role)
+        captured: list[dict[str, object]] = []
+        try:
+            self._assemble_regularized_jacobian(problem, None, x, problem.A, problem.P_mat)
+            captured = self._end_sigma_min_capture()
+        finally:
+            if self._sigma_min_capture_active:
+                captured = self._end_sigma_min_capture()
+            x.destroy()
+        if not captured:
+            return None
+        return self.linearized_sigma_min_star_result
+
     def _assemble_regularized_jacobian(self, problem, _snes, x, J, P_mat):
         dolfinx.la.petsc._ghost_update(
             x,
@@ -613,6 +702,12 @@ class FlowCell:
                     restriction=(self.restrictions, self.restrictions),
                 )
             P_mat.assemble()
+
+        if self._sigma_min_capture_active and problem is self.problem:
+            self._record_linearized_sigma_min(
+                J,
+                role=self._sigma_min_capture_role or "newton_iterate",
+            )
 
     def _solver_options(self, line_search_type, max_it=1):
         petsc_options = {
@@ -702,6 +797,7 @@ class FlowCell:
             self.boundary_stabilization_delta > 0.0
             or self.velocity_h1_regularization_epsilon > 0.0
             or self.jacobian_mass_shift > 0.0
+            or self.sigma_min_diagnostics
         ):
             self._configure_problem_jacobian(self.problem)
             self._configure_problem_jacobian(self.problem_newton)
@@ -1053,9 +1149,16 @@ class FlowCell:
             for i in range(len(self.problem.u)):
                 self.problem_newton.u[i].x.array[:] = self.problem.u[i].x.array[:]
 
-            self.problem.solve()
+            self._begin_sigma_min_capture("newton_iterate")
+            try:
+                self.problem.solve()
+                sigma_results = self._end_sigma_min_capture()
+            finally:
+                if self._sigma_min_capture_active:
+                    sigma_results = self._end_sigma_min_capture()
             self.problem_newton.solve()
             controls, requested = self._select_iteration_controls()
+            sigma_payload = sigma_results[-1] if sigma_results else {}
             self.iteration_history.append({
                 "iteration": count,
                 "boundary_stabilization_delta": self.boundary_stabilization_delta,
@@ -1064,6 +1167,7 @@ class FlowCell:
                 "mu": controls.mu,
                 "nu": controls.nu,
                 "linearization": "full_newton",
+                **sigma_payload,
                 **self._state_margins_from_fields(self.problem_newton.u),
             })
             count += 1
@@ -1582,6 +1686,11 @@ class FlowCell:
         # self.P_guess.interpolate(lambda x: self.P_w - x[1]*(self.P_w - self.P_atm))
         # u = self.problem.solve()
         self.iteration_history = []
+        self.linearized_sigma_min_results = []
+        self.linearized_sigma_min_star_result = None
+        self._sigma_min_capture_active = False
+        self._sigma_min_capture_role = ""
+        self._sigma_min_capture_results = []
         target_delta = float(self.boundary_stabilization_delta)
         target_epsilon = float(self.velocity_h1_regularization_epsilon)
         print(f"boundary_stabilization_delta: {target_delta:.5e}")
@@ -1594,11 +1703,14 @@ class FlowCell:
                 self.problem_newton.u,
                 initial_guess=initial_guess,
             )
-            return self._solve_with_outer_iteration()
+            solution = self._solve_with_outer_iteration()
+        else:
+            solution = self._solve_with_adaptive_outlet_regularized_newton(
+                initial_guess=initial_guess,
+            )
 
-        return self._solve_with_adaptive_outlet_regularized_newton(
-            initial_guess=initial_guess,
-        )
+        self._capture_current_solution_sigma_min(self.problem, role="converged")
+        return solution
 
     def get_mass_balance_error_mixed(self, Ul, Ug, Pg, *unused_legacy_args):
         del unused_legacy_args

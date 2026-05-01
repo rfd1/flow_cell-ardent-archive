@@ -23,11 +23,80 @@ def _mesh_output_path(
     return target_dir / f"{prefix}-{num_refinements}.xdmf"
 
 
+def _make_gmsh_uniform(N, num_refinements=0, output_dir=None):
+    # Uniform mesh on [0, 1] with 2N equal-length segments. Used for the
+    # phi=1 control where the entire domain is the active (membrane) region
+    # and the geometric ratio r = ((1-phi)/phi)**(1/N) is degenerate.
+    gmsh.initialize()
+    gdim = 2
+    mesh_comm = MPI.COMM_WORLD
+    model_rank = 0
+
+    gmsh.option.setNumber("General.Terminal", 0)
+    gmsh.model.add("Model")
+
+    markers = {}
+
+    z = 0.
+    factory = gmsh.model.geo
+    bottom_point = factory.addPoint(0., 0., z, tag=1)
+    top_point = factory.addPoint(0., 1., z, tag=2)
+
+    active_line = factory.addLine(1, 2)
+    markers['active'] = active_line
+
+    factory.synchronize()
+
+    gmsh.model.addPhysicalGroup(1, [active_line], active_line)
+    gmsh.model.setPhysicalName(1, active_line, "active")
+
+    markers['bottom'] = gmsh.model.addPhysicalGroup(0, [bottom_point])
+    markers['top'] = gmsh.model.addPhysicalGroup(0, [top_point])
+    gmsh.model.setPhysicalName(0, bottom_point, "bottom")
+    gmsh.model.setPhysicalName(0, top_point, "top")
+
+    gmsh.model.mesh.setTransfiniteCurve(active_line, 2 * N + 1, "Progression", 1.0)
+
+    gmsh.model.mesh.generate(1)
+
+    if num_refinements > 0:
+        gmsh.option.setNumber("Mesh.SubdivisionAlgorithm", 0)
+    for _ in range(num_refinements):
+        gmsh.model.mesh.refine()
+
+    types, tags, _ = gmsh.model.mesh.getElements(dim=1)
+    h = 100
+    for tag in tags:
+        qual = gmsh.model.mesh.getElementQualities(tag, qualityName="minEdge")
+        smallest_diameter, t = min(zip(qual, tag))
+        if smallest_diameter < h:
+            h = smallest_diameter
+
+    partitioner = create_cell_partitioner(GhostMode.shared_facet)
+    mesh_data = gmshio.model_to_mesh(
+        gmsh.model, mesh_comm, model_rank, gdim=gdim, partitioner=partitioner
+    )
+    gmsh.finalize()
+
+    mesh_file = _mesh_output_path("unstructured-mesh-uniform", num_refinements, output_dir)
+    with XDMFFile(mesh_data.mesh.comm, str(mesh_file), 'w') as file:
+        file.write_mesh(mesh_data.mesh)
+
+    return (mesh_data.mesh, mesh_data.cell_tags, mesh_data.facet_tags, markers, h)
+
+
 def make_gmsh_unstructured(N, phi, num_refinements=0, r=None, output_dir=None):
     # N is the number of elements in the active layer along the y-direction
     # N2 is the number of elements in the inactive layer along the y-direction
-    assert 0.0 < phi < 0.5, "phi must be in (0, 0.5)"
+    assert 0.0 < phi <= 1.0, "phi must be in (0, 1]"
     del r
+    if phi == 1.0:
+        return _make_gmsh_uniform(
+            N=N,
+            num_refinements=num_refinements,
+            output_dir=output_dir,
+        )
+    assert phi < 0.5, "phi must be in (0, 0.5) for the geometric mesh"
     r = ((1.0 - phi) / phi) ** (1.0 / N)
 
     gmsh.initialize()

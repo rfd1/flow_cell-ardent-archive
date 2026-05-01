@@ -112,8 +112,16 @@ def test_build_manuscript_plots_writes_figures_and_diagnostics(monkeypatch, tmp_
     )
     diagnostics = pd.read_csv(diagnostics_path)
     assert set(diagnostics["field"]) == {"P", "Pi", "Vp", "Vpi", "Ug", "Ul", "dUg", "dUl", "E_Ugbot"}
-    assert diagnostics["fit_displayed"].all()
-    assert (~diagnostics["precision_limited"]).all()
+    # The liquid-gradient adjacent-level diagnostic for dUl ((N^W)') is
+    # intentionally suppressed because the continuous solution has
+    # (N^W)' == 0 by mass conservation and the differences sit on the
+    # cancellation floor. Every other primary field should still be fit.
+    primary = diagnostics[diagnostics["field"] != "dUl"]
+    suppressed = diagnostics[diagnostics["field"] == "dUl"]
+    assert primary["fit_displayed"].all()
+    assert (~primary["precision_limited"]).all()
+    assert not suppressed["fit_displayed"].any()
+    assert (suppressed["precision_limit_reason"] == "slope_suppressed").all()
 
 
 def test_build_manuscript_plots_rejects_incomplete_ladder(monkeypatch, tmp_path) -> None:

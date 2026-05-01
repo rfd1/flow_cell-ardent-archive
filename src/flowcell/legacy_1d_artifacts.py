@@ -53,6 +53,17 @@ def convergence_suffix(
     return "" if not parts else "-" + "-".join(parts)
 
 
+def mesh_kind_for_varphi(varphi: float) -> str:
+    """Mesh-kind token used in legacy 1D filenames.
+
+    The geometric ratio in :func:`make_gmsh_unstructured` is degenerate at
+    ``phi == 1``, where the mesh constructor falls back to a uniform mesh.
+    Reflect that distinction in the artifact filenames so the two studies
+    do not collide on disk.
+    """
+    return "uniform" if varphi == 1.0 else "unstructured"
+
+
 def convergence_csv_name(
     *,
     varphi: float,
@@ -61,6 +72,7 @@ def convergence_csv_name(
     refinement_min: int,
     refinement_max: int,
     error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
+    mesh_kind: str | None = None,
 ) -> str:
     suffix = convergence_suffix(
         N=N,
@@ -68,7 +80,8 @@ def convergence_csv_name(
         refinement_max=refinement_max,
         error_mode=error_mode,
     )
-    return f"output-flowcell-phi={varphi:0.2f}-k={k}-unstructured{suffix}.csv"
+    kind = mesh_kind_for_varphi(varphi) if mesh_kind is None else mesh_kind
+    return f"output-flowcell-phi={varphi:0.2f}-k={k}-{kind}{suffix}.csv"
 
 
 def convergence_plot_name(
@@ -79,6 +92,7 @@ def convergence_plot_name(
     refinement_min: int,
     refinement_max: int,
     error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
+    mesh_kind: str | None = None,
 ) -> str:
     suffix = convergence_suffix(
         N=N,
@@ -86,7 +100,9 @@ def convergence_plot_name(
         refinement_max=refinement_max,
         error_mode=error_mode,
     )
-    return f"convergence-flow-cell-varphi{varphi:0.2f}-k={k}-all{suffix}.png"
+    kind = mesh_kind_for_varphi(varphi) if mesh_kind is None else mesh_kind
+    kind_token = "" if kind == "unstructured" else f"-{kind}"
+    return f"convergence-flow-cell-varphi{varphi:0.2f}-k={k}-all{kind_token}{suffix}.png"
 
 
 def convergence_bottom_velocity_name(
@@ -97,6 +113,7 @@ def convergence_bottom_velocity_name(
     refinement_min: int,
     refinement_max: int,
     error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
+    mesh_kind: str | None = None,
 ) -> str:
     suffix = convergence_suffix(
         N=N,
@@ -104,7 +121,8 @@ def convergence_bottom_velocity_name(
         refinement_max=refinement_max,
         error_mode=error_mode,
     )
-    return f"output-flowcell-phi={varphi:0.2f}-k={k}-unstructured{suffix}-velocity-bottom.png"
+    kind = mesh_kind_for_varphi(varphi) if mesh_kind is None else mesh_kind
+    return f"output-flowcell-phi={varphi:0.2f}-k={k}-{kind}{suffix}-velocity-bottom.png"
 
 
 def convergence_fit_diagnostics_name(
@@ -115,6 +133,7 @@ def convergence_fit_diagnostics_name(
     refinement_min: int,
     refinement_max: int,
     error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
+    mesh_kind: str | None = None,
 ) -> str:
     suffix = convergence_suffix(
         N=N,
@@ -122,7 +141,8 @@ def convergence_fit_diagnostics_name(
         refinement_max=refinement_max,
         error_mode=error_mode,
     )
-    return f"output-flowcell-phi={varphi:0.2f}-k={k}-unstructured{suffix}-fit-diagnostics.csv"
+    kind = mesh_kind_for_varphi(varphi) if mesh_kind is None else mesh_kind
+    return f"output-flowcell-phi={varphi:0.2f}-k={k}-{kind}{suffix}-fit-diagnostics.csv"
 
 
 def diagnostics_suffix(*, N: int, varphi: float, num_refinements: int) -> str:

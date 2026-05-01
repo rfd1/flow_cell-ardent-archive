@@ -1,6 +1,7 @@
 """Run convergence studies for the lightweight PETSc 1D solver."""
 
 import argparse
+import csv
 import os
 import subprocess
 import sys
@@ -12,7 +13,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from flowcell._legacy import warn_legacy_script
-from flowcell.flow_cell_petsc import FlowCellPETSc1D, Parameters, _lagrange_basis
+from flowcell.flow_cell_petsc import FlowCellPETSc1D, NONLINEAR_METHODS, Parameters, _lagrange_basis
 from flowcell.plot_convergence import compute_rate_and_plot
 from flowcell.paths import FIGURE_ARTIFACTS_DIR, SIMULATION_ARTIFACTS_DIR, ensure_dir
 
@@ -34,6 +35,13 @@ FIGURE_DIR = ensure_dir(FIGURE_ARTIFACTS_DIR)
 BOUNDARY_STABILIZATION_DELTA = float(
     os.environ.get("FLOW_CELL_BOUNDARY_STABILIZATION_DELTA", "1.0e-4")
 )
+
+
+def _method_suffix(nonlinear_method: str, *, lambda_g_b: float = -0.1) -> str:
+    suffix = f"-method={nonlinear_method}"
+    if not np.isclose(lambda_g_b, -0.1):
+        suffix += f"-lambda-g-b={lambda_g_b:g}"
+    return suffix
 
 
 def _parse_ks(value: str) -> tuple[int, ...]:
@@ -227,7 +235,7 @@ def plot_solution_arrays(
     plt.close(fig)
 
     oms = 1.0 - s_sorted
-    b = -0.1
+    b = solver._lambda_g_b
     lmg = (1.0 + b) * oms / (1.0 + b * oms)
     fig, ax = plt.subplots(figsize=(5.0, 5.0))
     ax.plot(coords, lmg, "o--", label="Liquid Mobility Gas")
@@ -248,6 +256,10 @@ def _make_solver(
     boundary_stabilization_delta: float,
     velocity_h1_regularization_epsilon: float,
     jacobian_mass_shift: float,
+    nonlinear_method: str,
+    lambda_g_b: float,
+    sigma_min_diagnostics: bool,
+    sigma_min_max_dofs: int,
     max_dense_gb: float,
     kwargs: dict,
 ) -> FlowCellPETSc1D:
@@ -260,6 +272,10 @@ def _make_solver(
         boundary_stabilization_delta=boundary_stabilization_delta,
         velocity_h1_regularization_epsilon=velocity_h1_regularization_epsilon,
         jacobian_mass_shift=jacobian_mass_shift,
+        nonlinear_method=nonlinear_method,
+        lambda_g_b=lambda_g_b,
+        sigma_min_diagnostics=sigma_min_diagnostics,
+        sigma_min_max_dofs=sigma_min_max_dofs,
         **kwargs,
     )
     dense_gb = _dense_jacobian_gb(solver.num_dofs)
@@ -274,6 +290,110 @@ def _make_solver(
     return solver
 
 
+def _write_iteration_history(
+    solver: FlowCellPETSc1D,
+    *,
+    k: int,
+    varphi: float,
+    num_refinements: int,
+    nonlinear_method: str,
+    lambda_g_b: float,
+    role: str,
+) -> None:
+    rows = [dict(row) for row in solver.iteration_history]
+    if not rows:
+        return
+    for row in rows:
+        row["k"] = k
+        row["varphi"] = varphi
+        row["num_refinements"] = num_refinements
+        row["role"] = role
+        row.setdefault("nonlinear_method", nonlinear_method)
+        row.setdefault("lambda_g_b", lambda_g_b)
+    fieldnames = sorted({key for row in rows for key in row})
+    output = (
+        SIMULATION_DIR
+        / (
+            f"flowcell-petsc-iteration-history-phi={varphi:3.2f}-k={k}"
+            f"-ref={num_refinements}{_method_suffix(nonlinear_method, lambda_g_b=lambda_g_b)}-{role}.csv"
+        )
+    )
+    with open(output, "w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def _last_history_residual(solver: FlowCellPETSc1D) -> float:
+    if solver.iteration_history:
+        final = solver.iteration_history[-1]
+        if "fnorm_after" in final:
+            return float(final["fnorm_after"])
+        if "fnorm" in final:
+            return float(final["fnorm"])
+    return float("nan")
+
+
+def _history_sigma_values(solver: FlowCellPETSc1D) -> list[float]:
+    values = []
+    for row in solver.iteration_history:
+        value = row.get("linearized_sigma_min", float("nan"))
+        try:
+            sigma_min = float(value)
+        except (TypeError, ValueError):
+            continue
+        if np.isfinite(sigma_min):
+            values.append(sigma_min)
+    return values
+
+
+def _write_level_diagnostics(
+    solver: FlowCellPETSc1D,
+    *,
+    k: int,
+    varphi: float,
+    num_refinements: int,
+    nonlinear_method: str,
+    lambda_g_b: float,
+    role: str,
+    status: str,
+    error: str = "",
+) -> None:
+    sigma_values = _history_sigma_values(solver)
+    row = {
+        "k": k,
+        "varphi": varphi,
+        "num_refinements": num_refinements,
+        "role": role,
+        "nonlinear_method": nonlinear_method,
+        "lambda_g_b": lambda_g_b,
+        "status": status,
+        "error": error,
+        "final_residual": _last_history_residual(solver),
+        "iteration_count": len(solver.iteration_history),
+        "adaptive_iteration_count": len(solver.adaptive_iteration_history),
+        "linearized_sigma_min_final": sigma_values[-1] if sigma_values else float("nan"),
+        "linearized_sigma_min_min": min(sigma_values) if sigma_values else float("nan"),
+        "ug_out": solver.Ug_out,
+        "ul_out": solver.Ul_out,
+        "s_out": solver.s_out,
+        "eg_mixed": solver.Eg_mixed,
+        "el_mixed": solver.El_mixed,
+        "eg_mixed_bot": solver.Eg_mixed_bot,
+    }
+    output = (
+        SIMULATION_DIR
+        / (
+            f"flowcell-petsc-solve-diagnostics-phi={varphi:3.2f}-k={k}"
+            f"-ref={num_refinements}{_method_suffix(nonlinear_method, lambda_g_b=lambda_g_b)}-{role}.csv"
+        )
+    )
+    with open(output, "w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(row))
+        writer.writeheader()
+        writer.writerow(row)
+
+
 def make_errors_unstructured(
     *,
     N: int,
@@ -285,6 +405,10 @@ def make_errors_unstructured(
     boundary_stabilization_delta: float,
     velocity_h1_regularization_epsilon: float,
     jacobian_mass_shift: float,
+    nonlinear_method: str,
+    lambda_g_b: float,
+    sigma_min_diagnostics: bool,
+    sigma_min_max_dofs: int,
     max_dense_gb: float,
     kwargs: dict,
 ):
@@ -297,12 +421,69 @@ def make_errors_unstructured(
         boundary_stabilization_delta=boundary_stabilization_delta,
         velocity_h1_regularization_epsilon=velocity_h1_regularization_epsilon,
         jacobian_mass_shift=jacobian_mass_shift,
+        nonlinear_method=nonlinear_method,
+        lambda_g_b=lambda_g_b,
+        sigma_min_diagnostics=sigma_min_diagnostics,
+        sigma_min_max_dofs=sigma_min_max_dofs,
         max_dense_gb=max_dense_gb,
         kwargs=kwargs,
     )
     refined_solver.print_dimensionless_parameters()
-    P_r, Vg_r, Ug_r, s_r, Vs_r, Ul_r, T_r = refined_solver.solve_iteratively()
-    plot_solution_arrays(refined_solver, P_r, Vg_r, Ug_r, s_r, Vs_r, Ul_r)
+    try:
+        P_r, Vg_r, Ug_r, s_r, Vs_r, Ul_r, T_r = refined_solver.solve_iteratively()
+    except Exception as exc:
+        _write_iteration_history(
+            refined_solver,
+            k=k,
+            varphi=varphi,
+            num_refinements=num_refinements_max,
+            nonlinear_method=nonlinear_method,
+            lambda_g_b=lambda_g_b,
+            role="reference",
+        )
+        _write_level_diagnostics(
+            refined_solver,
+            k=k,
+            varphi=varphi,
+            num_refinements=num_refinements_max,
+            nonlinear_method=nonlinear_method,
+            lambda_g_b=lambda_g_b,
+            role="reference",
+            status="failure",
+            error=str(exc),
+        )
+        raise
+    refined_observables = refined_solver.outlet_observables()
+    del refined_observables
+    _write_iteration_history(
+        refined_solver,
+        k=k,
+        varphi=varphi,
+        num_refinements=num_refinements_max,
+        nonlinear_method=nonlinear_method,
+        lambda_g_b=lambda_g_b,
+        role="reference",
+    )
+    _write_level_diagnostics(
+        refined_solver,
+        k=k,
+        varphi=varphi,
+        num_refinements=num_refinements_max,
+        nonlinear_method=nonlinear_method,
+        lambda_g_b=lambda_g_b,
+        role="reference",
+        status="success",
+    )
+    plot_solution_arrays(
+        refined_solver,
+        P_r,
+        Vg_r,
+        Ug_r,
+        s_r,
+        Vs_r,
+        Ul_r,
+        prefix=f"solution-petsc{_method_suffix(nonlinear_method, lambda_g_b=lambda_g_b)}",
+    )
 
     num_rows = num_refinements_max - num_refinements_min
     E_P = np.zeros(num_rows, dtype=float)
@@ -331,12 +512,58 @@ def make_errors_unstructured(
             boundary_stabilization_delta=boundary_stabilization_delta,
             velocity_h1_regularization_epsilon=velocity_h1_regularization_epsilon,
             jacobian_mass_shift=jacobian_mass_shift,
+            nonlinear_method=nonlinear_method,
+            lambda_g_b=lambda_g_b,
+            sigma_min_diagnostics=sigma_min_diagnostics,
+            sigma_min_max_dofs=sigma_min_max_dofs,
             max_dense_gb=max_dense_gb,
             kwargs=kwargs,
         )
-        P, Vg, Ug, s, Vs, Ul, T = solver.solve_iteratively()
+        try:
+            P, Vg, Ug, s, Vs, Ul, T = solver.solve_iteratively()
+        except Exception as exc:
+            _write_iteration_history(
+                solver,
+                k=k,
+                varphi=varphi,
+                num_refinements=i,
+                nonlinear_method=nonlinear_method,
+                lambda_g_b=lambda_g_b,
+                role="level",
+            )
+            _write_level_diagnostics(
+                solver,
+                k=k,
+                varphi=varphi,
+                num_refinements=i,
+                nonlinear_method=nonlinear_method,
+                lambda_g_b=lambda_g_b,
+                role="level",
+                status="failure",
+                error=str(exc),
+            )
+            raise
+        _write_iteration_history(
+            solver,
+            k=k,
+            varphi=varphi,
+            num_refinements=i,
+            nonlinear_method=nonlinear_method,
+            lambda_g_b=lambda_g_b,
+            role="level",
+        )
         row = i - num_refinements_min
         observables = solver.outlet_observables()
+        _write_level_diagnostics(
+            solver,
+            k=k,
+            varphi=varphi,
+            num_refinements=i,
+            nonlinear_method=nonlinear_method,
+            lambda_g_b=lambda_g_b,
+            role="level",
+            status="success",
+        )
 
         E_MBG[row] = observables.eg_mixed
         E_MBL[row] = observables.el_mixed
@@ -385,6 +612,10 @@ def run_degree(
     boundary_stabilization_delta: float,
     velocity_h1_regularization_epsilon: float,
     jacobian_mass_shift: float,
+    nonlinear_method: str,
+    lambda_g_b: float,
+    sigma_min_diagnostics: bool,
+    sigma_min_max_dofs: int,
     max_dense_gb: float,
     kwargs: dict,
 ) -> None:
@@ -414,11 +645,21 @@ def run_degree(
         boundary_stabilization_delta=boundary_stabilization_delta,
         velocity_h1_regularization_epsilon=velocity_h1_regularization_epsilon,
         jacobian_mass_shift=jacobian_mass_shift,
+        nonlinear_method=nonlinear_method,
+        lambda_g_b=lambda_g_b,
+        sigma_min_diagnostics=sigma_min_diagnostics,
+        sigma_min_max_dofs=sigma_min_max_dofs,
         max_dense_gb=max_dense_gb,
         kwargs=kwargs,
     )
 
-    output_file = SIMULATION_DIR / f"output-flowcell-petsc-phi={varphi:3.2f}-k={k}-unstructured.csv"
+    output_file = (
+        SIMULATION_DIR
+        / (
+            f"output-flowcell-petsc-phi={varphi:3.2f}-k={k}-unstructured"
+            f"{_method_suffix(nonlinear_method, lambda_g_b=lambda_g_b)}.csv"
+        )
+    )
     with open(output_file, "w") as f:
         f.write("refinement,h-min,P,Vg,Ug,dUg,s,Vs,Ul,dUl,Nv,E_MBG,E_MBL,E_Ugbot,Ul_norm\n")
         for i in range(len(hs)):
@@ -461,7 +702,8 @@ def run_degree(
         ax.set_ylabel("Error")
         fig.subplots_adjust(left=0.18)
         filename = (
-            f"convergence-flow-cell-petsc-varphi{varphi:3.2f}-k={k}-{name}.png"
+            f"convergence-flow-cell-petsc-varphi{varphi:3.2f}-k={k}-{name}"
+            f"{_method_suffix(nonlinear_method, lambda_g_b=lambda_g_b)}.png"
         )
         fig.savefig(FIGURE_DIR / filename, dpi=300, transparent=True)
         plt.close(fig)
@@ -508,6 +750,29 @@ def main() -> None:
         help="Jacobian-only Q-block mass shift used as a globalization aid.",
     )
     parser.add_argument(
+        "--nonlinear-method",
+        choices=NONLINEAR_METHODS,
+        default="newton",
+        help="Nonlinear solve method for the hand-assembled PETSc 1D prototype.",
+    )
+    parser.add_argument(
+        "--lambda-g-b",
+        type=float,
+        default=-0.1,
+        help="Curvature parameter b in the relative gas mobility law.",
+    )
+    parser.add_argument(
+        "--no-sigma-min-diagnostics",
+        action="store_true",
+        help="Disable smallest-singular-value diagnostics for dense linearized matrices.",
+    )
+    parser.add_argument(
+        "--sigma-min-max-dofs",
+        type=int,
+        default=768,
+        help="Only compute sigma-min diagnostics when the dense system has at most this many DOFs.",
+    )
+    parser.add_argument(
         "--max-dense-gb",
         type=float,
         default=2.0,
@@ -540,6 +805,10 @@ def main() -> None:
         f"{args.velocity_h1_regularization_epsilon:.5e}"
     )
     print(f"jacobian_mass_shift = {args.jacobian_mass_shift:.5e}")
+    print(f"nonlinear_method = {args.nonlinear_method}")
+    print(f"lambda_g_b = {args.lambda_g_b:.5e}")
+    print(f"sigma_min_diagnostics = {not args.no_sigma_min_diagnostics}")
+    print(f"sigma_min_max_dofs = {args.sigma_min_max_dofs}")
     for k in ks:
         run_degree(
             N=args.N,
@@ -551,6 +820,10 @@ def main() -> None:
             boundary_stabilization_delta=args.boundary_stabilization_delta,
             velocity_h1_regularization_epsilon=args.velocity_h1_regularization_epsilon,
             jacobian_mass_shift=args.jacobian_mass_shift,
+            nonlinear_method=args.nonlinear_method,
+            lambda_g_b=args.lambda_g_b,
+            sigma_min_diagnostics=not args.no_sigma_min_diagnostics,
+            sigma_min_max_dofs=args.sigma_min_max_dofs,
             max_dense_gb=args.max_dense_gb,
             kwargs=kwargs,
         )
@@ -563,9 +836,15 @@ def main() -> None:
             sys.executable,
             os.path.join(PROJECT_ROOT, "scripts", "plot_flowcell.py"),
             "--file-template",
-            f"output-flowcell-petsc-phi={args.varphi:3.2f}-k={{k}}-unstructured.csv",
+            (
+                f"output-flowcell-petsc-phi={args.varphi:3.2f}-k={{k}}-unstructured"
+                f"{_method_suffix(args.nonlinear_method, lambda_g_b=args.lambda_g_b)}.csv"
+            ),
             "--output-template",
-            f"convergence-flow-cell-petsc-varphi{args.varphi:3.2f}-k={{k}}-all.png",
+            (
+                f"convergence-flow-cell-petsc-varphi{args.varphi:3.2f}-k={{k}}-all"
+                f"{_method_suffix(args.nonlinear_method, lambda_g_b=args.lambda_g_b)}.png"
+            ),
             "--ks",
             args.ks,
         ],

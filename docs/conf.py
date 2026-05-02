@@ -8,9 +8,12 @@ from pathlib import Path
 
 DOCS_SOURCE = Path(__file__).resolve().parent
 PROJECT_ROOT = DOCS_SOURCE.parents[0]
-SRC_ROOT = PROJECT_ROOT / "src"
+SRC_ROOTS = (
+    PROJECT_ROOT / "papers" / "flow-cell-1d" / "src",
+    PROJECT_ROOT / "papers" / "flow-cell-2d" / "src",
+)
 
-for path in (PROJECT_ROOT, SRC_ROOT):
+for path in (PROJECT_ROOT, *SRC_ROOTS):
     path_str = str(path)
     if path_str not in sys.path:
         sys.path.insert(0, path_str)

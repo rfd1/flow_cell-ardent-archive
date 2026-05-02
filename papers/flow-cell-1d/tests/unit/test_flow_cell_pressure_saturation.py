@@ -1,0 +1,126 @@
+"""Smoke tests for the pressure-saturation (P, s) variational branch."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("gmsh")
+pytest.importorskip("multiphenicsx")
+pytest.importorskip("petsc4py")
+
+SRC_DIR = Path(__file__).resolve().parents[2] / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from flowcell_1d.flow_cell import FlowCell, Parameters
+
+
+def _make_solver(*, formulation: str, gas_mobility: str) -> FlowCell:
+    params = Parameters()
+    params.scale()
+    return FlowCell(
+        N=4,
+        k=1,
+        varphi=0.10,
+        structured=False,
+        num_refinements=0,
+        formulation=formulation,
+        gas_mobility=gas_mobility,
+        **params.make_kwargs(),
+    )
+
+
+def test_constructor_validates_formulation() -> None:
+    params = Parameters()
+    params.scale()
+    with pytest.raises(ValueError, match="formulation"):
+        FlowCell(N=4, k=1, varphi=0.10, formulation="bogus", **params.make_kwargs())
+
+
+def test_constructor_validates_gas_mobility() -> None:
+    params = Parameters()
+    params.scale()
+    with pytest.raises(ValueError, match="gas_mobility"):
+        FlowCell(N=4, k=1, varphi=0.10, gas_mobility="bogus", **params.make_kwargs())
+
+
+def _space_family_degree_discontinuity(space) -> tuple[str, int, bool]:
+    element = space.ufl_element()
+    return str(element.family_name), int(element.degree), bool(element.discontinuous)
+
+
+def test_active_1d_spaces_match_manuscript_pairing() -> None:
+    params = Parameters()
+    params.scale()
+    solver = FlowCell(N=4, k=3, varphi=0.10, **params.make_kwargs())
+
+    pressure_family, pressure_degree, pressure_discontinuous = (
+        _space_family_degree_discontinuity(solver.V_P)
+    )
+    pi_family, pi_degree, pi_discontinuous = _space_family_degree_discontinuity(solver.V_Pi)
+    vp_family, vp_degree, vp_discontinuous = _space_family_degree_discontinuity(solver.V_Vp)
+    vpi_family, vpi_degree, vpi_discontinuous = _space_family_degree_discontinuity(solver.V_Vpi)
+    ug_family, ug_degree, ug_discontinuous = _space_family_degree_discontinuity(solver.V_Ug)
+    ul_family, ul_degree, ul_discontinuous = _space_family_degree_discontinuity(solver.V_Ul)
+
+    assert pressure_family == "P"
+    assert pressure_discontinuous
+    assert pressure_degree == 2
+    assert pi_family == "P"
+    assert pi_discontinuous
+    assert pi_degree == 2
+    assert vp_family == "P"
+    assert vp_discontinuous
+    assert vp_degree == 3
+    assert vpi_family == "P"
+    assert vpi_discontinuous
+    assert vpi_degree == 3
+    assert ug_family == "P"
+    assert not ug_discontinuous
+    assert ug_degree == 3
+    assert ul_family == "P"
+    assert not ul_discontinuous
+    assert ul_degree == 3
+    assert solver.V_Vg is solver.V_Vp
+    assert solver.V_Vs is solver.V_Vpi
+
+
+def test_pressure_saturation_residual_has_seven_blocks() -> None:
+    solver = _make_solver(formulation="pressure-saturation", gas_mobility="corey")
+    F, u = solver.express_in_variational_form()
+    assert len(F) == 7
+    assert len(u) == 7
+
+
+def test_pressure_saturation_recover_helpers_are_identity() -> None:
+    import numpy as np
+
+    solver = _make_solver(formulation="pressure-saturation", gas_mobility="corey")
+    s_values = np.array([0.1, 0.5, 0.9])
+    P_values = np.array([0.2, 0.2, 0.2])
+    recovered = solver._recover_saturation_numeric(P_values, s_values)
+    assert np.allclose(recovered, s_values)
+    trace = solver._recover_trace_saturation_numeric(np.array([0.7]))
+    assert np.allclose(trace, [0.7])
+
+
+@pytest.mark.parametrize(
+    "formulation,gas_mobility",
+    [
+        ("kirchhoff", "corey"),
+        ("kirchhoff", "vgm"),
+        ("pressure-saturation", "corey"),
+        ("pressure-saturation", "vgm"),
+    ],
+)
+def test_solver_converges_at_minimal_mesh(formulation: str, gas_mobility: str) -> None:
+    solver = _make_solver(formulation=formulation, gas_mobility=gas_mobility)
+    solver.assemble()
+    solution = solver.solve_iteratively()
+    obs = solver.outlet_observables(solution)
+    assert 0.0 < obs.s_out <= 1.0
+    assert obs.ug_out > 0.0
+    assert obs.ul_out > 0.0

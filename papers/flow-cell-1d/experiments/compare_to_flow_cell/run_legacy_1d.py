@@ -1,0 +1,180 @@
+"""Drive the active 1D compare-to-measurement sweep."""
+
+from __future__ import annotations
+
+import argparse
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
+import json
+import os
+from pathlib import Path
+import sys
+
+import numpy as np
+import pandas as pd
+from petsc4py import PETSc
+
+
+PETSc.Sys.pushErrorHandler("python")
+
+BASE_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = BASE_DIR.parents[2]
+SRC_DIR = PROJECT_ROOT / "src"
+DATA_DIR = PROJECT_ROOT / "data" / "compare_to_flow_cell"
+
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from flowcell_1d.flow_cell import FlowCell, Parameters
+from flowcell_1d.legacy_1d_artifacts import fit_filename, results_filename
+from flowcell_1d.paths import SIMULATION_ARTIFACTS_DIR, ensure_dir
+
+
+OUTPUT_DIR = ensure_dir(SIMULATION_ARTIFACTS_DIR / "flow-cell-1d" / "compare_to_flow_cell")
+DEFAULT_K_YY_SCALE = 0.76262665
+DEFAULT_PI_SCALE = 0.76627054
+DEFAULT_OUTLET_REGULARIZATION = 1.0e-4
+
+
+@contextmanager
+def _quiet_solver_output():
+    with open(os.devnull, "w", encoding="utf-8") as sink:
+        with redirect_stdout(sink), redirect_stderr(sink):
+            yield
+
+
+def _load_scales(*, fit_file: Path, use_default_scales: bool) -> tuple[float, float, bool]:
+    if fit_file.exists():
+        payload = json.loads(fit_file.read_text())
+        return float(payload["k_yy_scale"]), float(payload["pi_scale"]), False
+    if use_default_scales:
+        return DEFAULT_K_YY_SCALE, DEFAULT_PI_SCALE, True
+    raise FileNotFoundError(
+        f"Missing fit file {fit_file}. Run fit_legacy_1d_results.py first, "
+        "or pass --use-default-scales to use the preserved historical fallback scales."
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--file", type=Path, default=DATA_DIR / "sept3_conditions.csv", help="Experimental conditions CSV.")
+    parser.add_argument("--num-points", type=int, default=10, help="Number of simulated pressure-drop samples.")
+    parser.add_argument("--k", type=int, default=3, help="Polynomial degree.")
+    parser.add_argument("--varphi", type=float, default=0.10, help="Membrane-active fraction.")
+    parser.add_argument("--num-refinements", type=int, default=4, help="Refinement level for the legacy solver.")
+    parser.add_argument(
+        "--use-default-scales",
+        action="store_true",
+        help="Use the preserved historical fallback scales when no matching fit JSON is present.",
+    )
+    parser.add_argument(
+        "--gas-mobility",
+        choices=("corey", "vgm"),
+        default="corey",
+        help="Gas-mobility model used for the simulated outlet flow rates.",
+    )
+    parser.add_argument(
+        "--fit-file",
+        type=Path,
+        default=None,
+        help="Optional override for the fit JSON containing k_yy_scale and pi_scale.",
+    )
+    parser.add_argument(
+        "--results-file",
+        type=Path,
+        default=None,
+        help="Optional override for the simulation results CSV path.",
+    )
+    args = parser.parse_args()
+
+    base_fit_name = fit_filename(
+        k=args.k,
+        varphi=args.varphi,
+        num_refinements=args.num_refinements,
+    )
+    if args.gas_mobility == "vgm":
+        stem, ext = base_fit_name.rsplit(".", 1)
+        base_fit_name = f"{stem}-vgm.{ext}"
+    fit_file = args.fit_file if args.fit_file is not None else OUTPUT_DIR / base_fit_name
+    print(f"Reading input parameters from {fit_file}")
+    k_yy_scale, pi_scale, used_default_scales = _load_scales(
+        fit_file=fit_file,
+        use_default_scales=args.use_default_scales,
+    )
+    if args.results_file is not None:
+        results_file = args.results_file
+    else:
+        base_results_name = results_filename(
+            k=args.k,
+            varphi=args.varphi,
+            num_refinements=args.num_refinements,
+            num_points=args.num_points,
+            conditions_file=args.file,
+            used_default_scales=used_default_scales,
+        )
+        if args.gas_mobility == "vgm":
+            stem, ext = base_results_name.rsplit(".", 1)
+            base_results_name = f"{stem}-vgm.{ext}"
+        results_file = OUTPUT_DIR / base_results_name
+    df = pd.read_csv(args.file)
+    p_fin = df["Pfin (psig)"][0]
+    p_ws = np.linspace(20.0, df["Pw (psig)"].max(), args.num_points).tolist()
+    p_ws = np.array(sorted(p_ws))[::-1]
+
+    data = {
+        "Pfin (psig)": np.full((len(p_ws),), fill_value=p_fin),
+        "Pw (psig)": p_ws.copy(),
+        "Vg out": np.zeros((len(p_ws),)),
+        "Vl out": np.zeros((len(p_ws),)),
+        "Vg bot": np.zeros((len(p_ws),)),
+        "Vl bot": np.zeros((len(p_ws),)),
+        "s out": np.zeros((len(p_ws),)),
+        "Vg out mixed": np.zeros((len(p_ws),)),
+        "Vl out mixed": np.zeros((len(p_ws),)),
+    }
+
+    for index, p_w in enumerate(p_ws):
+        params = Parameters(p_f__psig=p_fin, p_w__psig=float(p_w))
+        params.scale()
+        params.K_yy *= k_yy_scale
+        pi = params.pi * pi_scale
+        characteristic_flux = pi * params.p_f * params.l_x * params.l_y
+
+        try:
+            with _quiet_solver_output():
+                solver = FlowCell(
+                    k=args.k,
+                    varphi=args.varphi,
+                    structured=False,
+                    num_refinements=args.num_refinements,
+                    parameter_update="fixed",
+                    theta_fixed=1.0,
+                    mu_fixed=0.0,
+                    nu_fixed=DEFAULT_OUTLET_REGULARIZATION,
+                    gas_mobility=args.gas_mobility,
+                    **params.make_kwargs(),
+                )
+                solver.assemble()
+                _, _, ug, _, _, ul, theta = solver.solve_iteratively()
+            solver.compute_dimensionless_outlet_velocities(ug, ul)
+            solver.compute_s_out(theta)
+
+            data["Vg out"][index] = np.nan
+            data["Vl out"][index] = np.nan
+            data["s out"][index] = solver.s_out
+            data["Vg bot"][index] = np.nan
+            data["Vl bot"][index] = np.nan
+            data["Vg out mixed"][index] = solver.Ug_out * characteristic_flux
+            data["Vl out mixed"][index] = solver.Ul_out * characteristic_flux
+        except AssertionError:
+            data["Vg out"][index] = np.nan
+            data["Vl out"][index] = np.nan
+            data["s out"][index] = np.nan
+            data["Vg out mixed"][index] = np.nan
+            data["Vl out mixed"][index] = np.nan
+
+    pd.DataFrame(data).to_csv(results_file, index=False)
+    print(f"Wrote {results_file}")
+
+
+if __name__ == "__main__":
+    main()

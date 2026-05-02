@@ -38,7 +38,7 @@ not need write access to the shared Python installation.
 What Lives Where
 ----------------
 
-``src/flowcell/``
+``papers/flow-cell-2d/src/flowcell_2d/``
    Reusable solver code, numerics helpers, plotting helpers, and path
    constants.
 

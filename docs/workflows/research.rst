@@ -25,7 +25,7 @@ Data
 Experiments
 -----------
 
-``research/experiments/compare_to_flow_cell``
+``papers/flow-cell-1d/experiments/compare_to_flow_cell``
    Experiment-specific analysis and calibration scripts for matching the model
    to the tracked datasets. Highlights include:
 
@@ -48,7 +48,7 @@ Experiments
       * - ``compare_legacy_1d.py``
         - Regenerates the legacy-1D parameter-identification figure for
           ``flow-cell-1D.tex``.
-      * - ``scripts/run_flow_cell_1d_diagnostics.py``
+      * - ``papers/flow-cell-1d/scripts/run_flow_cell_1d_diagnostics.py``
         - Regenerates the legacy-1D nonlinear diagnostic logs behind
           ``test-results-k*.txt`` and the line-search figure in
           ``flow-cell-1D.tex``.
@@ -65,20 +65,20 @@ Experiments
 Papers and Slides
 -----------------
 
-``research/papers/manuscripts``
+``papers/``
    LaTeX manuscripts, including the primary ``flow-cell-1D.tex`` paper, the
    preserved ``flow-cell.tex`` 2D/memo manuscript, older manuscript snapshots
    retained for reference, and ``references.bib``. See
-   ``research/papers/manuscripts/README.md`` for the active/supporting/future/
+   ``papers//README.md`` for the active/supporting/future/
    archival inventory.
 
-``research/papers/slides``
+``papers/archive/slides``
    Beamer slide decks for talks and conference presentations.
 
-``research/papers/figures``
+``papers/flow-cell-1d/figures``
    Tracked figures that are considered source assets for papers and slides.
 
-``research/papers/assets``
+``papers/flow-cell-1d/assets``
    Editable PowerPoint or diagram source files used to create the tracked paper
    figures.
 

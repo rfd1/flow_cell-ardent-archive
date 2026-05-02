@@ -6,8 +6,8 @@ from setuptools import Extension, setup
 
 extensions = [
     Extension(
-        "flowcell._memo_kernels",
-        ["src/flowcell/_memo_kernels.pyx"],
+        "flowcell_2d._memo_kernels",
+        ["papers/flow-cell-2d/src/flowcell_2d/_memo_kernels.pyx"],
         include_dirs=[np.get_include()],
     )
 ]

@@ -3,8 +3,6 @@ set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 PROJECT_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
-MANUSCRIPTS_DIR="$PROJECT_ROOT/research/papers/manuscripts"
-SLIDES_DIR="$PROJECT_ROOT/research/papers/slides"
 OUT_DIR=${LATEX_OUT_DIR:-"$PROJECT_ROOT/artifacts/papers"}
 DOC=${1:-flow-cell-1D.tex}
 
@@ -55,7 +53,7 @@ resolve_doc() {
       printf '%s\n' "$1"
       return
       ;;
-    research/papers/*)
+    papers/*|research/papers/*)
       printf '%s\n' "$PROJECT_ROOT/$1"
       return
       ;;
@@ -65,15 +63,18 @@ resolve_doc() {
       ;;
   esac
 
-  if [ -f "$MANUSCRIPTS_DIR/$1" ]; then
-    printf '%s\n' "$MANUSCRIPTS_DIR/$1"
-    return
-  fi
-
-  if [ -f "$SLIDES_DIR/$1" ]; then
-    printf '%s\n' "$SLIDES_DIR/$1"
-    return
-  fi
+  for SEARCH_DIR in \
+    "$PROJECT_ROOT/papers/flow-cell-1d/latex" \
+    "$PROJECT_ROOT/papers/flow-cell-2d/latex" \
+    "$PROJECT_ROOT/papers/flow-cell-2d/latex/notes" \
+    "$PROJECT_ROOT/papers/archive/manuscripts" \
+    "$PROJECT_ROOT/papers/archive/slides"
+  do
+    if [ -f "$SEARCH_DIR/$1" ]; then
+      printf '%s\n' "$SEARCH_DIR/$1"
+      return
+    fi
+  done
 
   echo "LaTeX source not found: $1" >&2
   exit 1

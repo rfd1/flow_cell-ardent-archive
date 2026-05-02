@@ -26,14 +26,16 @@ docs = [
     "sphinx-codeautolink>=0.17",
 ]
 
-[tool.setuptools]
-package-dir = {"" = "src"}
-
 [tool.setuptools.packages.find]
-where = ["src"]
+where = ["papers/flow-cell-1d/src", "papers/flow-cell-2d/src"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests/unit", "tests/integration"]
+testpaths = [
+    "papers/flow-cell-1d/tests/unit",
+    "papers/flow-cell-1d/tests/integration",
+    "papers/flow-cell-2d/tests/unit",
+    "papers/flow-cell-2d/tests/integration",
+]
 markers = [
     "slow: solver-heavy integration coverage",
     "overnight: long-running sparse/full-ladder integration coverage",

@@ -1,7 +1,7 @@
 Memo Solver Guide
 =================
 
-The active solver lives in :mod:`flowcell.memo_flow_cell`. The goal of that
+The active solver lives in :mod:`flowcell_2d.memo_flow_cell`. The goal of that
 module is to make the code read like the memo:
 
 1. create scaled parameters,
@@ -46,23 +46,23 @@ Code Layout
 The active solver is intentionally split into a thin wrapper plus a small
 backend package.
 
-``flowcell.memo_flow_cell``
+``flowcell_2d.memo_flow_cell``
    Small public API for the paper workflow.
 
-``flowcell.flow_cell_2d_petsc``
+``flowcell_2d.flow_cell_2d_petsc``
    Thin reference-backend facade with the plain-language validation methods we
    actually use in tests and research scripts.
 
-``flowcell.memo_backend.spaces``
+``flowcell_2d.memo_backend.spaces``
    Mesh layouts, RT numbering, precomputed geometry, and constant operators.
 
-``flowcell.memo_backend.constitutive``
+``flowcell_2d.memo_backend.constitutive``
    The memo constitutive functions and parameter-estimate calculations.
 
-``flowcell.memo_backend.assembly``
+``flowcell_2d.memo_backend.assembly``
    Nonlinear residual and frozen-linearization assembly.
 
-``flowcell.memo_backend.solve``
+``flowcell_2d.memo_backend.solve``
    Admissibility checks, transfer, outlet diagnostics, and the outer iteration.
 
 What The Unknowns Mean
@@ -126,7 +126,7 @@ Where ``theta``, ``mu``, and ``nu`` Enter
 Outlet Observables
 ------------------
 
-The method :meth:`flowcell.memo_flow_cell.MemoFlowCell.outlet_observables`
+The method :meth:`flowcell_2d.memo_flow_cell.MemoFlowCell.outlet_observables`
 returns:
 
 ``ug_out``
@@ -146,29 +146,29 @@ Paper Workflow
 
 The active paper-facing scripts are:
 
-``scripts/run_memo_manufactured_convergence.py``
+``papers/flow-cell-2d/papers/flow-cell-2d/scripts/run_memo_manufactured_convergence.py``
    Runs the primary manufactured-solution validation benchmark for the paper and
    writes policy-specific per-level error tables plus diagnostics,
    iteration-history, field-error, and fitted-rate CSVs.
 
-``scripts/plot_memo_manufactured.py``
+``papers/flow-cell-2d/papers/flow-cell-2d/scripts/plot_memo_manufactured.py``
    Builds the manufactured-benchmark error and solver-diagnostic figures used by
    the main validation story.
 
-``scripts/run_flow_cell_unstructured_convergence.py``
+``papers/flow-cell-2d/papers/flow-cell-2d/scripts/run_flow_cell_unstructured_convergence.py``
    Runs the physical flow-cell mesh-sensitivity and solver-diagnostics study
    with the same controls, including policy-specific diagnostics,
    iteration-history, and field-error sidecars. It is not the primary
    accuracy-validation path.
 
-``scripts/plot_flowcell.py``
+``papers/flow-cell-2d/papers/flow-cell-2d/scripts/plot_flowcell.py``
    Builds the physical-study mesh-sensitivity and bottom-velocity figures from
    those CSVs.
 
-``research/experiments/compare_to_flow_cell/run.py``
+``papers/flow-cell-1d/experiments/compare_to_flow_cell/run.py``
    Runs the compare-to-measurement sweep with the same adaptive controls.
 
-``research/experiments/compare_to_flow_cell/fit_two_phase_results.py``
+``papers/flow-cell-1d/experiments/compare_to_flow_cell/fit_two_phase_results.py``
    Fits the selected two-phase parameters against the measurement data with the
    same adaptive controls.
 
@@ -176,10 +176,10 @@ Internal Reference Solver
 -------------------------
 
 The low-level algebra and KSP implementation are kept in
-``flowcell.flow_cell_2d_petsc``. That module is still useful for tiny-mesh
+``flowcell_2d.flow_cell_2d_petsc``. That module is still useful for tiny-mesh
 validation and exact memo cross-checks, but the intended public entry point is
-``flowcell.memo_flow_cell``.
+``flowcell_2d.memo_flow_cell``.
 
 If a test or validation script needs direct backend access through the public
-wrapper, use :attr:`flowcell.memo_flow_cell.MemoFlowCell.validation_backend`.
+wrapper, use :attr:`flowcell_2d.memo_flow_cell.MemoFlowCell.validation_backend`.
 That hook is for in-repository validation only, not normal workflow code.

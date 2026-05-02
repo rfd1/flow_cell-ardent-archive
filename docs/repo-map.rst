@@ -16,7 +16,7 @@ Top-Level Layout
        configuration.
    * - ``Makefile``
      - Convenience targets for paper builds and Sphinx docs.
-   * - ``src/flowcell/``
+   * - ``papers/flow-cell-2d/src/flowcell_2d/``
      - Reusable Python package.
    * - ``tests/``
      - Unit and integration coverage.
@@ -33,7 +33,7 @@ Repository Conventions
 ----------------------
 
 Package code vs. workflow code
-   Reusable logic belongs in ``src/flowcell``. One-off orchestration and batch
+   Reusable logic belongs in ``papers/flow-cell-2d/src/flowcell_2d``. One-off orchestration and batch
    runs stay under ``scripts`` or ``research/experiments``.
 
 Tracked assets vs. generated assets
@@ -52,7 +52,7 @@ Primary Entry Points
 The repo is designed around a few stable commands:
 
 ``make latex``
-   Build ``research/papers/manuscripts/flow-cell-1D.tex`` into
+   Build ``papers/flow-cell-1d/latex/flow-cell-1D.tex`` into
    ``artifacts/papers``.
 
 ``make DOC=flow-cell.tex latex``
@@ -71,5 +71,5 @@ The repo is designed around a few stable commands:
 ``pytest tests/integration/test_memo_flow_cell_integration.py -q``
    Run a representative solver-backed regression test.
 
-``./scripts/run_flow_cell_1d_convergence.py``
+``./papers/flow-cell-1d/scripts/run_flow_cell_1d_convergence.py``
    Generate the primary legacy-1D convergence data for the active manuscript.

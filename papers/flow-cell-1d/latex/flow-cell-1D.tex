@@ -1,0 +1,2524 @@
+\documentclass[twoside]{article}
+
+\usepackage{amsmath,amsfonts,mathtools,amssymb}
+\usepackage{graphicx}
+\graphicspath{{../figures/}{../artifacts/figures/flow-cell-1d/}{../artifacts/simulations/flow-cell-1d/}}
+\usepackage[margin=1in,includefoot]{geometry}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{xcolor}
+\usepackage{setspace}
+\usepackage{hyperref}
+
+\pagestyle{fancy}
+\fancyhf{} % clear existing header/footer entries
+% Place Page X of Y on the right-hand
+% side of the footer
+\fancyhead[L]{Ardent Confidential RCA-24-010 AMD1}
+\fancyfoot[C]{Ardent Confidential RCA-24-010 AMD1, Page \thepage \hspace{1pt} of \pageref{LastPage}}
+% \doublespacing
+
+\DeclareMathOperator*{\argmin}{arg\,min}
+\newcommand{\vect}[1]{\boldsymbol{#1}}
+\newcommand{\mat}[1]{\boldsymbol{#1}}
+\newcommand{\ucolor}[1]{\textcolor{blue}{#1}}
+\newcommand{\dvg}{\text{div}}
+\usepackage{amsthm}
+\newtheorem{assumption}{Assumption}
+\newtheorem{remark}{Remark}
+
+
+
+\newtheorem{lemma}{Lemma}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+
+\title{
+    Quantifying Two-Phase Flow in a Spacer-Filled
+    Membrane Permeate Channel Under Liquid Sweep:
+    2D-to-1D Reduction, Mixed-Finite Element Simulations,
+    and Parameter Identification with Experiments
+}
+\author{
+    Robert DeJaco\textsuperscript{1},
+    Brandon Burghardt\textsuperscript{1},
+    Ryan Evans\textsuperscript{2}, \\
+    Anthony J. Kearsley\textsuperscript{2},
+    and Lloyd Lobo\textsuperscript{1} \\
+    \textsuperscript{1}Ardent Process Technologies, New Castle, DE \\
+    \textsuperscript{2}National Institute of Standards and Technology, \\
+    Gaithersburg, MD
+}
+
+\begin{document}
+    \maketitle 
+    \thispagestyle{fancy}
+    \tableofcontents
+    \clearpage
+
+    \section{Abstract}
+    While introducing a liquid sweep on the permeate side of a
+    spiral-wound gas-separation membrane module can improve separation performance, 
+    it creates partially miscible gas-liquid flow 
+    through fibrous-porous media.
+    As gas permeates through the membrane, the gas fraction
+    increases from the liquid-only inlet, and the compressibility of the gas phase makes the flow difficult to quantify.
+    To obtain a quantitative description,
+    we combine experiments, mathematical modeling, and mixed finite-element simulations.
+    We formulate a two-dimensional model of the flow cell and use a reflection argument to show that,
+    if the solution is unique and sufficiently regular,
+    the problem is reduced to one spatial dimension.
+    Because local phase flow rates are quantities of interest, we solve the reduced problem
+    with a mixed-expanded finite-element formulation
+    that directly approximates pressure, a Kirchhoff-transformed water potential,
+    and phase flow rates, 
+    while weakly enforcing the nonlinear outlet condition through an auxiliary trace variable.
+    The resulting system is recast as a generalized saddle-point problem
+    with a state-dependent bilinear coupling, and we use classical theory to establish
+    well-posedness of its linearization at any state where the saturation is bounded
+    away from the degeneracies of pure gas and pure liquid flow.
+    Despite possessing nonlinearities and approaching a degeneracy
+    near the boundary of pure liquid flow,
+    a mesh refinement analysis in an
+    experimentally-relevant parameter regime shows stable low-order
+    self-convergence while higher-degree rates are limited by the present
+    adjacent-level diagnostic.
+    With experimental data, the permeability of the
+    porous medium and the permeance through the membrane
+    are identified by minimizing a dimensional relative-error objective
+    in the simulated outlet flow-rates.
+    The difference between simulation and experiment
+    at the optimal parameter values is quite small.
+    As a result, we conclude that the numerical
+    approach can provide a quantitative tool 
+    for simulating liquid-swept membrane
+    operation and extracting transport parameters
+    from laboratory experiments.
+
+
+    \section{Introduction}
+    Gas mixtures can be separated with
+    high-throughput and purity by using
+    a nonporous membrane that provides
+    a high diffusive flux for one portion of the mixture
+    and a low diffusive flux for the other portion.
+    In recent years, adding liquid water to membranes
+    has been identified as a promising approach to
+    improve performance~\cite{Lopez2026WaterMembrane,Loprete2021HumidifyingFTM,Majumdar2022HumidificationSelectivePermeation}.
+    In large-scale operation, such as within
+    a spiral-wound membrane module~\cite{DaConceicao2023GasSeparationMembraneModuleModeling}, this requires
+    two-phase flow through a channel filled with a fibrous-porous spacer.
+
+    The goal of this work is to 
+    develop and validate
+    a quantitative description of two-phase flow
+    through porous media in the permeate
+    channel of such a device.
+    We do this with a tightly-coupled
+    approach involving modeling, mixed finite-element
+    simulations, and experiments.
+    First, we present an experimental design
+    to characterize the essential elements of such
+    flows and an accompanying mathematical
+    model of the system in two dimensions.
+    We then scale the system and use a reflection argument to
+    show that, if the solution is unique
+    and the relevant transverse derivatives
+    and fluxes are continuous,
+    the problem reduces to a
+    one-dimensional flow.
+    We then utilize an expanded-mixed finite
+    element discretization of the problem,
+    which we solve iteratively using Newton's method
+    with a line-search. We recast the resulting nonlinear saddle-point
+    problem in a form that exposes a state-dependent bilinear coupling
+    and use classical theory for generalized saddle-point
+    problems~\cite{Nicolaides1982,BernardiCanutoMaday1988,BoffiBrezziFortin2013}
+    to establish well-posedness of any linearization performed at a state
+    bounded away from the degeneracies of pure gas and pure liquid flow.
+    To assess the accuracy
+    of the discrete approximations, we perform
+    a mesh-refinement analysis and observe stable low-order
+    self-convergence, with the higher-degree adjacent-level differences
+    becoming transition- and precision-limited before an asymptotic rate can
+    be measured. We then use the experiments
+    to identify the relative permeability
+    of flow through the spacer as well as the 
+    permeance of gas through the membrane.
+    Simulations performed with optimal
+    parameter values observe good agreement
+    with experimental data, providing
+    validity in its description of two-phase flow.
+    We conclude with a discussion of the implications of this work
+    and future directions.
+
+    \section{Flow Cell Design and Mathematical Model}
+    \label{sec:model}
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{flow-cell-sketch.png}
+        \caption{
+            Sketch of the flow cell used in the experiments.
+            The spacer (purple) sits in the recession
+            of the bottom plate,
+            while the membrane 
+            possesses an active region (yellow)
+            through which gas permeates and
+            an impermeable region (blue) through.
+        }
+        \label{fig:flow-cell}
+    \end{figure}
+    To develop a quantitative understanding of two-phase flow
+    through a permeate channel
+    filled with a fibrous-porous spacer below
+    a gas-separation membrane,
+    the apparatus depicted
+    in Figure~\ref{fig:flow-cell}
+    was designed and manufactured.
+    The bottom and top plate are both made with aluminum.
+    The bottom plate has a recession of 
+    depth $h$ equal to
+    the thickness of the spacer,
+    and possesses ports allowing for inlet of water,
+    exit of water, and a pressure gauge.
+    The top plate contains a groove for placement of an O-ring,
+    ports for pressure measurement and introduction
+    of $\mathrm{N}_2$ gas, and holes on its bottom
+    through which gas flows.
+    In a typical experiment,
+    the spacer is cut to fit inside the recession,
+    while the membrane is cut to be commensurate
+    with the outer edges of the bottom plate
+    and placed on top of the spacer.
+    The polymeric membrane is obtained by coating
+    Teflon AF 1600 (The Chemours Company FC, LLC)
+    on top of polyvinylidene fluoride (PVDF).
+    To make a portion of the membrane impermeable,
+    polyurethane (Varathane Clear Satin Oil-Based, Home Depot)
+    is subsequently painted on top.
+    After placing the top portion of the cell on the 
+    membrane layer, the bolts are tightened to ensure
+    a seal of each compartment on top and bottom of the membrane.
+
+    We model the flow of gas and liquid through the recession with
+    domain $\widetilde{\Omega} = \left[0, \ell_x\right]\times \left[0, \ell_y\right]$,
+    where $\ell_y > \ell_x$ is the primary direction
+    through which water flows.
+    Since all gas fed to the cell permeates through the membrane,
+    it is reasonable to assume that the pressure 
+    in the gas phase above the membrane is constant.
+    We also view the
+    spacer-filled channel as an effective homogeneous
+    anisotropic porous medium with principal directions
+    aligned with the coordinate axes, so that $\mat{k}$ is
+    taken diagonal.
+
+    The velocity of the gas and liquid
+    are expressed in terms of the gas pressure,
+    $p_\text{G} = p_\text{G}\left(x, y\right)$,
+    and the effective liquid saturation,
+    $s = s\left(x, y\right)$, 
+    via an effective Darcy{--}Muskat law
+    \begin{equation}
+        \label{eq:1}
+        \vect{u}_\text{G} = - \frac{\lambda_\text{G}\left(s\right)}{\mu_\text{G}}\mat{k}\widetilde{\nabla} p_\text{G},
+    \end{equation}
+    and
+    \begin{equation}
+        \label{eq:2}
+        \vect{u}_\text{L} = - \frac{\lambda_\text{L}\left(s\right)}{\mu_\text{L}}\mat{k}\widetilde{\nabla} p_\text{L}\left(p_\text{G}, s\right),
+    \end{equation}
+    respectively.
+    Here and below, $\widetilde{\nabla} = \widetilde{\nabla}_{x,y}$
+    denotes the gradient with respect to the dimensional coordinates
+    $\left(x, y\right)$.
+    In~\eqref{eq:1} and~\eqref{eq:2}, $\lambda_\text{G}\left(s\right)$
+    and $\lambda_\text{L}\left(s\right)$ provide the \textit{relative mobility}~\cite{Helmig1997}
+    of the gas and liquid, respectively,
+    at effective liquid saturation $s$.
+    The functions $\lambda_\text{G}$ and $\lambda_\text{L}$
+    belong to $C^2\left(0, 1\right)$ and
+    are strictly decreasing and increasing, respectively,
+    and are normalized so that
+    $\lambda_\text{G}\left(0\right) = \lambda_\text{L}\left(1\right) = 1,$
+    $\lambda_\text{G}\left(1\right) = \lambda_\text{L}\left(0\right) = 0.$
+    We will assume that $0 < s < 1$,
+    consistent with the fact that all of our measurements involve
+    two-phases exiting the cell.
+    The analytical expressions
+    used for $\lambda_\alpha$, $\alpha = \text{G, L}$,
+    are presented in Section~\ref{sec:numerical}.
+    On the inlet $\widetilde{\Gamma}_\text{in} \coloneqq [0, \ell_x]\times \{0\}$,
+    the condition $s=1$ in~\eqref{eqs:BC1} below
+    is understood only as a boundary condition.
+    The positive constants
+    $\mu_\text{G}$ and $\mu_\text{L}$ represent
+    the viscosity of gas and liquid, respectively.
+    In~\eqref{eq:2}, the liquid pressure
+    $p_\text{L}=p_\text{L}\left(p_\text{G}, s\right)$
+    is related to the gas pressure and saturation via
+    the capillary pressure function
+    \begin{equation}
+        \label{eq:3}
+        p_\text{c}\left(s\right) = p_\text{G} - p_\text{L},
+    \end{equation}
+    a known function of effective liquid saturation $s$.
+    We assume $p_\text{c}$ is strictly
+    decreasing, belongs to $C^2\left(0, 1\right)$,
+    and is normalized so that
+    satisfies $p_\text{c}\left(1\right) = 0$.
+    Using~\eqref{eq:3},~\eqref{eq:2} can be expressed as
+    \begin{equation}
+        \label{eq:4}
+        \vect{u}_\text{L} = - \frac{\lambda_\text{L}\left(s\right)}{\mu_\text{L}}\mat{k}\left[
+            \widetilde{\nabla} p_\text{G} - p_\text{c}^\prime\left(s\right)\widetilde{\nabla}s \right].
+    \end{equation}
+    The portion of the membrane through which gas permeates
+    is denoted as $(0, \ell_x)\times (0, \varphi \ell_y)$ for some $0 < \varphi < 1$.
+    Since the solubility of $\mathrm{N}_2$ in the membrane is small
+    and the gas above the membrane is well-mixed, 
+    the flux of nitrogen through the membrane can be described as
+    \[
+        f_N\left(p_\mathrm{G}\right)
+        = \pi\left(p_\mathrm{F} - \left(1 - c_\text{G}^\text{w}\right)p_\text{G}\right),
+    \]
+    for $(x,y)\in (0, \ell_x)\times(0, \varphi\ell_y)$,
+    where $p_\mathrm{F}$ is the pressure of the feed gas and $\pi$ is the permeance of nitrogen through the membrane
+    (not to be confused with $\mat{k}$, the \textit{permeability} through the porous spacer).
+    The molar density of the gas $d_\text{G}$ is taken from the ideal gas law,
+    \[
+        d_\text{G} = d_\text{G}\left(p_\text{G}\right) = \frac{p_\text{G}}{\mathcal{R}T},
+    \]
+    where $\mathcal{R}$ is the gas constant and $T$ is the room temperature.
+    The gas is assumed to be in local equilibrium
+    with the liquid, so that the partial pressure
+    of water in the gas phase is equal to its
+    saturation pressure, a positive constant $p_\text{G}^\text{w}$.
+    From Dalton's Law, it then follows that the
+    composition of water (in units of
+    moles of water per moles of gas) in the gas phase
+    $c_\text{G}^\text{w}=c_\text{G}^\text{w}\left(p_\text{G}\right)$
+    can be expressed as
+    \begin{equation}
+        \label{eq:5}
+        c_\text{G}^\text{w} = \frac{p_\text{G}^\text{w}}{p_\text{G}},
+    \end{equation}
+    for each $\left(x, y\right) \in \widetilde{\Omega}$.
+    We will assume that, at each $\left(x, y\right) \in \widetilde{\Omega}$,
+    there is a mixture of nitrogen and water in the gas phase,
+    or $0 < c_\text{G}^\text{W}$, implying that
+    \begin{equation}
+        \label{eq:gas-mixture}
+        p_\text{G} > p_\text{G}^\text{W}.
+    \end{equation}
+
+
+    Conservation of mass of nitrogen and water are expressed as
+    \begin{equation}
+        \label{eq:6}
+        \widetilde{\nabla}\cdot\left(
+            \left(1 - c_\text{G}^\text{w}\right)d_\text{G}h\vect{u}_\text{G}
+        \right)
+        = \begin{cases}
+            f_N\left(p_\mathrm{G}\right), & \text{if } y \le \varphi \ell_y, \\
+            0, & \text{otherwise},  
+        \end{cases}
+    \end{equation}
+    and
+    \begin{equation}
+        \label{eq:7}
+        h\widetilde{\nabla}\cdot\left(
+            c_\text{G}^\text{w}d_\text{G}\vect{u}_\text{G} + d_\text{L}\vect{u}_\text{L}
+            \right) = 0,
+    \end{equation}
+    respectively,
+    for all $\left(x, y\right) \in \widetilde{\Omega}$,
+    where $d_\text{L}$ is a constant
+    representing the molar density of the liquid.
+    The boundary conditions are
+    \begin{equation}
+        \label{eqs:BC1}
+        s = 1, \qquad p_\text{L}\left(p_\text{G}, s\right) = \mathsf{p_{in}},
+    \end{equation}
+    on $\widetilde{\Gamma}_\text{in}$, 
+    \begin{equation}
+        \label{eq:11}
+        \vect{u}_\text{G}\cdot\vect{n} = \vect{u}_\text{L}\cdot \vect{n} = 0,
+    \end{equation}
+    on the union of the walls, $\widetilde{\Gamma}_\text{wall} = \{0, \ell_x\}\times(0, \ell_y),$
+    where $\vect{n} = \vect{n}\left(x, y\right)$ is the outward-pointing unit normal vector,
+    and
+    \begin{equation}
+        \label{eq:14}
+        p_\text{G} = \mathsf{p_{out}} < \mathsf{p_{in}}, \qquad
+        \widetilde{\nabla} s \cdot\vect{n} = 0,
+    \end{equation}
+    on the outlet $\widetilde{\Gamma}_\text{out} = [0, \ell_x]\times\{\ell_y\}$.
+    Since $s=1$ on $\widetilde{\Gamma}_\text{in}$,
+    $p_\mathrm{c} = p_\mathrm{G} - p_\mathrm{L}$,
+    and $p_\mathrm{c}\left(1\right) = 0$,
+    the second equation of~\eqref{eqs:BC1} is equivalent to
+    \begin{equation}
+        \label{eq:12a}
+        p_\text{G} = \mathsf{p_{in}}, \qquad \text{ on }\widetilde{\Gamma}_\text{in}.
+    \end{equation}
+    In the strong form, the second condition in~\eqref{eq:14}
+    together with~\eqref{eq:4} and~\eqref{eq:1} implies
+    \begin{equation}
+        \label{eq:14a}
+        \vect{u}_\mathrm{L}\cdot \vect{n}
+        = \left(\frac{\lambda_\mathrm{L}\left(s\right)\mu_\mathrm{G}}
+        {\lambda_\mathrm{G}\left(s\right)\mu_\mathrm{L}}\right)
+        \vect{u}_\mathrm{G}\cdot \vect{n},
+        \qquad \text{ on } \widetilde{\Gamma}_\text{out}.
+    \end{equation}
+    In the mixed formulation below, we impose~\eqref{eq:14a}
+    as the outlet flux condition, since it only involves normal
+    traces of the phase fluxes.
+
+    As compared to other models
+    for two-phase flow in pressure-saturation form,
+    this model accounts for the change in density
+    of the gas-phase due to changes in pressure,
+    has a source term that is coupled
+    to the solution inside the domain,
+    and is partially miscible (e.g., water
+    is present in both phases but not nitrogen).
+
+    The experimental quantities that can be measured
+    are the outlet flow-rates of gas and liquid.
+    Using the mathematical model above,
+    these quantities can be expressed as
+    \begin{equation}
+        \label{eq:16}
+        \mathcal{V}_\text{G} = 
+        h\int_{\widetilde{\Gamma}_\text{out}} d_\text{G}\vect{u}_\text{G}\cdot\vect{n}_\text{y}\, dx
+    \end{equation}
+    and
+    \begin{equation}
+        \label{eq:17}
+        \mathcal{V}_\text{L} 
+        = h d_\text{L}\int_{\widetilde{\Gamma}_\text{out}} \vect{u}_\text{L}\cdot\vect{n}_\text{y}\, dx
+    \end{equation}
+    respectively,
+    where $\vect{n}_\text{y}$ is the unit normal vector
+    pointing in the positive $y$-direction.
+
+    % DIMENSIONLESS MODEL
+    \section{Scaling and Simplification}
+    \label{sec:scaling}
+    In this section, we transform the mathematical model
+    and present a useful simplification of the problem.
+    We define the dimensionless domain
+    $\Omega = \left(0, \beta\right)\times \left(0, 1\right)$,
+    where $\beta = \ell_x/\ell_y$ is the aspect ratio,
+    via the coordinates
+    \[
+        X = \frac{x}{\ell_y},
+        \qquad
+        Y = \frac{y}{\ell_y},
+    \]
+    and similarly denote $\Gamma_\mathrm{in} = \left[0, \beta\right]\times \left\{0\right\}$,
+    $\Gamma_\mathrm{wall}=\left\{0, \beta\right\}\times \left(0, 1\right)$,
+    $\Gamma_\mathrm{out} = \left[0, \beta\right]\times \left\{1\right\}$.
+    We scale the pressure and capillary pressure as
+    \[
+        P = \frac{p_\mathrm{G}}{p_\mathrm{F}},
+        \qquad
+        P_\mathrm{c} = \frac{p_\mathrm{c}}{p_\mathrm{F}},
+    \]
+    and define the constants
+    $P_\text{G}^\text{w} = p_\text{G}^\text{w}/p_\mathrm{F}$, $P_\text{out} = p_\text{out}/p_\mathrm{F}$,
+    $P_\text{in} = p_\text{in}/p_\text{F}$, and $P_+ \coloneqq 1 + P_\text{G}^\text{w}$.
+    We also define $\mat{K}$, the ratio of characteristic gas flow through the porous medium and characteristic flow through the membrane,
+    and $\nu$, the ratio of viscosity and molar density of the gas divided by the liquid, as
+    \[
+        \mat{K} = \left(\frac{p_\mathrm{F}}{\mathcal{R}T\mu_\text{G}}\right)\frac{h}{\ell_\text{y}^2 \pi}\mat{k},
+        \qquad
+        \nu \coloneqq \frac{\mu_\text{G}/\left(p_\mathrm{F}/\left(\mathcal{R}T\right)\right)}{\mu_\text{L}/d_\text{L}}.
+    \]
+    Physically, $\mat{K}$ compares characteristic gas flow through the porous medium with characteristic flow through the membrane, while $\nu$ is the gas-to-liquid kinematic-viscosity ratio.
+    Following~\cite{Arbogast1992,Amaziane2010,CaoPop2016},
+    we utilize the Kirchoff map
+    \[
+        \Phi\left(s\right)
+        \coloneqq
+        \int_s^1
+        \frac{\nu \lambda_\text{L}\left(\sigma\right)P_\text{c}^\prime\left(\sigma\right)}
+        {\Lambda^\mathrm{W}\left(\sigma\right)}
+        \, d\sigma,  \quad 0 < s < 1,
+    \]
+    where $\Lambda^\mathrm{W}\left(s\right) = P_\mathrm{G}^\mathrm{W}\lambda_\mathrm{G}\left(s\right) + \nu \lambda_\mathrm{L}\left(s\right)$,
+    to formulate 
+    the problem in terms of a complementary pressure
+    \[
+        \Pi \coloneqq P + \Phi\left(s\right).
+    \]
+    Note that, since $0 < s < 1$ and $P_\mathrm{c}^\prime\left(s\right) < 0$,
+    $\Phi\left(s\right) < 0$ and $\Phi$ is strictly increasing.
+    We therefore define
+    \[
+        \Psi\left(\eta\right)
+        \coloneqq
+        \begin{cases}
+            \Phi^{-1}\left(\eta\right), & \text{if } \Phi\left(0\right) < \eta < \Phi\left(1\right), \\
+            1, & \text{if } \eta = 0,
+        \end{cases}
+    \]
+    so that $s = \Psi\left(\Pi - P\right)$.
+    The two-dimensional strong form of the nitrogen balance becomes
+    \begin{subequations}
+        \label{eq:20}
+        \begin{align}
+            \nabla \cdot\vect{N}_\text{N} =&
+            \mathbf{1}_{\{Y \le \varphi\}}
+            \left(P_+ - P\right), \\
+            \vect{N}_\text{N} =& -\Lambda_\text{G}^\mathrm{N}\left(P,\Pi\right)\mat{K}\nabla P,
+        \end{align}
+    \end{subequations}
+    for each $\left(X, Y\right) \in \Omega$,
+    where $\Lambda_\text{G}^\mathrm{N}\left(P,\Pi\right)
+    \coloneqq
+    \left(P - P_\text{G}^\text{w}\right)\lambda_\text{G}\left(\Psi\left(\Pi-P\right)\right)$
+    and $\vect{N}^\mathrm{N}$ represents the molar flow rate of nitrogen.
+    Here $\mathbf{1}_{\{Y \le \varphi\}}$ is the indicator function
+    that is equal to 1 if $Y \le \varphi$ and 0 otherwise.
+    Note that the assumption~\eqref{eq:gas-mixture} 
+    can be restated as $P > P_\mathrm{G}^\mathrm{W}$.
+    The water balance Equation~\eqref{eq:7} becomes
+    \begin{subequations}
+        \label{eq:21}
+        \begin{align}
+            \nabla \cdot \vect{N}^\text{W} =& 0, \\
+            \vect{N}^\text{W} =&  -\Lambda^\text{W}\left(\Psi\left(\Pi - P\right)\right)\mat{K}\nabla \Pi,
+        \end{align}
+    \end{subequations}
+    for each $\left(X, Y\right) \in \Omega$,
+    where $\vect{N}^\text{W}$ represents the molar flow rate of water.
+    Since $\Phi\left(1\right)=0$, the boundary conditions become
+    \begin{equation}
+        \label{eq:22}
+        \vect{N}^\text{N}\cdot\vect{n} = \vect{N}^\text{W}\cdot \vect{n} = 0,
+    \end{equation}
+    on $\Gamma_\text{wall} = \{0, \beta\}\times(0, 1)$ and
+    \begin{subequations}
+        \label{eqs:23}
+        \begin{align}
+            \Pi\left(X, 0\right) =& P_\text{in}, & P\left(X, 0\right) =& P_\text{in}, &\text{on }&\Gamma_\mathrm{in},\label{eq:23a}\\
+            P\left(X, 1\right) =& P_\text{out}, & 
+            \vect{N}^\text{W}\left(X, 1\right)\cdot\vect{n} =&
+            \rho\left(\Theta\right)\vect{N}^\mathrm{N}\cdot\vect{n},&\text{on }&\Gamma_\mathrm{out},\label{eq:23b}
+        \end{align}
+    \end{subequations}
+    where $\Theta \coloneqq \Pi\left(X,1\right)$ is the outlet boundary value,
+    and $\rho$ is defined by
+    \[
+        \rho\left(\Theta\right)
+        =
+            \frac{
+                \Lambda^\mathrm{W}\left(\Psi\left(\Theta - P_\text{out}\right)\right)
+                }
+                {
+                \Lambda_\text{G}^\mathrm{N}\left(P_\text{out},\Theta\right)    
+                }.
+    \]
+
+    The mathematical problem, Equations~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22}, and~\eqref{eqs:23},
+    is invariant under reflections in the $X$-direction.
+    The next lemma records the consequence of that invariance for
+    unique sufficiently regular solutions.
+    \begin{lemma}
+        \label{lem:symmetry}
+        Assume that the mathematical problem defined by
+        Equations~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22},
+        and~\eqref{eqs:23} admits a unique solution with
+        $P,\Pi\in C^1\left(\overline{\Omega}\right)$ and
+        $\vect{N}^\mathrm{N}, \vect{N}^\mathrm{W}
+        \in C^1\left(\Omega\right)^2 \cap C\left(\overline{\Omega}\right)^2$.
+        Define
+        \[
+            \mathcal{Q}_k
+            = \left\{\frac{\beta j}{2^{k+1}}\; :\; j = 0, 1, \ldots, 2^{k+1}\right\}
+        \]
+        (the set of $2^{k+1}+1$ equally-spaced points in $[0, \beta]$)
+        for some non-negative integer $k$,
+        define $\mathcal{Q} \coloneqq \bigcup_{m=0}^\infty \mathcal{Q}_m$,
+        and let $\vect{n}_X$ be the unit vector in the $X$-direction.
+        Then, for each $k$,
+        \begin{equation}
+            \label{eq:26}
+            \vect{N}^\mathrm{N}\cdot \vect{n}_X
+            = \vect{N}^\mathrm{W}\cdot\vect{n}_X
+            = \frac{\partial P}{\partial X}\left(X, Y\right)
+            = \frac{\partial \Pi}{\partial X}\left(X, Y\right) = 0
+        \end{equation}
+        for all $\left(X, Y\right) \in \mathcal{Q}_k\times(0, 1)$.
+        Since $\mathcal{Q}$ is dense in $\left[0,\beta\right]$,
+        the same identity holds for all $\left(X, Y\right)\in\Omega$.
+    \end{lemma}
+
+    To prove this result, we will use induction.
+    We will do this by choosing $i$ and $j$,
+    where we divide $[0, \beta]$ into $2^i$ 
+    equally-spaced intervals, pick the $j$-th interval, 
+    $j\in \left\{0, \ldots, 2^i-1\right\}$;
+    make a reflection transformation
+    that yields the same problem as before,
+    and obtain new information assuming the problem is unique.
+    For fixed $i$ and $j$, we perform the transformation
+    \begin{equation}
+        \label{eq:27}
+        \widehat{X}^{(i,j)} = 
+            \begin{cases}
+                \dfrac{\beta\left(j + 1\right)}{2^i} - \left(X - \dfrac{\beta j}{2^i}\right), & 
+                \dfrac{\beta j}{2^i} \le X \le \dfrac{\beta \left(j + 1\right)}{2^i}, \\
+                X, & \text{otherwise},
+            \end{cases}
+        \qquad
+        \widehat{Y}^{(i,j)} = Y,
+    \end{equation}
+    and recast the problem in terms of
+    \begin{equation}
+        \label{eq:28}
+        \widehat{P}^{(i,j)}\left(\widehat{X}^{(i,j)}, \widehat{Y}^{(i,j)}\right) \coloneqq P\left(X, Y\right),
+        \qquad
+        \widehat{\Pi}^{(i,j)}\left(\widehat{X}^{(i,j)}, \widehat{Y}^{(i,j)}\right) \coloneqq \Pi\left(X, Y\right),
+    \end{equation}
+    \begin{equation}
+        \label{eq:29}
+        \widehat{\vect{N}}^{\alpha,(i,j)}
+        = 
+            \begin{cases}
+                \begin{pmatrix}
+                    -1 & 0 \\ 0 & 1
+                \end{pmatrix}\vect{N}^\alpha, & 
+                \dfrac{\beta j}{2^i} \le X \le \dfrac{\beta \left(j + 1\right)}{2^i}, \\
+                \vect{N}^\alpha, & \text{otherwise},
+            \end{cases},
+    \end{equation}
+    for $\alpha = \mathrm{N}, \mathrm{W}$.
+    For $i=0$, substitution of~\eqref{eq:27} through~\eqref{eq:29}
+    into~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22}, and~\eqref{eqs:23}
+    yields the same problem as before.
+    By uniqueness, the reflected and original solutions therefore agree.
+    Consequently, on the interval
+    $\left[\dfrac{\beta j}{2^i}, \dfrac{\beta (j+1)}{2^i}\right]$,
+    the scalar fields $P$ and $\Pi$ and the $Y$-components of
+    $\vect{N}^\mathrm{N}$ and $\vect{N}^\mathrm{W}$ are symmetric with
+    respect to the midpoint
+    $\xi_{i,j} \coloneqq \dfrac{\beta}{2}\left(
+        \dfrac{j + 1}{2^i} + \dfrac{j}{2^i}
+    \right)$,
+    whereas the $X$-components of
+    $\vect{N}^\mathrm{N}$ and $\vect{N}^\mathrm{W}$ are antisymmetric.
+    In particular,
+    \begin{equation}
+        \label{eq:31}
+        \vect{N}^\alpha\cdot\vect{n}_X\left(\xi_{i,j}, Y\right) = 0
+        \quad 0 < Y < 1.
+    \end{equation}
+    for $i=0$.
+    Combining~\eqref{eq:31} for $i=0$ with~\eqref{eq:22} shows that the horizontal
+    components of both fluxes vanish on $\mathcal{Q}_0\times(0, 1)$.
+    The constitutive laws in~\eqref{eq:20} and~\eqref{eq:21}
+    then imply
+    $\partial P/\partial X = \partial \Pi/\partial X = 0$ there, so~\eqref{eq:26}
+    holds when $k=0$.
+
+    The fact that~\eqref{eq:26} holds for any non-negative integer $k$
+    follows from induction.
+    Assume that~\eqref{eq:26} holds for $i=k-1$. Thus,
+    we have $2^i+1$ points equally-spaced in $[0, \beta]$ at which~\eqref{eq:26} holds.
+    Pick any $j=0$ to $2^i-1$ and apply the transformation~\eqref{eq:27} to~\eqref{eq:29}
+    of~\eqref{eq:20},~\eqref{eq:21} with~\eqref{eqs:23} and
+    \begin{equation}
+        \label{eq:32}
+        \vect{N}^\alpha\cdot\vect{n}_X = 0, \qquad 0 < Y < 1,
+    \end{equation}
+    at $X=\dfrac{\beta j}{2^i}$ and $X=\dfrac{\beta (j+1)}{2^i}$,
+    where~\eqref{eq:32} is implied by~\eqref{eq:26} for $i=k-1$.
+    This again yields the same problem as before, so uniqueness implies
+    the same symmetry and antisymmetry conclusions as in the base case,
+    and hence~\eqref{eq:31} holds on each subinterval.
+    Since the argument holds for any $j=0$ to $2^i-1$, 
+    it follows that~\eqref{eq:26} holds for $\mathcal{Q}_{i + 1}=\mathcal{Q}_k$.
+    As shown in the Appendix, $\mathcal{Q}$ is a dense subset of
+    $\left[0, \beta\right]$.
+    The continuity hypotheses in Lemma~\ref{lem:symmetry} therefore
+    extend~\eqref{eq:26} from $\mathcal{Q}\times(0,1)$ to all of $\Omega$.
+    Consequently, assuming uniqueness and regularity
+    of the 2D problem, Equations~\eqref{eq:20} and~\eqref{eq:21} can be expressed as
+    \begin{subequations}
+        \label{eqs:33}
+        \begin{align}
+            \frac{d N_y^\mathrm{N}}{d Y} =& \mathbf{1}_{Y\le \varphi}\left(P_+ - P\right), \label{eq:33a}\\
+            N_y^\mathrm{N} =& \Lambda_\text{G}^\mathrm{N}\left(P,\Pi\right) K_{yy} V_{P,y},\label{eq:33b} \\
+            V_{P,y}=& - \frac{d P}{d Y}, \label{eq:33c}
+        \end{align}
+    \end{subequations}
+    and
+    \begin{subequations}
+        \label{eqs:34}
+        \begin{align}
+            \frac{d N_y^\mathrm{W}}{d Y} =& 0, \label{eq:34a}\\
+            N_y^\mathrm{W} =& K_\text{yy}\Lambda^\mathrm{W}\left(P,\Pi\right) V_{\Pi,y},
+            \label{eq:34b} \\
+            V_{\Pi,y}=& - \frac{d \Pi}{d Y}, \label{eq:34c}
+        \end{align}
+    \end{subequations}
+    respectively.
+    Equations~\eqref{eqs:33} and~\eqref{eqs:34} with
+    boundary conditions~\eqref{eqs:23}
+    are independent of $X$ and thus entail only a one-dimensional problem.
+    While this dramatically reduces the computational
+    cost of the numerical simulations, it also provides
+    an important result for parameter identification.
+    The solution of~\eqref{eqs:33} and~\eqref{eqs:34}
+    is independent of $K_{xx}$.
+    The expanded variables in~\eqref{eq:33c} and~\eqref{eq:34c}
+    are introduced to facilitate nonlinear solution as a part
+    of the mixed expanded finite element method discussed below.
+    Using $P\left(1\right)=P_\text{out}$, the corresponding dimensionless
+    outlet flow-rates, obtained by normalizing
+    $\mathcal{V}_\text{G}$ and $\mathcal{V}_\text{L}$ by
+    $\pi p_\mathrm{F}\ell_x\ell_y$, can be expressed
+    in terms of $N_y^\mathrm{N}$ and $N_y^\mathrm{W}$ as
+    \begin{equation}
+        \label{eq:35}
+        \frac{\mathcal{V}_\text{G}}{\pi p_\mathrm{F}\ell_x\ell_y}
+        = \frac{P_\text{out}}{P_\text{out} - P_\text{G}^\text{w}}N_y^\mathrm{N}\left(1\right),
+        \qquad
+        \frac{\mathcal{V}_\text{L}}{\pi p_\mathrm{F}\ell_x\ell_y}
+        = N_y^\mathrm{W}\left(1\right)
+        - \frac{P_\text{G}^\text{w}}{P_\text{out} - P_\text{G}^\text{w}}N_y^\mathrm{N}\left(1\right).
+    \end{equation}
+
+
+\section{Expanded Mixed Finite Element Method}
+    \label{sec:variational-form}
+    We now rewrite the one-dimensional problem
+    \eqref{eqs:33}--\eqref{eqs:34} with~\eqref{eq:22} and~\eqref{eqs:23}
+    in mixed-expanded form.
+    For ease in notation, we drop the subscript $y$;
+    that is, we write
+    $N^\mathrm{N} \coloneqq N_y^\mathrm{N}$,
+    $N^\mathrm{W} \coloneqq N_y^\mathrm{W}$,
+    $V_P \coloneqq V_{P,y}$,
+    $V_\Pi \coloneqq V_{\Pi,y}$,
+    and $K\coloneqq K_{yy}$.
+
+    We consider the following finite-dimensional function spaces,
+    \[
+    \left\{
+        \begin{aligned}
+        \mathcal{H}_d =& \left\{
+            v\in H^1\left(0, 1\right):
+            \; v|_L \in \mathbb{P}_d, \;\forall L \in \mathcal{L}_h
+        \right\}, \\
+        \mathcal{X}_d =& \left\{
+            v\in L^2\left(0, 1\right):
+            \; v|_L \in \mathbb{P}_d, \;\forall L \in \mathcal{L}_h
+        \right\}, 
+        \end{aligned}
+    \right.
+    \]
+    where $\mathbb{P}_d$ is the space of polynomials
+    of degree at most $d$.
+    We define the product spaces
+    \[
+        W_h = \mathcal{H}_d \times \mathcal{H}_d,
+        \qquad
+        Q_h = \mathcal{X}_{d-1}^2 \times \mathcal{X}_d^2 \times \mathbb{R},
+    \]
+    with generic elements
+    \[
+        w = \left(N^\mathrm{N}, N^\mathrm{W}\right),
+        \qquad
+        q = \left(P, \Pi, V_P, V_\Pi, \Theta\right).
+    \]
+    Thus $P,\Pi\in\mathcal{X}_{d-1}$, $V_P,V_\Pi\in\mathcal{X}_d$,
+    and $\Theta\in\mathbb{R}$.
+    We will use $\widehat{X}$ to denote the test function associated
+    with a function $X$ in the same space.
+    We equip these spaces with the norms
+    \[
+        \|w\|_{W_h}^2
+        \coloneqq \|N^\mathrm{N}\|_{H^1}^2 + \|N^\mathrm{W}\|_{H^1}^2,
+        \qquad
+        \|q\|_{Q_h}^2
+        \coloneqq \|P\|_{L^2}^2 + \|\Pi\|_{L^2}^2
+        + \|V_P\|_{L^2}^2 + \|V_\Pi\|_{L^2}^2 + |\Theta|^2.
+    \]
+
+    Multiplying~\eqref{eq:33c} and~\eqref{eq:34c} by
+    $\left(\widehat{N}^\mathrm{N}, \widehat{N}^\mathrm{W}\right)\in W_h$,
+    integrating by parts, and subtracting yields
+    \begin{equation}
+        \label{eq:constr}
+        b\left(q, \hat{w}\right) = g\left(\hat{w}\right),
+    \end{equation}
+    where
+    \begin{equation}
+        \label{eq:42}
+        \begin{aligned}
+            b\left(q, \hat{w}\right)
+            \coloneqq& -\left(V_P, \widehat{N}^\mathrm{N}\right) + \left(P, \left(\widehat{N}^\mathrm{N}\right)^\prime\right)\\
+            &-\left(V_\Pi, \widehat{N}^\mathrm{W}\right)
+            + \left(\Pi, \left(\widehat{N}^\mathrm{W}\right)^\prime\right)
+            - \Theta \widehat{N}^\mathrm{W}\left(1\right), \\
+            g\left(\hat{w}\right)
+            \coloneqq&P_\text{out}\widehat{N}^\mathrm{N}\left(1\right)
+            - P_\text{in}\left(\widehat{N}^\mathrm{N}\left(0\right) + \widehat{N}^\mathrm{W}\left(0\right)\right).
+        \end{aligned}
+    \end{equation}
+    Here
+    \[
+        \left(f, g\right) \coloneqq \int_0^1 f\left(y\right)g\left(y\right)\, dy
+    \]
+    and the scalar trace variable $\Theta$ represents the outlet value of
+    $\Pi$ in weak form.
+    The balance and constitutive equations become
+    \begin{subequations}
+        \label{eqs:36}
+        \begin{align}
+            \left(\left(N^\mathrm{N}\right)^\prime, \widehat{P}\right)
+            + \int_0^\varphi P \widehat{P}\, dy
+            =& \int_0^\varphi P_+\widehat{P}\, dy, \label{eq:36a}\\
+            \left(K \Lambda_\text{G}^\mathrm{N}\left(P, \Pi\right)V_P,
+            \widehat{V}_P\right) - \left(N^\mathrm{N}, \widehat{V}_P\right)
+            =& 0, \label{eq:36b}\\
+            \left(\left(N^\mathrm{W}\right)^\prime, \widehat{\Pi}\right)
+            =& 0, \label{eq:36c}\\
+            \left(
+                K\Lambda^\mathrm{W}\left(P, \Pi\right)V_\Pi,
+                \widehat{V}_\Pi
+            \right) - \left(N^\mathrm{W}, \widehat{V}_\Pi\right)
+            =& 0, \label{eq:36d}\\
+            \widehat{\Theta}\rho\left(\Theta\right)N^\mathrm{N}\left(1\right)
+            - 
+            \widehat{\Theta}
+                N^\mathrm{W}\left(1\right)
+            =& 0. \label{eq:36e}
+        \end{align}
+    \end{subequations}
+    for all $\left(\widehat{q}, \widehat{w}\right) \in Q_h\times W_h$.
+
+    Upon summing~\eqref{eqs:36} and utilizing~\eqref{eq:constr},
+    we arrive at the nonlinear saddle-point problem:
+    find $\left(q, w\right) \in Q\times W$ such that
+    \begin{subequations}
+        \label{eqs:40}
+        \begin{align}
+            \mathcal{A}\left(q, w; \widehat{q}\right)
+            + b\left(\widehat{q}, w\right)
+            =& 0, \\
+            b\left(q, \widehat{w}\right)
+            =& g\left(\widehat{w}\right),
+        \end{align}
+    \end{subequations}
+    for all $\left(\widehat{q}, \widehat{w}\right)\in Q\times W$,
+    where
+    \begin{equation}
+        \label{eq:41}
+        \begin{aligned}
+        \mathcal{A}\left(q, w; \widehat{q}\right)
+        \coloneqq&
+         \int_0^\varphi P\widehat{P}\, dy
+        + \left(
+            K\Lambda_\text{G}^\mathrm{N}\left(P, \Pi\right)V_P,
+            \widehat{V}_P
+        \right) \\
+        &+ \left(
+            K\Lambda^\mathrm{W}\left(P, \Pi\right)V_\Pi,
+            \widehat{V}_\Pi
+        \right)
+        + \widehat{\Theta}\,\rho\left(\Theta\right)N^\mathrm{N}\left(1\right).
+        \end{aligned}
+    \end{equation}
+
+
+    The form $b$ satisfies the inf-sup condition
+    \begin{equation}
+        \label{eq:43}
+        \inf_{\substack{\widehat{w}\in W\\\widehat{w}\ne 0}}
+        \sup_{\substack{q\in Q\\ q\ne 0}}
+        \frac{b\left(q, \widehat{w}\right)}{\|q\|_Q \|\widehat{w}\|_W}
+        \ge 1.
+    \end{equation}
+    The continuity of $b$ follows from the
+    triangle and Cauchy{--}Schwarz inequalities,
+    as illustrated in~\ref{prf:cnt-b}.
+    The functional $g$ also belongs to $W^\prime$
+    by the trace inequalities proved in the Appendix.
+
+    To see that~\eqref{eq:43} holds,
+    fix $\widehat{w} = \left(\widehat{N}^\mathrm{N}, \widehat{N}^\mathrm{W}\right)\in W$
+    and choose
+    \[
+        q\left(\widehat{w}\right)
+        = \left(
+            \left(\widehat{N}^\mathrm{N}\right)^\prime, \left(\widehat{N}^\mathrm{W}\right)^\prime,
+            -\widehat{N}^\mathrm{N}, -\widehat{N}^\mathrm{W}, -\widehat{N}^\mathrm{W}\left(1\right)
+        \right) \in Q.
+    \]
+    Then
+    \[
+        b\left(q\left(\widehat{w}\right), \widehat{w}\right)
+        = \left\|q\left(\widehat{w}\right)\right\|_Q^2
+        = \|\widehat{w}\|_W^2 + \left|\widehat{N}^\mathrm{W}\left(1\right)\right|^2
+        \ge \|\widehat{w}\|_W^2.
+    \]
+    Hence
+    \[
+        \sup_{\substack{q\in Q\\ q\ne 0}}
+        \frac{b\left(q, \widehat{w}\right)}{\|q\|_Q}
+        \ge
+        \frac{b\left(q\left(\widehat{w}\right), \widehat{w}\right)}
+        {\left\|q\left(\widehat{w}\right)\right\|_Q}
+        =
+        \left\|q\left(\widehat{w}\right)\right\|_Q
+        \ge \|\widehat{w}\|_W.
+    \]
+    Dividing by $\|\widehat{w}\|_W$ and taking the infimum yields~\eqref{eq:43}.
+
+    We next characterize the kernel of~$b$.
+
+\begin{lemma}[Characterization of $\ker b$]\label{lem:ker-b}
+Let $b$ be the bilinear
+form defined in~\eqref{eq:42}.
+Then $q\in\ker b$ if and only if
+\begin{subequations}
+    \begin{align}
+        V_P =& - P^\prime \text{ in }L^2,\quad &P\in H_0^1(0,1), \label{eq:45a}\\
+        V_\Pi =& - \Pi^\prime \text{ in }L^2,\quad &\Pi(0)=0,\quad \Theta=\Pi(1). \label{eq:45b}
+    \end{align}
+\end{subequations}
+\end{lemma}
+
+\begin{proof}
+    If we assume~\eqref{eq:45a}, integration by parts gives
+    \[
+    b\left(q, (\widehat{N}^\mathrm{N},0)\right)
+    = - (V_P,\widehat{N}^\mathrm{N}) + (P,(\widehat{N}^\mathrm{N})')
+    = (P',\widehat{N}^\mathrm{N}) + (P,(\widehat{N}^\mathrm{N})') =0.
+    \]
+    For necessity, pick $\widehat{N}^\mathrm{N}\in C_c^\infty(0, 1)$
+    and $\widehat{N}^\mathrm{W}=0$ and assume
+    $b\left(q, \left(\widehat{N}^\mathrm{N}, \widehat{N}^\mathrm{W}\right)\right) = 0$.
+    This implies that $\left(P, \left(\widehat{N}^\mathrm{N}\right)^\prime\right) = \left(V_P, \widehat{N}^\mathrm{N}\right)$.
+    The distributional derivative of $P$, $P^\prime\in H^{-1}\left(0, 1\right)$,
+    is defined as
+    \begin{equation}
+        \label{eq:46}
+        \left<P^\prime, \widehat{N}^\mathrm{N}\right> = - \left(P, \left(\widehat{N}^\mathrm{N}\right)^\prime\right), \quad \left(\widehat{N}^\mathrm{N}\right)^\prime\in C_c^\infty\left(0, 1\right).
+    \end{equation}
+    Substitution into the former expression
+    implies that
+    \begin{equation}
+        \label{eq:47}
+        - \left<P^\prime, \widehat{N}^\mathrm{N}\right>
+        = \left(V_P, \widehat{N}^\mathrm{N}\right).
+    \end{equation}
+    Since $P^\prime$ is unique and $V_P\in L^2\left(0, 1\right)$,
+    it follows that $P^\prime \in L^2\left(0, 1\right)$
+    and $V_P = - P^\prime$ in $L^2\left(0, 1\right)$.
+    Integrating the left-hand-side of~\eqref{eq:46}
+    by parts illustrates that $P^\prime$
+    is the weak derivative of $P$ and thus $P\in H^1\left(0, 1\right)$.
+    Now, pick $\widehat{N}^\mathrm{N}\in H^1\left(0, 1\right)$.
+    Since $b\left(q, \left(\widehat{N}^\mathrm{N}, \widehat{N}^\mathrm{W}\right)\right) = 0$,
+    \[
+        \left(P, \left(\widehat{N}^\mathrm{N}\right)^\prime\right) = \left(V_P, \widehat{N}^\mathrm{N}\right),
+        \forall \widehat{N}^\mathrm{N} \in H^1\left(0, 1\right).
+    \]
+    Integrating the left-hand-side by parts 
+    and substituting~\eqref{eq:47} demonstrates
+    that $P\left(1\right)\widehat{N}^\mathrm{N}\left(1\right) = P\left(0\right)\widehat{N}^\mathrm{N}\left(0\right).$
+    Picking $\widehat{N}^\mathrm{N}\in H^1\left(0, 1\right)$
+    such that $\widehat{N}^\mathrm{N}\left(1\right) = 0$ and
+    then $\widehat{N}^\mathrm{N}\left(0\right) = 0$
+    demonstrates that $P\left(0\right)=0$
+    and $P\left(1\right)=0$, respectively,
+    so $P\in H_0^1\left(0, 1\right)$.
+
+    The proof for~\eqref{eq:45b} is similar 
+    picking $\widehat{N}^\mathrm{N} = 0$ and
+    $\widehat{N}^\mathrm{W}\in C_c^\infty\left(0, 1\right)$
+    or $\widehat{N}^\mathrm{W}\in H^1\left(0, 1\right)$.
+\end{proof}
+
+Lemma~\ref{lem:ker-b} shows that the constraint equation recovers
+$P,\Pi\in H^1\left(0, 1\right)$, the derivative identities
+$V_P = -P^\prime$ and $V_\Pi = -\Pi^\prime$ in $L^2$,
+and the outlet trace relation $\Theta = \Pi\left(1\right)$,
+even though the flux variables are placed only in $L^2\left(0, 1\right)$.
+We therefore focus on these structural properties of the constraint
+equation together with the discrete inf-sup result below. The physical
+saturation is then recovered pointwise as $s=\Psi\left(\Pi-P\right)$.
+
+
+\section{Linearized Well-Posedness}
+\label{sec:linearized}
+
+The nonlinear saddle-point problem~\eqref{eqs:40}--\eqref{eq:41}
+is most cleanly studied by isolating the dependence of $\mathcal{A}$
+on $q$ alone and absorbing the boundary coupling
+$\widehat{\Theta}\,\rho\left(\Theta\right)N^\mathrm{N}\left(1\right)$
+into a state-dependent bilinear form. To this end, define
+\begin{equation}
+    \label{eq:a-form}
+    a\left(q; \widehat{q}\right)
+    \coloneqq
+    \int_0^\varphi P\widehat{P}\, dy
+    + \left(K\Lambda_\text{G}^\mathrm{N}\left(P,\Pi\right)V_P, \widehat{V}_P\right)
+    + \left(K\Lambda^\mathrm{W}\left(P,\Pi\right)V_\Pi, \widehat{V}_\Pi\right),
+\end{equation}
+which is linear in $\widehat{q}$ but nonlinear in $q$, and the family of
+bilinear forms
+\begin{equation}
+    \label{eq:bc-form}
+    b_c\left(w, \widehat{q}\right)
+    \coloneqq
+    b\left(\widehat{q}, w\right)
+    + c\,\widehat{\Theta}\,N^\mathrm{N}\left(1\right),
+    \qquad c\in\mathbb{R},
+\end{equation}
+so that $b_0\left(w, \widehat{q}\right) = b\left(\widehat{q}, w\right)$.
+Each $b_c$ is bilinear and continuous on $W\times Q$, with continuity
+constant uniformly bounded for $c$ in any bounded set, by the continuity
+of $b$ proven in the Appendix together with Lemma~\ref{lem:trace}.
+With these definitions, problem~\eqref{eqs:40} is equivalent to:
+find $\left(q, w\right)\in Q\times W$ such that
+\begin{subequations}
+    \label{eqs:standard-form}
+    \begin{align}
+        a\left(q; \widehat{q}\right)
+        + b_{\rho\left(\Theta\right)}\left(w, \widehat{q}\right)
+        =& 0,
+        & \forall\,\widehat{q}\in Q,
+        \label{eq:standard-form-a}\\
+        b\left(q, \widehat{w}\right)
+        =& g\left(\widehat{w}\right),
+        & \forall\,\widehat{w}\in W.
+        \label{eq:standard-form-b}
+    \end{align}
+\end{subequations}
+The first equation~\eqref{eq:standard-form-a} uses the coupling
+$b_{\rho\left(\Theta\right)}$, which depends on $q$ through $\rho\left(\Theta\right)$,
+while the constraint equation~\eqref{eq:standard-form-b} uses the original
+bilinear form $b$. The mismatch
+$b_{\rho\left(\Theta\right)} \neq b$ is the precise footprint of the nonlinear
+outlet condition~\eqref{eq:23b} and is what removes~\eqref{eqs:40}
+from the classical Brezzi mixed framework. The constraint
+equation~\eqref{eq:standard-form-b} continues to use the original $b$ because
+no $\widehat{N}^\mathrm{N}\left(1\right)$ term is generated when testing the
+constraint with $\widehat{w}$.
+
+We first establish well-posedness of the \emph{frozen-coefficient}
+linearization of~\eqref{eqs:standard-form}, obtained by freezing the state-dependent
+coefficients at a reference state at which the saturation is bounded
+away from $\left\{0, 1\right\}$. Fix
+$\bar{q} = \left(\bar{P}, \bar{\Pi}, \bar{V}_P, \bar{V}_\Pi, \bar{\Theta}\right)\in Q$
+such that the corresponding saturation
+$\bar{s} = \Psi\left(\bar{\Pi} - \bar{P}\right)$ satisfies
+$s_\star \le \bar{s} \le 1 - s_\star$ a.e.\ on $\left(0, 1\right)$
+for some $s_\star \in \left(0, 1/2\right)$, and set
+$\rho_0 \coloneqq \rho\left(\bar{\Theta}\right)$.
+Define the linearized leading form
+\begin{equation}
+    \label{eq:a0}
+    a_0\left(q, \widehat{q}\right)
+    \coloneqq
+    \int_0^\varphi P\widehat{P}\, dy
+    + \left(K\Lambda_\text{G}^\mathrm{N}\left(\bar{P},\bar{\Pi}\right)V_P, \widehat{V}_P\right)
+    + \left(K\Lambda^\mathrm{W}\left(\bar{P},\bar{\Pi}\right)V_\Pi, \widehat{V}_\Pi\right),
+\end{equation}
+obtained from~\eqref{eq:a-form} by freezing
+$\Lambda_\text{G}^\mathrm{N},\Lambda^\mathrm{W}$ at $\bar{q}$.
+Together with the freezing $\rho \to \rho_0$ in the
+coupling~\eqref{eq:standard-form-a}, this defines the
+\emph{linearized problem}: given $\ell\in Q^\prime$ and
+$r\in W^\prime$, find $\left(q, w\right)\in Q\times W$ such that
+\begin{subequations}
+    \label{eqs:linearized}
+    \begin{align}
+        a_0\left(q, \widehat{q}\right)
+        + b_{\rho_0}\left(w, \widehat{q}\right)
+        =& \ell\left(\widehat{q}\right),
+        &\forall\,\widehat{q}\in Q,
+        \label{eq:linearized-a}\\
+        b\left(q, \widehat{w}\right)
+        =& r\left(\widehat{w}\right),
+        &\forall\,\widehat{w}\in W.
+        \label{eq:linearized-b}
+    \end{align}
+\end{subequations}
+Problem~\eqref{eqs:linearized} is a generalized (asymmetric) saddle-point
+problem in the sense that the bilinear coupling
+$b_{\rho_0}$ in the first equation differs from the bilinear form $b$ in
+the second. Well-posedness of such problems was established in classical
+references of Nicolaides~\cite{Nicolaides1982} and
+Bernardi--Canuto--Maday~\cite{BernardiCanutoMaday1988}; for a textbook
+treatment see~\cite[\S 4.2--4.3]{BoffiBrezziFortin2013}.
+
+\begin{theorem}[Frozen Picard linearization]
+    \label{thm:frozen-picard-wp}
+    Let $\bar{q} \in Q$ be such that
+    $s_\star \le \bar{s} \le 1 - s_\star$ a.e.\ on $\left(0, 1\right)$
+    for some $s_\star \in \left(0, 1/2\right)$, and define $a_0$ and
+    $b_{\rho_0}$ as in~\eqref{eq:a0} and~\eqref{eq:bc-form}.
+    Then for every $\ell\in Q^\prime$ and $r\in W^\prime$, the linearized
+    problem~\eqref{eqs:linearized} admits a unique solution
+    $\left(q, w\right) \in Q\times W$, with the stability bound
+    \begin{equation}
+        \label{eq:linearized-stability}
+        \|q\|_Q + \|w\|_W
+        \le C\left(\bar{q}\right)
+        \left(\|\ell\|_{Q^\prime} + \|r\|_{W^\prime}\right),
+    \end{equation}
+    where $C\left(\bar{q}\right)$ depends only on $K$, $C_{tr}$,
+    $\rho_0$, the Poincar\'e constants from
+    Lemmas~\ref{lem:HP} and~\ref{lem:Poincare}, and upper and lower
+    bounds for
+    $\Lambda_\text{G}^\mathrm{N}\left(\bar{P}, \bar{\Pi}\right),
+    \Lambda^\mathrm{W}\left(\bar{P}, \bar{\Pi}\right)$ on the range
+    $s_\star \le \bar{s} \le 1 - s_\star$.
+\end{theorem}
+
+\begin{proof}
+The result follows from the abstract well-posedness theory for generalized
+saddle-point problems~\cite[\S 4.2.3]{BoffiBrezziFortin2013}, which
+requires (i)~continuity of $a_0, b_{\rho_0}$, and $b$,
+(ii)~inf-sup conditions on $b_{\rho_0}$ and $b$, and (iii)~coercivity
+of $a_0$ on $\ker b$. We verify each in turn.
+
+\textbf{Continuity.} Continuity of $a_0$ follows from boundedness of
+$\Lambda_\text{G}^\mathrm{N}\left(\bar{P}, \bar{\Pi}\right)$ and
+$\Lambda^\mathrm{W}\left(\bar{P}, \bar{\Pi}\right)$ on
+$\left\{s_\star \le \bar{s} \le 1 - s_\star\right\}$, together with
+the trace inequality of Lemma~\ref{lem:trace} for the
+$\int_0^\varphi P\widehat{P}\, dy$ term. Continuity of $b$ is proven
+in the Appendix. Continuity of $b_{\rho_0}$ then follows from
+\[
+    \left|b_{\rho_0}\left(w, \widehat{q}\right)\right|
+    \le \left|b\left(\widehat{q}, w\right)\right|
+    + \lvert\rho_0\rvert\,\lvert\widehat{\Theta}\rvert\,
+    \lvert N^\mathrm{N}\left(1\right)\rvert
+    \le \left(\sqrt{1+C_{tr}^2}+\lvert\rho_0\rvert C_{tr}\right)
+    \|\widehat{q}\|_Q\|w\|_W,
+\]
+where we used Lemma~\ref{lem:trace} to bound
+$\lvert N^\mathrm{N}\left(1\right)\rvert \le C_{tr}\|w\|_W$ and
+$\lvert\widehat{\Theta}\rvert \le \|\widehat{q}\|_Q$.
+
+\textbf{Inf-sup of $b$.} Already proven as~\eqref{eq:43} with constant $1$.
+
+\textbf{Inf-sup of $b_{\rho_0}$.} Fix $w = \left(N^\mathrm{N}, N^\mathrm{W}\right)\in W$
+and choose
+\[
+    \widehat{q}\left(w\right)
+    \coloneqq \left(
+        \left(N^\mathrm{N}\right)^\prime,
+        \left(N^\mathrm{W}\right)^\prime,
+        -N^\mathrm{N}, -N^\mathrm{W},
+        \rho_0 N^\mathrm{N}\left(1\right) - N^\mathrm{W}\left(1\right)
+    \right) \in Q.
+\]
+Direct calculation using the definition~\eqref{eq:42} of $b$ yields
+\[
+    b\left(\widehat{q}\left(w\right), w\right)
+    = \|w\|_W^2
+    - \left(\rho_0 N^\mathrm{N}\left(1\right) - N^\mathrm{W}\left(1\right)\right)
+    N^\mathrm{W}\left(1\right),
+\]
+so that, by~\eqref{eq:bc-form},
+\begin{align*}
+    b_{\rho_0}\left(w, \widehat{q}\left(w\right)\right)
+    =& \|w\|_W^2
+    - \left(\rho_0 N^\mathrm{N}\left(1\right) - N^\mathrm{W}\left(1\right)\right)
+    N^\mathrm{W}\left(1\right)
+    + \rho_0 \left(\rho_0 N^\mathrm{N}\left(1\right) - N^\mathrm{W}\left(1\right)\right)
+    N^\mathrm{N}\left(1\right) \\
+    =& \|w\|_W^2
+    + \left(\rho_0 N^\mathrm{N}\left(1\right) - N^\mathrm{W}\left(1\right)\right)^2.
+\end{align*}
+Moreover,
+\[
+    \|\widehat{q}\left(w\right)\|_Q^2
+    = \|w\|_W^2
+    + \left(\rho_0 N^\mathrm{N}\left(1\right) - N^\mathrm{W}\left(1\right)\right)^2
+    = b_{\rho_0}\left(w, \widehat{q}\left(w\right)\right).
+\]
+Hence
+\[
+    \sup_{\substack{\widehat{q}\in Q \\ \widehat{q}\ne 0}}
+    \frac{b_{\rho_0}\left(w, \widehat{q}\right)}{\|\widehat{q}\|_Q}
+    \ge \frac{b_{\rho_0}\left(w, \widehat{q}\left(w\right)\right)}
+    {\|\widehat{q}\left(w\right)\|_Q}
+    = \|\widehat{q}\left(w\right)\|_Q \ge \|w\|_W,
+\]
+so the inf-sup condition for $b_{\rho_0}$ holds with constant $1$,
+\emph{uniformly in $\rho_0 \in \mathbb{R}$}.
+
+\textbf{Coercivity of $a_0$ on $\ker b$.} By Lemma~\ref{lem:ker-b},
+every $q\in\ker b$ satisfies $V_P = -P^\prime$ with $P\in H_0^1\left(0, 1\right)$,
+$V_\Pi = -\Pi^\prime$ with $\Pi\left(0\right) = 0$, and
+$\Theta = \Pi\left(1\right)$. Hence
+\[
+    a_0\left(q, q\right)
+    = \int_0^\varphi P^2\, dy
+    + \left(K\Lambda_\text{G}^\mathrm{N}\left(\bar{P}, \bar{\Pi}\right)\left(P^\prime\right)^2, 1\right)
+    + \left(K\Lambda^\mathrm{W}\left(\bar{P}, \bar{\Pi}\right)\left(\Pi^\prime\right)^2, 1\right).
+\]
+Since $s_\star \le \bar{s} \le 1 - s_\star$, there exist constants
+$\Lambda_{\min}, \Lambda_{\max} > 0$ such that
+$\Lambda_{\min} \le \Lambda_\text{G}^\mathrm{N}\left(\bar{P}, \bar{\Pi}\right),
+\Lambda^\mathrm{W}\left(\bar{P}, \bar{\Pi}\right) \le \Lambda_{\max}$
+a.e.\ on $\left(0, 1\right)$. Hence
+\begin{equation}
+    \label{eq:a0-coercive-prelim}
+    a_0\left(q, q\right) \ge K\Lambda_{\min}
+    \left(\|P^\prime\|_{L^2}^2 + \|\Pi^\prime\|_{L^2}^2\right).
+\end{equation}
+Since $P\in H_0^1\left(0, 1\right)$, Lemma~\ref{lem:HP} with
+$a\equiv 1$ gives $\|P\|_{L^2}^2 \le C_P \|P^\prime\|_{L^2}^2$
+for some $C_P > 0$, and since $\Pi\left(0\right) = 0$,
+Lemma~\ref{lem:Poincare} with $a\equiv 1$ gives
+$\|\Pi\|_{L^2}^2 \le C_\Pi \|\Pi^\prime\|_{L^2}^2$ for some $C_\Pi > 0$.
+Combined with $\|V_P\|_{L^2}^2 = \|P^\prime\|_{L^2}^2$,
+$\|V_\Pi\|_{L^2}^2 = \|\Pi^\prime\|_{L^2}^2$, and Lemma~\ref{lem:trace}
+applied to $\lvert\Theta\rvert^2 = \lvert\Pi\left(1\right)\rvert^2 \le
+C_{tr}^2\|\Pi\|_{H^1}^2 \le C_{tr}^2\left(C_\Pi + 1\right)\|\Pi^\prime\|_{L^2}^2$,
+we obtain
+\[
+    \|q\|_Q^2
+    = \|P\|_{L^2}^2 + \|\Pi\|_{L^2}^2
+    + \|V_P\|_{L^2}^2 + \|V_\Pi\|_{L^2}^2 + \lvert\Theta\rvert^2
+    \le C_1 \left(\|P^\prime\|_{L^2}^2 + \|\Pi^\prime\|_{L^2}^2\right),
+\]
+where $C_1 \coloneqq \max\left\{1 + C_P,
+1 + C_\Pi + C_{tr}^2\left(C_\Pi + 1\right)\right\}$. Combining
+with~\eqref{eq:a0-coercive-prelim} yields
+\begin{equation}
+    \label{eq:a0-coercive}
+    a_0\left(q, q\right) \ge \frac{K\Lambda_{\min}}{C_1}\|q\|_Q^2,
+    \qquad \forall\,q\in\ker b,
+\end{equation}
+establishing coercivity of $a_0$ on $\ker b$ with constant
+$\alpha\coloneqq K\Lambda_{\min}/C_1 > 0$.
+
+The classical theory for generalized saddle-point
+problems~\cite[Theorem 4.2.3]{BoffiBrezziFortin2013}
+applied to the block operator~\eqref{eqs:linearized} then yields a unique
+solution $\left(q, w\right)\in Q\times W$ and the stability
+bound~\eqref{eq:linearized-stability}.
+\end{proof}
+
+Theorem~\ref{thm:frozen-picard-wp} has two immediate consequences. First, every
+\emph{frozen Picard subproblem}, in which the iterate is used to freeze
+$\rho \to \rho\left(\Theta^k\right)$ and
+$\left(\bar{P}, \bar{\Pi}\right) \to \left(P^k, \Pi^k\right)$ in
+$\Lambda_\text{G}^\mathrm{N}, \Lambda^\mathrm{W}$, is uniquely solvable
+provided the iterate's saturation $s^k = \Psi\left(\Pi^k - P^k\right)$
+satisfies $s_\star \le s^k \le 1 - s_\star$. Second, the discrete
+frozen problem on $Q_h\times W_h$ inherits
+all of hypotheses (i)--(iii) above: continuity is preserved, coercivity
+passes to the discrete kernel by conformity, and the inf-sup of $b$ on
+$Q_h\times W_h$ is proven in~\eqref{eq:69}; the same test-function
+argument used above for $b_{\rho_0}$ applies to the discrete spaces
+because $\widehat{q}\left(w_h\right)\in Q_h$ whenever $w_h\in W_h$ for
+the choice $Q_h = \mathcal{X}_{k-1}^2 \times \mathcal{X}_k^2 \times \mathbb{R}$,
+$W_h = \mathcal{H}_k^2$. Hence the discrete generalized saddle-point
+problem is also uniquely solvable, with constants independent of $h$.
+
+The Newton linearization at $\bar q$ adds the coefficient sensitivities
+that are absent from the frozen Picard problem. For
+$\delta q=(\delta P,\delta\Pi,\delta V_P,\delta V_\Pi,\delta\Theta)$, define
+\[
+    D\Lambda_\text{G}^{\mathrm{N},0}[\delta q]
+    \coloneqq
+    D\Lambda_\text{G}^{\mathrm{N}}(\bar P,\bar\Pi)[\delta P,\delta\Pi],
+    \qquad
+    D\Lambda^{\mathrm{W},0}[\delta q]
+    \coloneqq
+    D\Lambda^{\mathrm{W}}(\bar P,\bar\Pi)[\delta P,\delta\Pi],
+\]
+and set
+\begin{equation}
+    \label{eq:newton-coefficient-form}
+    \mathcal{K}_{\bar q}\left(\delta q,\widehat q\right)
+    \coloneqq
+    \left(KD\Lambda_\text{G}^{\mathrm{N},0}[\delta q]\,\bar V_P,\widehat V_P\right)
+    + \left(KD\Lambda^{\mathrm{W},0}[\delta q]\,\bar V_\Pi,\widehat V_\Pi\right)
+    + \rho^\prime(\bar\Theta)\bar N^\mathrm{N}(1)\,\delta\Theta\,\widehat\Theta .
+\end{equation}
+The source contribution $\int_0^\varphi P\,\widehat P\, dy$ in~\eqref{eq:a-form} is
+already linear in $P$, so its Fr\'echet derivative coincides with the same form
+in $a_0$ and adds nothing to $\mathcal{K}_{\bar q}$. The derivative of the trace
+coupling $\widehat\Theta\,\rho(\Theta) N^\mathrm{N}(1)$ in the
+$\delta N^\mathrm{N}$ direction produces $\rho_0\,\widehat\Theta\,\delta N^\mathrm{N}(1)$,
+which is precisely the contribution already absorbed into $b_{\rho_0}$ via the
+family $b_c$ in~\eqref{eq:bc-form}; it therefore does not appear separately in
+$\mathcal{K}_{\bar q}$. The Newton leading form is
+\[
+    a_1^{\bar q}\left(\delta q,\widehat q\right)
+    \coloneqq a_0\left(\delta q,\widehat q\right)
+    + \mathcal{K}_{\bar q}\left(\delta q,\widehat q\right).
+\]
+
+\begin{theorem}[Newton linearization]
+    \label{thm:newton-linearized-wp}
+    Assume the hypotheses of Theorem~\ref{thm:frozen-picard-wp}, and in
+    addition that the coefficient maps
+    $\Lambda_\text{G}^\mathrm{N}$, $\Lambda^\mathrm{W}$, and $\rho$ are
+    continuously differentiable on the admissible range, that the reference
+    fluxes satisfy $\bar V_P,\bar V_\Pi\in L^\infty(0,1)$, and that the
+    homogeneous restricted problem
+    \begin{equation}
+        \label{eq:newton-injectivity}
+        a_1^{\bar q}\left(\delta q,\widehat q\right)=0
+        \quad\text{for all }\widehat q\in\ker b
+    \end{equation}
+    admits only $\delta q=0$ in $\ker b$. Then, for every $\ell\in Q^\prime$
+    and $r\in W^\prime$, the Newton linearized problem obtained by replacing
+    $a_0$ with $a_1^{\bar q}$ in~\eqref{eqs:linearized} admits a unique
+    solution $(q,w)\in Q\times W$ and satisfies a stability estimate of the
+    form
+    \[
+        \|q\|_Q+\|w\|_W
+        \le C_N(\bar q)\left(\|\ell\|_{Q^\prime}+\|r\|_{W^\prime}\right).
+    \]
+\end{theorem}
+
+The injectivity hypothesis~\eqref{eq:newton-injectivity} is the precise
+statement that $\bar q$ is a non-degenerate state of the linearized operator;
+it is not automatic and can fail at turning points or bifurcations of the
+nonlinear problem~\eqref{eqs:40}.
+
+\begin{proof}
+We apply the abstract well-posedness theory for generalized saddle-point
+problems~\cite[\S 4.2.3]{BoffiBrezziFortin2013} to the block operator obtained
+by replacing $a_0$ with $a_1^{\bar q}$ in~\eqref{eqs:linearized}. The two
+inf-sup conditions on $b$ and $b_{\rho_0}$ verified in the proof of
+Theorem~\ref{thm:frozen-picard-wp} are unchanged, since neither bilinear form
+on the constraint side of the system is modified by the Newton step. It
+remains to verify continuity of $a_1^{\bar q}$ on $Q\times Q$ and invertibility
+of $a_1^{\bar q}$ on $\ker b$.
+
+\emph{Continuity of $a_1^{\bar q}$.} Continuity of $a_0$ was established in
+the proof of Theorem~\ref{thm:frozen-picard-wp}. The form $\mathcal{K}_{\bar q}$
+is also continuous on $Q\times Q$: for the two integral terms, Cauchy--Schwarz
+and the boundedness of $\partial_P\Lambda_\text{G}^\mathrm{N},
+\partial_\Pi\Lambda_\text{G}^\mathrm{N},\partial_P\Lambda^\mathrm{W},
+\partial_\Pi\Lambda^\mathrm{W}$ on the two-phase range together with
+$\bar V_P,\bar V_\Pi\in L^\infty(0,1)$ give, for instance,
+\[
+    \left|\left(K\,\partial_P\Lambda_\text{G}^\mathrm{N}\,\delta P\,\bar V_P,
+    \widehat V_P\right)\right|
+    \le K\,\|\partial_P\Lambda_\text{G}^\mathrm{N}\|_{L^\infty}\,
+    \|\bar V_P\|_{L^\infty}\,\|\delta P\|_{L^2}\,\|\widehat V_P\|_{L^2},
+\]
+and analogously for the other three integral pieces; the trace term is
+controlled by $|\rho^\prime(\bar\Theta)\,\bar N^\mathrm{N}(1)|\,
+|\delta\Theta|\,|\widehat\Theta|$. Summing yields a continuity constant
+depending on $K$, $\|\bar V_P\|_{L^\infty}$, $\|\bar V_\Pi\|_{L^\infty}$,
+$|\rho^\prime(\bar\Theta)\bar N^\mathrm{N}(1)|$, and Lipschitz bounds for
+$\Lambda_\text{G}^\mathrm{N}$ and $\Lambda^\mathrm{W}$ on the two-phase range.
+
+\emph{Invertibility of $a_1^{\bar q}$ on $\ker b$.} Define the bounded
+operators $T_0,T_{\mathcal{K}}:\ker b\to(\ker b)^\prime$ by
+\[
+    \langle T_0\,\delta q,\widehat q\rangle = a_0(\delta q,\widehat q),
+    \qquad
+    \langle T_{\mathcal{K}}\,\delta q,\widehat q\rangle
+    = \mathcal{K}_{\bar q}(\delta q,\widehat q),
+    \qquad \widehat q\in\ker b.
+\]
+By Theorem~\ref{thm:frozen-picard-wp}, $a_0$ is coercive on $\ker b$ with
+constant $\alpha=K\Lambda_{\min}/C_1$, hence by Lax--Milgram $T_0$ is an
+isomorphism. We claim $T_{\mathcal{K}}$ is compact. By
+Lemma~\ref{lem:ker-b}, every $\delta q\in\ker b$ satisfies $\delta P\in
+H^1_0(0,1)$, $\delta\Pi\in H^1(0,1)$ with $\delta\Pi(0)=0$,
+$\delta V_P=-\delta P^\prime$, $\delta V_\Pi=-\delta\Pi^\prime$, and
+$\delta\Theta=\delta\Pi(1)$. The form $\mathcal{K}_{\bar q}$ pairs only the
+\emph{values} $\delta P,\delta\Pi$ and the trace $\delta\Theta=\delta\Pi(1)$
+against fixed reference fields, never the derivatives
+$\delta P^\prime,\delta\Pi^\prime$. The Rellich--Kondrachov theorem in one
+dimension provides the compact embeddings
+$H^1(0,1)\hookrightarrow L^2(0,1)$ and the compact trace
+$H^1(0,1)\to\mathbb{R}$ at $y=1$. Composing with multiplication by the
+bounded coefficients and the $L^\infty$ frozen fields shows that the linear
+map $\delta q\mapsto T_{\mathcal{K}}\,\delta q$ takes the unit ball of
+$\ker b$ to a relatively compact subset of $(\ker b)^\prime$, hence
+$T_{\mathcal{K}}$ is compact.
+
+The operator $T_1\coloneqq T_0+T_{\mathcal{K}}$ is therefore a compact
+perturbation of an isomorphism, hence Fredholm of index zero on $\ker b$.
+The injectivity hypothesis~\eqref{eq:newton-injectivity} is precisely the
+statement $\ker T_1=\{0\}$, so $T_1$ is bijective; by the bounded inverse
+theorem $T_1^{-1}$ is continuous, which is equivalent to the inf-sup
+condition
+\[
+    \inf_{\substack{\delta q\in\ker b\\ \delta q\ne 0}}
+    \sup_{\substack{\widehat q\in\ker b\\ \widehat q\ne 0}}
+    \frac{a_1^{\bar q}(\delta q,\widehat q)}{\|\delta q\|_Q\|\widehat q\|_Q}
+    \ge \alpha_1(\bar q) > 0
+\]
+for some $\alpha_1(\bar q)$ depending continuously on the operator norms of
+$T_0^{-1}$ and $T_{\mathcal{K}}$.
+
+With continuity, the two inf-sup conditions on $b$ and $b_{\rho_0}$, and the
+inf-sup of $a_1^{\bar q}$ on $\ker b$ all in hand, the abstract theory
+of~\cite[Theorem~4.2.3]{BoffiBrezziFortin2013} yields a unique solution
+$(q,w)\in Q\times W$ and the stated stability bound.
+\end{proof}
+
+\begin{remark}[A conservative sufficient margin]
+\label{rem:conservative-newton-margin}
+A simpler, but conservative, route to verifying the
+hypothesis~\eqref{eq:newton-injectivity} is to bound $\mathcal{K}_{\bar q}$
+on $\ker b$ by Cauchy--Schwarz and Young's inequality and require the
+resulting bound to be smaller than the frozen coercivity constant
+$\alpha=K\Lambda_{\min}/C_1$. This produces an explicit checkable margin
+in $\|\bar V_P\|_{L^\infty}$, $\|\bar V_\Pi\|_{L^\infty}$,
+$|\rho^\prime(\bar\Theta)|$, and the Hardy--Poincar\'e constants of
+Lemmas~\ref{lem:HP} and~\ref{lem:Poincare}, but the resulting inequality is
+typically far from sharp because it discards sign cancellation in
+$\mathcal{K}_{\bar q}$ and uses worst-case $L^\infty$ bounds in place of the
+spatial structure of the frozen profiles. In the computations below we
+therefore use the smallest singular value $\sigma_{\min}(A_{1,h}^k)$ of the
+assembled discrete Newton operator as the practical injectivity certificate;
+this quantity is the discrete counterpart of $\alpha_1(\bar q)$ and is
+typically several orders of magnitude larger than the analytic margin would
+suggest.
+\end{remark}
+
+\begin{corollary}[Local Newton convergence]
+    \label{cor:newton-local-convergence}
+    Let $(q^\star,w^\star)$ be a discrete solution in the two-phase regime,
+    and assume the discrete Newton operator at $(q^\star,w^\star)$ satisfies
+    the hypotheses of Theorem~\ref{thm:newton-linearized-wp}. Assume in
+    addition that the nonlinear residual is twice continuously Fr\'echet
+    differentiable in a neighborhood of $(q^\star,w^\star)$, with second
+    derivatives of $\rho$, $\Lambda_\text{G}^\mathrm{N}$, and $\Lambda^\mathrm{W}$
+    bounded on that neighborhood. Then the Brezzi--Rappaz--Raviart
+    theorem~\cite{BrezziRappazRaviart1980}, equivalently a Newton--Kantorovich
+    argument applied to the assembled discrete system, gives a neighborhood of
+    $(q^\star,w^\star)$ on which Newton's method is well defined and converges
+    quadratically. The neighborhood radius and contraction constants depend on
+    the inverse bound $C_N(\bar q)$ from Theorem~\ref{thm:newton-linearized-wp}
+    and on the local second-derivative bounds.
+\end{corollary}
+
+
+\section{Mixed Finite Element Method}
+\label{sec:fem}
+    We consider an unstructured mesh $\mathcal{L}_h$ of $2N$ line segments in $\left[0, 1\right]$,
+    and assume that $0 < \varphi < 1/2$.
+    We choose the length $\ell_i$ of each line segment so that
+    \begin{subequations}
+        \begin{align}
+            \ell_i =& \ell_{i-1}r, \quad i = 2, \ldots, 2N, \label{eq:65a}\\
+            \sum_{i=1}^N \ell_i =& \varphi, \label{eq:65b} \\
+            \sum_{i=1}^{2N} \ell_i =& 1, \label{eq:65c}
+        \end{align}
+    \end{subequations}
+    for some $r > 1$.
+    Substituting~\eqref{eq:65a} into~\eqref{eq:65b} and~\eqref{eq:65c}
+    and simplifying the geometric series, it follows that
+    \begin{subequations}
+        \label{eqs:66}
+        \begin{align}
+            \ell_1 =& \varphi \frac{r - 1}{r^N - 1}, \label{eq:66a} \\
+            \ell_1 =& \frac{r - 1}{r^{2N} - 1}, \label{eq:66b}
+        \end{align}
+    \end{subequations}
+    Together,~\eqref{eqs:66} form a quadratic equation in $r^N$,
+    whose solution implies that (if $0 < \varphi < 1/2$),
+    \begin{equation}
+        \label{eq:67}
+        r = \left(\frac{1 - \varphi}{\varphi}\right)^{1/N}.
+    \end{equation}
+    Given $0 < \varphi < 1/2$ and a positive $N$,
+    $r > 1$ is uniquely determined from~\eqref{eq:67},
+    and $\ell_1$ is then found from~\eqref{eq:66a}.
+    The mesh $\mathcal{L}_h$ is then constructed
+    using~\eqref{eq:65a}.
+
+
+
+    The discrete mixed problem is: find
+    $\left(q_h, w_h\right) \in Q_h \times W_h$ such that
+    \begin{equation}
+        \label{eq:68}
+    \begin{aligned}
+    \mathcal{A}\left(q_h, w_h; \widehat{q}_h\right) + b(\widehat{q}_h, w_h)
+    =& 0, \\
+    b(q_h, \widehat{w}_h)
+    =& g(\widehat{w}_h),
+    \end{aligned}
+    \end{equation}
+    for all $\left(\widehat{q}_h, \widehat{w}_h\right) \in Q_h \times W_h$.
+    If 
+    \[
+        W_h = \mathcal{H}_k^2,
+        \quad
+        Q_h = \mathcal{X}_{k-1}^2 \times \mathcal{X}_k^2 \times \mathbb{R},
+    \]
+    for some $k\ge 1$, it can be shown that
+    \begin{equation}
+        \label{eq:69}
+        \inf_{\substack{w_h\in W_h,\\w_h\ne 0}}
+        \sup_{\substack{q_h\in Q_h,\\q_h\ne 0}}
+        \frac{b(q_h,w_h)}{\|q_h\|_Q \|w_h\|_W} \ge 1.
+    \end{equation}
+    Here, we use the same product norms as above:
+    \[
+        \|q_h\|_Q^2 = \|P_h\|_{L^2}^2 + \|\Pi_h\|_{L^2}^2
+        + \|V_{P,h}\|_{L^2}^2 + \|V_{\Pi,h}\|_{L^2}^2 + |\Theta_h|^2,
+        \quad
+        \|w_h\|_W^2 = \|N_h^\mathrm{N}\|_{H^1}^2 + \|N_h^\mathrm{W}\|_{H^1}^2.
+    \]
+    To see this, we note that for any
+    $\widehat{w}_h = \left(\widehat{N}_h^\mathrm{N}, \widehat{N}_h^\mathrm{W}\right) \in W_h$,
+    we can choose
+    $q_h = \left(P_h, \Pi_h, V_{P,h}, V_{\Pi,h}, \Theta_h\right) \in Q_h$ such that
+    \[
+        q_h\left(\widehat{w}_h\right) = \left(
+            \left(\widehat{N}_h^\mathrm{N}\right)^\prime, \left(\widehat{N}_h^\mathrm{W}\right)^\prime,
+            -\widehat{N}_h^\mathrm{N}, -\widehat{N}_h^\mathrm{W}, -\widehat{N}_h^\mathrm{W}\left(1\right)
+        \right),
+    \]
+    because $\left(\widehat{N}_h^\mathrm{N}\right)^\prime,\left(\widehat{N}_h^\mathrm{W}\right)^\prime \in \mathcal{X}_{k-1}$
+    and $\widehat{N}_h^\mathrm{N},\widehat{N}_h^\mathrm{W} \in \mathcal{X}_k$.
+    Then
+    \[
+        b\left(q_h\left(\widehat{w}_h\right), \widehat{w}_h\right)
+        = \|q_h\left(\widehat{w}_h\right)\|_Q^2
+        = \|\widehat{w}_h\|_W^2 + \left|\widehat{N}_h^\mathrm{W}\left(1\right)\right|^2
+        \ge \|\widehat{w}_h\|_W^2.
+    \]
+    Therefore
+    \[
+        \sup_{\substack{q_h\in Q_h,\\q_h\ne 0}}
+        \frac{b(q_h,\widehat{w}_h)}{\|q_h\|_Q} 
+        \ge \frac{b(q_h\left(\widehat{w}_h\right),\widehat{w}_h)}{\|q_h\left(\widehat{w}_h\right)\|_Q}
+        = \|q_h\left(\widehat{w}_h\right)\|_Q
+        \ge \|\widehat{w}_h\|_W,
+    \]
+    and~\eqref{eq:69} follows.
+
+    We solve~\eqref{eq:68} with Newton's method and a back-tracking line
+    search. Given an iterate $\left(q_h^k, w_h^k\right)$, the Newton
+    correction $\left(\delta q_h, \delta w_h\right)$ is defined by the
+    linearization
+    \[
+        D\mathcal{A}\left(q_h^k, w_h^k; \widehat{q}_h\right)
+        \left[\delta q_h, \delta w_h\right]
+        + b\left(\widehat{q}_h, \delta w_h\right)
+        =
+        - \mathcal{A}\left(q_h^k, w_h^k; \widehat{q}_h\right)
+        - b\left(\widehat{q}_h, w_h^k\right),
+    \]
+    together with
+    \[
+        b\left(\delta q_h, \widehat{w}_h\right)
+        = g\left(\widehat{w}_h\right) - b\left(q_h^k, \widehat{w}_h\right),
+    \]
+    for all $\left(\widehat{q}_h, \widehat{w}_h\right) \in Q_h\times W_h$.
+
+    Using the converged numerical solution
+    $\left(q_h^\star, w_h^\star\right) \in Q_h \times W_h$,
+    with
+    \[
+        q_h^\star
+        = \left(
+            P_h^\star, \Pi_h^\star,
+            V_{P,h}^\star, V_{\Pi,h}^\star, \Theta_h^\star
+        \right),
+        \qquad
+        w_h^\star
+        = \left(
+            N_h^{\mathrm{N},\star}, N_h^{\mathrm{W},\star}
+        \right),
+    \]
+    the normalized outlet flow-rates follow from~\eqref{eq:35}:
+    \begin{equation}
+        \label{eq:70}
+        \frac{\mathcal{V}_\text{G}}{\pi p_\mathrm{F}\ell_x\ell_y}
+        = \frac{P_\text{out}}{P_\text{out} - P_\text{G}^\text{w}}
+        N_h^{\mathrm{N},\star}\left(1\right),
+    \end{equation}
+    and
+    \begin{equation}
+        \label{eq:71}
+        \frac{\mathcal{V}_\text{L}}{\pi p_\mathrm{F}\ell_x\ell_y}
+        = N_h^{\mathrm{W},\star}\left(1\right)
+        - \frac{P_\text{G}^\text{w}}{P_\text{out} - P_\text{G}^\text{w}}
+        N_h^{\mathrm{N},\star}\left(1\right),
+    \end{equation}
+    respectively.
+
+    \section{Numerical Experiments}
+    \label{sec:numerical}
+    A variety of numerical experiments
+    were performed to assess the accuracy
+    and convergence of the mixed finite element method
+    described above.
+    \textbf{Regeneration note.}
+    The numerical values, figures, and conditioning table in this section are
+    provisional until regenerated with the corrected space pairing
+    $Q_h=\mathcal{X}_{d-1}^2\times\mathcal{X}_d^2\times\mathbb{R}$.
+    The numerical experiments were performed
+    using the parameters depicted in the table below.
+
+    \begin{table}
+        \centering
+        \caption{Values of parameters used in the numerical experiments.}
+        \begin{tabular}{c|c}
+            Parameter & Value \\
+            \hline
+            $K_{yy}$ & 60.0175 \\
+            $\mathsf{P_w}$ & 0.3406 \\
+            $\mathsf{P_{atm}}$ & 0.0950 \\
+            $P_\text{G}^\text{w}$ & 0.0033 \\
+            $R$ & 0.0093 \\
+            $m$ & 0.59 \\
+            $b$ & 0.5 \\
+            $\varphi$ & 0.1 \\
+            $s_\star$ & 0.995 \\
+            $s_\text{G}^\star$ & 0.3 \\
+            \hline
+        \end{tabular}
+        \label{tbl:1}
+    \end{table}
+
+    In this work, we express $\lambda_\text{L}$ and $p_\text{c}$
+    via the van Genuchten{--}Mualem model~\cite{vanGenuchten1980,Mualem1976}:
+    \begin{subequations}
+        \label{eqs:72}
+    \begin{align}
+        \lambda_\text{L}\left(s\right) =& \sqrt{s}\left[
+            1 - \left(1 - s^{1/m}\right)^m
+        \right]^2, \label{eq:72a}\\
+        p_\text{c}\left(s\right) =& r\left(s^{-1/m} - 1\right)^{1-m}, \label{eq:72b}
+    \end{align}
+    \end{subequations}
+    where $r>0$ is a constant parameter related to the air entry pressure
+    and $1/2 < m < 1$ is a constant parameter related to the pore-size distribution.
+    We use parameters $m=0.59$ and $r=0.099$~bar
+    determined by Gostick et al.~\cite{Gostick2006b}
+    for an E-TEK Cloth `A' material (E-TEK Inc., Somerset, NJ).
+    This material is similar to the porous spacer employed in this work.
+    We use the corresponding van Genuchten{--}Mualem form for the
+    relative mobility of the gas,
+    \begin{equation}
+        \label{eq:73}
+        \lambda_\text{G}\left(s\right)
+        =
+        \left(1 - s\right)^b
+        \left(1 - s^{1/m}\right)^{2m},
+        \qquad 0 \le s \le s_\text{G}^\star.
+    \end{equation}
+    In the numerical implementation this expression is used up to
+    $s_\text{G}^\star=0.3$ with $b=0.5$.
+    For $s>s_\text{G}^\star$, $\lambda_\text{G}$ is continued by a quartic
+    polynomial that matches the value and first two derivatives at
+    $s_\text{G}^\star$ and satisfies
+    $\lambda_\text{G}\left(1\right)=0$ and
+    $\lambda_\text{G}^\prime\left(1\right)=-2$.
+    In the numerical implementation, the inverse Kirchhoff map $\Psi$ is not
+    computed by solving $\Phi\left(s\right)=z$ at each quadrature point.
+    Instead, for the fixed constitutive parameters used in a solve, we
+    precompute the strictly increasing map $\Phi$ on a dense saturation grid
+    $s\in\left[s_{\min},1\right]$, store the tabulated pairs
+    $\left(\Phi\left(s_j\right), s_j\right)$, and use the resulting inverse table
+    as a monotone surrogate for $\Psi$ on
+    $\left[\Phi\left(s_{\min}\right),0\right]$.
+    During assembly, $\Psi\left(z\right)$ is evaluated by monotone interpolation
+    in this precomputed table, so no additional nonlinear scalar solve is
+    required inside Newton's method. Once $s=\Psi\left(z\right)$ is recovered,
+    the derivative needed in the Jacobian is obtained from the inverse-function
+    identity
+    \[
+        \Psi^\prime\left(z\right)
+        = \frac{1}{\Phi^\prime\left(\Psi\left(z\right)\right)}
+        =
+        \frac{
+            P_\text{G}^\text{w}\lambda_\text{G}\left(\Psi\left(z\right)\right)
+            + \nu \lambda_\text{L}\left(\Psi\left(z\right)\right)
+        }{
+            -\nu \lambda_\text{L}\left(\Psi\left(z\right)\right)
+            P_\text{c}^\prime\left(\Psi\left(z\right)\right)
+        }.
+    \]
+
+    To assess the accuracy of the numerical solution,
+    we performed a mesh-refinement analysis
+    and investigated the dependence of the numerical solution
+    on the amount of mesh refinement.
+    The refinement ladders were chosen by varying the base mesh count $N_0$
+    and the lower and upper refinement levels so that all quantities retain a
+    reportable slope estimate.
+    The solved ladders use $(N_0,r)=(8,3,\ldots,10)$ for $d=1$,
+    $(8,1,\ldots,8)$ for $d=2$, $(2,2,\ldots,8)$ for $d=3$,
+    and $(8,0,\ldots,5)$ for $d=4$.
+    Each mesh was generated with the standard refinement; i.e.,
+    by bisecting each line segment in half.
+    The values of parameters chosen for the
+    numerical experiments are depicted in Table~\ref{tbl:1}.
+    % The first quantities we investigated were
+    % \[
+    %     \|S_r - S_8\|_{L^2\left(\Omega\right)},
+    %     \qquad
+    %     \|P_r - P_8\|_{L^2\left(\Omega\right)},
+    % \]
+    % as a function of number of refinements $r=1, 2, \ldots, 8$,
+    % where $S_r$ and $P_r$ are the numerical solutions
+    % obtained on the mesh refined $r$
+    % times, and $S_8$ and $P_8$ are the numerical solutions
+    % obtained on the mesh refined 8 times.
+    To investigate the dependence of the numerical solution on the
+    amount of refinement, we estimated the adjacent-level difference in
+    the $L^2$ norm between successive levels in each refinement ladder,
+    via
+    \[
+        \|X_r - X_{r+1}\|_{L^2\left(0, 1\right)},
+    \]
+    for each $X \in \{P, \Pi, V_P, V_\Pi, N^\mathrm{W}, N^\mathrm{N}, \left(N^\mathrm{W}\right)^\prime, \left(N^\mathrm{N}\right)^\prime\}$,
+    where $X_r$ is the numerical solution
+    obtained on the mesh refined $r$
+    times, and $X_{r+1}$ is the numerical solution
+    obtained on the next refinement level.
+
+    The nonlinear systems in the refinement and parameter-identification
+    computations are solved with the full Newton linearization described in
+    Theorem~\ref{thm:newton-linearized-wp}, together with the admissibility
+    line search described above. In diagnostic runs we also assembled frozen
+    Picard and partial-Jacobian ablation matrices. Those ablations are not used
+    as solvers for the reported manuscript figures: the frozen Picard iteration
+    is useful as a structural well-posedness result, but it was not a reliable
+    nonlinear fixed-point iteration in this parameter regime. The ablation
+    tests instead serve to identify which Newton coefficient sensitivities are
+    numerically active.
+
+    For each dense diagnostic Newton linearization we record
+    $\sigma_{\min}(A_{1,h}^k)$, the smallest singular value of the assembled
+    Newton matrix at iteration $k$. This value is the discrete counterpart of
+    the injectivity hypothesis in Theorem~\ref{thm:newton-linearized-wp}; a
+    positive value certifies that the computed linearized system is nonsingular.
+    We use this assembled singular-value check rather than the conservative
+    Young-inequality margin from Remark~\ref{rem:conservative-newton-margin}, because
+    the latter is only a sufficient analytic bound and can be much smaller than
+    the true discrete invertibility margin.
+
+
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=1-all-gas=vgm.png}
+        \caption{
+            Estimated adjacent-level $L^2$ difference as a function of number of standard refinements
+            for finite element degree $d=1$.
+            Slope annotations give the least-squares rate estimate; for
+            $d=1$ and $d=2$ the annotations also show $R^2$ except for
+            $\left(N^\mathrm{W}\right)^\prime$.
+            Note that the number of vertexes of line segments doubles
+            each refinement.
+        }
+        \label{fig:d1}
+    \end{figure}
+
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=2-all-rmin=1-rmax=8-gas=vgm.png}
+        \caption{
+            As Figure~\ref{fig:d1} for finite element degree $d=2$.
+        }
+        \label{fig:d2}
+    \end{figure}
+
+
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=3-all-N=2-rmin=2-rmax=8-gas=vgm.png}
+        \caption{
+            as figure~\ref{fig:d1} for finite element degree $d=3$.
+        }
+        \label{fig:d3}
+    \end{figure}
+
+
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=4-all-rmin=0-rmax=5-gas=vgm.png}
+        \caption{
+            As Figure~\ref{fig:d1} for finite element degree $d=4$.
+        }
+        \label{fig:d4}
+    \end{figure}
+
+
+
+    The results for finite element degrees $d=1$, 2, 3, and 4
+    are shown in Figures~\ref{fig:d1}--\ref{fig:d4}.
+    For each plotted quantity we report the least-squares slope estimate in
+    the model
+    \[
+        \log_2\left(E_2\right) \approx -sr + b,
+    \]
+    with fit-quality diagnostics recorded in the accompanying computational
+    artifacts.
+    The $R^2$ values are shown directly in the $d=1$ and $d=2$ figures for
+    all quantities except $\left(N^\mathrm{W}\right)^\prime$.
+    Since the number of vertices $N_v = N_0 2^{r+1} + 1$,
+    it follows that
+    \[
+        E_2 \approx C h^{s},
+    \]
+    where $h\coloneqq 1/(N_v - 1)$ is average length of
+    the line segments, and $C = 2^{b+1} N_0^s$
+    is independent of $N_v$.
+
+    In interpreting the results in the figures,
+    it is useful to compare them with the best-approximation
+    orders suggested by the discrete spaces
+    $Q_h = \mathcal{X}_{d-1}^2 \times \mathcal{X}_d^2 \times \mathbb{R}$
+    and $W_h = \mathcal{H}_d^2$.
+    Let $\Pi_d: L^2\left(0, 1\right) \to \mathcal{X}_d$ be the 
+    $L^2$-orthogonal projection,
+    \[
+        \int_0^1 \left(v - \Pi_d v\right) \widehat{v}_h \, dy = 0,
+        \quad \forall \widehat{v}_h \in \mathcal{X}_d,
+    \]
+    for any $v\in L^2\left(0, 1\right)$.
+    Standard approximation theory yields
+    \begin{equation}
+        \label{eq:75}
+        \|v - \Pi_d v\|_{L^2}
+        \le C h^{d+1} \|v\|_{H^{d+1}},
+    \end{equation}
+    for some constant $C$ independent of $h$ and $v$.
+
+    Thus, if $P^k, \Pi^k \in H^{d}\left(0, 1\right)$
+    and $V_P^k, V_\Pi^k \in H^{d+1}\left(0, 1\right)$,
+    then
+    \[
+        \inf_{\hat{q}_h^\star \in Q_h} \|q^k - \hat{q}_h^\star\|_Q
+        \le \|P^k - \Pi_{d-1} P^k\|_{L^2}
+        + \|\Pi^k - \Pi_{d-1} \Pi^k\|_{L^2}
+        + \|V_P^k - \Pi_d V_P^k\|_{L^2}
+        + \|V_\Pi^k - \Pi_d V_\Pi^k\|_{L^2},
+    \]
+    and therefore
+    \[
+        \inf_{\hat{q}_h^\star \in Q_h} \|q^k - \hat{q}_h^\star\|_Q
+        \le C_1^k h^{d} \left(
+            \|P^k\|_{H^{d}} + \|\Pi^k\|_{H^{d}}
+        \right)
+        + C_2^k h^{d+1}\left(
+            \|V_P^k\|_{H^{d+1}} + \|V_\Pi^k\|_{H^{d+1}}
+        \right),
+    \]
+    where the term $\|\Theta^k - \Theta_h^k\|$ is omitted since $\Theta^k \in \mathbb{R}$.
+
+    Next, let $I_d: H^{d+1}\left(0, 1\right) \to \mathcal{H}_d$
+    be the standard nodal interpolation operator.
+    Standard interpolation theory yields
+    \begin{equation}
+        \label{eq:78}
+        \|v - I_d v\|_{H^1}
+        \le C h^{d} \|v\|_{H^{d+1}},
+    \end{equation}
+    for any $v\in H^{d+1}\left(0, 1\right)$,
+    with a constant $C$ independent of $h$ and $v$.
+    Hence, if $\left(N^\mathrm{N}\right)^k, \left(N^\mathrm{W}\right)^k \in H^{d+1}\left(0, 1\right)$,
+    \begin{equation}
+        \label{eq:79}
+        \inf_{\hat{w}_h^\star \in W_h} \|w^k - \hat{w}_h^\star\|_W
+        \le C_3^k h^d\left(
+            \|\left(N^\mathrm{N}\right)^k\|_{H^{d+1}} + \|\left(N^\mathrm{W}\right)^k\|_{H^{d+1}}
+        \right).
+    \end{equation}
+    From Lemma~\ref{lem:trace}, it also follows that
+    \begin{equation}
+        \label{eq:80}
+        \left|\left(N^\mathrm{N}\right)^{k}\left(1\right) - N_h^{\mathrm{N},k}\left(1\right)\right|,
+        \left|\left(N^\mathrm{W}\right)^{k}\left(1\right) - N_h^{\mathrm{W},k}\left(1\right)\right|
+        = O\left(h^d\right).
+    \end{equation}
+    These endpoint quantities determine the outlet flow-rates through
+    \eqref{eq:70}--\eqref{eq:71}.
+    Consequently, once the linearized discrete solve is stable on a given Newton step,
+    the natural target rate for the primary variables and outlet traces is $O\left(h^d\right)$.
+
+    If the adjacent-level differences are already measuring the asymptotic
+    discretization error, the analysis above indicates that
+    the estimated rate at which $E_2$
+    goes to zero, $s$, should be comparable to $d$.
+
+    Figure~\ref{fig:d1} shows a clean first-order regime for $d=1$.
+    The reported slopes are approximately $1.00$ for $P$, $\Pi$,
+    $N^\mathrm{N}$, $N^\mathrm{W}$, and
+    $\left(N^\mathrm{N}\right)^\prime$, with inlet nitrogen flux slope about
+    $1.01$.
+    The one noticeably slower primary-field rate is $V_P$,
+    which is about $0.59$ on the current ladder.
+    The liquid-gradient difference $\left(N^\mathrm{W}\right)^\prime$
+    has a negative fitted slope, about $-1.07$, so it does not provide a
+    convergent adjacent-level signal even though the estimate is reported.
+
+    For $d=2$, after trimming terminal precision-limited points in the fit
+    diagnostics, the reported slopes lie between roughly $1.1$ and $2.0$ on
+    the convergent plotted fields.
+    In particular, $P$ and $\Pi$ decay at about $1.46$ and $1.47$, while
+    $N^\mathrm{N}$ and $N^\mathrm{N}(0)$ decay at about $1.98$ and $1.99$.
+    The liquid-gradient estimate is again negative, about $-0.96$.
+
+    For $d=3$ and $d=4$, all slopes are also reported, but the fit diagnostics
+    show that several estimates have low $R^2$, wide confidence intervals, or
+    unstable adjacent-step rates.
+    The selected $d=3$ ladder uses $N_0=2$ and $r=2,\ldots,8$; it gives
+    slopes about $1.09$ for $P$ and $\Pi$, $0.72$ for $V_P$, $1.38$ for
+    $V_\Pi$, $2.77$ for $N^\mathrm{N}$, $1.09$ for $N^\mathrm{W}$,
+    $1.20$ for $\left(N^\mathrm{N}\right)^\prime$, $-1.06$ for
+    $\left(N^\mathrm{W}\right)^\prime$, and $2.74$ for $N^\mathrm{N}(0)$.
+    The selected $d=4$ ladder uses $N_0=8$ and $r=0,\ldots,5$; the
+    corresponding slopes are about $0.90$, $0.91$, $0.84$, $1.19$, $2.45$,
+    $0.88$, $1.31$, $-0.98$, and $1.94$ for those same quantities.
+    These high-degree numbers should be read together with the displayed and
+    recorded fit-quality diagnostics rather than as clean asymptotic-rate
+    measurements.
+
+    Overall, the adjacent-level plots show stable first-order behavior for
+    $d=1$, credible low-order decay for much of the $d=2$ ladder, and
+    transition behavior for $d=3$ and $d=4$.
+    The present double-precision adjacent-level study reports all fitted
+    slopes, but it does not resolve clean asymptotic high-degree rates.
+
+    To characterize the empirical conditioning of the Newton linearization
+    across the convergence study, we recorded
+    $\sigma_{\min}(A_{1,h}^k)$ at every Newton iterate of every solve, where
+    $A_{1,h}^k$ is the assembled discrete Newton operator at iterate $k$.
+    Two summary statistics are reported in Table~\ref{tab:sigma-min}:
+    $\sigma_{\min}^\star \coloneqq \sigma_{\min}(A_{1,h}^\star)$ at the
+    converged iterate, and $\min_k \sigma_{\min}(A_{1,h}^k)$, the worst case
+    across the iteration.
+    The former characterizes the conditioning of the linearization at the
+    discrete solution; the latter certifies that the discrete injectivity
+    hypothesis of Theorem~\ref{thm:newton-linearized-wp} held at every iterate
+    the line search visited.
+
+    \begin{table}[p]
+    \centering
+    \scriptsize
+    \begin{tabular}{cccccc}
+        \hline
+        $d$ & $N_0$ & $r$ & Newton iterations &
+        $\sigma_{\min}(A_{1,h}^\star)$ &
+        $\min_k \sigma_{\min}(A_{1,h}^k)$ \\
+        \hline
+        1 & 8 & 3 & 24 & $1.12\times 10^{-7}$ & $7.31\times 10^{-8}$ \\
+        1 & 8 & 4 & 2 & $3.76\times 10^{-8}$ & $3.41\times 10^{-8}$ \\
+        1 & 8 & 5 & 2 & $1.21\times 10^{-8}$ & $1.10\times 10^{-8}$ \\
+        1 & 8 & 6 & 2 & $3.67\times 10^{-9}$ & $3.34\times 10^{-9}$ \\
+        1 & 8 & 7 & 1 & $9.54\times 10^{-10}$ & $9.54\times 10^{-10}$ \\
+        1 & 8 & 8 & 1 & $2.56\times 10^{-10}$ & $2.56\times 10^{-10}$ \\
+        1 & 8 & 9 & 1 & $6.71\times 10^{-11}$ & $6.71\times 10^{-11}$ \\
+        2 & 8 & 1 & 20 & $1.11\times 10^{-7}$ & $9.66\times 10^{-8}$ \\
+        2 & 8 & 2 & 2 & $3.55\times 10^{-8}$ & $3.55\times 10^{-8}$ \\
+        2 & 8 & 3 & 2 & $1.13\times 10^{-8}$ & $1.13\times 10^{-8}$ \\
+        2 & 8 & 4 & 2 & $3.56\times 10^{-9}$ & $3.56\times 10^{-9}$ \\
+        2 & 8 & 5 & 1 & $1.07\times 10^{-9}$ & $1.07\times 10^{-9}$ \\
+        2 & 8 & 6 & 1 & $3.07\times 10^{-10}$ & $3.07\times 10^{-10}$ \\
+        2 & 8 & 7 & 1 & $8.36\times 10^{-11}$ & $8.36\times 10^{-11}$ \\
+        3 & 2 & 2 & 15 & $2.81\times 10^{-7}$ & $2.70\times 10^{-7}$ \\
+        3 & 2 & 3 & 2 & $9.84\times 10^{-8}$ & $9.84\times 10^{-8}$ \\
+        3 & 2 & 4 & 2 & $3.40\times 10^{-8}$ & $3.40\times 10^{-8}$ \\
+        3 & 2 & 5 & 2 & $1.16\times 10^{-8}$ & $1.16\times 10^{-8}$ \\
+        3 & 2 & 6 & 1 & $3.80\times 10^{-9}$ & $3.80\times 10^{-9}$ \\
+        3 & 2 & 7 & 1 & $1.18\times 10^{-9}$ & $1.18\times 10^{-9}$ \\
+        4 & 8 & 0 & 17 & $1.26\times 10^{-7}$ & $1.26\times 10^{-7}$ \\
+        4 & 8 & 1 & 2 & $4.23\times 10^{-8}$ & $4.22\times 10^{-8}$ \\
+        4 & 8 & 2 & 2 & $1.39\times 10^{-8}$ & $1.39\times 10^{-8}$ \\
+        4 & 8 & 3 & 2 & $4.29\times 10^{-9}$ & $4.29\times 10^{-9}$ \\
+        4 & 8 & 4 & 1 & $1.25\times 10^{-9}$ & $1.25\times 10^{-9}$ \\
+        \hline
+    \end{tabular}
+    \caption{
+        Smallest singular value of the assembled Newton linearization across
+        the convergence study.
+        The worst case across all Newton iterates ($\min_k$) certifies
+        discrete invertibility at every iterate per
+        Theorem~\ref{thm:newton-linearized-wp}; the value at the converged
+        iterate ($\sigma_{\min}^\star$) characterizes the conditioning of the
+        linearization at the solution.
+        All 25 configurations exhibit $\sigma_{\min}^\star > 0$, empirically
+        certifying the injectivity hypothesis of
+        Theorem~\ref{thm:newton-linearized-wp} across the entire mesh-refinement
+        and polynomial-degree range examined.
+    }
+    \label{tab:sigma-min}
+    \end{table}
+
+    Across all 25 configurations, $\sigma_{\min}^\star$ remains strictly
+    positive and decreases under refinement at an empirically observed rate
+    $\sigma_{\min}^\star \sim h^{p_d}$ with $p_1 = 1.79$, $p_2 = 1.72$,
+    $p_3 = 1.57$, and $p_4 = 1.66$.
+    These fitted exponents summarize the observed scaling within the refinement
+    windows shown in Figures~\ref{fig:d1}--\ref{fig:d4}; we do not characterize
+    the asymptotic rate further.
+    The Newton-iterate ratio $\min_k \sigma_{\min}^k / \sigma_{\min}^\star$
+    has median $1.0$ and minimum $0.65$ across the 25 configurations,
+    indicating that the line search did not visit iterates substantially closer
+    to degeneracy than the converged operator.
+    Together these observations empirically certify the injectivity hypothesis
+    of Theorem~\ref{thm:newton-linearized-wp} at every Newton iterate of every
+    solve in the convergence study, with $\sigma_{\min}^\star$ exceeding the
+    floating-point floor by more than four orders of magnitude in the worst case
+    at $(d,N_0,r) = (1,8,9)$.
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=1-unstructured-gas=vgm-velocity-bottom.png}
+        \caption{
+            Nitrogen flux at $Y=0$ as a function of number of standard refinements
+            for finite element degree $d=1$.
+        }
+        \label{fig:d1-velocity}
+    \end{figure}
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=2-unstructured-rmin=1-rmax=8-gas=vgm-velocity-bottom.png}
+        \caption{
+            As Figure~\ref{fig:d1-velocity} for finite element degree $d=2$.
+        }
+        \label{fig:d2-velocity}
+    \end{figure}
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=3-unstructured-N=2-rmin=2-rmax=8-gas=vgm-velocity-bottom.png}
+        \caption{
+            As Figure~\ref{fig:d1-velocity} for finite element degree $d=3$.
+        }
+        \label{fig:d3-velocity}
+    \end{figure}
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=4-unstructured-rmin=0-rmax=5-gas=vgm-velocity-bottom.png}
+        \caption{
+            As Figure~\ref{fig:d1-velocity} for finite element degree $d=4$.
+        }
+        \label{fig:d4-velocity}
+    \end{figure}
+
+    Another important aspect of the numerical
+    simulations is the ability of the numerical 
+    solution to conserve mass.
+    Since $N_h^\mathrm{N}, N_h^\mathrm{W} \in \mathcal{H}_d$,
+    each quantity is continuous between each element,
+    and therefore mass conservation is guaranteed.
+    However, $N^\mathrm{N}\left(0\right)$ is not necessarily
+    zero in the numerical solution
+    since the transformed inlet conditions $P=P_\text{in}$ and $\Pi=P_\text{in}$
+    are only weakly enforced.
+    As a result, the numerical approximation
+    may lead to additional nitrogen entering
+    the flow cell at $Y=0$.
+    To investigate this, we also examined
+    how $N^\mathrm{N}\left(0\right)$ changes with
+    increasing refinement in
+    Figure~\ref{fig:d1-velocity} for $d=1$.
+    The figure illustrates that $N_h^\mathrm{N}\left(0\right)$ decays at an
+    observed rate of about $1.0$ for $d=1$, and
+    Figure~\ref{fig:d2-velocity} gives an observed rate about $2.0$ for $d=2$.
+    Figures~\ref{fig:d3-velocity} and~\ref{fig:d4-velocity} report the
+    corresponding high-degree slope estimates together with the diagnostics
+    described above.
+
+    \section{Parameter Identification}
+    Having observed numerical errors tending
+    to zero at reasonable rates,
+    we now use the numerical method
+    in combination with experimental data
+    and an optimization algorithm
+    to identify parameters in the model.
+    \textbf{Regeneration note.}
+    The parameter-identification values and plots in this section are
+    provisional until recomputed with the corrected mixed finite-element
+    spaces.
+    Parameter identification is particularly important
+    for models describing two-phase flow
+    through porous media,
+    as methods for estimating parameters
+    like the permeability can lead to 
+    uncertainties that range over multiple
+    orders of magnitude.
+
+    The dimensional unknowns are $h$,
+    the thickness of the channel;
+    $k_{yy}$, the $yy$-component of the permeability tensor;
+    and $\pi$, the permeance of $N_\mathrm{2}$ through the membrane.
+    This thickness of the channel $h$ is not known exactly
+    because the gas on the feed-side,
+    which is present at a much higher pressure,
+    compresses the spacer.
+    The permeability of the spacer, $k_{yy}$,
+    is not known accurately.
+    The permeance of the membrane material, $\pi$,
+    is challenging to measure independently due
+    to the fact that liquid water is flowing
+    through the permeate-side of the membrane.
+    For simplicity and limitations in experimental resources,
+    we assume that $m$, $r$, $b$, and the continuation thresholds in
+    \eqref{eqs:72} and~\eqref{eq:73} are known.
+
+    In terms of dimensionless parameters, the unknowns
+    $h$, $k_{yy}$, and $\pi$
+    are encapsulated in $K_{yy}=: K$ through its definition.
+    To convert the outlet flowrates measured experimentally
+    in units of mol/s, $\widetilde{Q}_\alpha$ for each phase $\alpha=\text{L, g}$,
+    to dimensionless units, they must be divided by
+    $\Pi\coloneqq \pi p_\mathrm{F}\ell_\text{x}\ell_\text{y}$,
+    which represents the flow of gas in mol/s that would go through
+    the membrane if the permeate pressure was 0 and $\varphi = 1$.
+    For each experiment $i$, the corresponding dimensionless model outputs are
+    \[
+        Q_\text{g}^\mathrm{mod}\left(K, i\right)
+        \coloneqq
+        \frac{P_\text{out}}{P_\text{out} - P_\text{G}^\text{w}}
+        N^\mathrm{N}\left(1\right)\left(K, i\right),
+    \]
+    and
+    \[
+        Q_\text{L}^\mathrm{mod}\left(K, i\right)
+        \coloneqq
+        N^\mathrm{W}\left(1\right)\left(K, i\right)
+        - \frac{P_\text{G}^\text{w}}{P_\text{out} - P_\text{G}^\text{w}}
+        N^\mathrm{N}\left(1\right)\left(K, i\right).
+    \]
+    The corresponding dimensional model predictions are
+    \[
+        \widehat{Q}_\alpha\left(K,\Pi,i\right)
+        =
+        \Pi Q_\alpha^\mathrm{mod}\left(K,i\right),
+        \qquad \alpha\in\{\text{L},\text{g}\}.
+    \]
+    In this way, $\Pi$ and $K$ are determined through the argument of
+    \begin{equation}
+        \label{eq:81}
+        \min_{K, \Pi} \left\{
+            \max_{i=1, \ldots, 3}
+            \frac{
+                \left|
+                    \widetilde{Q}_\text{L}\left(i\right)
+                    - \widehat{Q}_\text{L}\left(K,\Pi,i\right)
+                \right|
+            }{
+                \left|\widetilde{Q}_\text{L}\left(i\right)\right|
+            }
+            + 10 \max_{i=1, \ldots, 3}
+            \frac{
+                \left|
+                    \widetilde{Q}_\text{g}\left(i\right)
+                    - \widehat{Q}_\text{g}\left(K,\Pi,i\right)
+                \right|
+            }{
+                \left|\widetilde{Q}_\text{g}\left(i\right)\right|
+            }
+        \right\}.
+    \end{equation}
+    Here, the index $i$ runs over the total number of averaged experiments.
+    This dimensional relative-error objective weights the maximum gas relative
+    residual by a factor of 10 and the maximum water relative residual by a
+    factor of 1.
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics{parameter-identification-results-vgm-relative-w10-final.png}
+        \caption{
+            Experimental (open blue circles)
+            and simulated (orange diamonds connected
+            with dashed lines) outlet flow-rates
+            in moles per second for gas (top)
+            and water (bottom) as a function
+            of pressure drop.
+        }
+        \label{fig:parameter-identification}
+    \end{figure}
+
+    The experimental outlet flowrates are compared to the simulated
+    outlet flow rates at the fitted point $\left(K, \Pi\right)$
+    in Figure~\ref{fig:parameter-identification}.
+    Relative to the baseline parameter values in Table~\ref{tbl:1}, the fitted
+    scale factors are
+    $K^\star=0.730108902816$ and $\Pi^\star=0.712759944466$,
+    giving $K=43.8193$ and
+    $\Pi=1.9416\times 10^{-3}$~mol/s.
+    At this point, the gas term in \eqref{eq:81} is
+    $0.066882009400$, the water term is $0.059719480744$, and the weighted
+    objective value is $0.728539574741$.
+    Thus, the maximum relative mismatch is about $6.69\%$ for gas and
+    $5.97\%$ for water across the three averaged experiments.
+    The signed gas residuals are $-6.69\%$, $+6.69\%$, and $+2.80\%$
+    as the pressure drop decreases, so the fitted model does not show a
+    one-sided gas over-prediction.
+    The simulated outlet gas flow-rates decrease somewhat linearly with
+    increased pressure drop.
+    The decrease is likely due to an increase in the permeate-side
+    pressure, which causes less gas to go through
+    the membrane via the term $\pi \left(p_\mathrm{F} - p_\text{G}\right)$.
+    At low pressure drops, the simulated gas flow-rates are nearly independent
+    of pressure drop.
+
+
+    \bibliographystyle{unsrt}
+    \bibliography{references}
+
+    \section{Appendix}
+    \begin{lemma}
+        $\mathcal{Q}$ is a dense subset of $\left[0, \beta\right]$.
+    \end{lemma}
+    \begin{proof}
+        Pick any $X_0 \in \left[0, \beta\right]$.
+        For any $\epsilon > 0$, we can find $i \in \mathbb{N}_0$ such that
+        \[
+            \frac{\beta}{2^{i+1}} < \epsilon.
+        \]
+        If we pick
+        \[
+            j = \left\lfloor \frac{2^{i+1}X_0}{\beta} \right\rfloor,
+        \]
+        where $\lfloor \cdot \rfloor$ is the floor function,
+        it follows that
+        \[
+            j \le \frac{2^{i+1}X_0}{\beta} \le j + 1.
+        \]
+        Multiplying the left, middle, and right sides by $\frac{\beta}{2^{i+1}}$ gives
+        \[
+            \frac{\beta j}{2^{i+1}} \le X_0 \le \frac{\beta\left(j + 1\right)}{2^{i+1}},
+        \]
+        and therefore
+        \[
+            0 \le X_0 - \frac{\beta j}{2^{i+1}} \le \frac{\beta}{2^{i+1}} < \epsilon.
+        \]
+        We have thus found one point, $\beta j/2^{i+1}$, in $\mathcal{Q}$ that is 
+        within an arbitrary neighborhood of $X_0$.
+        Since $X_0$ was an arbitrary point in $[0, \beta]$, it follows
+        that we can find a point in $\mathcal{Q}$ that is arbitrarily close to any point in $[0, \beta]$,
+        and therefore $\mathcal{Q}$ is dense in $[0, \beta]$.
+    \end{proof}
+
+    \begin{lemma}
+        \label{lem:trace}
+        There exists some constant $C_{tr} > 0$ such that
+        \begin{equation}
+            \label{eq:82}
+            |u\left(1\right)| \le C_{tr} \|u\|_{H^1\left(0, 1\right)}
+            \quad u \in H^1\left(0, 1\right).
+        \end{equation}
+    \end{lemma}
+    \begin{proof}[Proof of Lemma~\ref{lem:trace}]
+        Pick $u\in H^1\left(0, 1\right)$.
+        From the identity
+        \[
+            \int_0^1 u\left(x\right)\, dx
+            = \left[u x\right]_0^1 - \int_0^1 x u^\prime\left(x\right)\, dx,
+        \]
+        rearranging yields
+        \[
+            u\left(1\right)
+            = \int_0^1 u\left(x\right)\, dx + \int_0^1 x u^\prime\left(x\right)\, dx.
+        \]
+        The result follows with $C_{tr}=1+1/\sqrt{3}$ from the triangle
+        inequality and Cauchy{--}Schwarz:
+        \[
+            |u\left(1\right)|
+            \le \|u\|_{L^2\left(0, 1\right)} + \|x\|_{L^2\left(0, 1\right)}\|u^\prime\|_{L^2\left(0, 1\right)}
+            = \|u\|_{L^2\left(0, 1\right)} + \frac{1}{\sqrt{3}}\|u^\prime\|_{L^2\left(0, 1\right)}.
+        \]
+    \end{proof}
+    \begin{lemma}
+        \label{lem:trace2}
+        \begin{equation}
+            |u\left(0\right)| \le \|u\|_{H^1\left(0, 1\right)}
+            \quad u \in H^1\left(0, 1\right).
+        \end{equation}
+    \end{lemma}
+    \begin{proof}[Proof of Lemma~\ref{lem:trace2}]
+        Consider the identity
+        \[
+            \int_0^1 u\left(x\right)\, dx
+            = -\left[u\left(1 - x\right)\right]_0^1 + \int_0^1 \left(1 - x\right) u^\prime\left(x\right)\, dx.
+        \]
+        Rearranging yields
+        \[
+            -u\left(0\right) = - \int_0^1 u\left(x\right)\, dx + \int_0^1 \left(1 - x\right) u^\prime\left(x\right)\, dx.
+        \]
+        From the triangle inequality and Cauchy{--}Schwarz, it follows that
+        \[
+        \begin{aligned}
+            \lvert u\left(0\right) \rvert
+            \le & \|u\|_{L^2\left(0, 1\right)} + \|1 - x\|_{L^2\left(0, 1\right)} \|u^\prime\|_{L^2\left(0, 1\right)} \\
+            = & \|u\|_{L^2\left(0, 1\right)} + \frac{1}{\sqrt{3}} \|u^\prime\|_{L^2\left(0, 1\right)} \\
+            \le & \|u\|_{L^2\left(0, 1\right)} + \|u^\prime\|_{L^2\left(0, 1\right)} \\
+            = & \|u\|_{H^1\left(0, 1\right)}.
+        \end{aligned}
+        \]
+    \end{proof}
+
+\begin{proof}[Proof of Lemma~\ref{lem:HP}]
+    For $y\in [0, 1]$, since $u\left(0\right) = 0$,
+    \[
+        u\left(y\right) = \int_0^y u^\prime\left(x\right)\, dx
+        = \int_0^y \frac{u^\prime\left(x\right)}{\sqrt{a\left(x\right)}} \sqrt{a\left(x\right)}\, dx,
+    \]
+    and therefore
+    \[
+        \lvert u\left(y\right)\rvert^2
+        \le \int_0^y a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
+        \int_0^y \frac{1}{a\left(x\right)}\, dx.
+    \]
+    Since $u\left(1\right) = 0$, similarly,
+    \[
+        \lvert u\left(y\right)\rvert^2
+        \le \int_y^1 a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
+        \int_y^1 \frac{1}{a\left(x\right)}\, dx.
+    \]
+    Putting the inequalities together, we have,
+    \[
+        \lvert u\left(y\right)\rvert^2
+        \le \int_0^1 a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
+        \min{\left(\int_0^y a\left(x\right)^{-1}\, dx, \int_y^1 a\left(x\right)^{-1}\, dx\right)}.
+    \]
+    Integrating over $y$ and rearranging yields~\eqref{eq:92}.
+\end{proof}
+\begin{proof}[Proof of Lemma~\ref{lem:Poincare}]
+    As in the proof of Lemma~\ref{lem:HP}, we obtain
+    \[
+        \lvert u\left(y\right)\rvert^2
+        \le \int_0^y a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
+        \int_0^y \frac{1}{a\left(x\right)}\, dx.
+    \]
+    Integrating over $y$ yields
+    \[
+        \|u\|_{L^2}^2
+        \le \int_0^1 \left\{\int_0^y a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
+        \int_0^y \frac{1}{a\left(x\right)}\, dx\right\}\, dy
+        = \int_0^1 a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, K\left(x\right) dx
+    \]
+    using the Fubini-Tonelli theorem, where
+    \[
+        K\left(x\right) = \int_x^1 \int_0^y \frac{1}{a\left(z\right)}\, dz\, dy.
+    \]
+    Using another swap and simplification,
+    \[
+    \begin{aligned}
+        K\left(x\right) 
+        =& \int_0^1 a\left(z\right)^{-1}\, \int_s^1\mathbf{1}_{z\le y} \, dy \, dz, \\
+        =& \int_0^s a\left(z\right)^{-1}\, \int_s^1\mathbf{1}_{z\le y} \, dy \, dz + 
+                \int_s^1 a\left(z\right)^{-1}\, \int_s^1\mathbf{1}_{z\le y} \, dy \, dz, \\
+        =& \int_0^s a\left(z\right)^{-1}\, (1 - s)\, dz + 
+                \int_s^1 a\left(z\right)^{-1}\, (1 - z)\, dz, \\
+        \le& \int_0^s a\left(z\right)^{-1}\, (1 - z)\, dz + 
+                \int_s^1 a\left(z\right)^{-1}\, (1 - z)\, dz = H_L.
+    \end{aligned}
+    \]
+    Rearranging yields the result~\eqref{eq:93}.
+\end{proof}
+\begin{proof}[Continuity of $b$]
+    \label{prf:cnt-b}
+    Use the triangle and Cauchy{--}Schwarz inequalities.
+    From~\eqref{eq:42},
+    \[
+        \left|b\left(q, \widehat{w}\right)\right|
+        \le \vect{u}\cdot\vect{v}
+        \le \|\vect{u}\|_{\ell^2}\|\vect{v}\|_{\ell^2},
+    \]
+    where
+    \[
+        \begin{aligned}
+        \vect{u} =& \left(\|P\|_{L^2}, \|\Pi\|_{L^2}, \|V_P\|_{L^2}, \|V_\Pi\|_{L^2}, |\Theta|\right), \\
+        \vect{v} =& \left(\|\left(\widehat{N}^\mathrm{N}\right)^\prime\|_{L^2}, \|\left(\widehat{N}^\mathrm{W}\right)^\prime\|_{L^2}, \|\widehat{N}^\mathrm{N}\|_{L^2}, \|\widehat{N}^\mathrm{W}\|_{L^2}, |\widehat{N}^\mathrm{W}\left(1\right)|\right).
+        \end{aligned}
+    \]
+    Since $\|\vect{u}\|_{\ell^2} = \|q\|_Q$, $\|u\|_{L^2} \le \|u\|_{H^1}$ for all
+    $u\in H^1\left(0, 1\right)$, and
+    $|\widehat{N}^\mathrm{W}\left(1\right)| \le C_{tr}\|\widehat{N}^\mathrm{W}\|_{H^1}$ by Lemma~\ref{lem:trace},
+    \[
+        \|\vect{v}\|_{\ell^2}^2
+        \le \|\widehat{N}^\mathrm{N}\|_{H^1}^2 + \left(1 + C_{tr}^2\right)\|\widehat{N}^\mathrm{W}\|_{H^1}^2
+        \le \left(1 + C_{tr}^2\right)\|\widehat{w}\|_W^2.
+    \]
+    Thus,
+    \[
+        \left|b\left(q, \widehat{w}\right)\right|
+        \le \sqrt{1 + C_{tr}^2}\|q\|_Q \|\widehat{w}\|_W.
+    \]
+\end{proof}
+
+
+\begin{theorem}[Equivalence of the constraint equation and derivative identities]
+Let $W:=H^1(0,1)^2$ and
+\[
+Q := [L^2(0,1)]^4 \times \mathbb{R}.
+\]
+Write $q=(P,\Pi,V_P,V_\Pi,\Theta)\in Q$ and
+$w=(N^\mathrm{N},N^\mathrm{W})\in W$.
+Assume that $b:Q\times W\to \mathbb{R}$ and $g:W\to \mathbb{R}$ are given by
+\begin{align}
+b(q,\widehat{w})
+&= -(V_\Pi,\widehat{N}^\mathrm{W}) + (\Pi,(\widehat{N}^\mathrm{W})') - \Theta\,\widehat{N}^\mathrm{W}(1)
+   \;-\; (V_P,\widehat{N}^\mathrm{N}) + (P,(\widehat{N}^\mathrm{N})'), \label{eq:84}\\
+g(\widehat{w})
+&= -P_{\mathrm{in}}\,\widehat{N}^\mathrm{N}(0) + P_{\mathrm{out}}\,\widehat{N}^\mathrm{N}(1) - P_{\mathrm{in}}\widehat{N}^\mathrm{W}(0),
+\label{eq:85}
+\end{align}
+for all $\widehat{w}=(\widehat{N}^\mathrm{N},\widehat{N}^\mathrm{W})\in W$, where
+$(\cdot,\cdot)$ denotes the $L^2(0,1)$ inner product.
+
+Suppose $q\in Q$ satisfies the constraint equation
+\begin{equation}
+b(q,\widehat{w})=g(\widehat{w})\qquad \forall \widehat{w}\in W. \label{eq:86}
+\end{equation}
+Then the following hold:
+
+\begin{enumerate}
+\item The scalar variables $P,\Pi$ belong to $H^1(0,1)$ and satisfy, in the sense of
+distributions on $(0,1)$,
+\begin{equation}
+V_P = -P',\qquad V_\Pi = -\Pi'. \label{eq:87}
+\end{equation}
+
+\item The trace variable $\Theta$ coincides with the boundary trace of $\Pi$ at $y=1$:
+\begin{equation}
+\Theta = \Pi(1). \label{eq:88}
+\end{equation}
+
+\item The boundary traces of $P$ at $0$ and $1$ and of $\Pi$ at $0$ are fixed by $g$:
+\begin{equation}
+P(0)=P_{\mathrm{in}},\qquad P(1)=P_{\mathrm{out}},\qquad \Pi(0)=P_{\mathrm{in}},
+\label{eq:89}
+\end{equation}
+in the trace sense.
+\end{enumerate}
+
+Conversely, if $P,\Pi\in H^1(0,1)$ satisfy \eqref{eq:89} and one defines
+\[
+V_P:=-P',\qquad V_\Pi:=-\Pi',\qquad \Theta:=\Pi(1),
+\]
+then $q=(P,\Pi,V_P,V_\Pi,\Theta)\in Q$ satisfies \eqref{eq:86}.
+\end{theorem}
+
+\begin{proof}
+\textbf{Step 1: Recover $P\in H^1$ and $V_P=-P'$.}
+Fix an arbitrary test function $\widehat{N}^\mathrm{N}\in H^1(0,1)$ and choose
+$\widehat{w}=(\widehat{N}^\mathrm{N},0)\in W$ in \eqref{eq:86}. Using \eqref{eq:84}--\eqref{eq:85},
+\begin{equation}
+-(V_P,\widehat{N}^\mathrm{N}) + (P,(\widehat{N}^\mathrm{N})')
+= -P_{\mathrm{in}}\widehat{N}^\mathrm{N}(0) + P_{\mathrm{out}}\widehat{N}^\mathrm{N}(1)
+\qquad \forall \widehat{N}^\mathrm{N}\in H^1(0,1). \label{eq:90}
+\end{equation}
+Restricting \eqref{eq:90} to $\widehat{N}^\mathrm{N}\in H_0^1(0,1)$ yields
+\[
+(P,(\widehat{N}^\mathrm{N})') = (V_P,\widehat{N}^\mathrm{N})
+\qquad \forall \widehat{N}^\mathrm{N}\in H_0^1(0,1).
+\]
+By definition of the distributional derivative, this implies $P\in H^1(0,1)$ and
+$-P'=V_P$ in $\mathcal D'(0,1)$, hence \eqref{eq:87}$_1$.
+
+Moreover, since $P\in H^1(0,1)$ has well-defined traces at $0$ and $1$, integration
+by parts in \eqref{eq:90} gives
+\[
+= -(V_P,\widehat{N}^\mathrm{N}) + (P,(\widehat{N}^\mathrm{N})')
+= -(-P',\widehat{N}^\mathrm{N}) + (P,(\widehat{N}^\mathrm{N})')
+= P(1)\widehat{N}^\mathrm{N}(1) - P(0)\widehat{N}^\mathrm{N}(0),
+\]
+and comparing with the right-hand side of \eqref{eq:90} yields
+$P(0)=P_{\mathrm{in}}$ and $P(1)=P_{\mathrm{out}}$.
+
+\textbf{Step 2: Recover $\Pi\in H^1$, $V_\Pi=-\Pi'$, and $\Theta=\Pi(1)$.}
+Fix an arbitrary test function $\widehat{N}^\mathrm{W}\in H^1(0,1)$ and choose
+$\widehat{w}=(0,\widehat{N}^\mathrm{W})\in W$ in \eqref{eq:86}. Using \eqref{eq:84}--\eqref{eq:85},
+\begin{equation}
+-(V_\Pi,\widehat{N}^\mathrm{W}) + (\Pi,(\widehat{N}^\mathrm{W})') - \Theta\,\widehat{N}^\mathrm{W}(1) = -P_{\mathrm{in}}\widehat{N}^\mathrm{W}(0)
+\qquad \forall \widehat{N}^\mathrm{W}\in H^1(0,1). \label{eq:91}
+\end{equation}
+Restricting \eqref{eq:91} to $\widehat{N}^\mathrm{W}\in H_0^1(0,1)$ yields
+\[
+(\Pi,(\widehat{N}^\mathrm{W})') = (V_\Pi,\widehat{N}^\mathrm{W})
+\qquad \forall \widehat{N}^\mathrm{W}\in H_0^1(0,1),
+\]
+which implies $\Pi\in H^1(0,1)$ and $-\Pi'=V_\Pi$ in $\mathcal D'(0,1)$, hence
+\eqref{eq:87}$_2$.
+
+Now $\Pi\in H^1(0,1)$ has well-defined traces. Integrating by parts in the left-hand side of
+\eqref{eq:91} and using $V_\Pi=-\Pi'$ gives
+\[
+= -(V_\Pi,\widehat{N}^\mathrm{W}) + (\Pi,(\widehat{N}^\mathrm{W})')
+= -(-\Pi',\widehat{N}^\mathrm{W}) + (\Pi,(\widehat{N}^\mathrm{W})')
+= \Pi(1)\widehat{N}^\mathrm{W}(1) - \Pi(0)\widehat{N}^\mathrm{W}(0).
+\]
+Substituting this into \eqref{eq:91} yields
+\[
+\big(\Pi(1)-\Theta\big)\widehat{N}^\mathrm{W}(1) - \Pi(0)\widehat{N}^\mathrm{W}(0) = -P_{\mathrm{in}}\widehat{N}^\mathrm{W}(0)
+\qquad \forall \widehat{N}^\mathrm{W}\in H^1(0,1).
+\]
+Choosing $\widehat{N}^\mathrm{W}$ with $\widehat{N}^\mathrm{W}(1)=0$ and $\widehat{N}^\mathrm{W}(0)\neq 0$ gives $\Pi(0)=P_{\mathrm{in}}$.
+Choosing $\widehat{N}^\mathrm{W}$ with $\widehat{N}^\mathrm{W}(0)=0$ and $\widehat{N}^\mathrm{W}(1)\neq 0$ gives $\Theta=\Pi(1)$.
+This proves \eqref{eq:88} and the remaining boundary condition in \eqref{eq:89}.
+
+\textbf{Step 3: Converse.}
+Assume $P,\Pi\in H^1(0,1)$ satisfy \eqref{eq:89} and define
+$V_P=-P'$, $V_\Pi=-\Pi'$, and $\Theta=\Pi(1)$. Then for any
+$\widehat{w}=(\widehat{N}^\mathrm{N},\widehat{N}^\mathrm{W})\in W$, integration by parts yields
+\[
+= -(V_P,\widehat{N}^\mathrm{N})+(P,(\widehat{N}^\mathrm{N})')
+= P(1)\widehat{N}^\mathrm{N}(1)-P(0)\widehat{N}^\mathrm{N}(0)
+= -P_{\mathrm{in}}\widehat{N}^\mathrm{N}(0)+P_{\mathrm{out}}\widehat{N}^\mathrm{N}(1),
+\]
+and similarly
+\[
+= -(V_\Pi,\widehat{N}^\mathrm{W})+(\Pi,(\widehat{N}^\mathrm{W})')-\Theta\widehat{N}^\mathrm{W}(1)
+= -\Pi(0)\widehat{N}^\mathrm{W}(0)
+= -P_{\mathrm{in}}\widehat{N}^\mathrm{W}(0),
+\]
+so $b(q,\widehat{w})=g(\widehat{w})$ for all $\widehat{w}\in W$, i.e. \eqref{eq:86} holds.
+\end{proof}
+
+\begin{lemma}[Hardy-Poincar\'{e} Lower Bound]
+    \label{lem:HP}
+    Let $a\left(y\right) > 0$ a. e. on $(0, 1)$
+    and assume
+    \[
+        H \coloneqq \int_{0}^1 \min{\left(
+            \int_0^y a\left(x\right)^{-1}\, dx,
+            \int_y^1 a\left(x\right)^{-1}\, dx
+        \right)}\, dy
+    \]
+    Then, for any $u\in H_0^1\left(0, 1\right)$,
+    \begin{equation}
+        \label{eq:92}
+        \int_0^1 a\left(y\right)\lvert u^\prime\left(y\right)\rvert^2 \, dy
+        \ge \frac{1}{H}\int_0^1 \lvert u\left(y\right)\rvert^2\, dy.
+    \end{equation}
+\end{lemma}
+
+\begin{lemma}[P\'{o}incare]
+    \label{lem:Poincare}
+    For any $u\in H^1(0,1)$ with $u(0)=0$, $a\left(y\right) > 0$ a. e. on $(0, 1)$,
+    \begin{equation}
+        \label{eq:93}
+        \int_0^1 a\left(y\right)\lvert u^\prime\left(y\right)\rvert^2 \, dy
+        \ge \frac{1}{H_L}\int_0^1 \lvert u\left(y\right)\rvert^2\, dy,
+    \end{equation}
+    where $H_L$ is defined as
+    \[
+        H_L \coloneqq \int_{0}^1 \left(1 - x\right)a\left(x\right)^{-1}\, dx.
+    \]
+\end{lemma}
+
+\end{document}

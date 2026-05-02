@@ -21,13 +21,13 @@ latexdiff:
 	LATEXDIFF_BASE="$(LATEXDIFF_BASE)" LATEXDIFF_OPTIONS="$(LATEXDIFF_OPTIONS)" ./scripts/build_latexdiff.sh "$(DOC)"
 
 latex-flow-cell:
-	./scripts/build_paper.sh flow-cell-1D.tex
+	$(MAKE) -C papers/flow-cell-1d latex
 
 latex-flow-cell-1d:
-	./scripts/build_paper.sh flow-cell-1D.tex
+	$(MAKE) -C papers/flow-cell-1d latex
 
 latex-flow-cell-2d:
-	./scripts/build_paper.sh flow-cell.tex
+	$(MAKE) -C papers/flow-cell-2d latex
 
 latex-wellposedness:
 	./scripts/build_paper.sh wellposedness_final.tex

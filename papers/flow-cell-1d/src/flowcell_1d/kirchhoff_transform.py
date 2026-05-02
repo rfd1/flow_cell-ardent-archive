@@ -48,6 +48,7 @@ class KirchhoffTransform:
         nu: float,
         saturation_floor: float,
         gas_mobility: str = "corey",
+        cgw_gradient_model: str = "full",
         corey_b: float = -0.1,
         table_size: int = 4097,
         ufl_knot_count: int = 97,
@@ -61,6 +62,11 @@ class KirchhoffTransform:
             raise ValueError(
                 f"gas_mobility must be 'corey' or 'vgm', got {gas_mobility!r}"
             )
+        if cgw_gradient_model not in ("full", "neglected"):
+            raise ValueError(
+                "cgw_gradient_model must be 'full' or 'neglected', "
+                f"got {cgw_gradient_model!r}"
+            )
 
         self.vgm = VGM_Expressions(a=a, b=b, m=m, R=R)
         self.a = float(a)
@@ -71,6 +77,7 @@ class KirchhoffTransform:
         self.nu = float(nu)
         self.saturation_floor = float(saturation_floor)
         self.gas_mobility = gas_mobility
+        self.cgw_gradient_model = cgw_gradient_model
         self.corey_b = float(corey_b)
         self.table_size = int(table_size)
         self.ufl_knot_count = int(ufl_knot_count)
@@ -114,9 +121,10 @@ class KirchhoffTransform:
 
     def water_mobility_numeric(self, saturation: np.ndarray | float) -> np.ndarray:
         saturation_values = np.asarray(saturation, dtype=float)
-        return self.p_gw * self.lambda_g_numeric(saturation_values) + self.nu * self.lambda_l_numeric(
-            saturation_values
-        )
+        liquid_mobility = self.nu * self.lambda_l_numeric(saturation_values)
+        if self.cgw_gradient_model == "neglected":
+            return liquid_mobility
+        return self.p_gw * self.lambda_g_numeric(saturation_values) + liquid_mobility
 
     def transformed_diffusion_numeric(self, saturation: np.ndarray | float) -> np.ndarray:
         return self.nu * self.diffusion_numeric(saturation)

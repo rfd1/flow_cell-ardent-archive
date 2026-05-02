@@ -15,6 +15,7 @@
 #   OUT_ROOT=artifacts/experiments/my-run ./scripts/run_flow_cell_1d_corrected_space_ladders.sh
 #   BRANCHES="kirchhoff:vgm" ./scripts/run_flow_cell_1d_corrected_space_ladders.sh
 #   VARPHIS="0.10 1.00" ./scripts/run_flow_cell_1d_corrected_space_ladders.sh
+#   CGW_GRADIENT_MODEL=neglected ./scripts/run_flow_cell_1d_corrected_space_ladders.sh
 #   SIGMA_MAX=3 ./scripts/run_flow_cell_1d_corrected_space_ladders.sh
 set -euo pipefail
 
@@ -22,7 +23,9 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 PROJECT_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 
 cd "$PROJECT_ROOT"
-. /dolfinx-env/bin/activate
+if [[ -f /dolfinx-env/bin/activate ]]; then
+    . /dolfinx-env/bin/activate
+fi
 
 export HDF5_USE_FILE_LOCKING="${HDF5_USE_FILE_LOCKING:-FALSE}"
 export PYTHONPATH="$PROJECT_ROOT/src${PYTHONPATH:+:$PYTHONPATH}"
@@ -31,9 +34,10 @@ RUN_ID="${RUN_ID:-corrected-spaces-$(date +%Y%m%d-%H%M%S)}"
 OUT_ROOT="${OUT_ROOT:-artifacts/experiments/flow-cell-1d-corrected-spaces/$RUN_ID}"
 BRANCHES="${BRANCHES:-kirchhoff:vgm pressure-saturation:vgm}"
 VARPHIS="${VARPHIS:-0.10}"
+CGW_GRADIENT_MODEL="${CGW_GRADIENT_MODEL:-full}"
 SIGMA_MAX="${SIGMA_MAX:-3}"
 DRY_RUN="${DRY_RUN:-0}"
-export RUN_ID OUT_ROOT BRANCHES VARPHIS SIGMA_MAX DRY_RUN
+export RUN_ID OUT_ROOT BRANCHES VARPHIS CGW_GRADIENT_MODEL SIGMA_MAX DRY_RUN
 
 python - <<'PY'
 from __future__ import annotations
@@ -48,6 +52,7 @@ project_root = Path.cwd()
 out_root = project_root / os.environ["OUT_ROOT"]
 branches = tuple(os.environ["BRANCHES"].split())
 varphis = tuple(float(value) for value in os.environ["VARPHIS"].split())
+cgw_gradient_model = os.environ["CGW_GRADIENT_MODEL"]
 sigma_max = int(os.environ["SIGMA_MAX"])
 dry_run = os.environ.get("DRY_RUN", "0") == "1"
 
@@ -101,12 +106,17 @@ for branch in branches:
 
     for varphi in varphis:
         phi_token = f"phi{int(round(varphi * 100)):03d}"
-        sigma_label = f"corrected-{formulation.replace('-', '')}-{gas_mobility}-{phi_token}"
+        cgw_token = "" if cgw_gradient_model == "full" else f"-cgw{cgw_gradient_model}"
+        sigma_label = (
+            f"corrected-{formulation.replace('-', '')}-{gas_mobility}"
+            f"{cgw_token}-{phi_token}"
+        )
         all_sigma_rows = []
 
         print(
             "[corrected-ladders] branch "
-            f"formulation={formulation} gas={gas_mobility} varphi={varphi:0.2f}"
+            f"formulation={formulation} gas={gas_mobility} "
+            f"cgw={cgw_gradient_model} varphi={varphi:0.2f}"
         )
         for degree, window in windows.items():
             print(
@@ -128,6 +138,7 @@ for branch in branches:
                 sigma_run_label=sigma_label,
                 formulation=formulation,
                 gas_mobility=gas_mobility,
+                cgw_gradient_model=cgw_gradient_model,
             )
             all_sigma_rows.extend(sigma_rows)
             print(f"[corrected-ladders] wrote {output_path}")
@@ -140,6 +151,7 @@ for branch in branches:
                 refinement_max=window["refinement_max"],
                 formulation=formulation,
                 gas_mobility=gas_mobility,
+                cgw_gradient_model=cgw_gradient_model,
             )
 
         if dry_run:

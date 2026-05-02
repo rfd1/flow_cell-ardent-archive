@@ -10,6 +10,7 @@ import pytest
 pytest.importorskip("gmsh")
 pytest.importorskip("multiphenicsx")
 pytest.importorskip("petsc4py")
+from dolfinx.fem import Function, assemble_scalar, form
 
 SRC_DIR = Path(__file__).resolve().parents[2] / "src"
 if str(SRC_DIR) not in sys.path:
@@ -18,7 +19,12 @@ if str(SRC_DIR) not in sys.path:
 from flowcell_1d.flow_cell import FlowCell, Parameters
 
 
-def _make_solver(*, formulation: str, gas_mobility: str) -> FlowCell:
+def _make_solver(
+    *,
+    formulation: str,
+    gas_mobility: str,
+    cgw_gradient_model: str = "full",
+) -> FlowCell:
     params = Parameters()
     params.scale()
     return FlowCell(
@@ -29,6 +35,7 @@ def _make_solver(*, formulation: str, gas_mobility: str) -> FlowCell:
         num_refinements=0,
         formulation=formulation,
         gas_mobility=gas_mobility,
+        cgw_gradient_model=cgw_gradient_model,
         **params.make_kwargs(),
     )
 
@@ -45,6 +52,13 @@ def test_constructor_validates_gas_mobility() -> None:
     params.scale()
     with pytest.raises(ValueError, match="gas_mobility"):
         FlowCell(N=4, k=1, varphi=0.10, gas_mobility="bogus", **params.make_kwargs())
+
+
+def test_constructor_validates_cgw_gradient_model() -> None:
+    params = Parameters()
+    params.scale()
+    with pytest.raises(ValueError, match="cgw_gradient_model"):
+        FlowCell(N=4, k=1, varphi=0.10, cgw_gradient_model="bogus", **params.make_kwargs())
 
 
 def _space_family_degree_discontinuity(space) -> tuple[str, int, bool]:
@@ -107,17 +121,59 @@ def test_pressure_saturation_recover_helpers_are_identity() -> None:
     assert np.allclose(trace, [0.7])
 
 
+def test_neglected_cgw_water_source_has_expected_sign() -> None:
+    import numpy as np
+
+    full_solver = _make_solver(
+        formulation="pressure-saturation",
+        gas_mobility="vgm",
+        cgw_gradient_model="full",
+    )
+    neglected_solver = _make_solver(
+        formulation="pressure-saturation",
+        gas_mobility="vgm",
+        cgw_gradient_model="neglected",
+    )
+
+    P_full = Function(full_solver.V_P)
+    P_neglected = Function(neglected_solver.V_P)
+    P_full.interpolate(lambda x: np.full_like(x[1], 0.2))
+    P_neglected.interpolate(lambda x: np.full_like(x[1], 0.2))
+
+    full_source = assemble_scalar(form(
+        full_solver.get_cgw_gradient_neglected_water_source(P_full)
+        * full_solver.dx_active
+    ))
+    neglected_source = assemble_scalar(form(
+        neglected_solver.get_cgw_gradient_neglected_water_source(P_neglected)
+        * neglected_solver.dx_active
+    ))
+
+    assert full_source == pytest.approx(0.0)
+    assert neglected_source > 0.0
+
+
 @pytest.mark.parametrize(
-    "formulation,gas_mobility",
+    "formulation,gas_mobility,cgw_gradient_model",
     [
-        ("kirchhoff", "corey"),
-        ("kirchhoff", "vgm"),
-        ("pressure-saturation", "corey"),
-        ("pressure-saturation", "vgm"),
+        ("kirchhoff", "corey", "full"),
+        ("kirchhoff", "vgm", "full"),
+        ("pressure-saturation", "corey", "full"),
+        ("pressure-saturation", "vgm", "full"),
+        ("kirchhoff", "vgm", "neglected"),
+        ("pressure-saturation", "vgm", "neglected"),
     ],
 )
-def test_solver_converges_at_minimal_mesh(formulation: str, gas_mobility: str) -> None:
-    solver = _make_solver(formulation=formulation, gas_mobility=gas_mobility)
+def test_solver_converges_at_minimal_mesh(
+    formulation: str,
+    gas_mobility: str,
+    cgw_gradient_model: str,
+) -> None:
+    solver = _make_solver(
+        formulation=formulation,
+        gas_mobility=gas_mobility,
+        cgw_gradient_model=cgw_gradient_model,
+    )
     solver.assemble()
     solution = solver.solve_iteratively()
     obs = solver.outlet_observables(solution)

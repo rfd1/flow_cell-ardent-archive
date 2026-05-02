@@ -59,3 +59,31 @@ def test_fixed_reference_convergence_names_are_suffixed() -> None:
         refinement_max=10,
         error_mode="fixed-reference",
     ) == "output-flowcell-phi=0.10-k=3-unstructured-mode=fixed-reference-fit-diagnostics.csv"
+
+
+def test_cgw_gradient_model_names_are_suffixed() -> None:
+    assert convergence_csv_name(
+        varphi=0.10,
+        k=2,
+        N=8,
+        refinement_min=1,
+        refinement_max=8,
+        formulation="pressure-saturation",
+        gas_mobility="vgm",
+        cgw_gradient_model="neglected",
+    ) == (
+        "output-flowcell-phi=0.10-k=2-unstructured-rmin=1-rmax=8-"
+        "formulation=ps-gas=vgm-cgw=neglected.csv"
+    )
+    assert convergence_plot_name(
+        varphi=1.00,
+        k=4,
+        N=8,
+        refinement_min=0,
+        refinement_max=5,
+        gas_mobility="vgm",
+        cgw_gradient_model="neglected",
+    ) == (
+        "convergence-flow-cell-varphi1.00-k=4-all-uniform-"
+        "rmin=0-rmax=5-gas=vgm-cgw=neglected.png"
+    )

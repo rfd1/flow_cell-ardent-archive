@@ -175,6 +175,7 @@ class FlowCell:
                  sigma_min_max_it: int = DEFAULT_SIGMA_MIN_MAX_IT,
                  formulation: str = "kirchhoff",
                  gas_mobility: str = "corey",
+                 cgw_gradient_model: str = "full",
                  mesh_output_dir=None):
 
         # assert that varphi is consistent with N
@@ -281,8 +282,14 @@ class FlowCell:
             raise ValueError(
                 f"gas_mobility must be 'corey' or 'vgm', got {gas_mobility!r}"
             )
+        if cgw_gradient_model not in ("full", "neglected"):
+            raise ValueError(
+                "cgw_gradient_model must be 'full' or 'neglected', "
+                f"got {cgw_gradient_model!r}"
+            )
         self.formulation = formulation
         self.gas_mobility = gas_mobility
+        self.cgw_gradient_model = cgw_gradient_model
         self.linearized_sigma_min_results: list[dict[str, object]] = []
         self.linearized_sigma_min_star_result: SigmaMinResult | None = None
         self._sigma_min_capture_active = False
@@ -333,6 +340,7 @@ class FlowCell:
             nu=float(v),
             saturation_floor=self.saturation_floor,
             gas_mobility=self.gas_mobility,
+            cgw_gradient_model=self.cgw_gradient_model,
             corey_b=float(self.lambda_g_b),
         )
 
@@ -424,6 +432,7 @@ class FlowCell:
         print(f"velocity_h1_regularization_epsilon = {self.velocity_h1_regularization_epsilon}")
         print(f"jacobian_mass_shift = {self.jacobian_mass_shift}")
         print(f"sigma_min_diagnostics = {self.sigma_min_diagnostics}")
+        print(f"cgw_gradient_model = {self.cgw_gradient_model}")
 
     def get_lmlbar_and_D(self, s, below_cut=False):
         coeffs = [self.one, s, s*s, s*s*s, s*s*s*s]
@@ -511,7 +520,10 @@ class FlowCell:
     def _get_lambda_w_numeric(self, s_values):
         values = np.asarray(s_values, dtype=float)
         lm_l, _ = self._get_lmlbar_and_D_numeric(values)
-        return self.P_gw.value * self._get_lmgbar_numeric(values) + self.v.value * lm_l
+        liquid_mobility = self.v.value * lm_l
+        if self.cgw_gradient_model == "neglected":
+            return liquid_mobility
+        return self.P_gw.value * self._get_lmgbar_numeric(values) + liquid_mobility
 
     def _recover_saturation_numeric(self, P_values, Pi_values):
         if self.formulation == "pressure-saturation":
@@ -535,7 +547,15 @@ class FlowCell:
 
     def get_lambda_w(self, saturation):
         lm_l, _ = self.get_lmlbar_and_D(saturation)
-        return self.P_gw * self.get_lmgbar(saturation) + self.v * lm_l
+        liquid_mobility = self.v * lm_l
+        if self.cgw_gradient_model == "neglected":
+            return liquid_mobility
+        return self.P_gw * self.get_lmgbar(saturation) + liquid_mobility
+
+    def get_cgw_gradient_neglected_water_source(self, P):
+        if self.cgw_gradient_model != "neglected":
+            return self.zero
+        return self.P_gw * (self.one/(P - self.P_gw) - self.one)
 
     def _build_problem(self, petsc_options, petsc_options_prefix):
         F, u = self.express_in_variational_form()
@@ -792,6 +812,7 @@ class FlowCell:
         lambda_w = self.get_lambda_w(saturation)
         lambda_w_theta = self.get_lambda_w(saturation_out)
         lambda_g = self.get_lmgbar(saturation)
+        water_source = self.get_cgw_gradient_neglected_water_source(P)
         F = [
             ufl.dot(ufl.grad(Ug), self.n_y)*hat_p*self.dx
             - P*(self.one/(P - self.P_gw) - self.one)*hat_p*self.dx_active,
@@ -804,7 +825,8 @@ class FlowCell:
             + self.P_atm*hat_ug*self.dGt
             - self.P_w*hat_ug*self.dGb,
 
-            ufl.dot(ufl.grad(Ul), self.n_y)*hat_pi*self.dx,
+            ufl.dot(ufl.grad(Ul), self.n_y)*hat_pi*self.dx
+            + water_source*hat_pi*self.dx_active,
 
             Ul*hat_vpi*self.dx - self.K_yy*lambda_w*Vpi*hat_vpi*self.dx,
 
@@ -824,8 +846,8 @@ class FlowCell:
         unknowns (P, Vg, Ug, s, Vs, Ul, R) where Vs = d_y(s) and the
         water Darcy flux is Ul = nu*K_yy*(lm_l*Vg + Dbar*Vs) with
         Dbar(s) = -lm_l(s)*p_c'(s) (polynomial-extended above sc=0.995).
-        Water mass-balance has no source on the active layer, matching
-        manuscript eq (21).
+        With cgw_gradient_model='neglected', the water mass balance includes
+        the active vapor source term implied by grad(c_G^w) ~= 0.
         """
         (P, Vg, Ug, s, Vs, Ul, R) = (
             Function(self.V_P),
@@ -849,6 +871,7 @@ class FlowCell:
         lm_l__bar, Dbar = self.get_lmlbar_and_D(s)
         lm_l__bar_T, _ = self.get_lmlbar_and_D(R)
         lambda_g = self.get_lmgbar(s)
+        water_source = self.get_cgw_gradient_neglected_water_source(P)
 
         F = [
             ufl.dot(ufl.grad(Ug), self.n_y)*vg*self.dx
@@ -862,7 +885,8 @@ class FlowCell:
             + self.P_atm*lmd_g*self.dGt
             - self.P_w*lmd_g*self.dGb,
 
-            ufl.dot(ufl.grad(Ul), self.n_y)*vl*self.dx,
+            ufl.dot(ufl.grad(Ul), self.n_y)*vl*self.dx
+            + water_source*vl*self.dx_active,
 
             Ul*tl*self.dx - self.v*self.K_yy*(lm_l__bar*Vg + Dbar*Vs)*tl*self.dx,
 
@@ -1656,9 +1680,12 @@ class FlowCell:
         self.Ug_out = assemble_scalar(form(
             (self.P_atm/(self.P_atm - self.P_gw))*Ug*self.dGt
         ))
-        self.Ul_out = assemble_scalar(form(
-            (Ul - self.P_gw/(self.P_atm - self.P_gw)*Ug)*self.dGt
-        ))
+        if self.cgw_gradient_model == "neglected":
+            self.Ul_out = assemble_scalar(form(Ul*self.dGt))
+        else:
+            self.Ul_out = assemble_scalar(form(
+                (Ul - self.P_gw/(self.P_atm - self.P_gw)*Ug)*self.dGt
+            ))
 
     def compute_s_out(self, Theta):
         theta_out = assemble_scalar(form(Theta*self.dGt))
@@ -1858,4 +1885,11 @@ class FlowCell:
         water_exiting = assemble_scalar(form(Ul*self.dGt))
         water_entering = assemble_scalar(form(Ul*self.dGb))
         self.Eg_mixed_bot = assemble_scalar(form(Ug*self.dGb))
-        self.El_mixed = (water_exiting - water_entering) / water_entering
+        water_evaporating = 0.0
+        if self.cgw_gradient_model == "neglected":
+            water_evaporating = assemble_scalar(form(
+                self.P_gw*(self.one/(Pg - self.P_gw) - self.one)*self.dx_active
+            ))
+        self.El_mixed = (
+            water_exiting + water_evaporating - water_entering
+        ) / water_entering

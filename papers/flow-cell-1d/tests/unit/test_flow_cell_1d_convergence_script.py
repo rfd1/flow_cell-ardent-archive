@@ -62,6 +62,7 @@ def test_solve_level_forwards_initial_guess_to_solver(monkeypatch) -> None:
         k=2,
         varphi=0.1,
         initial_guess=initial_guess,
+        cgw_gradient_model="neglected",
     )
 
     assert solver.assembled is True
@@ -81,6 +82,7 @@ def test_solve_level_forwards_initial_guess_to_solver(monkeypatch) -> None:
         "sigma_min_max_it": 1000,
         "formulation": "kirchhoff",
         "gas_mobility": "corey",
+        "cgw_gradient_model": "neglected",
         "dummy": 42,
     }
 

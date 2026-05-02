@@ -27,6 +27,8 @@ if str(SRC_DIR) not in sys.path:
 from flowcell_1d.error import error_H1_refined, error_L2_refined
 from flowcell_1d.flow_cell import FlowCell, Parameters
 from flowcell_1d.legacy_1d_artifacts import (
+    CONVERGENCE_CGW_GRADIENT_MODELS,
+    CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
     CONVERGENCE_DEFAULT_ERROR_MODE,
     CONVERGENCE_DEFAULT_FORMULATION,
     CONVERGENCE_DEFAULT_GAS_MOBILITY,
@@ -88,6 +90,7 @@ def _build_solver(
     sigma_min_max_it: int = 1000,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
 ) -> FlowCell:
     params = Parameters()
     params.scale()
@@ -103,6 +106,7 @@ def _build_solver(
         sigma_min_max_it=sigma_min_max_it,
         formulation=formulation,
         gas_mobility=gas_mobility,
+        cgw_gradient_model=cgw_gradient_model,
         **params.make_kwargs(),
     )
     if jacobian_mass_shift > 0.0:
@@ -127,11 +131,13 @@ def _solve_level(
     sigma_min_max_it: int = 1000,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
 ) -> tuple[FlowCell, tuple]:
     print(
         f"[convergence] solving k={k}, refinement={refinement}, "
         f"N={N}, varphi={varphi:0.2f}, "
         f"formulation={formulation}, gas_mobility={gas_mobility}, "
+        f"cgw_gradient_model={cgw_gradient_model}, "
         f"warm_start={'yes' if initial_guess is not None else 'no'}",
         flush=True,
     )
@@ -148,6 +154,7 @@ def _solve_level(
         sigma_min_max_it=sigma_min_max_it,
         formulation=formulation,
         gas_mobility=gas_mobility,
+        cgw_gradient_model=cgw_gradient_model,
     )
     try:
         solution = solver.solve_iteratively(initial_guess=initial_guess)
@@ -173,6 +180,7 @@ def _solve_level(
             sigma_min_max_it=sigma_min_max_it,
             formulation=formulation,
             gas_mobility=gas_mobility,
+            cgw_gradient_model=cgw_gradient_model,
         )
         solution = solver.solve_iteratively(initial_guess=initial_guess)
     return solver, solution
@@ -459,6 +467,7 @@ def build_convergence_rows(
     sigma_run_label: str = SIGMA_MIN_DEFAULT_LABEL,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
 ) -> tuple[list[dict[str, float | int | str]], list[dict[str, float | int | str | bool]]]:
     if error_mode not in CONVERGENCE_ERROR_MODES:
         raise ValueError(
@@ -486,6 +495,7 @@ def build_convergence_rows(
             sigma_min_max_it=sigma_min_max_it,
             formulation=formulation,
             gas_mobility=gas_mobility,
+            cgw_gradient_model=cgw_gradient_model,
         )
         if record_sigma:
             _write_sigma_trace(
@@ -565,6 +575,7 @@ def write_convergence_csv(
     sigma_run_label: str = SIGMA_MIN_DEFAULT_LABEL,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
 ) -> Path:
     rows, sigma_summary_rows = build_convergence_rows(
         N=N,
@@ -583,6 +594,7 @@ def write_convergence_csv(
         sigma_run_label=sigma_run_label,
         formulation=formulation,
         gas_mobility=gas_mobility,
+        cgw_gradient_model=cgw_gradient_model,
     )
     output_path = SIMULATION_DIR / convergence_csv_name(
         varphi=varphi,
@@ -593,6 +605,7 @@ def write_convergence_csv(
         error_mode=error_mode,
         formulation=formulation,
         gas_mobility=gas_mobility,
+        cgw_gradient_model=cgw_gradient_model,
     )
     fieldnames = [
         "refinement",
@@ -688,6 +701,12 @@ def main() -> None:
         choices=CONVERGENCE_GAS_MOBILITIES,
         help="Gas relative-mobility model: corey or vgm (van Genuchten with polynomial extension).",
     )
+    parser.add_argument(
+        "--cgw-gradient-model",
+        default=CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
+        choices=CONVERGENCE_CGW_GRADIENT_MODELS,
+        help="Gas-water mole-fraction-gradient model: full or neglected.",
+    )
     args = parser.parse_args()
 
     if args.compare_sigma_run_labels:
@@ -728,6 +747,7 @@ def main() -> None:
             sigma_run_label=args.sigma_run_label,
             formulation=args.formulation,
             gas_mobility=args.gas_mobility,
+            cgw_gradient_model=args.cgw_gradient_model,
         )
         all_sigma_rows.extend(sigma_rows)
         print(f"[convergence] wrote {output_path}", flush=True)

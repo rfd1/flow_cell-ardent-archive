@@ -17,6 +17,8 @@ CONVERGENCE_FORMULATIONS = ("kirchhoff", "pressure-saturation")
 CONVERGENCE_FORMULATION_TOKEN = {"kirchhoff": "k", "pressure-saturation": "ps"}
 CONVERGENCE_DEFAULT_GAS_MOBILITY = "corey"
 CONVERGENCE_GAS_MOBILITIES = ("corey", "vgm")
+CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL = "full"
+CONVERGENCE_CGW_GRADIENT_MODELS = ("full", "neglected")
 
 DIAGNOSTIC_DEFAULT_N = 10
 DIAGNOSTIC_DEFAULT_REFINEMENT = 0
@@ -47,6 +49,7 @@ def convergence_suffix(
     error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
 ) -> str:
     parts: list[str] = []
     if N != CONVERGENCE_DEFAULT_N:
@@ -61,6 +64,8 @@ def convergence_suffix(
         parts.append(f"formulation={CONVERGENCE_FORMULATION_TOKEN[formulation]}")
     if gas_mobility != CONVERGENCE_DEFAULT_GAS_MOBILITY:
         parts.append(f"gas={_safe_token(gas_mobility)}")
+    if cgw_gradient_model != CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL:
+        parts.append(f"cgw={_safe_token(cgw_gradient_model)}")
     return "" if not parts else "-" + "-".join(parts)
 
 
@@ -85,6 +90,7 @@ def convergence_csv_name(
     error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
     mesh_kind: str | None = None,
 ) -> str:
     suffix = convergence_suffix(
@@ -94,6 +100,7 @@ def convergence_csv_name(
         error_mode=error_mode,
         formulation=formulation,
         gas_mobility=gas_mobility,
+        cgw_gradient_model=cgw_gradient_model,
     )
     kind = mesh_kind_for_varphi(varphi) if mesh_kind is None else mesh_kind
     return f"output-flowcell-phi={varphi:0.2f}-k={k}-{kind}{suffix}.csv"
@@ -109,6 +116,7 @@ def convergence_plot_name(
     error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
     mesh_kind: str | None = None,
 ) -> str:
     suffix = convergence_suffix(
@@ -118,6 +126,7 @@ def convergence_plot_name(
         error_mode=error_mode,
         formulation=formulation,
         gas_mobility=gas_mobility,
+        cgw_gradient_model=cgw_gradient_model,
     )
     kind = mesh_kind_for_varphi(varphi) if mesh_kind is None else mesh_kind
     kind_token = "" if kind == "unstructured" else f"-{kind}"
@@ -134,6 +143,7 @@ def convergence_bottom_velocity_name(
     error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
     mesh_kind: str | None = None,
 ) -> str:
     suffix = convergence_suffix(
@@ -143,6 +153,7 @@ def convergence_bottom_velocity_name(
         error_mode=error_mode,
         formulation=formulation,
         gas_mobility=gas_mobility,
+        cgw_gradient_model=cgw_gradient_model,
     )
     kind = mesh_kind_for_varphi(varphi) if mesh_kind is None else mesh_kind
     return f"output-flowcell-phi={varphi:0.2f}-k={k}-{kind}{suffix}-velocity-bottom.png"
@@ -158,6 +169,7 @@ def convergence_fit_diagnostics_name(
     error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
     mesh_kind: str | None = None,
 ) -> str:
     suffix = convergence_suffix(
@@ -167,6 +179,7 @@ def convergence_fit_diagnostics_name(
         error_mode=error_mode,
         formulation=formulation,
         gas_mobility=gas_mobility,
+        cgw_gradient_model=cgw_gradient_model,
     )
     kind = mesh_kind_for_varphi(varphi) if mesh_kind is None else mesh_kind
     return f"output-flowcell-phi={varphi:0.2f}-k={k}-{kind}{suffix}-fit-diagnostics.csv"

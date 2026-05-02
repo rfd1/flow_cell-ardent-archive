@@ -22,6 +22,8 @@ if str(SRC_DIR) not in sys.path:
 
 from flowcell_1d.paths import FIGURE_ARTIFACTS_DIR, SIMULATION_ARTIFACTS_DIR, ensure_dir
 from flowcell_1d.legacy_1d_artifacts import (
+    CONVERGENCE_CGW_GRADIENT_MODELS,
+    CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
     CONVERGENCE_DEFAULT_ERROR_MODE,
     CONVERGENCE_DEFAULT_FORMULATION,
     CONVERGENCE_DEFAULT_GAS_MOBILITY,
@@ -494,6 +496,7 @@ def build_manuscript_plots(
     allow_incomplete: bool = False,
     formulation: str = "kirchhoff",
     gas_mobility: str = "corey",
+    cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
 ) -> None:
     for k in ks:
         print(f"[plot] building convergence figures for k={k}", flush=True)
@@ -506,6 +509,7 @@ def build_manuscript_plots(
             error_mode=error_mode,
             formulation=formulation,
             gas_mobility=gas_mobility,
+            cgw_gradient_model=cgw_gradient_model,
         )
         df = pd.read_csv(file)
         _validate_manuscript_dataset(
@@ -587,6 +591,7 @@ def build_manuscript_plots(
             error_mode=error_mode,
             formulation=formulation,
             gas_mobility=gas_mobility,
+            cgw_gradient_model=cgw_gradient_model,
         )
         fig.savefig(output, dpi=300, transparent=True)
         plt.close(fig)
@@ -604,6 +609,7 @@ def build_manuscript_plots(
                 error_mode=error_mode,
                 formulation=formulation,
                 gas_mobility=gas_mobility,
+                cgw_gradient_model=cgw_gradient_model,
             ),
         ))
         diagnostics_path = SIMULATION_DIR / convergence_fit_diagnostics_name(
@@ -615,6 +621,7 @@ def build_manuscript_plots(
             error_mode=error_mode,
             formulation=formulation,
             gas_mobility=gas_mobility,
+            cgw_gradient_model=cgw_gradient_model,
         )
         pd.DataFrame(diagnostics).to_csv(diagnostics_path, index=False)
         print(f"[plot] wrote {diagnostics_path}", flush=True)
@@ -658,6 +665,11 @@ def main() -> None:
         default=CONVERGENCE_DEFAULT_GAS_MOBILITY,
         choices=CONVERGENCE_GAS_MOBILITIES,
     )
+    parser.add_argument(
+        "--cgw-gradient-model",
+        default=CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
+        choices=CONVERGENCE_CGW_GRADIENT_MODELS,
+    )
     args = parser.parse_args()
     ks = tuple(int(k.strip()) for k in args.ks.split(",") if k.strip())
     build_manuscript_plots(
@@ -670,6 +682,7 @@ def main() -> None:
         allow_incomplete=args.allow_incomplete,
         formulation=args.formulation,
         gas_mobility=args.gas_mobility,
+        cgw_gradient_model=args.cgw_gradient_model,
     )
 
 

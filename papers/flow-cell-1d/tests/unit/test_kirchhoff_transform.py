@@ -7,7 +7,7 @@ import numpy as np
 from flowcell_1d.kirchhoff_transform import KirchhoffTransform
 
 
-def _transform() -> KirchhoffTransform:
+def _transform(cgw_gradient_model: str = "full") -> KirchhoffTransform:
     return KirchhoffTransform(
         a=0.5,
         b=-0.1,
@@ -16,6 +16,7 @@ def _transform() -> KirchhoffTransform:
         p_gw=0.0033,
         nu=1.0,
         saturation_floor=1.0e-8,
+        cgw_gradient_model=cgw_gradient_model,
     )
 
 
@@ -54,3 +55,19 @@ def test_psi_prime_matches_numerical_differentiation() -> None:
     numerical = (forward - backward) / (2.0 * eps)
     analytic = transform.psi_prime_numeric(z)
     np.testing.assert_allclose(analytic, numerical, atol=1.0e-2, rtol=5.0e-2)
+
+
+def test_neglected_cgw_mobility_removes_gas_water_gradient_term() -> None:
+    full = _transform("full")
+    neglected = _transform("neglected")
+    saturation = np.linspace(0.1, 0.9, 11)
+
+    full_mobility = full.water_mobility_numeric(saturation)
+    neglected_mobility = neglected.water_mobility_numeric(saturation)
+    expected_difference = full.p_gw * full.lambda_g_numeric(saturation)
+
+    np.testing.assert_allclose(full_mobility - neglected_mobility, expected_difference)
+    np.testing.assert_allclose(
+        neglected_mobility,
+        neglected.nu * neglected.lambda_l_numeric(saturation),
+    )

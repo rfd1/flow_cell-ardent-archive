@@ -32,11 +32,11 @@ jobs:
         . ./.codex/op_highfidelity_env.sh
         python -m pip install flake8
         # stop the build if there are Python syntax errors or undefined names
-        flake8 src/ tests/ scripts/ research/experiments/compare_to_flow_cell/ --count --select=E9,F63,F7,F82 --show-source --statistics
+        flake8 papers/flow-cell-1d/src/ papers/flow-cell-1d/tests/ papers/flow-cell-1d/scripts/ papers/flow-cell-1d/experiments/ papers/flow-cell-2d/src/ papers/flow-cell-2d/tests/ papers/flow-cell-2d/scripts/ papers/flow-cell-2d/experiments/ scripts/ tools/ --count --select=E9,F63,F7,F82 --show-source --statistics
         # exit-zero treats all errors as warnings. The GitHub editor is 127 chars wide
-        flake8 src/ tests/ scripts/ research/experiments/compare_to_flow_cell/ --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+        flake8 papers/flow-cell-1d/src/ papers/flow-cell-1d/tests/ papers/flow-cell-1d/scripts/ papers/flow-cell-1d/experiments/ papers/flow-cell-2d/src/ papers/flow-cell-2d/tests/ papers/flow-cell-2d/scripts/ papers/flow-cell-2d/experiments/ scripts/ tools/ --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
     - name: Test with pytest
       run: |
         . ./.codex/op_highfidelity_env.sh
         python -m pip install pytest-timeout
-        pytest tests/unit tests/integration --timeout=3600
+        pytest papers/flow-cell-1d/tests papers/flow-cell-2d/tests --timeout=3600

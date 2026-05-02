@@ -1,7 +1,9 @@
 #!/usr/bin/env sh
 set -eu
 
-. /dolfinx-env/bin/activate
+if [ -f /dolfinx-env/bin/activate ]; then
+    . /dolfinx-env/bin/activate
+fi
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 PROJECT_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)

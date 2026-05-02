@@ -7,14 +7,30 @@ __pycache__/
 .ruff_cache/
 .ipynb_checkpoints/
 .codex/
+.claude/
 
 build/
 dist/
 *.egg-info/
 src/flowcell/_memo_kernels.c
 src/flowcell/_memo_kernels.*.so
+papers/flow-cell-2d/src/flowcell_2d/_memo_kernels.c
+papers/flow-cell-2d/src/flowcell_2d/_memo_kernels.*.so
 
 artifacts/
+papers/*/artifacts/**
+!papers/*/artifacts/
+!papers/*/artifacts/MANIFEST.md
+!papers/*/artifacts/papers/
+!papers/*/artifacts/papers/*.pdf
+!papers/*/artifacts/figures/
+!papers/*/artifacts/figures/**/
+!papers/*/artifacts/figures/*.png
+!papers/*/artifacts/figures/**/*.png
+!papers/*/artifacts/simulations/
+!papers/*/artifacts/simulations/**/
+!papers/*/artifacts/simulations/**/*.csv
+!papers/*/artifacts/simulations/**/*.txt
 docs/_build/
 results/
 scratch/

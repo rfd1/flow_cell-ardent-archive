@@ -6,16 +6,16 @@ on:
     paths:
       - ".devcontainer/**"
       - ".github/workflows/memo-multiphenics-spike.yml"
-      - "src/flowcell/memo_backend/**"
-      - "tests/integration/test_memo_backend_multiphenicsx_experimental.py"
+      - "papers/flow-cell-2d/src/flowcell_2d/memo_backend/**"
+      - "papers/flow-cell-2d/tests/integration/test_memo_backend_multiphenicsx_experimental.py"
       - "tools/check_float64_runtime.py"
       - "tools/setup.sh"
   pull_request:
     paths:
       - ".devcontainer/**"
       - ".github/workflows/memo-multiphenics-spike.yml"
-      - "src/flowcell/memo_backend/**"
-      - "tests/integration/test_memo_backend_multiphenicsx_experimental.py"
+      - "papers/flow-cell-2d/src/flowcell_2d/memo_backend/**"
+      - "papers/flow-cell-2d/tests/integration/test_memo_backend_multiphenicsx_experimental.py"
       - "tools/check_float64_runtime.py"
       - "tools/setup.sh"
 
@@ -55,4 +55,4 @@ jobs:
             -v "$GITHUB_WORKSPACE:/workspace-flowcell" \
             -w /workspace-flowcell \
             flowcell-memo-multiphenics-spike \
-            bash -lc '. ./.codex/op_highfidelity_env.sh && pytest tests/integration/test_memo_backend_multiphenicsx_experimental.py tests/integration/test_memo_backend_manufactured.py tests/unit/test_memo_flow_cell.py -k "multiphenics or manufactured_frozen_linearized_refinement_reduces_primary_errors" -vv -x'
+            bash -lc '. ./.codex/op_highfidelity_env.sh && pytest papers/flow-cell-2d/tests/integration/test_memo_backend_multiphenicsx_experimental.py papers/flow-cell-2d/tests/integration/test_memo_backend_manufactured.py papers/flow-cell-2d/tests/unit/test_memo_flow_cell.py -k "multiphenics or manufactured_frozen_linearized_refinement_reduces_primary_errors" -vv -x'

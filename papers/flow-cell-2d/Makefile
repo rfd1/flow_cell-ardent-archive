@@ -1,7 +1,7 @@
 DOC ?= flow-cell.tex
 LATEX_OUT_DIR ?= $(CURDIR)/artifacts/papers
 
-.PHONY: latex latex-force latexdiff suite-dry-run tests
+.PHONY: latex latex-force latexdiff suite suite-dry-run tests
 
 latex:
 	LATEX_OUT_DIR="$(LATEX_OUT_DIR)" ../../scripts/build_paper.sh "$(CURDIR)/latex/$(DOC)"
@@ -12,8 +12,11 @@ latex-force:
 latexdiff:
 	LATEX_OUT_DIR="$(LATEX_OUT_DIR)" ../../scripts/build_latexdiff.sh "$(CURDIR)/latex/$(DOC)"
 
+suite:
+	./scripts/run_flow_cell_2d_suite.sh
+
 suite-dry-run:
-	@printf '%s\n' 'PYTHONPATH="$(CURDIR)/src" python scripts/run_memo_manufactured_convergence.py --ks 1 --refinement-min 0 --refinement-max 1'
+	FLOWCELL_2D_DRY_RUN=1 ./scripts/run_flow_cell_2d_suite.sh
 
 tests:
 	pytest tests/unit -q

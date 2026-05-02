@@ -146,29 +146,29 @@ Paper Workflow
 
 The active paper-facing scripts are:
 
-``papers/flow-cell-2d/papers/flow-cell-2d/scripts/run_memo_manufactured_convergence.py``
+``papers/flow-cell-2d/scripts/run_memo_manufactured_convergence.py``
    Runs the primary manufactured-solution validation benchmark for the paper and
    writes policy-specific per-level error tables plus diagnostics,
    iteration-history, field-error, and fitted-rate CSVs.
 
-``papers/flow-cell-2d/papers/flow-cell-2d/scripts/plot_memo_manufactured.py``
+``papers/flow-cell-2d/scripts/plot_memo_manufactured.py``
    Builds the manufactured-benchmark error and solver-diagnostic figures used by
    the main validation story.
 
-``papers/flow-cell-2d/papers/flow-cell-2d/scripts/run_flow_cell_unstructured_convergence.py``
+``papers/flow-cell-2d/scripts/run_flow_cell_unstructured_convergence.py``
    Runs the physical flow-cell mesh-sensitivity and solver-diagnostics study
    with the same controls, including policy-specific diagnostics,
    iteration-history, and field-error sidecars. It is not the primary
    accuracy-validation path.
 
-``papers/flow-cell-2d/papers/flow-cell-2d/scripts/plot_flowcell.py``
+``papers/flow-cell-2d/scripts/plot_flowcell.py``
    Builds the physical-study mesh-sensitivity and bottom-velocity figures from
    those CSVs.
 
-``papers/flow-cell-1d/experiments/compare_to_flow_cell/run.py``
+``papers/flow-cell-2d/experiments/compare_to_flow_cell/run.py``
    Runs the compare-to-measurement sweep with the same adaptive controls.
 
-``papers/flow-cell-1d/experiments/compare_to_flow_cell/fit_two_phase_results.py``
+``papers/flow-cell-2d/experiments/compare_to_flow_cell/fit_two_phase_results.py``
    Fits the selected two-phase parameters against the measurement data with the
    same adaptive controls.
 

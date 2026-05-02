@@ -10,11 +10,11 @@ Fit the two scale parameters (`K_yy_scale`, `pi_scale`) against experimental two
 
 ## Context
 
-- Fitting script: [research/experiments/compare_to_flow_cell/fit_two_phase_results.py](research/experiments/compare_to_flow_cell/fit_two_phase_results.py)
-- Sweep script: [research/experiments/compare_to_flow_cell/run.py](research/experiments/compare_to_flow_cell/run.py)
-- Comparison/figure script: [research/experiments/compare_to_flow_cell/compare.py](research/experiments/compare_to_flow_cell/compare.py)
-- Experimental data: [research/data/compare_to_flow_cell/sept3.csv](research/data/compare_to_flow_cell/sept3.csv)
-- Solver API: `MemoFlowCell` + `MemoParameters` from `src/flowcell/memo_flow_cell.py`
+- Fitting script: [papers/flow-cell-2d/experiments/compare_to_flow_cell/fit_two_phase_results.py](papers/flow-cell-2d/experiments/compare_to_flow_cell/fit_two_phase_results.py)
+- Sweep script: [papers/flow-cell-2d/experiments/compare_to_flow_cell/run.py](papers/flow-cell-2d/experiments/compare_to_flow_cell/run.py)
+- Comparison/figure script: [papers/flow-cell-2d/experiments/compare_to_flow_cell/compare.py](papers/flow-cell-2d/experiments/compare_to_flow_cell/compare.py)
+- Experimental data: [papers/flow-cell-2d/data/compare_to_flow_cell/sept3.csv](papers/flow-cell-2d/data/compare_to_flow_cell/sept3.csv)
+- Solver API: `MemoFlowCell` + `MemoParameters` from `flowcell_2d.memo_flow_cell`
 - Previous fitted values: `K_yy_scale ≈ 0.7626`, `pi_scale ≈ 0.7664` (in `run.py`)
 
 ## Steps
@@ -23,7 +23,7 @@ Fit the two scale parameters (`K_yy_scale`, `pi_scale`) against experimental two
 
 2. **Run the parameter fit** (Nelder-Mead optimization, solves many times — expect this to be slow):
    ```
-   python research/experiments/compare_to_flow_cell/fit_two_phase_results.py
+   PYTHONPATH=papers/flow-cell-2d/src python papers/flow-cell-2d/experiments/compare_to_flow_cell/fit_two_phase_results.py
    ```
    - Optimizes `[K_yy_scale, pi_scale]` to minimize max abs error between simulated and experimental outlet flow rates
    - Default: k=3, varphi=0.1, num_refinements=4
@@ -33,14 +33,14 @@ Fit the two scale parameters (`K_yy_scale`, `pi_scale`) against experimental two
 
 4. **Run the simulation sweep** with the (possibly updated) fitted parameters:
    ```
-   python research/experiments/compare_to_flow_cell/run.py
+   PYTHONPATH=papers/flow-cell-2d/src python papers/flow-cell-2d/experiments/compare_to_flow_cell/run.py
    ```
    - Sweeps all experimental conditions from `sept3.csv`
    - Writes `results.csv` with simulated outlet velocities and mass-balance errors
 
 5. **Generate the comparison figure**:
    ```
-   python research/experiments/compare_to_flow_cell/compare.py
+   PYTHONPATH=papers/flow-cell-2d/src python papers/flow-cell-2d/experiments/compare_to_flow_cell/compare.py
    ```
    - Produces `parameter-identification.png` (experimental circles vs simulated diamonds for gas and water outlet flow rates)
 
@@ -50,7 +50,7 @@ Fit the two scale parameters (`K_yy_scale`, `pi_scale`) against experimental two
    - Whether fit quality improved, degraded, or held steady
    - Any mass-balance anomalies or solver convergence issues in the sweep
 
-7. **Rebuild the manuscript** to embed the updated figure: `make latex`
+7. **Rebuild the manuscript** to embed the updated figure: `make -C papers/flow-cell-2d latex`
 
 ## Key parameters
 
@@ -65,14 +65,15 @@ Fit the two scale parameters (`K_yy_scale`, `pi_scale`) against experimental two
 ## Expected outputs
 
 ```
-research/experiments/compare_to_flow_cell/results.csv
-artifacts/figures/parameter-identification.png
-artifacts/figures/s-out.png
-artifacts/papers/flow-cell.pdf
+papers/flow-cell-2d/artifacts/simulations/compare_to_flow_cell/results.csv
+papers/flow-cell-2d/artifacts/figures/parameter-identification.png
+papers/flow-cell-2d/artifacts/figures/s-out.png
+papers/flow-cell-2d/artifacts/papers/flow-cell.pdf
 ```
 
 ## Checklist cross-reference
 
-This prompt addresses these Phase 3 items from `FIRST_DRAFT_CHECKLIST.md`:
+This prompt addresses the historical Phase 3 items now archived at
+`papers/archive/notes/FIRST_DRAFT_CHECKLIST.md`:
 - [ ] Rerun the parameter-identification workflow with the new outlet calculation and record updated optimal parameters
 - [ ] Regenerate the parameter-identification comparison figure and note any shift in fitted parameters or fit quality

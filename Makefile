@@ -4,21 +4,21 @@ LATEXDIFF_OPTIONS ?= --math-markup=off --disable-citation-markup --graphics-mark
 DOCS_BUILD_DIR ?= artifacts/docs
 DOCS_SCRIPT ?= ./scripts/build_docs.sh
 
-.PHONY: latex latex-force latex-bibtex bibtex latexdiff latex-flow-cell latex-flow-cell-1d latex-flow-cell-2d latex-wellposedness latex-new-linearization docs docs-clean
+.PHONY: latex latex-force latex-bibtex bibtex latexdiff latex-flow-cell latex-flow-cell-1d latex-flow-cell-2d latex-wellposedness latex-new-linearization suite-flow-cell-1d suite-flow-cell-2d suite-flow-cell-1d-dry-run suite-flow-cell-2d-dry-run docs docs-clean
 
 latex:
-	./scripts/build_paper.sh "$(DOC)"
+	$(MAKE) -C papers/flow-cell-1d latex
 
 latex-force:
-	LATEX_FORCE_REBUILD=1 ./scripts/build_paper.sh "$(DOC)"
+	$(MAKE) -C papers/flow-cell-1d latex-force
 
 latex-bibtex:
-	LATEX_FORCE_REBUILD=1 ./scripts/build_paper.sh "$(DOC)"
+	$(MAKE) -C papers/flow-cell-1d latex-force
 
 bibtex: latex-bibtex
 
 latexdiff:
-	LATEXDIFF_BASE="$(LATEXDIFF_BASE)" LATEXDIFF_OPTIONS="$(LATEXDIFF_OPTIONS)" ./scripts/build_latexdiff.sh "$(DOC)"
+	LATEXDIFF_BASE="$(LATEXDIFF_BASE)" LATEXDIFF_OPTIONS="$(LATEXDIFF_OPTIONS)" $(MAKE) -C papers/flow-cell-1d latexdiff
 
 latex-flow-cell:
 	$(MAKE) -C papers/flow-cell-1d latex
@@ -33,7 +33,19 @@ latex-wellposedness:
 	./scripts/build_paper.sh wellposedness_final.tex
 
 latex-new-linearization:
-	./scripts/build_paper.sh memo-new-linearization.tex
+	LATEX_OUT_DIR="$(CURDIR)/papers/flow-cell-2d/artifacts/papers" ./scripts/build_paper.sh memo-new-linearization.tex
+
+suite-flow-cell-1d:
+	$(MAKE) -C papers/flow-cell-1d suite
+
+suite-flow-cell-2d:
+	$(MAKE) -C papers/flow-cell-2d suite
+
+suite-flow-cell-1d-dry-run:
+	$(MAKE) -C papers/flow-cell-1d suite-dry-run
+
+suite-flow-cell-2d-dry-run:
+	$(MAKE) -C papers/flow-cell-2d suite-dry-run
 
 docs:
 	DOCS_BUILD_DIR="$(DOCS_BUILD_DIR)" "$(DOCS_SCRIPT)"

@@ -1,18 +1,20 @@
 Research Assets
 ===============
 
-The ``research/`` tree keeps versioned inputs and hand-maintained assets that
-support the model and accompanying papers.
+Most paper-specific inputs now live inside the owning paper project. The
+``research/`` tree is reserved for miscellaneous notes and exploratory material
+that has not been promoted into a paper-local workflow.
 
 Data
 ----
 
-``research/data/reference``
+``papers/flow-cell-1d/data/reference`` and ``papers/flow-cell-2d/data/reference``
    Reference datasets and fitting utilities used to study constitutive
    relationships. The ``gostick-2006-fig4*.csv`` files are tracked source
    datasets, and ``plot_pc_s_lms.py`` regenerates reference plots from them.
 
-``research/data/compare_to_flow_cell``
+``papers/flow-cell-1d/data/compare_to_flow_cell`` and
+``papers/flow-cell-2d/data/compare_to_flow_cell``
    Experimental datasets, supporting images, and helper modules for the
    flow-cell comparison study. The directory contains:
 
@@ -25,7 +27,7 @@ Data
 Experiments
 -----------
 
-``papers/flow-cell-1d/experiments/compare_to_flow_cell``
+``papers/*/experiments/compare_to_flow_cell``
    Experiment-specific analysis and calibration scripts for matching the model
    to the tracked datasets. Highlights include:
 
@@ -35,7 +37,7 @@ Experiments
       * - File
         - Purpose
       * - ``run.py``
-        - Main simulation driver for the compare-to-flow-cell study.
+        - 2D/memo simulation driver for the compare-to-flow-cell study.
       * - ``run_legacy_1d.py``
         - Legacy-1D simulation driver used by ``flow-cell-1D.tex``.
       * - ``plot_liquid_results.py``
@@ -66,17 +68,18 @@ Papers and Slides
 -----------------
 
 ``papers/``
-   LaTeX manuscripts, including the primary ``flow-cell-1D.tex`` paper, the
-   preserved ``flow-cell.tex`` 2D/memo manuscript, older manuscript snapshots
-   retained for reference, and ``references.bib``. See
-   ``papers//README.md`` for the active/supporting/future/
-   archival inventory.
+   Active paper projects plus ``papers/archive`` for historical manuscripts,
+   notes, slides, and superseded assets. See ``papers/README.md`` for the
+   inventory.
 
 ``papers/archive/slides``
    Beamer slide decks for talks and conference presentations.
 
 ``papers/flow-cell-1d/figures``
    Tracked figures that are considered source assets for papers and slides.
+
+``papers/flow-cell-2d/figures``
+   Tracked source figures for the 2D/memo manuscript.
 
 ``papers/flow-cell-1d/assets``
    Editable PowerPoint or diagram source files used to create the tracked paper
@@ -85,9 +88,7 @@ Papers and Slides
 Relationship to ``artifacts/``
 ------------------------------
 
-``research`` stores tracked inputs and hand-maintained assets. Regenerated
-figures, simulation CSVs, and built PDFs should be written to ``artifacts`` so
-that reruns do not create noise in Git. In the legacy 1D workflow, only the
-manuscript-default runs keep the historical paper filenames; exploratory runs
-write suffixed artifact names so they do not silently replace the canonical
-paper assets.
+Paper-local ``data`` and ``figures`` directories store tracked inputs and
+hand-maintained assets. Canonical regenerated outputs may be tracked under
+``papers/*/artifacts`` when they are directly referenced by the manuscript;
+exploratory outputs should remain under ignored scratch directories.

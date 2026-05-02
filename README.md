@@ -17,6 +17,7 @@ Repo Map
 - `papers/*/data/`: copied raw/reference data needed by that paper.
 - `papers/*/latex/`: LaTeX source for the paper.
 - `papers/*/artifacts/`: canonical paper-local outputs plus generated rerun outputs.
+- `papers/archive/notes/`: superseded planning notes and historical review material.
 - `scripts/`: root-level build wrappers for LaTeX/docs compatibility.
 - `docs/`: Sphinx source for repo guides and API reference.
 
@@ -30,6 +31,7 @@ Common Commands
 - `make -C papers/flow-cell-1d latex`: build the 1D manuscript.
 - `make -C papers/flow-cell-2d latex`: build the 2D/memo manuscript.
 - `FLOWCELL_1D_DRY_RUN=1 papers/flow-cell-1d/scripts/run_flow_cell_1d_suite.sh`: print the 1D reproduction workflow.
+- `make suite-flow-cell-2d-dry-run`: print the 2D/memo reproduction workflow.
 - `make latex`: compatibility target for the default 1D manuscript.
 - `make latex-flow-cell-2d`: compatibility target for the 2D/memo manuscript.
 - `make docs`: build the Sphinx site into `artifacts/docs/html`.
@@ -47,4 +49,4 @@ Paper Workflows
 - 1D suite: `papers/flow-cell-1d/scripts/run_flow_cell_1d_suite.sh`
 - 2D/memo paper: `papers/flow-cell-2d/latex/flow-cell.tex`
 - 2D/memo package: `flowcell_2d`
-- 2D/memo smoke command: `python papers/flow-cell-2d/scripts/run_memo_manufactured_convergence.py --ks 1 --refinement-min 0 --refinement-max 1`
+- 2D/memo suite: `papers/flow-cell-2d/scripts/run_flow_cell_2d_suite.sh`

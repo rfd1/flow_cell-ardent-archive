@@ -1,8 +1,10 @@
 Getting Started
 ===============
 
-The repository is organized so that source files stay under version control and
-routine outputs land under ``artifacts/``. The quickest way to get oriented is:
+The repository is organized around two paper-local projects. Source, tests,
+data, scripts, and canonical artifacts for each paper live together under
+``papers/flow-cell-1d`` or ``papers/flow-cell-2d``. The quickest way to get
+oriented is:
 
 1. Install the package in editable mode with the dev dependencies:
 
@@ -14,16 +16,16 @@ routine outputs land under ``artifacts/``. The quickest way to get oriented is:
 
    .. code-block:: bash
 
-      pytest tests/unit -q
-      pytest tests/integration/test_memo_flow_cell_integration.py -q
+      pytest papers/flow-cell-1d/tests/unit -q
+      pytest papers/flow-cell-2d/tests/unit -q
 
 3. Build the paper or slides:
 
    .. code-block:: bash
 
-      make latex
+      make -C papers/flow-cell-1d latex
+      make -C papers/flow-cell-2d latex
       make latexdiff
-      ./scripts/build_paper.sh presentation-aiche.tex
 
 4. Build the Sphinx documentation site:
 
@@ -38,25 +40,27 @@ not need write access to the shared Python installation.
 What Lives Where
 ----------------
 
-``papers/flow-cell-2d/src/flowcell_2d/``
-   Reusable solver code, numerics helpers, plotting helpers, and path
-   constants.
+``papers/flow-cell-1d/``
+   Active 1D paper project, including ``flowcell_1d``, LaTeX, reproduction
+   scripts, experiments, tests, data, figures, and artifacts.
 
-``tests/unit`` and ``tests/integration``
-   Assertion-based test coverage, split between fast symbolic/unit checks and
-   solver-focused integration tests.
+``papers/flow-cell-2d/``
+   2D/memo extension project, including ``flowcell_2d``, LaTeX, reproduction
+   scripts, experiments, tests, data, figures, and artifacts.
+
+``papers/archive/``
+   Historical manuscripts, notes, slides, old scripts, and superseded assets.
 
 ``scripts/``
-   Stable command-line entrypoints for convergence studies, plotting, and paper
-   builds.
+   Thin root-level wrappers for LaTeX and docs compatibility.
 
 ``research/``
-   Versioned data, experiment notebooks/scripts, LaTeX manuscripts, and slide
-   decks.
+   Miscellaneous notes and exploratory material that has not been promoted into
+   a paper-local workflow.
 
 ``artifacts/``
-   Generated meshes, simulation tables, figures, and PDFs. This directory is
-   ignored by Git.
+   Ignored scratch output root. Canonical manuscript outputs live under
+   ``papers/*/artifacts``.
 
 Common Commands
 ---------------
@@ -71,17 +75,17 @@ Common Commands
    * - Collect pytest suite
      - ``pytest --collect-only -q``
    * - Run fast unit tests
-     - ``pytest tests/unit -q``
+     - ``pytest papers/flow-cell-1d/tests/unit papers/flow-cell-2d/tests/unit -q``
    * - Run the active memo integration test
-     - ``pytest tests/integration/test_memo_flow_cell_integration.py -q``
+     - ``pytest papers/flow-cell-2d/tests/integration/test_memo_flow_cell_integration.py -q``
    * - Build the default manuscript
      - ``make latex``
    * - Force a clean rebuild of the default manuscript
      - ``make latex-force``
    * - Build a diff against ``HEAD``
      - ``make latexdiff``
-   * - Build another manuscript or slide deck
-     - ``./scripts/build_paper.sh <name>.tex``
+   * - Print reproduction suites
+     - ``make suite-flow-cell-1d-dry-run && make suite-flow-cell-2d-dry-run``
    * - Build docs
      - ``make docs``
 
@@ -91,14 +95,10 @@ Generated Output Policy
 The cleanup pass standardized output locations so routine runs do not dirty the
 source tree:
 
-``artifacts/meshes``
-   Structured and unstructured mesh exports.
+``papers/*/artifacts``
+   Canonical manuscript PDFs, referenced figures, and compact audit CSV/TXT
+   files. Each paper artifact directory contains a ``MANIFEST.md``.
 
-``artifacts/simulations``
-   Convergence tables, solver logs, Paraview exports, and experiment CSVs.
-
-``artifacts/figures``
-   Regenerated PNG and PDF figures.
-
-``artifacts/papers``
-   Built manuscripts and slide decks.
+``artifacts``
+   Exploratory meshes, logs, plots, LaTeX intermediates, and scratch outputs.
+   This directory is ignored by Git.

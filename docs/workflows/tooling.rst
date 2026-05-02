@@ -32,8 +32,8 @@ Bootstrap Helpers
    * - File
      - Role
    * - ``tools/setup.sh``
-     - Bootstraps a local micromamba-based solver environment with the DOLFINx
-       stack and Python dependencies.
+     - Bootstraps the DOLFINx runtime hints, package install, and Python
+       dependencies used by CI and local solver runs.
    * - ``tools/build_latex.sh``
      - Installs the LaTeX toolchain used for paper and slide builds.
 
@@ -57,5 +57,6 @@ site stays light and reproducible:
 .. code-block:: bash
 
    make latex
+   make latex-flow-cell-2d
    make latexdiff LATEXDIFF_BASE=HEAD~1
    ./scripts/build_paper.sh memo-new-linearization.tex

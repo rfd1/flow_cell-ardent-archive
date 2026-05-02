@@ -79,8 +79,24 @@ def test_solve_level_forwards_initial_guess_to_solver(monkeypatch) -> None:
         "sigma_min_dense_max_bytes": 256 * 1024**2,
         "sigma_min_tol": 1.0e-10,
         "sigma_min_max_it": 1000,
+        "formulation": "kirchhoff",
+        "gas_mobility": "corey",
         "dummy": 42,
     }
+
+
+def test_flow_cell_solver_options_increase_mumps_workspace() -> None:
+    module = _load_module(
+        "test_run_flow_cell_1d_convergence_solver_options",
+        "scripts/run_flow_cell_1d_convergence.py",
+    )
+
+    solver = object.__new__(module.FlowCell)
+    options = module.FlowCell._solver_options(solver, "bt", max_it=7)
+
+    assert options["pc_factor_mat_solver_type"] == "mumps"
+    assert options["mat_mumps_icntl_14"] == 100
+    assert options["snes_max_it"] == 7
 
 
 def test_solve_level_retries_numeric_factorization_failures_with_tiny_mass_shift(monkeypatch) -> None:
@@ -116,7 +132,8 @@ def test_solve_level_retries_numeric_factorization_failures_with_tiny_mass_shift
             if self.kwargs.get("jacobian_mass_shift", 0.0) == 0.0:
                 raise DummyPETScError(
                     "error code 76\nMatFactorNumeric_MUMPS()\n"
-                    "MUMPS error in numerical factorization"
+                    "MUMPS error in numerical factorization: INFOG(1)=-10, INFO(2)=63\n"
+                    "Numerically singular matrix, or zero pivot encountered."
                 )
             return ("retry-solution",)
 
@@ -141,6 +158,48 @@ def test_solve_level_retries_numeric_factorization_failures_with_tiny_mass_shift
     )
     assert solver is DummyFlowCell.instances[1]
     assert solution == ("retry-solution",)
+
+
+def test_solve_level_does_not_retry_mumps_workspace_failures(monkeypatch) -> None:
+    module = _load_module(
+        "test_run_flow_cell_1d_convergence_workspace_no_retry",
+        "scripts/run_flow_cell_1d_convergence.py",
+    )
+
+    class DummyPETScError(Exception):
+        pass
+
+    class DummyParameters:
+        def scale(self) -> None:
+            self.scaled = True
+
+        def make_kwargs(self) -> dict:
+            return {"dummy": 42}
+
+    class DummyFlowCell:
+        instances: list["DummyFlowCell"] = []
+
+        def __init__(self, **kwargs) -> None:
+            self.kwargs = kwargs
+            DummyFlowCell.instances.append(self)
+
+        def assemble(self) -> None:
+            pass
+
+        def solve_iteratively(self, initial_guess=None):
+            raise DummyPETScError(
+                "error code 76\nMatFactorNumeric_MUMPS()\n"
+                "MUMPS error in numerical factorization: INFOG(1)=-9, INFO(2)=63"
+            )
+
+    monkeypatch.setattr(module, "Parameters", DummyParameters)
+    monkeypatch.setattr(module, "FlowCell", DummyFlowCell)
+    monkeypatch.setattr(module.PETSc, "Error", DummyPETScError)
+
+    with pytest.raises(DummyPETScError, match=r"INFOG\(1\)=-9"):
+        module._solve_level(refinement=4, N=8, k=3, varphi=0.1)
+
+    assert len(DummyFlowCell.instances) == 1
 
 
 def test_build_convergence_rows_solves_coarse_to_fine_and_uses_adjacent_reference(monkeypatch) -> None:

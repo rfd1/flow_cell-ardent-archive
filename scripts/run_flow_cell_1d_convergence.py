@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import csv
 from pathlib import Path
+import re
 import sys
 import warnings
 
@@ -27,7 +28,11 @@ from flowcell.error import error_H1_refined, error_L2_refined
 from flowcell.flow_cell import FlowCell, Parameters
 from flowcell.legacy_1d_artifacts import (
     CONVERGENCE_DEFAULT_ERROR_MODE,
+    CONVERGENCE_DEFAULT_FORMULATION,
+    CONVERGENCE_DEFAULT_GAS_MOBILITY,
     CONVERGENCE_ERROR_MODES,
+    CONVERGENCE_FORMULATIONS,
+    CONVERGENCE_GAS_MOBILITIES,
     convergence_csv_name,
 )
 from flowcell.paths import FIGURE_ARTIFACTS_DIR, SIMULATION_ARTIFACTS_DIR, ensure_dir
@@ -41,14 +46,30 @@ SIGMA_MIN_REPRO_RTOL = 1.0e-8
 SIGMA_MIN_REPRO_ATOL = 1.0e-10
 SIGMA_MIN_HARD_FAIL_THRESHOLD = 10.0 * np.finfo(np.float64).eps
 SIGMA_MIN_SOFT_WARN_THRESHOLD = 1.0e-13
+MUMPS_WORKSPACE_ERROR_RE = re.compile(r"\bINFOG?\(1\)\s*=\s*-9\b")
+MUMPS_NUMERIC_SINGULAR_ERROR_RE = re.compile(r"\bINFOG?\(1\)\s*=\s*-10\b")
+
+
+def _is_mumps_workspace_failure(exc: PETSc.Error) -> bool:
+    message = str(exc)
+    return (
+        "MUMPS" in message
+        and (
+            MUMPS_WORKSPACE_ERROR_RE.search(message) is not None
+            or "workarray S is too small" in message
+        )
+    )
 
 
 def _is_numeric_factorization_failure(exc: PETSc.Error) -> bool:
     message = str(exc)
+    if _is_mumps_workspace_failure(exc):
+        return False
+    lower_message = message.lower()
     return (
-        "MUMPS error in numerical factorization" in message
-        or "MatFactorNumeric_MUMPS()" in message
-        or ("PCSetUp_LU()" in message and "error code 76" in message)
+        MUMPS_NUMERIC_SINGULAR_ERROR_RE.search(message) is not None
+        or "numerically singular matrix" in lower_message
+        or "zero pivot" in lower_message
     )
 
 
@@ -65,6 +86,8 @@ def _build_solver(
     sigma_min_dense_max_bytes: int = 256 * 1024**2,
     sigma_min_tol: float = 1.0e-10,
     sigma_min_max_it: int = 1000,
+    formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
+    gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
 ) -> FlowCell:
     params = Parameters()
     params.scale()
@@ -78,6 +101,8 @@ def _build_solver(
         sigma_min_dense_max_bytes=sigma_min_dense_max_bytes,
         sigma_min_tol=sigma_min_tol,
         sigma_min_max_it=sigma_min_max_it,
+        formulation=formulation,
+        gas_mobility=gas_mobility,
         **params.make_kwargs(),
     )
     if jacobian_mass_shift > 0.0:
@@ -100,10 +125,13 @@ def _solve_level(
     sigma_min_dense_max_bytes: int = 256 * 1024**2,
     sigma_min_tol: float = 1.0e-10,
     sigma_min_max_it: int = 1000,
+    formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
+    gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
 ) -> tuple[FlowCell, tuple]:
     print(
         f"[convergence] solving k={k}, refinement={refinement}, "
         f"N={N}, varphi={varphi:0.2f}, "
+        f"formulation={formulation}, gas_mobility={gas_mobility}, "
         f"warm_start={'yes' if initial_guess is not None else 'no'}",
         flush=True,
     )
@@ -118,6 +146,8 @@ def _solve_level(
         sigma_min_dense_max_bytes=sigma_min_dense_max_bytes,
         sigma_min_tol=sigma_min_tol,
         sigma_min_max_it=sigma_min_max_it,
+        formulation=formulation,
+        gas_mobility=gas_mobility,
     )
     try:
         solution = solver.solve_iteratively(initial_guess=initial_guess)
@@ -141,6 +171,8 @@ def _solve_level(
             sigma_min_dense_max_bytes=sigma_min_dense_max_bytes,
             sigma_min_tol=sigma_min_tol,
             sigma_min_max_it=sigma_min_max_it,
+            formulation=formulation,
+            gas_mobility=gas_mobility,
         )
         solution = solver.solve_iteratively(initial_guess=initial_guess)
     return solver, solution
@@ -425,6 +457,8 @@ def build_convergence_rows(
     sigma_min_tol: float = 1.0e-10,
     sigma_min_max_it: int = 1000,
     sigma_run_label: str = SIGMA_MIN_DEFAULT_LABEL,
+    formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
+    gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
 ) -> tuple[list[dict[str, float | int | str]], list[dict[str, float | int | str | bool]]]:
     if error_mode not in CONVERGENCE_ERROR_MODES:
         raise ValueError(
@@ -450,6 +484,8 @@ def build_convergence_rows(
             sigma_min_dense_max_bytes=sigma_min_dense_max_bytes,
             sigma_min_tol=sigma_min_tol,
             sigma_min_max_it=sigma_min_max_it,
+            formulation=formulation,
+            gas_mobility=gas_mobility,
         )
         if record_sigma:
             _write_sigma_trace(
@@ -527,6 +563,8 @@ def write_convergence_csv(
     sigma_min_tol: float = 1.0e-10,
     sigma_min_max_it: int = 1000,
     sigma_run_label: str = SIGMA_MIN_DEFAULT_LABEL,
+    formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
+    gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
 ) -> Path:
     rows, sigma_summary_rows = build_convergence_rows(
         N=N,
@@ -543,6 +581,8 @@ def write_convergence_csv(
         sigma_min_tol=sigma_min_tol,
         sigma_min_max_it=sigma_min_max_it,
         sigma_run_label=sigma_run_label,
+        formulation=formulation,
+        gas_mobility=gas_mobility,
     )
     output_path = SIMULATION_DIR / convergence_csv_name(
         varphi=varphi,
@@ -551,6 +591,8 @@ def write_convergence_csv(
         refinement_min=refinement_min,
         refinement_max=refinement_max,
         error_mode=error_mode,
+        formulation=formulation,
+        gas_mobility=gas_mobility,
     )
     fieldnames = [
         "refinement",
@@ -634,6 +676,18 @@ def main() -> None:
         default="",
         help="Optional comma-separated pair of existing sigma run labels to compare for reproducibility.",
     )
+    parser.add_argument(
+        "--formulation",
+        default=CONVERGENCE_DEFAULT_FORMULATION,
+        choices=CONVERGENCE_FORMULATIONS,
+        help="Variational formulation: kirchhoff (P,Pi) or pressure-saturation (P,s).",
+    )
+    parser.add_argument(
+        "--gas-mobility",
+        default=CONVERGENCE_DEFAULT_GAS_MOBILITY,
+        choices=CONVERGENCE_GAS_MOBILITIES,
+        help="Gas relative-mobility model: corey or vgm (van Genuchten with polynomial extension).",
+    )
     args = parser.parse_args()
 
     if args.compare_sigma_run_labels:
@@ -672,6 +726,8 @@ def main() -> None:
             sigma_min_tol=args.sigma_min_tol,
             sigma_min_max_it=args.sigma_min_max_it,
             sigma_run_label=args.sigma_run_label,
+            formulation=args.formulation,
+            gas_mobility=args.gas_mobility,
         )
         all_sigma_rows.extend(sigma_rows)
         print(f"[convergence] wrote {output_path}", flush=True)

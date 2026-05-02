@@ -173,6 +173,8 @@ class FlowCell:
                  sigma_min_dense_max_bytes: int = DEFAULT_SIGMA_MIN_DENSE_MAX_BYTES,
                  sigma_min_tol: float = DEFAULT_SIGMA_MIN_TOL,
                  sigma_min_max_it: int = DEFAULT_SIGMA_MIN_MAX_IT,
+                 formulation: str = "kirchhoff",
+                 gas_mobility: str = "corey",
                  mesh_output_dir=None):
 
         # assert that varphi is consistent with N
@@ -271,6 +273,16 @@ class FlowCell:
         self.sigma_min_dense_max_bytes = int(sigma_min_dense_max_bytes)
         self.sigma_min_tol = float(sigma_min_tol)
         self.sigma_min_max_it = int(sigma_min_max_it)
+        if formulation not in ("kirchhoff", "pressure-saturation"):
+            raise ValueError(
+                f"formulation must be 'kirchhoff' or 'pressure-saturation', got {formulation!r}"
+            )
+        if gas_mobility not in ("corey", "vgm"):
+            raise ValueError(
+                f"gas_mobility must be 'corey' or 'vgm', got {gas_mobility!r}"
+            )
+        self.formulation = formulation
+        self.gas_mobility = gas_mobility
         self.linearized_sigma_min_results: list[dict[str, object]] = []
         self.linearized_sigma_min_star_result: SigmaMinResult | None = None
         self._sigma_min_capture_active = False
@@ -314,19 +326,21 @@ class FlowCell:
 
         self.kirchhoff = KirchhoffTransform(
             a=float(self.vgm.a),
-            b=float(self.lambda_g_b),
+            b=float(self.vgm.b),
             m=float(self.vgm.m),
             R=float(R),
             p_gw=float(P_gw),
             nu=float(v),
             saturation_floor=self.saturation_floor,
+            gas_mobility=self.gas_mobility,
+            corey_b=float(self.lambda_g_b),
         )
 
         self.V_P = functionspace(self.mesh, ("DG", k - 1))
-        self.V_Vp = functionspace(self.mesh, ("CG", k))
+        self.V_Vp = functionspace(self.mesh, ("DG", k))
         self.V_Ug = functionspace(self.mesh, ("CG", k))
         self.V_Pi = functionspace(self.mesh, ("DG", k - 1))
-        self.V_Vpi = functionspace(self.mesh, ("DG", k - 1))
+        self.V_Vpi = functionspace(self.mesh, ("DG", k))
         self.V_Ul = functionspace(self.mesh, ("CG", k))
         self.V_Theta = self.V_Ul.clone()
 
@@ -430,6 +444,13 @@ class FlowCell:
         return lm_l__bar, D
 
     def get_lmgbar(self, s, below_cut=False):
+        if self.gas_mobility == "vgm":
+            lm_g = lm_g_below_cut(s, self.b, self.m)
+            if below_cut:
+                return lm_g
+            coeffs = [self.one, s, s*s, s*s*s, s*s*s*s]
+            poly = sum(i*j for (i, j) in zip(coeffs, self.rs))
+            return ufl.conditional(ufl.le(s, self.sc_g), lm_g, poly)
         oms = self.one - s
         b = self.lambda_g_b
         return (1. + b)*oms/(1. + b*oms)
@@ -467,6 +488,8 @@ class FlowCell:
 
     def _get_lmgbar_numeric(self, s_values):
         values = np.asarray(s_values, dtype=float)
+        if self.gas_mobility == "vgm":
+            return np.asarray(self.vgm.lm_g(values), dtype=float)
         one_minus_s = 1.0 - values
         b = self.lambda_g_b
         return (1.0 + b) * one_minus_s / (1.0 + b * one_minus_s)
@@ -491,15 +514,23 @@ class FlowCell:
         return self.P_gw.value * self._get_lmgbar_numeric(values) + self.v.value * lm_l
 
     def _recover_saturation_numeric(self, P_values, Pi_values):
+        if self.formulation == "pressure-saturation":
+            return np.asarray(Pi_values, dtype=float)
         return self.kirchhoff.psi_numeric(np.asarray(Pi_values, dtype=float) - np.asarray(P_values, dtype=float))
 
     def _recover_trace_saturation_numeric(self, theta_values):
+        if self.formulation == "pressure-saturation":
+            return np.asarray(theta_values, dtype=float)
         return self.kirchhoff.psi_numeric(np.asarray(theta_values, dtype=float) - self.P_atm.value)
 
     def _recover_saturation_ufl(self, P, Pi):
+        if self.formulation == "pressure-saturation":
+            return Pi
         return self.kirchhoff.psi_ufl(Pi - P)
 
     def _recover_trace_saturation_ufl(self, Theta):
+        if self.formulation == "pressure-saturation":
+            return Theta
         return self.kirchhoff.psi_ufl(Theta - self.P_atm)
 
     def get_lambda_w(self, saturation):
@@ -714,6 +745,7 @@ class FlowCell:
             "ksp_type": "preonly",
             "pc_type": "lu",
             "pc_factor_mat_solver_type": "mumps",
+            "mat_mumps_icntl_14": 100,
             "ksp_error_if_not_converged": True,
             "snes_error_if_not_converged": False,
             "snes_max_it": max_it,
@@ -728,7 +760,12 @@ class FlowCell:
         return petsc_options
 
     def express_in_variational_form(self):
-        """Assemble Entire Problem"""
+        if self.formulation == "pressure-saturation":
+            return self._express_in_variational_form_ps()
+        return self._express_in_variational_form_kirchhoff()
+
+    def _express_in_variational_form_kirchhoff(self):
+        """Assemble entire problem in Kirchhoff (P, Pi) form."""
         (P, Vp, Ug, Pi, Vpi, Ul, Theta) = (
             Function(self.V_P),
             Function(self.V_Vp),
@@ -779,6 +816,64 @@ class FlowCell:
             hat_theta*(Ul - self.K_yy*lambda_w_theta*Vp)*self.dGt
         ]
         return F, (P, Vp, Ug, Pi, Vpi, Ul, Theta)
+
+    def _express_in_variational_form_ps(self):
+        """Assemble entire problem in pressure-saturation (P, s) form.
+
+        Mirrors the dbc1bb4 expanded mixed structure:
+        unknowns (P, Vg, Ug, s, Vs, Ul, R) where Vs = d_y(s) and the
+        water Darcy flux is Ul = nu*K_yy*(lm_l*Vg + Dbar*Vs) with
+        Dbar(s) = -lm_l(s)*p_c'(s) (polynomial-extended above sc=0.995).
+        Water mass-balance has no source on the active layer, matching
+        manuscript eq (21).
+        """
+        (P, Vg, Ug, s, Vs, Ul, R) = (
+            Function(self.V_P),
+            Function(self.V_Vp),
+            Function(self.V_Ug),
+            Function(self.V_Pi),
+            Function(self.V_Vpi),
+            Function(self.V_Ul),
+            Function(self.V_Theta),
+        )
+        (vg, tg, lmd_g, vl, tl, lmd_l, M) = (
+            TestFunction(self.V_P),
+            TestFunction(self.V_Vp),
+            TestFunction(self.V_Ug),
+            TestFunction(self.V_Pi),
+            TestFunction(self.V_Vpi),
+            TestFunction(self.V_Ul),
+            TestFunction(self.V_Theta),
+        )
+
+        lm_l__bar, Dbar = self.get_lmlbar_and_D(s)
+        lm_l__bar_T, _ = self.get_lmlbar_and_D(R)
+        lambda_g = self.get_lmgbar(s)
+
+        F = [
+            ufl.dot(ufl.grad(Ug), self.n_y)*vg*self.dx
+            - P*(self.one/(P - self.P_gw) - self.one)*vg*self.dx_active,
+
+            Ug*tg*self.dx
+            - P*lambda_g*self.K_yy*Vg*tg*self.dx,
+
+            Vg*lmd_g*self.dx
+            - P*ufl.dot(ufl.grad(lmd_g), self.n_y)*self.dx
+            + self.P_atm*lmd_g*self.dGt
+            - self.P_w*lmd_g*self.dGb,
+
+            ufl.dot(ufl.grad(Ul), self.n_y)*vl*self.dx,
+
+            Ul*tl*self.dx - self.v*self.K_yy*(lm_l__bar*Vg + Dbar*Vs)*tl*self.dx,
+
+            Vs*lmd_l*self.dx
+            - s*ufl.dot(ufl.grad(lmd_l), self.n_y)*self.dx
+            + R*lmd_l*self.dGt
+            - self.one*lmd_l*self.dGb,
+
+            M*(Ul - self.v*self.K_yy*lm_l__bar_T*Vg)*self.dGt,
+        ]
+        return F, (P, Vg, Ug, s, Vs, Ul, R)
 
     def assemble(self):
         nonlinear_max_it = 100 if self._adaptive_regularization_active() else 1
@@ -838,13 +933,19 @@ class FlowCell:
 
         P, Vp, Ug, Pi, Vpi, Ul, Theta = u
         P.interpolate(lambda x: self.P_w - x[1]*(self.P_w - self.P_atm))
-        Pi.interpolate(
-            lambda x: (
-                self.P_w
-                - x[1]*(self.P_w - self.P_atm)
-                + self.kirchhoff.phi_numeric(0.999 - 0.3*x[1])
+        if self.formulation == "pressure-saturation":
+            # Match the dbc1bb4 seed: s = 0.99 - 0.3*y, plus matching flux/trace.
+            Pi.interpolate(lambda x: 0.99 - 0.3*x[1])
+            Theta.x.array[:] = 0.69
+        else:
+            Pi.interpolate(
+                lambda x: (
+                    self.P_w
+                    - x[1]*(self.P_w - self.P_atm)
+                    + self.kirchhoff.phi_numeric(0.999 - 0.3*x[1])
+                )
             )
-        )
+            Theta.x.array[:] = self.P_atm.value + self.kirchhoff.phi_numeric(0.699)
         # Preserve the historical seed used in the published 1D workflow.
         # The more aggressive flux-based initialization converges to the same
         # state here, but it substantially increases the number of outer
@@ -857,7 +958,6 @@ class FlowCell:
             * self.kirchhoff.water_mobility_numeric(0.999 - 0.3*x[1])
             * 0.1
         )
-        Theta.x.array[:] = self.P_atm.value + self.kirchhoff.phi_numeric(0.699)
         for field in u:
             field.x.scatter_forward()
 
@@ -918,8 +1018,12 @@ class FlowCell:
         alpha = 1.0
         safety = self.fraction_to_boundary_safety
         pressure_lower = self.P_gw.value + self.pressure_floor
-        phi_lower = self.kirchhoff.phi_floor
-        phi_upper = self.kirchhoff.phi_upper
+        if self.formulation == "pressure-saturation":
+            sat_lower = self.saturation_floor
+            sat_upper = 1.0 - self.saturation_floor
+        else:
+            sat_lower = self.kirchhoff.phi_floor
+            sat_upper = self.kirchhoff.phi_upper
 
         alpha = min(
             alpha,
@@ -930,27 +1034,34 @@ class FlowCell:
                 safety=safety,
             ),
         )
-        transformed_gap = x[self.vector_slices["Pi"]] - x[self.vector_slices["P"]]
-        transformed_step = step[self.vector_slices["Pi"]] - step[self.vector_slices["P"]]
+        if self.formulation == "pressure-saturation":
+            transformed_gap = x[self.vector_slices["Pi"]]
+            transformed_step = step[self.vector_slices["Pi"]]
+        else:
+            transformed_gap = x[self.vector_slices["Pi"]] - x[self.vector_slices["P"]]
+            transformed_step = step[self.vector_slices["Pi"]] - step[self.vector_slices["P"]]
         alpha = min(
             alpha,
             self._fraction_to_boundary_bound(
                 transformed_gap,
                 transformed_step,
-                lower=phi_lower,
-                upper=phi_upper if self.enforce_saturation_upper_bound else None,
+                lower=sat_lower,
+                upper=sat_upper if self.enforce_saturation_upper_bound else None,
                 safety=safety,
             ),
         )
         if self.enforce_trace_bounds:
-            trace_gap = x[self.vector_slices["Theta"]] - self.P_atm.value
+            if self.formulation == "pressure-saturation":
+                trace_gap = x[self.vector_slices["Theta"]]
+            else:
+                trace_gap = x[self.vector_slices["Theta"]] - self.P_atm.value
             alpha = min(
                 alpha,
                 self._fraction_to_boundary_bound(
                     trace_gap,
                     step[self.vector_slices["Theta"]],
-                    lower=phi_lower,
-                    upper=phi_upper if self.enforce_saturation_upper_bound else None,
+                    lower=sat_lower,
+                    upper=sat_upper if self.enforce_saturation_upper_bound else None,
                     safety=safety,
                 ),
             )
@@ -993,20 +1104,39 @@ class FlowCell:
         margins = {
             "pressure_gap_min": float(np.min(u[0].x.array) - self.P_gw.value),
             "saturation_min": float(np.min(saturation)),
-            "transform_gap_min": float(np.min(u[3].x.array - u[0].x.array - self.kirchhoff.phi_floor)),
         }
+        if self.formulation == "pressure-saturation":
+            # In (P, s) form the "transform gap" is just s - s_floor.
+            margins["transform_gap_min"] = float(np.min(u[3].x.array) - self.saturation_floor)
+            margins["trace_transform_gap_min"] = float(np.min(u[6].x.array) - self.saturation_floor)
+        else:
+            margins["transform_gap_min"] = float(
+                np.min(u[3].x.array - u[0].x.array - self.kirchhoff.phi_floor)
+            )
+            margins["trace_transform_gap_min"] = float(
+                np.min(u[6].x.array - self.P_atm.value - self.kirchhoff.phi_floor)
+            )
         margins["trace_min"] = float(np.min(trace_saturation))
-        margins["trace_transform_gap_min"] = float(np.min(u[6].x.array - self.P_atm.value - self.kirchhoff.phi_floor))
         if self.enforce_saturation_upper_bound:
             margins["saturation_upper_margin"] = float(np.min((1.0 - self.saturation_floor) - saturation))
-            margins["transform_upper_margin"] = float(
-                np.min(self.kirchhoff.phi_upper - (u[3].x.array - u[0].x.array))
-            )
+            if self.formulation == "pressure-saturation":
+                margins["transform_upper_margin"] = float(
+                    np.min((1.0 - self.saturation_floor) - u[3].x.array)
+                )
+            else:
+                margins["transform_upper_margin"] = float(
+                    np.min(self.kirchhoff.phi_upper - (u[3].x.array - u[0].x.array))
+                )
             if self.enforce_trace_bounds:
                 margins["trace_upper_margin"] = float(np.min((1.0 - self.saturation_floor) - trace_saturation))
-                margins["trace_transform_upper_margin"] = float(
-                    np.min(self.kirchhoff.phi_upper - (u[6].x.array - self.P_atm.value))
-                )
+                if self.formulation == "pressure-saturation":
+                    margins["trace_transform_upper_margin"] = float(
+                        np.min((1.0 - self.saturation_floor) - u[6].x.array)
+                    )
+                else:
+                    margins["trace_transform_upper_margin"] = float(
+                        np.min(self.kirchhoff.phi_upper - (u[6].x.array - self.P_atm.value))
+                    )
         if self.enforce_cone_constraints:
             margins["vp_min"] = float(np.min(u[1].x.array))
             margins["vpi_min"] = float(np.min(u[4].x.array))
@@ -1532,7 +1662,10 @@ class FlowCell:
 
     def compute_s_out(self, Theta):
         theta_out = assemble_scalar(form(Theta*self.dGt))
-        self.s_out = float(self.kirchhoff.psi_numeric(theta_out - self.P_atm.value))
+        if self.formulation == "pressure-saturation":
+            self.s_out = float(theta_out)
+        else:
+            self.s_out = float(self.kirchhoff.psi_numeric(theta_out - self.P_atm.value))
 
     def outlet_observables(self, solution=None) -> OutletObservables:
         if solution is None:

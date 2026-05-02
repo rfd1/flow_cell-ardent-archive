@@ -66,26 +66,55 @@ def main() -> None:
         action="store_true",
         help="Use the preserved historical fallback scales when no matching fit JSON is present.",
     )
+    parser.add_argument(
+        "--gas-mobility",
+        choices=("corey", "vgm"),
+        default="corey",
+        help="Gas-mobility model used for the simulated outlet flow rates.",
+    )
+    parser.add_argument(
+        "--fit-file",
+        type=Path,
+        default=None,
+        help="Optional override for the fit JSON containing k_yy_scale and pi_scale.",
+    )
+    parser.add_argument(
+        "--results-file",
+        type=Path,
+        default=None,
+        help="Optional override for the simulation results CSV path.",
+    )
     args = parser.parse_args()
 
-    fit_file = OUTPUT_DIR / fit_filename(
+    base_fit_name = fit_filename(
         k=args.k,
         varphi=args.varphi,
         num_refinements=args.num_refinements,
     )
+    if args.gas_mobility == "vgm":
+        stem, ext = base_fit_name.rsplit(".", 1)
+        base_fit_name = f"{stem}-vgm.{ext}"
+    fit_file = args.fit_file if args.fit_file is not None else OUTPUT_DIR / base_fit_name
     print(f"Reading input parameters from {fit_file}")
     k_yy_scale, pi_scale, used_default_scales = _load_scales(
         fit_file=fit_file,
         use_default_scales=args.use_default_scales,
     )
-    results_file = OUTPUT_DIR / results_filename(
-        k=args.k,
-        varphi=args.varphi,
-        num_refinements=args.num_refinements,
-        num_points=args.num_points,
-        conditions_file=args.file,
-        used_default_scales=used_default_scales,
-    )
+    if args.results_file is not None:
+        results_file = args.results_file
+    else:
+        base_results_name = results_filename(
+            k=args.k,
+            varphi=args.varphi,
+            num_refinements=args.num_refinements,
+            num_points=args.num_points,
+            conditions_file=args.file,
+            used_default_scales=used_default_scales,
+        )
+        if args.gas_mobility == "vgm":
+            stem, ext = base_results_name.rsplit(".", 1)
+            base_results_name = f"{stem}-vgm.{ext}"
+        results_file = OUTPUT_DIR / base_results_name
     df = pd.read_csv(args.file)
     p_fin = df["Pfin (psig)"][0]
     p_ws = np.linspace(20.0, df["Pw (psig)"].max(), args.num_points).tolist()
@@ -121,6 +150,7 @@ def main() -> None:
                     theta_fixed=1.0,
                     mu_fixed=0.0,
                     nu_fixed=DEFAULT_OUTLET_REGULARIZATION,
+                    gas_mobility=args.gas_mobility,
                     **params.make_kwargs(),
                 )
                 solver.assemble()

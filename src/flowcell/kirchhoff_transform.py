@@ -47,6 +47,8 @@ class KirchhoffTransform:
         p_gw: float,
         nu: float,
         saturation_floor: float,
+        gas_mobility: str = "corey",
+        corey_b: float = -0.1,
         table_size: int = 4097,
         ufl_knot_count: int = 97,
         z_cluster_power: int = 4,
@@ -55,6 +57,10 @@ class KirchhoffTransform:
             raise ValueError("table_size must be at least 257")
         if ufl_knot_count < 5:
             raise ValueError("ufl_knot_count must be at least 5")
+        if gas_mobility not in ("corey", "vgm"):
+            raise ValueError(
+                f"gas_mobility must be 'corey' or 'vgm', got {gas_mobility!r}"
+            )
 
         self.vgm = VGM_Expressions(a=a, b=b, m=m, R=R)
         self.a = float(a)
@@ -64,6 +70,8 @@ class KirchhoffTransform:
         self.p_gw = float(p_gw)
         self.nu = float(nu)
         self.saturation_floor = float(saturation_floor)
+        self.gas_mobility = gas_mobility
+        self.corey_b = float(corey_b)
         self.table_size = int(table_size)
         self.ufl_knot_count = int(ufl_knot_count)
         self.z_cluster_power = int(z_cluster_power)
@@ -97,9 +105,12 @@ class KirchhoffTransform:
 
     def lambda_g_numeric(self, saturation: np.ndarray | float) -> np.ndarray:
         values = np.asarray(saturation, dtype=float)
+        if self.gas_mobility == "vgm":
+            return np.asarray(self.vgm.lm_g(values), dtype=float)
         one_minus_s = 1.0 - values
-        denom = 1.0 + self.b * one_minus_s
-        return (1.0 + self.b) * one_minus_s / denom
+        b = self.corey_b
+        denom = 1.0 + b * one_minus_s
+        return (1.0 + b) * one_minus_s / denom
 
     def water_mobility_numeric(self, saturation: np.ndarray | float) -> np.ndarray:
         saturation_values = np.asarray(saturation, dtype=float)

@@ -12,6 +12,11 @@ CONVERGENCE_DEFAULT_REFINEMENT_MIN = 3
 CONVERGENCE_DEFAULT_REFINEMENT_MAX = 10
 CONVERGENCE_DEFAULT_ERROR_MODE = "adjacent-level"
 CONVERGENCE_ERROR_MODES = ("adjacent-level", "fixed-reference")
+CONVERGENCE_DEFAULT_FORMULATION = "kirchhoff"
+CONVERGENCE_FORMULATIONS = ("kirchhoff", "pressure-saturation")
+CONVERGENCE_FORMULATION_TOKEN = {"kirchhoff": "k", "pressure-saturation": "ps"}
+CONVERGENCE_DEFAULT_GAS_MOBILITY = "corey"
+CONVERGENCE_GAS_MOBILITIES = ("corey", "vgm")
 
 DIAGNOSTIC_DEFAULT_N = 10
 DIAGNOSTIC_DEFAULT_REFINEMENT = 0
@@ -40,6 +45,8 @@ def convergence_suffix(
     refinement_min: int,
     refinement_max: int,
     error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
+    formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
+    gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
 ) -> str:
     parts: list[str] = []
     if N != CONVERGENCE_DEFAULT_N:
@@ -50,6 +57,10 @@ def convergence_suffix(
         parts.append(f"rmax={refinement_max}")
     if error_mode != CONVERGENCE_DEFAULT_ERROR_MODE:
         parts.append(f"mode={_safe_token(error_mode)}")
+    if formulation != CONVERGENCE_DEFAULT_FORMULATION:
+        parts.append(f"formulation={CONVERGENCE_FORMULATION_TOKEN[formulation]}")
+    if gas_mobility != CONVERGENCE_DEFAULT_GAS_MOBILITY:
+        parts.append(f"gas={_safe_token(gas_mobility)}")
     return "" if not parts else "-" + "-".join(parts)
 
 
@@ -72,6 +83,8 @@ def convergence_csv_name(
     refinement_min: int,
     refinement_max: int,
     error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
+    formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
+    gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
     mesh_kind: str | None = None,
 ) -> str:
     suffix = convergence_suffix(
@@ -79,6 +92,8 @@ def convergence_csv_name(
         refinement_min=refinement_min,
         refinement_max=refinement_max,
         error_mode=error_mode,
+        formulation=formulation,
+        gas_mobility=gas_mobility,
     )
     kind = mesh_kind_for_varphi(varphi) if mesh_kind is None else mesh_kind
     return f"output-flowcell-phi={varphi:0.2f}-k={k}-{kind}{suffix}.csv"
@@ -92,6 +107,8 @@ def convergence_plot_name(
     refinement_min: int,
     refinement_max: int,
     error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
+    formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
+    gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
     mesh_kind: str | None = None,
 ) -> str:
     suffix = convergence_suffix(
@@ -99,6 +116,8 @@ def convergence_plot_name(
         refinement_min=refinement_min,
         refinement_max=refinement_max,
         error_mode=error_mode,
+        formulation=formulation,
+        gas_mobility=gas_mobility,
     )
     kind = mesh_kind_for_varphi(varphi) if mesh_kind is None else mesh_kind
     kind_token = "" if kind == "unstructured" else f"-{kind}"
@@ -113,6 +132,8 @@ def convergence_bottom_velocity_name(
     refinement_min: int,
     refinement_max: int,
     error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
+    formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
+    gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
     mesh_kind: str | None = None,
 ) -> str:
     suffix = convergence_suffix(
@@ -120,6 +141,8 @@ def convergence_bottom_velocity_name(
         refinement_min=refinement_min,
         refinement_max=refinement_max,
         error_mode=error_mode,
+        formulation=formulation,
+        gas_mobility=gas_mobility,
     )
     kind = mesh_kind_for_varphi(varphi) if mesh_kind is None else mesh_kind
     return f"output-flowcell-phi={varphi:0.2f}-k={k}-{kind}{suffix}-velocity-bottom.png"
@@ -133,6 +156,8 @@ def convergence_fit_diagnostics_name(
     refinement_min: int,
     refinement_max: int,
     error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
+    formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
+    gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
     mesh_kind: str | None = None,
 ) -> str:
     suffix = convergence_suffix(
@@ -140,6 +165,8 @@ def convergence_fit_diagnostics_name(
         refinement_min=refinement_min,
         refinement_max=refinement_max,
         error_mode=error_mode,
+        formulation=formulation,
+        gas_mobility=gas_mobility,
     )
     kind = mesh_kind_for_varphi(varphi) if mesh_kind is None else mesh_kind
     return f"output-flowcell-phi={varphi:0.2f}-k={k}-{kind}{suffix}-fit-diagnostics.csv"

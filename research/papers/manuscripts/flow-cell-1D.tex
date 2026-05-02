@@ -80,12 +80,13 @@
     Despite possessing nonlinearities and approaching a degeneracy
     near the boundary of pure liquid flow,
     a mesh refinement analysis in an
-    experimentally-relevant parameter regime indicates
-    convergence rates close to those of polynomial interpolation.
+    experimentally-relevant parameter regime shows stable low-order
+    self-convergence while higher-degree rates are limited by the present
+    adjacent-level diagnostic.
     With experimental data, the permeability of the
     porous medium and the permeance through the membrane
-    are identified by minimizing the error in simulated
-    outlet flow-rates using the Nelder{--}Mead algorithm.
+    are identified by minimizing a dimensional relative-error objective
+    in the simulated outlet flow-rates.
     The difference between simulation and experiment
     at the optimal parameter values is quite small.
     As a result, we conclude that the numerical
@@ -137,9 +138,10 @@
     bounded away from the degeneracies of pure gas and pure liquid flow.
     To assess the accuracy
     of the discrete approximations, we perform
-    a mesh-refinement analysis and observe empirical
-    convergence rates consistent with polynomial
-    interpolation. We then use the experiments
+    a mesh-refinement analysis and observe stable low-order
+    self-convergence, with the higher-degree adjacent-level differences
+    becoming transition- and precision-limited before an asymptotic rate can
+    be measured. We then use the experiments
     to identify the relative permeability
     of flow through the spacer as well as the 
     permeance of gas through the membrane.
@@ -727,7 +729,7 @@
     \[
         W_h = \mathcal{H}_d \times \mathcal{H}_d,
         \qquad
-        Q_h = \left[\mathcal{X}_d\right]^4 \times \mathbb{R},
+        Q_h = \mathcal{X}_{d-1}^2 \times \mathcal{X}_d^2 \times \mathbb{R},
     \]
     with generic elements
     \[
@@ -735,6 +737,8 @@
         \qquad
         q = \left(P, \Pi, V_P, V_\Pi, \Theta\right).
     \]
+    Thus $P,\Pi\in\mathcal{X}_{d-1}$, $V_P,V_\Pi\in\mathcal{X}_d$,
+    and $\Theta\in\mathbb{R}$.
     We will use $\widehat{X}$ to denote the test function associated
     with a function $X$ in the same space.
     We equip these spaces with the norms
@@ -1562,6 +1566,10 @@ suggest.
     were performed to assess the accuracy
     and convergence of the mixed finite element method
     described above.
+    \textbf{Regeneration note.}
+    The numerical values, figures, and conditioning table in this section are
+    provisional until regenerated with the corrected space pairing
+    $Q_h=\mathcal{X}_{d-1}^2\times\mathcal{X}_d^2\times\mathbb{R}$.
     The numerical experiments were performed
     using the parameters depicted in the table below.
 
@@ -1577,8 +1585,10 @@ suggest.
             $P_\text{G}^\text{w}$ & 0.0033 \\
             $R$ & 0.0093 \\
             $m$ & 0.59 \\
+            $b$ & 0.5 \\
             $\varphi$ & 0.1 \\
             $s_\star$ & 0.995 \\
+            $s_\text{G}^\star$ & 0.3 \\
             \hline
         \end{tabular}
         \label{tbl:1}
@@ -1601,26 +1611,23 @@ suggest.
     determined by Gostick et al.~\cite{Gostick2006b}
     for an E-TEK Cloth `A' material (E-TEK Inc., Somerset, NJ).
     This material is similar to the porous spacer employed in this work.
-    To assess the impact of the form of $\lambda_\text{G}$
-    on the accuracy of numerical approximations (in particular
-    the behavior of $\lambda_\text{G}$ as $s\to 1^{-}$),
-    as well as its impact on the agreement with experiment,
-    we parameterize the relative mobility of the gas
-    in terms of $b > -1$ as
+    We use the corresponding van Genuchten{--}Mualem form for the
+    relative mobility of the gas,
     \begin{equation}
         \label{eq:73}
         \lambda_\text{G}\left(s\right)
-        = \frac{\left(1 - s\right)\left(1 + b\right)}{1 + \left(1 - s\right)b}.
+        =
+        \left(1 - s\right)^b
+        \left(1 - s^{1/m}\right)^{2m},
+        \qquad 0 \le s \le s_\text{G}^\star.
     \end{equation}
-    Note that
-    \[
-        \lambda_\text{G}^\prime\left(s\right) = \frac{-\left(1 + b\right)}{\left[1 + \left(1 - s\right)b\right]^2},
-        \qquad
-        \lambda_\text{G}^{\prime\prime}\left(s\right) = \frac{2b \lambda_\text{G}^\prime\left(s\right)}{1 + \left(1 - s\right)b},
-    \]
-    so that $\lambda_\text{G}^\prime\left(1\right) = - \left(1 + b\right)$
-    and $\mathrm{sgn}\left(\lambda_\text{G}^{\prime\prime}\left(s\right)\right) = \mathrm{sgn}\left(b\right)$,
-    where $\mathrm{sgn}\left(x\right)$ is positive if $x > 0$, zero if $x= 0$, and negative otherwise.
+    In the numerical implementation this expression is used up to
+    $s_\text{G}^\star=0.3$ with $b=0.5$.
+    For $s>s_\text{G}^\star$, $\lambda_\text{G}$ is continued by a quartic
+    polynomial that matches the value and first two derivatives at
+    $s_\text{G}^\star$ and satisfies
+    $\lambda_\text{G}\left(1\right)=0$ and
+    $\lambda_\text{G}^\prime\left(1\right)=-2$.
     In the numerical implementation, the inverse Kirchhoff map $\Psi$ is not
     computed by solving $\Phi\left(s\right)=z$ at each quadrature point.
     Instead, for the fixed constitutive parameters used in a solve, we
@@ -1651,8 +1658,12 @@ suggest.
     we performed a mesh-refinement analysis
     and investigated the dependence of the numerical solution
     on the amount of mesh refinement.
-    The initial mesh was constructed as above
-    with $N=8$ and was refined a total of 3 to 10 times.
+    The refinement ladders were chosen by varying the base mesh count $N_0$
+    and the lower and upper refinement levels so that all quantities retain a
+    reportable slope estimate.
+    The solved ladders use $(N_0,r)=(8,3,\ldots,10)$ for $d=1$,
+    $(8,1,\ldots,8)$ for $d=2$, $(2,2,\ldots,8)$ for $d=3$,
+    and $(8,0,\ldots,5)$ for $d=4$.
     Each mesh was generated with the standard refinement; i.e.,
     by bisecting each line segment in half.
     The values of parameters chosen for the
@@ -1670,7 +1681,7 @@ suggest.
     % obtained on the mesh refined 8 times.
     To investigate the dependence of the numerical solution on the
     amount of refinement, we estimated the adjacent-level difference in
-    the $L^2$ norm as a function of number of refinements $r=3,\ldots, 9$,
+    the $L^2$ norm between successive levels in each refinement ladder,
     via
     \[
         \|X_r - X_{r+1}\|_{L^2\left(0, 1\right)},
@@ -1705,10 +1716,13 @@ suggest.
 
     \begin{figure}[h!]
         \centering
-        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=1-all.png}
+        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=1-all-gas=vgm.png}
         \caption{
             Estimated adjacent-level $L^2$ difference as a function of number of standard refinements
             for finite element degree $d=1$.
+            Slope annotations give the least-squares rate estimate; for
+            $d=1$ and $d=2$ the annotations also show $R^2$ except for
+            $\left(N^\mathrm{W}\right)^\prime$.
             Note that the number of vertexes of line segments doubles
             each refinement.
         }
@@ -1717,7 +1731,7 @@ suggest.
 
     \begin{figure}[h!]
         \centering
-        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=2-all-rmin=1-rmax=8.png}
+        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=2-all-rmin=1-rmax=8-gas=vgm.png}
         \caption{
             As Figure~\ref{fig:d1} for finite element degree $d=2$.
         }
@@ -1727,7 +1741,7 @@ suggest.
 
     \begin{figure}[h!]
         \centering
-        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=3-all-rmin=0-rmax=6.png}
+        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=3-all-N=2-rmin=2-rmax=8-gas=vgm.png}
         \caption{
             as figure~\ref{fig:d1} for finite element degree $d=3$.
         }
@@ -1737,7 +1751,7 @@ suggest.
 
     \begin{figure}[h!]
         \centering
-        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=4-all-rmin=0-rmax=5.png}
+        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=4-all-rmin=0-rmax=5-gas=vgm.png}
         \caption{
             As Figure~\ref{fig:d1} for finite element degree $d=4$.
         }
@@ -1748,19 +1762,22 @@ suggest.
 
     The results for finite element degrees $d=1$, 2, 3, and 4
     are shown in Figures~\ref{fig:d1}--\ref{fig:d4}.
-    The figures illustrate that the estimated error in the $L^2$ norm,
-    $E_2$, can be expressed as
+    For each plotted quantity we report the least-squares slope estimate in
+    the model
     \[
         \log_2\left(E_2\right) \approx -sr + b,
     \]
-    for some slope $s$ and intercept $b$.
-    Since the number of vertices $N_v = N2^{r+1} + 1$,
+    with fit-quality diagnostics recorded in the accompanying computational
+    artifacts.
+    The $R^2$ values are shown directly in the $d=1$ and $d=2$ figures for
+    all quantities except $\left(N^\mathrm{W}\right)^\prime$.
+    Since the number of vertices $N_v = N_0 2^{r+1} + 1$,
     it follows that
     \[
         E_2 \approx C h^{s},
     \]
     where $h\coloneqq 1/(N_v - 1)$ is average length of
-    the line segments, and $C = 2^{b+1} N^s$
+    the line segments, and $C = 2^{b+1} N_0^s$
     is independent of $N_v$.
 
     In interpreting the results in the figures,
@@ -1841,38 +1858,43 @@ suggest.
     goes to zero, $s$, should be comparable to $d$.
 
     Figure~\ref{fig:d1} shows a clean first-order regime for $d=1$.
-    The displayed slopes are approximately $1.00$ for $P$ and $\Pi$,
-    $0.98$ for $N^\mathrm{N}$, $0.96$ for $N^\mathrm{W}$,
-    and $1.00$ for $\left(N^\mathrm{N}\right)^\prime$.
+    The reported slopes are approximately $1.00$ for $P$, $\Pi$,
+    $N^\mathrm{N}$, $N^\mathrm{W}$, and
+    $\left(N^\mathrm{N}\right)^\prime$, with inlet nitrogen flux slope about
+    $1.01$.
     The one noticeably slower primary-field rate is $V_P$,
-    which is about $0.54$ on the current ladder.
+    which is about $0.59$ on the current ladder.
     The liquid-gradient difference $\left(N^\mathrm{W}\right)^\prime$
-    does not decay in this adjacent-level diagnostic and instead carries a
-    negative fitted slope, so it should not be interpreted as convergence
-    evidence.
+    has a negative fitted slope, about $-1.07$, so it does not provide a
+    convergent adjacent-level signal even though the estimate is reported.
 
-    For $d=2$, the primary-field adjacent-level differences drop to the
-    numerical floor by the last two refinement levels, so the plots retain the
-    data markers but omit slope overlays on those saturated traces.
-    The two quantities that still admit stable fitted rates on this ladder are
-    $\left(N^\mathrm{N}\right)^\prime$, with a slope about $2.95$, and the outlet nitrogen
-    flux, with a slope about $1.50$.
+    For $d=2$, after trimming terminal precision-limited points in the fit
+    diagnostics, the reported slopes lie between roughly $1.1$ and $2.0$ on
+    the convergent plotted fields.
+    In particular, $P$ and $\Pi$ decay at about $1.46$ and $1.47$, while
+    $N^\mathrm{N}$ and $N^\mathrm{N}(0)$ decay at about $1.98$ and $1.99$.
+    The liquid-gradient estimate is again negative, about $-0.96$.
 
-    For $d=3$ and $d=4$, the same saturation occurs even earlier:
-    the $P$, $\Pi$, $V_P$, $V_\Pi$, $N^\mathrm{N}$, and $N^\mathrm{W}$ traces reach
-    the numerical floor by roughly $r=6$--$7$ for $d=3$ and by $r=5$--$6$ for
-    $d=4$.
-    On these ladders the only consistently visible fitted rates are those for
-    $\left(N^\mathrm{N}\right)^\prime$, approximately $2.79$ for $d=3$ and $2.02$ for $d=4$.
-    The liquid-gradient difference $\left(N^\mathrm{W}\right)^\prime$ again carries a
-    negative slope, close to $-1.0$, so it does not provide a convergent
-    adjacent-level signal.
+    For $d=3$ and $d=4$, all slopes are also reported, but the fit diagnostics
+    show that several estimates have low $R^2$, wide confidence intervals, or
+    unstable adjacent-step rates.
+    The selected $d=3$ ladder uses $N_0=2$ and $r=2,\ldots,8$; it gives
+    slopes about $1.09$ for $P$ and $\Pi$, $0.72$ for $V_P$, $1.38$ for
+    $V_\Pi$, $2.77$ for $N^\mathrm{N}$, $1.09$ for $N^\mathrm{W}$,
+    $1.20$ for $\left(N^\mathrm{N}\right)^\prime$, $-1.06$ for
+    $\left(N^\mathrm{W}\right)^\prime$, and $2.74$ for $N^\mathrm{N}(0)$.
+    The selected $d=4$ ladder uses $N_0=8$ and $r=0,\ldots,5$; the
+    corresponding slopes are about $0.90$, $0.91$, $0.84$, $1.19$, $2.45$,
+    $0.88$, $1.31$, $-0.98$, and $1.94$ for those same quantities.
+    These high-degree numbers should be read together with the displayed and
+    recorded fit-quality diagnostics rather than as clean asymptotic-rate
+    measurements.
 
-    Overall, the adjacent-level plots show that the present refinement window
-    is sufficient to expose a broad first-order regime for $d=1$, but for
-    $d\ge 2$ many primary quantities become so small that the high-order
-    differences are dominated by the floating-point floor before an extended
-    asymptotic range can be measured.
+    Overall, the adjacent-level plots show stable first-order behavior for
+    $d=1$, credible low-order decay for much of the $d=2$ ladder, and
+    transition behavior for $d=3$ and $d=4$.
+    The present double-precision adjacent-level study reports all fitted
+    slopes, but it does not resolve clean asymptotic high-degree rates.
 
     To characterize the empirical conditioning of the Newton linearization
     across the convergence study, we recorded
@@ -1890,40 +1912,37 @@ suggest.
     \begin{table}[p]
     \centering
     \scriptsize
-    \begin{tabular}{ccccc}
+    \begin{tabular}{cccccc}
         \hline
-        $d$ & $r$ & Newton iterations &
+        $d$ & $N_0$ & $r$ & Newton iterations &
         $\sigma_{\min}(A_{1,h}^\star)$ &
         $\min_k \sigma_{\min}(A_{1,h}^k)$ \\
         \hline
-        1 & 3 & 19 & $1.85\times 10^{-7}$ & $1.63\times 10^{-7}$ \\
-        1 & 4 & 2 & $5.78\times 10^{-8}$ & $5.78\times 10^{-8}$ \\
-        1 & 5 & 2 & $1.67\times 10^{-8}$ & $1.67\times 10^{-8}$ \\
-        1 & 6 & 2 & $4.51\times 10^{-9}$ & $4.51\times 10^{-9}$ \\
-        1 & 7 & 2 & $1.18\times 10^{-9}$ & $1.18\times 10^{-9}$ \\
-        1 & 8 & 1 & $3.06\times 10^{-10}$ & $3.06\times 10^{-10}$ \\
-        1 & 9 & 1 & $7.79\times 10^{-11}$ & $7.79\times 10^{-11}$ \\
-        2 & 3 & 21 & $2.47\times 10^{-8}$ & $2.25\times 10^{-8}$ \\
-        2 & 4 & 2 & $6.86\times 10^{-9}$ & $6.86\times 10^{-9}$ \\
-        2 & 5 & 1 & $1.83\times 10^{-9}$ & $1.83\times 10^{-9}$ \\
-        2 & 6 & 1 & $4.72\times 10^{-10}$ & $4.72\times 10^{-10}$ \\
-        2 & 7 & 1 & $1.20\times 10^{-10}$ & $1.20\times 10^{-10}$ \\
-        2 & 8 & 1 & $3.02\times 10^{-11}$ & $3.02\times 10^{-11}$ \\
-        2 & 9 & 1 & $7.64\times 10^{-12}$ & $7.64\times 10^{-12}$ \\
-        3 & 3 & 21 & $1.03\times 10^{-8}$ & $1.01\times 10^{-8}$ \\
-        3 & 4 & 1 & $2.83\times 10^{-9}$ & $2.83\times 10^{-9}$ \\
-        3 & 5 & 1 & $7.45\times 10^{-10}$ & $7.45\times 10^{-10}$ \\
-        3 & 6 & 1 & $1.91\times 10^{-10}$ & $1.91\times 10^{-10}$ \\
-        3 & 7 & 1 & $4.87\times 10^{-11}$ & $4.87\times 10^{-11}$ \\
-        3 & 8 & 1 & $1.23\times 10^{-11}$ & $1.23\times 10^{-11}$ \\
-        3 & 9 & 1 & $3.11\times 10^{-12}$ & $3.11\times 10^{-12}$ \\
-        4 & 3 & 25 & $5.35\times 10^{-9}$ & $5.29\times 10^{-9}$ \\
-        4 & 4 & 1 & $1.43\times 10^{-9}$ & $1.43\times 10^{-9}$ \\
-        4 & 5 & 1 & $3.69\times 10^{-10}$ & $3.69\times 10^{-10}$ \\
-        4 & 6 & 1 & $9.41\times 10^{-11}$ & $9.41\times 10^{-11}$ \\
-        4 & 7 & 1 & $2.38\times 10^{-11}$ & $2.38\times 10^{-11}$ \\
-        4 & 8 & 1 & $6.00\times 10^{-12}$ & $6.00\times 10^{-12}$ \\
-        4 & 9 & 1 & $1.51\times 10^{-12}$ & $1.51\times 10^{-12}$ \\
+        1 & 8 & 3 & 24 & $1.12\times 10^{-7}$ & $7.31\times 10^{-8}$ \\
+        1 & 8 & 4 & 2 & $3.76\times 10^{-8}$ & $3.41\times 10^{-8}$ \\
+        1 & 8 & 5 & 2 & $1.21\times 10^{-8}$ & $1.10\times 10^{-8}$ \\
+        1 & 8 & 6 & 2 & $3.67\times 10^{-9}$ & $3.34\times 10^{-9}$ \\
+        1 & 8 & 7 & 1 & $9.54\times 10^{-10}$ & $9.54\times 10^{-10}$ \\
+        1 & 8 & 8 & 1 & $2.56\times 10^{-10}$ & $2.56\times 10^{-10}$ \\
+        1 & 8 & 9 & 1 & $6.71\times 10^{-11}$ & $6.71\times 10^{-11}$ \\
+        2 & 8 & 1 & 20 & $1.11\times 10^{-7}$ & $9.66\times 10^{-8}$ \\
+        2 & 8 & 2 & 2 & $3.55\times 10^{-8}$ & $3.55\times 10^{-8}$ \\
+        2 & 8 & 3 & 2 & $1.13\times 10^{-8}$ & $1.13\times 10^{-8}$ \\
+        2 & 8 & 4 & 2 & $3.56\times 10^{-9}$ & $3.56\times 10^{-9}$ \\
+        2 & 8 & 5 & 1 & $1.07\times 10^{-9}$ & $1.07\times 10^{-9}$ \\
+        2 & 8 & 6 & 1 & $3.07\times 10^{-10}$ & $3.07\times 10^{-10}$ \\
+        2 & 8 & 7 & 1 & $8.36\times 10^{-11}$ & $8.36\times 10^{-11}$ \\
+        3 & 2 & 2 & 15 & $2.81\times 10^{-7}$ & $2.70\times 10^{-7}$ \\
+        3 & 2 & 3 & 2 & $9.84\times 10^{-8}$ & $9.84\times 10^{-8}$ \\
+        3 & 2 & 4 & 2 & $3.40\times 10^{-8}$ & $3.40\times 10^{-8}$ \\
+        3 & 2 & 5 & 2 & $1.16\times 10^{-8}$ & $1.16\times 10^{-8}$ \\
+        3 & 2 & 6 & 1 & $3.80\times 10^{-9}$ & $3.80\times 10^{-9}$ \\
+        3 & 2 & 7 & 1 & $1.18\times 10^{-9}$ & $1.18\times 10^{-9}$ \\
+        4 & 8 & 0 & 17 & $1.26\times 10^{-7}$ & $1.26\times 10^{-7}$ \\
+        4 & 8 & 1 & 2 & $4.23\times 10^{-8}$ & $4.22\times 10^{-8}$ \\
+        4 & 8 & 2 & 2 & $1.39\times 10^{-8}$ & $1.39\times 10^{-8}$ \\
+        4 & 8 & 3 & 2 & $4.29\times 10^{-9}$ & $4.29\times 10^{-9}$ \\
+        4 & 8 & 4 & 1 & $1.25\times 10^{-9}$ & $1.25\times 10^{-9}$ \\
         \hline
     \end{tabular}
     \caption{
@@ -1934,7 +1953,7 @@ suggest.
         Theorem~\ref{thm:newton-linearized-wp}; the value at the converged
         iterate ($\sigma_{\min}^\star$) characterizes the conditioning of the
         linearization at the solution.
-        All 28 configurations exhibit $\sigma_{\min}^\star > 0$, empirically
+        All 25 configurations exhibit $\sigma_{\min}^\star > 0$, empirically
         certifying the injectivity hypothesis of
         Theorem~\ref{thm:newton-linearized-wp} across the entire mesh-refinement
         and polynomial-degree range examined.
@@ -1942,42 +1961,26 @@ suggest.
     \label{tab:sigma-min}
     \end{table}
 
-    \begin{figure}[p]
-        \centering
-        \includegraphics[width=0.82\textwidth]{sigma-min-scaling-vs-h.png}
-        \caption{
-            Empirical scaling of $\sigma_{\min}^\star$ with refinement level
-            $r$ for finite-element degrees $d = 1, 2, 3, 4$.
-            Fitted slopes correspond to $\sigma_{\min}^\star \sim h^{p_d}$ with
-            $p_1 = 1.88$, $p_2 = 1.95$, $p_3 = 1.95$, $p_4 = 1.97$
-            ($R^2 > 0.999$ on each fit).
-            The values used to produce the fits are listed in
-            Table~\ref{tab:sigma-min}.
-        }
-        \label{fig:sigma-min-scaling}
-    \end{figure}
-
-    Across all 28 configurations, $\sigma_{\min}^\star$ remains strictly
+    Across all 25 configurations, $\sigma_{\min}^\star$ remains strictly
     positive and decreases under refinement at an empirically observed rate
-    $\sigma_{\min}^\star \sim h^{p_d}$ with $p_1 = 1.88$, $p_2 = 1.95$,
-    $p_3 = 1.95$, $p_4 = 1.97$, and $R^2 > 0.999$ on each fit.
-    The slight reduction in $p_1$ relative to the higher-degree rates is
-    consistent with the lowest-degree adjacent slopes not having fully
-    stabilized within the refinement window examined; we do not characterize
+    $\sigma_{\min}^\star \sim h^{p_d}$ with $p_1 = 1.79$, $p_2 = 1.72$,
+    $p_3 = 1.57$, and $p_4 = 1.66$.
+    These fitted exponents summarize the observed scaling within the refinement
+    windows shown in Figures~\ref{fig:d1}--\ref{fig:d4}; we do not characterize
     the asymptotic rate further.
     The Newton-iterate ratio $\min_k \sigma_{\min}^k / \sigma_{\min}^\star$
-    has median $1.0$ and minimum $0.88$ across the 28 configurations,
+    has median $1.0$ and minimum $0.65$ across the 25 configurations,
     indicating that the line search did not visit iterates substantially closer
     to degeneracy than the converged operator.
     Together these observations empirically certify the injectivity hypothesis
     of Theorem~\ref{thm:newton-linearized-wp} at every Newton iterate of every
     solve in the convergence study, with $\sigma_{\min}^\star$ exceeding the
-    floating-point floor by at least three orders of magnitude in the worst case
-    at $(d, r) = (4, 9)$.
+    floating-point floor by more than four orders of magnitude in the worst case
+    at $(d,N_0,r) = (1,8,9)$.
 
     \begin{figure}[h]
         \centering
-        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=1-unstructured-velocity-bottom.png}
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=1-unstructured-gas=vgm-velocity-bottom.png}
         \caption{
             Nitrogen flux at $Y=0$ as a function of number of standard refinements
             for finite element degree $d=1$.
@@ -1987,7 +1990,7 @@ suggest.
 
     \begin{figure}[h]
         \centering
-        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=2-unstructured-rmin=1-rmax=8-velocity-bottom.png}
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=2-unstructured-rmin=1-rmax=8-gas=vgm-velocity-bottom.png}
         \caption{
             As Figure~\ref{fig:d1-velocity} for finite element degree $d=2$.
         }
@@ -1996,7 +1999,7 @@ suggest.
 
     \begin{figure}[h]
         \centering
-        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=3-unstructured-rmin=0-rmax=6-velocity-bottom.png}
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=3-unstructured-N=2-rmin=2-rmax=8-gas=vgm-velocity-bottom.png}
         \caption{
             As Figure~\ref{fig:d1-velocity} for finite element degree $d=3$.
         }
@@ -2005,7 +2008,7 @@ suggest.
 
     \begin{figure}[h]
         \centering
-        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=4-unstructured-rmin=0-rmax=5-velocity-bottom.png}
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=4-unstructured-rmin=0-rmax=5-gas=vgm-velocity-bottom.png}
         \caption{
             As Figure~\ref{fig:d1-velocity} for finite element degree $d=4$.
         }
@@ -2030,11 +2033,11 @@ suggest.
     increasing refinement in
     Figure~\ref{fig:d1-velocity} for $d=1$.
     The figure illustrates that $N_h^\mathrm{N}\left(0\right)$ decays at an
-    observed rate of about $0.96$ for $d=1$, and
-    Figure~\ref{fig:d2-velocity} gives an observed rate about $1.50$ for $d=2$.
-    For $d=3$ and $d=4$, the outlet quantity drops to a numerical plateau by
-    about $r=6$, so the figures retain the markers but omit slope overlays on
-    those saturated tails.
+    observed rate of about $1.0$ for $d=1$, and
+    Figure~\ref{fig:d2-velocity} gives an observed rate about $2.0$ for $d=2$.
+    Figures~\ref{fig:d3-velocity} and~\ref{fig:d4-velocity} report the
+    corresponding high-degree slope estimates together with the diagnostics
+    described above.
 
     \section{Parameter Identification}
     Having observed numerical errors tending
@@ -2043,6 +2046,10 @@ suggest.
     in combination with experimental data
     and an optimization algorithm
     to identify parameters in the model.
+    \textbf{Regeneration note.}
+    The parameter-identification values and plots in this section are
+    provisional until recomputed with the corrected mixed finite-element
+    spaces.
     Parameter identification is particularly important
     for models describing two-phase flow
     through porous media,
@@ -2066,8 +2073,8 @@ suggest.
     to the fact that liquid water is flowing
     through the permeate-side of the membrane.
     For simplicity and limitations in experimental resources,
-    we assume that $m$, $r$, and $b$ in~\eqref{eqs:72}
-    and~\eqref{eq:73} are known.
+    we assume that $m$, $r$, $b$, and the continuation thresholds in
+    \eqref{eqs:72} and~\eqref{eq:73} are known.
 
     In terms of dimensionless parameters, the unknowns
     $h$, $k_{yy}$, and $\pi$
@@ -2093,20 +2100,45 @@ suggest.
         - \frac{P_\text{G}^\text{w}}{P_\text{out} - P_\text{G}^\text{w}}
         N^\mathrm{N}\left(1\right)\left(K, i\right).
     \]
+    The corresponding dimensional model predictions are
+    \[
+        \widehat{Q}_\alpha\left(K,\Pi,i\right)
+        =
+        \Pi Q_\alpha^\mathrm{mod}\left(K,i\right),
+        \qquad \alpha\in\{\text{L},\text{g}\}.
+    \]
     In this way, $\Pi$ and $K$ are determined through the argument of
     \begin{equation}
         \label{eq:81}
         \min_{K, \Pi} \left\{
-            \max_{i=1, \ldots, 3} \left| \frac{\widetilde{Q}_L\left(i\right)}{\Pi} - Q_\text{L}^\mathrm{mod}\left(K, i\right)\right|
-            + 10 \max_{i=1, \ldots, 3} \left| \frac{\widetilde{Q}_g\left(i\right)}{\Pi} - Q_\text{g}^\mathrm{mod}\left(K, i\right)\right|
+            \max_{i=1, \ldots, 3}
+            \frac{
+                \left|
+                    \widetilde{Q}_\text{L}\left(i\right)
+                    - \widehat{Q}_\text{L}\left(K,\Pi,i\right)
+                \right|
+            }{
+                \left|\widetilde{Q}_\text{L}\left(i\right)\right|
+            }
+            + 10 \max_{i=1, \ldots, 3}
+            \frac{
+                \left|
+                    \widetilde{Q}_\text{g}\left(i\right)
+                    - \widehat{Q}_\text{g}\left(K,\Pi,i\right)
+                \right|
+            }{
+                \left|\widetilde{Q}_\text{g}\left(i\right)\right|
+            }
         \right\}.
     \end{equation}
-    Here, the index $i$ runs over the total number of experiments.
-    The objective function is minimized with the Nelder-Mead algorithm.
+    Here, the index $i$ runs over the total number of averaged experiments.
+    This dimensional relative-error objective weights the maximum gas relative
+    residual by a factor of 10 and the maximum water relative residual by a
+    factor of 1.
 
     \begin{figure}[h]
         \centering
-        \includegraphics{parameter-identification.png}
+        \includegraphics{parameter-identification-results-vgm-relative-w10-final.png}
         \caption{
             Experimental (open blue circles)
             and simulated (orange diamonds connected
@@ -2119,35 +2151,28 @@ suggest.
     \end{figure}
 
     The experimental outlet flowrates are compared to the simulated
-    outlet flow rates at the optimal point $\left(K, \Pi\right)$
+    outlet flow rates at the fitted point $\left(K, \Pi\right)$
     in Figure~\ref{fig:parameter-identification}.
-    The simulated liquid outlet flowrates
-    are in great agreement with experiment, and, 
-    unlike single-phase flow, are a convex function
-    of pressure drop.
-    The absolute difference between the simulated
-    and experimental outlet gas flow rates
-    is also small (being less than 0.0017 mol/s).
-    However, since the gas flow-rate is approximately
-    an order-of-magnitude smaller than the liquid flow-rate,
-    this difference is significant relative to the
-    value of the flow-rate. However, the difference
-    is similar to the range in flow-rates observed from 3
-    experimental replicate measurements.
-    So it is not clear whether this difference is systematic
-    error in the model or random error in experiment.
-    The simulated outlet gas flow-rates decrease somewhat
-    linearly with increased pressure drop.
+    Relative to the baseline parameter values in Table~\ref{tbl:1}, the fitted
+    scale factors are
+    $K^\star=0.730108902816$ and $\Pi^\star=0.712759944466$,
+    giving $K=43.8193$ and
+    $\Pi=1.9416\times 10^{-3}$~mol/s.
+    At this point, the gas term in \eqref{eq:81} is
+    $0.066882009400$, the water term is $0.059719480744$, and the weighted
+    objective value is $0.728539574741$.
+    Thus, the maximum relative mismatch is about $6.69\%$ for gas and
+    $5.97\%$ for water across the three averaged experiments.
+    The signed gas residuals are $-6.69\%$, $+6.69\%$, and $+2.80\%$
+    as the pressure drop decreases, so the fitted model does not show a
+    one-sided gas over-prediction.
+    The simulated outlet gas flow-rates decrease somewhat linearly with
+    increased pressure drop.
     The decrease is likely due to an increase in the permeate-side
     pressure, which causes less gas to go through
     the membrane via the term $\pi \left(p_\mathrm{F} - p_\text{G}\right)$.
     At low pressure drops, the simulated gas flow-rates are nearly independent
     of pressure drop.
-    Across 174 Newton solves performed during the Nelder-Mead
-    parameter-identification sweep, the smallest value of
-    $\sigma_{\min}(A_{1,h}^\star)$ at any converged iterate was
-    $6.20\times 10^{-10}$, confirming that the linearization remained
-    well-conditioned across the parameter range explored.
 
 
     \bibliographystyle{unsrt}

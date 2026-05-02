@@ -33,7 +33,12 @@ def _load_module(module_name: str, relative_path: str):
     return module
 
 
-def _build_plot_dataframe(*, plateau_field: str | None = None) -> pd.DataFrame:
+def _build_plot_dataframe(
+    *,
+    plateau_field: str | None = None,
+    floor_field: str | None = None,
+    unstable_field: str | None = None,
+) -> pd.DataFrame:
     refinement = np.arange(3, 10, dtype=int)
     rates = {
         "P": 1.00,
@@ -43,7 +48,7 @@ def _build_plot_dataframe(*, plateau_field: str | None = None) -> pd.DataFrame:
         "Pi": 1.10,
         "Vpi": 0.90,
         "Ul": 0.65,
-        "dUl": 0.60,
+        "dUl": -0.60,
         "E_Ugbot": 0.75,
     }
     data: dict[str, object] = {
@@ -60,6 +65,14 @@ def _build_plot_dataframe(*, plateau_field: str | None = None) -> pd.DataFrame:
         values = 2.0 ** (6.0 - rate * refinement)
         if plateau_field == field:
             values[-4:] = values[-4]
+        if floor_field == field:
+            values[-1] = 1.0e-16
+        if unstable_field == field:
+            local_rates = np.array([1.0, 2.1, 1.0, 2.1, 1.0, 2.1])
+            values = [2.0 ** 6]
+            for local_rate in local_rates:
+                values.append(values[-1] / (2.0 ** local_rate))
+            values = np.asarray(values, dtype=float)
         data[field] = values
     return pd.DataFrame(data)
 
@@ -87,6 +100,20 @@ def test_build_manuscript_plots_writes_figures_and_diagnostics(monkeypatch, tmp_
     )
     _write_dataframe(csv_path, _build_plot_dataframe())
 
+    plot_calls: list[dict[str, object]] = []
+    original_plot_series = module._plot_series
+
+    def recording_plot_series(**kwargs):
+        plot_calls.append(
+            {
+                "field": kwargs["field"],
+                "label": kwargs["label"],
+                "show_r_squared": kwargs["show_r_squared"],
+            }
+        )
+        return original_plot_series(**kwargs)
+
+    monkeypatch.setattr(module, "_plot_series", recording_plot_series)
     module.build_manuscript_plots(ks=(1,), N=8, refinement_min=3, refinement_max=10)
 
     assert (figure_dir / convergence_plot_name(
@@ -112,16 +139,38 @@ def test_build_manuscript_plots_writes_figures_and_diagnostics(monkeypatch, tmp_
     )
     diagnostics = pd.read_csv(diagnostics_path)
     assert set(diagnostics["field"]) == {"P", "Pi", "Vp", "Vpi", "Ug", "Ul", "dUg", "dUl", "E_Ugbot"}
+    expected_columns = {
+        "fit_status",
+        "r_squared",
+        "rate_ci_low",
+        "rate_ci_high",
+        "fit_refinement_min",
+        "fit_refinement_max",
+        "local_rate_min",
+        "local_rate_max",
+        "local_rate_median",
+    }
+    assert expected_columns.issubset(diagnostics.columns)
     # The liquid-gradient adjacent-level diagnostic for dUl ((N^W)') is
-    # intentionally suppressed because the continuous solution has
-    # (N^W)' == 0 by mass conservation and the differences sit on the
-    # cancellation floor. Every other primary field should still be fit.
-    primary = diagnostics[diagnostics["field"] != "dUl"]
-    suppressed = diagnostics[diagnostics["field"] == "dUl"]
-    assert primary["fit_displayed"].all()
-    assert (~primary["precision_limited"]).all()
-    assert not suppressed["fit_displayed"].any()
-    assert (suppressed["precision_limit_reason"] == "slope_suppressed").all()
+    # no longer suppressed; it is reported with its quality diagnostics.
+    assert diagnostics["fit_displayed"].all()
+    assert (~diagnostics["precision_limited"]).all()
+    assert diagnostics["r_squared"].between(0.0, 1.0).all()
+    dul_row = diagnostics[diagnostics["field"] == "dUl"].iloc[0]
+    assert float(dul_row["display_rate"]) < 0.0
+    assert "nonpositive_rate" in str(dul_row["fit_status"])
+
+    call_by_field = {str(call["field"]): call for call in plot_calls}
+    assert call_by_field["Ug"]["label"] == "$N^\\mathrm{N}$"
+    assert call_by_field["Ul"]["label"] == "$N^\\mathrm{W}$"
+    assert call_by_field["dUg"]["label"] == "$\\left(N^\\mathrm{N}\\right)^\\prime$"
+    assert call_by_field["dUl"]["label"] == "$\\left(N^\\mathrm{W}\\right)^\\prime$"
+    assert call_by_field["E_Ugbot"]["label"] == "$N^\\mathrm{N}(0)$"
+    assert call_by_field["P"]["show_r_squared"] is True
+    assert call_by_field["Ug"]["show_r_squared"] is True
+    assert call_by_field["dUg"]["show_r_squared"] is True
+    assert call_by_field["dUl"]["show_r_squared"] is False
+    assert call_by_field["E_Ugbot"]["show_r_squared"] is True
 
 
 def test_build_manuscript_plots_rejects_incomplete_ladder(monkeypatch, tmp_path) -> None:
@@ -177,7 +226,122 @@ def test_build_manuscript_plots_marks_precision_limited_series(monkeypatch, tmp_
     diagnostics = pd.read_csv(diagnostics_path)
     p_row = diagnostics.loc[diagnostics["field"] == "P"].iloc[0]
     pi_row = diagnostics.loc[diagnostics["field"] == "Pi"].iloc[0]
-    assert not bool(p_row["fit_displayed"])
+    assert bool(p_row["fit_displayed"])
     assert bool(p_row["precision_limited"])
     assert str(p_row["precision_limit_reason"]).startswith("plateau@r=")
+    assert "precision_limited" in str(p_row["fit_status"])
+    assert "few_points" in str(p_row["fit_status"])
     assert bool(pi_row["fit_displayed"])
+
+
+def test_build_manuscript_plots_trims_terminal_precision_floor(monkeypatch, tmp_path) -> None:
+    module = _load_module("test_plot_flowcell_1d_floor_trim", "scripts/plot_flowcell_1d.py")
+    simulation_dir = tmp_path / "sim"
+    figure_dir = tmp_path / "fig"
+    simulation_dir.mkdir()
+    figure_dir.mkdir()
+    monkeypatch.setattr(module, "SIMULATION_DIR", simulation_dir)
+    monkeypatch.setattr(module, "FIGURE_DIR", figure_dir)
+
+    csv_path = simulation_dir / convergence_csv_name(
+        varphi=0.10,
+        k=1,
+        N=8,
+        refinement_min=3,
+        refinement_max=10,
+    )
+    _write_dataframe(csv_path, _build_plot_dataframe(floor_field="P"))
+
+    module.build_manuscript_plots(ks=(1,), N=8, refinement_min=3, refinement_max=10)
+
+    diagnostics_path = simulation_dir / convergence_fit_diagnostics_name(
+        varphi=0.10,
+        k=1,
+        N=8,
+        refinement_min=3,
+        refinement_max=10,
+    )
+    diagnostics = pd.read_csv(diagnostics_path)
+    p_row = diagnostics.loc[diagnostics["field"] == "P"].iloc[0]
+    assert bool(p_row["fit_displayed"])
+    assert bool(p_row["precision_limited"])
+    assert "precision_limited" in str(p_row["fit_status"])
+    assert "trimmed" in str(p_row["fit_status"])
+    assert str(p_row["precision_limit_reason"]).startswith("abs_floor@r=")
+    assert int(p_row["num_points_fit"]) == 6
+    assert 0.0 <= float(p_row["r_squared"]) <= 1.0
+
+
+def test_build_manuscript_plots_reports_unstable_local_rates(monkeypatch, tmp_path) -> None:
+    module = _load_module("test_plot_flowcell_1d_unstable", "scripts/plot_flowcell_1d.py")
+    simulation_dir = tmp_path / "sim"
+    figure_dir = tmp_path / "fig"
+    simulation_dir.mkdir()
+    figure_dir.mkdir()
+    monkeypatch.setattr(module, "SIMULATION_DIR", simulation_dir)
+    monkeypatch.setattr(module, "FIGURE_DIR", figure_dir)
+
+    csv_path = simulation_dir / convergence_csv_name(
+        varphi=0.10,
+        k=1,
+        N=8,
+        refinement_min=3,
+        refinement_max=10,
+    )
+    _write_dataframe(csv_path, _build_plot_dataframe(unstable_field="P"))
+
+    module.build_manuscript_plots(ks=(1,), N=8, refinement_min=3, refinement_max=10)
+
+    diagnostics_path = simulation_dir / convergence_fit_diagnostics_name(
+        varphi=0.10,
+        k=1,
+        N=8,
+        refinement_min=3,
+        refinement_max=10,
+    )
+    diagnostics = pd.read_csv(diagnostics_path)
+    p_row = diagnostics.loc[diagnostics["field"] == "P"].iloc[0]
+    assert bool(p_row["fit_displayed"])
+    assert "unstable_local_rates" in str(p_row["fit_status"])
+    assert float(p_row["local_rate_max"]) - float(p_row["local_rate_min"]) > 1.0
+
+
+def test_build_manuscript_plots_omits_r_squared_annotations_for_high_degrees(
+    monkeypatch,
+    tmp_path,
+) -> None:
+    module = _load_module("test_plot_flowcell_1d_high_degree_annotations", "scripts/plot_flowcell_1d.py")
+    simulation_dir = tmp_path / "sim"
+    figure_dir = tmp_path / "fig"
+    simulation_dir.mkdir()
+    figure_dir.mkdir()
+    monkeypatch.setattr(module, "SIMULATION_DIR", simulation_dir)
+    monkeypatch.setattr(module, "FIGURE_DIR", figure_dir)
+
+    csv_path = simulation_dir / convergence_csv_name(
+        varphi=0.10,
+        k=3,
+        N=8,
+        refinement_min=3,
+        refinement_max=10,
+    )
+    _write_dataframe(csv_path, _build_plot_dataframe())
+
+    plot_calls: list[dict[str, object]] = []
+    original_plot_series = module._plot_series
+
+    def recording_plot_series(**kwargs):
+        plot_calls.append(
+            {
+                "field": kwargs["field"],
+                "show_r_squared": kwargs["show_r_squared"],
+            }
+        )
+        return original_plot_series(**kwargs)
+
+    monkeypatch.setattr(module, "_plot_series", recording_plot_series)
+
+    module.build_manuscript_plots(ks=(3,), N=8, refinement_min=3, refinement_max=10)
+
+    assert plot_calls
+    assert not any(bool(call["show_r_squared"]) for call in plot_calls)

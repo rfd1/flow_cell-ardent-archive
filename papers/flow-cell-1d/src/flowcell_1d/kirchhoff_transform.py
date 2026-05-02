@@ -177,6 +177,29 @@ class KirchhoffTransform:
         grid = np.unique(np.concatenate((low, mid, high, np.array([1.0]))))
         return np.clip(np.sort(grid), self.saturation_floor, 1.0)
 
+    def _build_ufl_inverse_knots(
+        self,
+        unique_phi: np.ndarray,
+        unique_s: np.ndarray,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        if self.cgw_gradient_model == "neglected":
+            t = np.linspace(0.0, 1.0, self.ufl_knot_count)
+            chebyshev_s = 0.5 - 0.5 * np.cos(np.pi * t)
+            s_knots = self.saturation_floor + (1.0 - self.saturation_floor) * chebyshev_s
+            phi_knots = np.interp(s_knots, unique_s, unique_phi)
+        else:
+            t = np.linspace(0.0, 1.0, self.ufl_knot_count)
+            clustered = 1.0 - (1.0 - t) ** self.z_cluster_power
+            phi_knots = unique_phi[0] + (unique_phi[-1] - unique_phi[0]) * clustered
+            s_knots = np.interp(phi_knots, unique_phi, unique_s)
+
+        order = np.argsort(phi_knots, kind="mergesort")
+        phi_knots = phi_knots[order]
+        s_knots = s_knots[order]
+        phi_knots, unique_index = np.unique(phi_knots, return_index=True)
+        s_knots = s_knots[unique_index]
+        return phi_knots, s_knots
+
     def _build_inverse_table(self) -> KirchhoffInverseTable:
         saturation_grid = self._dense_saturation_grid()
         phi_prime = self.phi_derivative_numeric(saturation_grid)
@@ -186,10 +209,7 @@ class KirchhoffTransform:
         unique_phi, index = np.unique(phi_grid, return_index=True)
         unique_s = saturation_grid[index]
 
-        t = np.linspace(0.0, 1.0, self.ufl_knot_count)
-        clustered = 1.0 - (1.0 - t) ** self.z_cluster_power
-        phi_knots = unique_phi[0] + (unique_phi[-1] - unique_phi[0]) * clustered
-        s_knots = np.interp(phi_knots, unique_phi, unique_s)
+        phi_knots, s_knots = self._build_ufl_inverse_knots(unique_phi, unique_s)
 
         return KirchhoffInverseTable(
             saturation_grid=unique_s,

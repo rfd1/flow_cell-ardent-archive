@@ -71,3 +71,17 @@ def test_neglected_cgw_mobility_removes_gas_water_gradient_term() -> None:
         neglected_mobility,
         neglected.nu * neglected.lambda_l_numeric(saturation),
     )
+
+
+def test_neglected_cgw_ufl_knots_resolve_high_saturation_range() -> None:
+    transform = _transform("neglected")
+    saturation = np.linspace(0.3, 1.0, 500)
+    phi = transform.phi_numeric(saturation)
+
+    recovered = np.interp(
+        phi,
+        transform.table.ufl_phi_knots,
+        transform.table.ufl_s_knots,
+    )
+
+    np.testing.assert_allclose(recovered, saturation, atol=5.0e-4, rtol=0.0)

@@ -551,7 +551,8 @@
             = \vect{N}^\mathrm{W}\cdot\vect{n}_X = 0
         \end{equation}
         for all $\left(X, Y\right) \in \mathcal{Q}_i\times(0, 1)$.
-        Since $\mathcal{Q}$ is dense in $\left[0,\beta\right]$,
+        Since $\mathcal{Q}$ is dense in $\left[0,\beta\right]$
+        by Lemma~\ref{lem:dyadic-density},
         the same identity holds for all $\left(X, Y\right)\in\Omega$.
     \end{lemma}
     Lemma~\ref{lem:symmetry} follows from
@@ -655,6 +656,60 @@
     $V_\Pi \coloneqq V_{\Pi,y}$,
     and $K\coloneqq K_{yy}$.
 
+    For the continuous well-posedness statements below, set
+    \[
+        W = H^1\left(0,1\right)^2,
+        \qquad
+        Q = \left[L^2\left(0,1\right)\right]^4\times\mathbb{R},
+    \]
+    with generic elements
+    \[
+        w = \left(N^\mathrm{N}, N^\mathrm{W}\right),
+        \qquad
+        q = \left(P,\Pi,V_P,V_\Pi,\Theta\right),
+    \]
+    and norms
+    \[
+        \|w\|_W^2
+        \coloneqq \|N^\mathrm{N}\|_{H^1}^2 + \|N^\mathrm{W}\|_{H^1}^2,
+        \qquad
+        \|q\|_Q^2
+        \coloneqq \|P\|_{L^2}^2 + \|\Pi\|_{L^2}^2
+        + \|V_P\|_{L^2}^2 + \|V_\Pi\|_{L^2}^2 + |\Theta|^2.
+    \]
+
+    We consider an unstructured mesh $\mathcal{L}_h$ of $2N$ line segments in $\left[0, 1\right]$,
+    and assume that $0 < \varphi < 1/2$.
+    We choose the length $\ell_i$ of each line segment so that
+    \begin{subequations}
+        \begin{align}
+            \ell_i =& \ell_{i-1}r, \quad i = 2, \ldots, 2N, \label{eq:65a}\\
+            \sum_{i=1}^N \ell_i =& \varphi, \label{eq:65b} \\
+            \sum_{i=1}^{2N} \ell_i =& 1, \label{eq:65c}
+        \end{align}
+    \end{subequations}
+    for some $r > 1$.
+    Substituting~\eqref{eq:65a} into~\eqref{eq:65b} and~\eqref{eq:65c}
+    and simplifying the geometric series, it follows that
+    \begin{subequations}
+        \label{eqs:66}
+        \begin{align}
+            \ell_1 =& \varphi \frac{r - 1}{r^N - 1}, \label{eq:66a} \\
+            \ell_1 =& \frac{r - 1}{r^{2N} - 1}, \label{eq:66b}
+        \end{align}
+    \end{subequations}
+    Together,~\eqref{eqs:66} form a quadratic equation in $r^N$,
+    whose solution implies that
+    \begin{equation}
+        \label{eq:67}
+        r = \left(\frac{1 - \varphi}{\varphi}\right)^{1/N}.
+    \end{equation}
+    Given $0 < \varphi < 1/2$ and a positive $N$,
+    $r > 1$ is uniquely determined from~\eqref{eq:67},
+    and $\ell_1$ is then found from~\eqref{eq:66a}.
+    The mesh $\mathcal{L}_h$ is then constructed
+    using~\eqref{eq:65a}.
+
     We consider the following finite-dimensional function spaces,
     \[
     \left\{
@@ -678,25 +733,12 @@
         \qquad
         Q_h = \mathcal{X}_{d-1}^2 \times \mathcal{X}_d^2 \times \mathbb{R},
     \]
-    with generic elements
-    \[
-        w = \left(N^\mathrm{N}, N^\mathrm{W}\right),
-        \qquad
-        q = \left(P, \Pi, V_P, V_\Pi, \Theta\right).
-    \]
     Thus $P,\Pi\in\mathcal{X}_{d-1}$, $V_P,V_\Pi\in\mathcal{X}_d$,
     and $\Theta\in\mathbb{R}$.
     We will use $\widehat{X}$ to denote the test function associated
     with a function $X$ in the same space.
-    We equip these spaces with the norms
-    \[
-        \|w\|_{W_h}^2
-        \coloneqq \|N^\mathrm{N}\|_{H^1}^2 + \|N^\mathrm{W}\|_{H^1}^2,
-        \qquad
-        \|q\|_{Q_h}^2
-        \coloneqq \|P\|_{L^2}^2 + \|\Pi\|_{L^2}^2
-        + \|V_P\|_{L^2}^2 + \|V_\Pi\|_{L^2}^2 + |\Theta|^2.
-    \]
+    We equip $Q_h$ and $W_h$ with the restrictions of the
+    $\|\cdot\|_Q$ and $\|\cdot\|_W$ norms.
 
     Multiplying~\eqref{eq:33c} and~\eqref{eq:34c} by
     $\left(\widehat{N}^\mathrm{N}, \widehat{N}^\mathrm{W}\right)\in W_h$,
@@ -760,15 +802,14 @@
             a\left(q; \widehat{q}\right)
             + b_{\rho\left(\Theta\right)}\left(w, \widehat{q}\right)
             =& 0,
-            & \forall\,\widehat{q}\in Q,
+            & \forall\,\widehat{q}\in Q_h,
             \label{eq:standard-form-a}\\
             b\left(q, \widehat{w}\right)
             =& g\left(\widehat{w}\right),
-            & \forall\,\widehat{w}\in W.
+            & \forall\,\widehat{w}\in W_h.
             \label{eq:standard-form-b}
         \end{align}
     \end{subequations}
-    for all $\left(\widehat{q}, \widehat{w}\right)\in Q_h\times W_h$.
     where
 
     \begin{equation}
@@ -793,258 +834,78 @@
 
 
 
-\section{Linearized Well-Posedness}
+\subsection{Linearized Well-Posedness}
 \label{sec:linearized}
 
-Each $b_c$ is bilinear and continuous on $W\times Q$, with continuity
-constant uniformly bounded for $c$ in any bounded set, by the continuity
-of $b$ proven in the Appendix together with Lemma~\ref{lem:trace}.
-With these definitions, problem~\eqref{eqs:40} is equivalent to:
-find $\left(q, w\right)\in Q\times W$ such that
-\begin{subequations}
-    \label{eqs:standard-form}
-    \begin{align}
-        a\left(q; \widehat{q}\right)
-        + b_{\rho\left(\Theta\right)}\left(w, \widehat{q}\right)
-        =& 0,
-        & \forall\,\widehat{q}\in Q,
-        \label{eq:standard-form-a}\\
-        b\left(q, \widehat{w}\right)
-        =& g\left(\widehat{w}\right),
-        & \forall\,\widehat{w}\in W.
-        \label{eq:standard-form-b}
-    \end{align}
-\end{subequations}
-The first equation~\eqref{eq:standard-form-a} uses the coupling
-$b_{\rho\left(\Theta\right)}$, which depends on $q$ through $\rho\left(\Theta\right)$,
-while the constraint equation~\eqref{eq:standard-form-b} uses the original
-bilinear form $b$. The mismatch
-$b_{\rho\left(\Theta\right)} \neq b$ is the precise footprint of the nonlinear
-outlet condition~\eqref{eq:23b} and is what removes~\eqref{eqs:40}
-from the classical Brezzi mixed framework. The constraint
-equation~\eqref{eq:standard-form-b} continues to use the original $b$ because
-no $\widehat{N}^\mathrm{N}\left(1\right)$ term is generated when testing the
-constraint with $\widehat{w}$.
+The continuous extension of~\eqref{eqs:standard-form} is an asymmetric
+generalized saddle-point problem: the first equation contains the
+state-dependent coupling $b_{\rho(\Theta)}$, while the constraint equation
+contains the original form $b$. This mismatch is the analytic footprint of the
+nonlinear outlet condition~\eqref{eq:23b} and is the reason that the usual
+symmetric Brezzi framework does not apply directly. The needed generalized
+saddle-point ingredients are verified in Appendix~\ref{app:well-posedness}.
 
-We first establish well-posedness of the \emph{frozen-coefficient}
-linearization of~\eqref{eqs:standard-form}, obtained by freezing the state-dependent
-coefficients at a reference state at which the saturation is bounded
-away from $\left\{0, 1\right\}$. Fix
-$\bar{q} = \left(\bar{P}, \bar{\Pi}, \bar{V}_P, \bar{V}_\Pi, \bar{\Theta}\right)\in Q$
-such that the corresponding saturation
-$\bar{s} = \Psi\left(\bar{\Pi} - \bar{P}\right)$ satisfies
-$s_\star \le \bar{s} \le 1 - s_\star$ a.e.\ on $\left(0, 1\right)$
-for some $s_\star \in \left(0, 1/2\right)$, and set
-$\rho_0 \coloneqq \rho\left(\bar{\Theta}\right)$.
-Define the linearized leading form
+Fix a reference state
+$\bar q=(\bar P,\bar\Pi,\bar V_P,\bar V_\Pi,\bar\Theta)\in Q$ whose
+saturation $\bar s=\Psi(\bar\Pi-\bar P)$ satisfies
+$s_\star\le \bar s\le 1-s_\star$ a.e.\ on $(0,1)$ for some
+$s_\star\in(0,1/2)$, and set $\rho_0\coloneqq\rho(\bar\Theta)$.
+The frozen leading form is
 \begin{equation}
     \label{eq:a0}
-    a_0\left(q, \widehat{q}\right)
+    a_0(q,\widehat q)
     \coloneqq
-    \int_0^\varphi P\widehat{P}\, dy
-    + \left(K\Lambda_\text{G}^\mathrm{N}\left(\bar{P},\bar{\Pi}\right)V_P, \widehat{V}_P\right)
-    + \left(K\Lambda^\mathrm{W}\left(\bar{P},\bar{\Pi}\right)V_\Pi, \widehat{V}_\Pi\right),
+    \int_0^\varphi P\widehat P\,dy
+    + \left(K\Lambda_\text{G}^\mathrm{N}(\bar P,\bar\Pi)V_P,\widehat V_P\right)
+    + \left(K\Lambda^\mathrm{W}(\bar P,\bar\Pi)V_\Pi,\widehat V_\Pi\right).
 \end{equation}
-obtained from~\eqref{eq:a-form} by freezing
-$\Lambda_\text{G}^\mathrm{N},\Lambda^\mathrm{W}$ at $\bar{q}$.
-Together with the freezing $\rho \to \rho_0$ in the
-coupling~\eqref{eq:standard-form-a}, this defines the
-\emph{linearized problem}: given $\ell\in Q^\prime$ and
-$r\in W^\prime$, find $\left(q, w\right)\in Q\times W$ such that
+The corresponding frozen linear problem is: given $\ell\in Q^\prime$ and
+$r\in W^\prime$, find $(q,w)\in Q\times W$ such that
 \begin{subequations}
     \label{eqs:linearized}
     \begin{align}
-        a_0\left(q, \widehat{q}\right)
-        + b_{\rho_0}\left(w, \widehat{q}\right)
-        =& \ell\left(\widehat{q}\right),
-        &\forall\,\widehat{q}\in Q,
+        a_0(q,\widehat q)
+        + b_{\rho_0}(w,\widehat q)
+        =& \ell(\widehat q),
+        &\forall\,\widehat q\in Q,
         \label{eq:linearized-a}\\
-        b\left(q, \widehat{w}\right)
-        =& r\left(\widehat{w}\right),
-        &\forall\,\widehat{w}\in W.
+        b(q,\widehat w)
+        =& r(\widehat w),
+        &\forall\,\widehat w\in W.
         \label{eq:linearized-b}
     \end{align}
 \end{subequations}
-Problem~\eqref{eqs:linearized} is a generalized (asymmetric) saddle-point
-problem in the sense that the bilinear coupling
-$b_{\rho_0}$ in the first equation differs from the bilinear form $b$ in
-the second. Well-posedness of such problems was established in classical
-references of Nicolaides~\cite{Nicolaides1982} and
-Bernardi--Canuto--Maday~\cite{BernardiCanutoMaday1988}; for a textbook
-treatment see~\cite[\S 4.2--4.3]{BoffiBrezziFortin2013}.
 
 \begin{theorem}[Frozen Picard linearization]
     \label{thm:frozen-picard-wp}
-    Let $\bar{q} \in Q$ be such that
-    $s_\star \le \bar{s} \le 1 - s_\star$ a.e.\ on $\left(0, 1\right)$
-    for some $s_\star \in \left(0, 1/2\right)$, and define $a_0$ and
+    Let $\bar q \in Q$ satisfy the two-phase bound above, and define $a_0$ and
     $b_{\rho_0}$ as in~\eqref{eq:a0} and~\eqref{eq:bc-form}.
-    Then for every $\ell\in Q^\prime$ and $r\in W^\prime$, the linearized
+    Then for every $\ell\in Q^\prime$ and $r\in W^\prime$, the frozen
     problem~\eqref{eqs:linearized} admits a unique solution
-    $\left(q, w\right) \in Q\times W$, with the stability bound
+    $(q,w)\in Q\times W$, with the stability bound
     \begin{equation}
         \label{eq:linearized-stability}
         \|q\|_Q + \|w\|_W
-        \le C\left(\bar{q}\right)
+        \le C(\bar q)
         \left(\|\ell\|_{Q^\prime} + \|r\|_{W^\prime}\right),
     \end{equation}
-    where $C\left(\bar{q}\right)$ depends only on $K$, $C_{tr}$,
+    where $C(\bar q)$ depends only on $K$, $C_{tr}$,
     $\rho_0$, the Poincar\'e constants from
     Lemmas~\ref{lem:HP} and~\ref{lem:Poincare}, and upper and lower
     bounds for
-    $\Lambda_\text{G}^\mathrm{N}\left(\bar{P}, \bar{\Pi}\right),
-    \Lambda^\mathrm{W}\left(\bar{P}, \bar{\Pi}\right)$ on the range
+    $\Lambda_\text{G}^\mathrm{N}(\bar P,\bar\Pi),
+    \Lambda^\mathrm{W}(\bar P,\bar\Pi)$ on the range
     $s_\star \le \bar{s} \le 1 - s_\star$.
 \end{theorem}
 
-\begin{proof}
-The result follows from the abstract well-posedness theory for generalized
-saddle-point problems~\cite[\S 4.2.3]{BoffiBrezziFortin2013}, which
-requires (i)~continuity of $a_0, b_{\rho_0}$, and $b$,
-(ii)~inf-sup conditions on $b_{\rho_0}$ and $b$, and (iii)~coercivity
-of $a_0$ on $\ker b$. We verify each in turn.
+Theorem~\ref{thm:frozen-picard-wp} implies that each admissible frozen
+subproblem is uniquely solvable. Its conforming discrete analogue on
+$Q_h\times W_h$ inherits the same structure; the needed discrete inf-sup
+construction is recorded in Lemma~\ref{lem:discrete-b-infsup}.
 
-\textbf{Continuity.} Continuity of $a_0$ follows from boundedness of
-$\Lambda_\text{G}^\mathrm{N}\left(\bar{P}, \bar{\Pi}\right)$ and
-$\Lambda^\mathrm{W}\left(\bar{P}, \bar{\Pi}\right)$ on
-$\left\{s_\star \le \bar{s} \le 1 - s_\star\right\}$, together with
-the trace inequality of Lemma~\ref{lem:trace} for the
-$\int_0^\varphi P\widehat{P}\, dy$ term. Continuity of $b$ is proven
-in the Appendix. Continuity of $b_{\rho_0}$ then follows from
-\[
-    \left|b_{\rho_0}\left(w, \widehat{q}\right)\right|
-    \le \left|b\left(\widehat{q}, w\right)\right|
-    + \lvert\rho_0\rvert\,\lvert\widehat{\Theta}\rvert\,
-    \lvert N^\mathrm{N}\left(1\right)\rvert
-    \le \left(\sqrt{1+C_{tr}^2}+\lvert\rho_0\rvert C_{tr}\right)
-    \|\widehat{q}\|_Q\|w\|_W,
-\]
-where we used Lemma~\ref{lem:trace} to bound
-$\lvert N^\mathrm{N}\left(1\right)\rvert \le C_{tr}\|w\|_W$ and
-$\lvert\widehat{\Theta}\rvert \le \|\widehat{q}\|_Q$.
-
-\textbf{Inf-sup of $b$.} Already proven as~\eqref{eq:43} with constant $1$.
-
-\textbf{Inf-sup of $b_{\rho_0}$.} Fix $w = \left(N^\mathrm{N}, N^\mathrm{W}\right)\in W$
-and choose
-\[
-    \widehat{q}\left(w\right)
-    \coloneqq \left(
-        \left(N^\mathrm{N}\right)^\prime,
-        \left(N^\mathrm{W}\right)^\prime,
-        -N^\mathrm{N}, -N^\mathrm{W},
-        \rho_0 N^\mathrm{N}\left(1\right) - N^\mathrm{W}\left(1\right)
-    \right) \in Q.
-\]
-Direct calculation using the definition~\eqref{eq:42} of $b$ yields
-\[
-    b\left(\widehat{q}\left(w\right), w\right)
-    = \|w\|_W^2
-    - \left(\rho_0 N^\mathrm{N}\left(1\right) - N^\mathrm{W}\left(1\right)\right)
-    N^\mathrm{W}\left(1\right),
-\]
-so that, by~\eqref{eq:bc-form},
-\begin{align*}
-    b_{\rho_0}\left(w, \widehat{q}\left(w\right)\right)
-    =& \|w\|_W^2
-    - \left(\rho_0 N^\mathrm{N}\left(1\right) - N^\mathrm{W}\left(1\right)\right)
-    N^\mathrm{W}\left(1\right)
-    + \rho_0 \left(\rho_0 N^\mathrm{N}\left(1\right) - N^\mathrm{W}\left(1\right)\right)
-    N^\mathrm{N}\left(1\right) \\
-    =& \|w\|_W^2
-    + \left(\rho_0 N^\mathrm{N}\left(1\right) - N^\mathrm{W}\left(1\right)\right)^2.
-\end{align*}
-Moreover,
-\[
-    \|\widehat{q}\left(w\right)\|_Q^2
-    = \|w\|_W^2
-    + \left(\rho_0 N^\mathrm{N}\left(1\right) - N^\mathrm{W}\left(1\right)\right)^2
-    = b_{\rho_0}\left(w, \widehat{q}\left(w\right)\right).
-\]
-Hence
-\[
-    \sup_{\substack{\widehat{q}\in Q \\ \widehat{q}\ne 0}}
-    \frac{b_{\rho_0}\left(w, \widehat{q}\right)}{\|\widehat{q}\|_Q}
-    \ge \frac{b_{\rho_0}\left(w, \widehat{q}\left(w\right)\right)}
-    {\|\widehat{q}\left(w\right)\|_Q}
-    = \|\widehat{q}\left(w\right)\|_Q \ge \|w\|_W,
-\]
-so the inf-sup condition for $b_{\rho_0}$ holds with constant $1$,
-\emph{uniformly in $\rho_0 \in \mathbb{R}$}.
-
-\textbf{Coercivity of $a_0$ on $\ker b$.} By Lemma~\ref{lem:ker-b},
-every $q\in\ker b$ satisfies $V_P = -P^\prime$ with $P\in H_0^1\left(0, 1\right)$,
-$V_\Pi = -\Pi^\prime$ with $\Pi\left(0\right) = 0$, and
-$\Theta = \Pi\left(1\right)$. Hence
-\[
-    a_0\left(q, q\right)
-    = \int_0^\varphi P^2\, dy
-    + \left(K\Lambda_\text{G}^\mathrm{N}\left(\bar{P}, \bar{\Pi}\right)\left(P^\prime\right)^2, 1\right)
-    + \left(K\Lambda^\mathrm{W}\left(\bar{P}, \bar{\Pi}\right)\left(\Pi^\prime\right)^2, 1\right).
-\]
-Since $s_\star \le \bar{s} \le 1 - s_\star$, there exist constants
-$\Lambda_{\min}, \Lambda_{\max} > 0$ such that
-$\Lambda_{\min} \le \Lambda_\text{G}^\mathrm{N}\left(\bar{P}, \bar{\Pi}\right),
-\Lambda^\mathrm{W}\left(\bar{P}, \bar{\Pi}\right) \le \Lambda_{\max}$
-a.e.\ on $\left(0, 1\right)$. Hence
-\begin{equation}
-    \label{eq:a0-coercive-prelim}
-    a_0\left(q, q\right) \ge K\Lambda_{\min}
-    \left(\|P^\prime\|_{L^2}^2 + \|\Pi^\prime\|_{L^2}^2\right).
-\end{equation}
-Since $P\in H_0^1\left(0, 1\right)$, Lemma~\ref{lem:HP} with
-$a\equiv 1$ gives $\|P\|_{L^2}^2 \le C_P \|P^\prime\|_{L^2}^2$
-for some $C_P > 0$, and since $\Pi\left(0\right) = 0$,
-Lemma~\ref{lem:Poincare} with $a\equiv 1$ gives
-$\|\Pi\|_{L^2}^2 \le C_\Pi \|\Pi^\prime\|_{L^2}^2$ for some $C_\Pi > 0$.
-Combined with $\|V_P\|_{L^2}^2 = \|P^\prime\|_{L^2}^2$,
-$\|V_\Pi\|_{L^2}^2 = \|\Pi^\prime\|_{L^2}^2$, and Lemma~\ref{lem:trace}
-applied to $\lvert\Theta\rvert^2 = \lvert\Pi\left(1\right)\rvert^2 \le
-C_{tr}^2\|\Pi\|_{H^1}^2 \le C_{tr}^2\left(C_\Pi + 1\right)\|\Pi^\prime\|_{L^2}^2$,
-we obtain
-\[
-    \|q\|_Q^2
-    = \|P\|_{L^2}^2 + \|\Pi\|_{L^2}^2
-    + \|V_P\|_{L^2}^2 + \|V_\Pi\|_{L^2}^2 + \lvert\Theta\rvert^2
-    \le C_1 \left(\|P^\prime\|_{L^2}^2 + \|\Pi^\prime\|_{L^2}^2\right),
-\]
-where $C_1 \coloneqq \max\left\{1 + C_P,
-1 + C_\Pi + C_{tr}^2\left(C_\Pi + 1\right)\right\}$. Combining
-with~\eqref{eq:a0-coercive-prelim} yields
-\begin{equation}
-    \label{eq:a0-coercive}
-    a_0\left(q, q\right) \ge \frac{K\Lambda_{\min}}{C_1}\|q\|_Q^2,
-    \qquad \forall\,q\in\ker b,
-\end{equation}
-establishing coercivity of $a_0$ on $\ker b$ with constant
-$\alpha\coloneqq K\Lambda_{\min}/C_1 > 0$.
-
-The classical theory for generalized saddle-point
-problems~\cite[Theorem 4.2.3]{BoffiBrezziFortin2013}
-applied to the block operator~\eqref{eqs:linearized} then yields a unique
-solution $\left(q, w\right)\in Q\times W$ and the stability
-bound~\eqref{eq:linearized-stability}.
-\end{proof}
-
-Theorem~\ref{thm:frozen-picard-wp} has two immediate consequences. First, every
-\emph{frozen Picard subproblem}, in which the iterate is used to freeze
-$\rho \to \rho\left(\Theta^k\right)$ and
-$\left(\bar{P}, \bar{\Pi}\right) \to \left(P^k, \Pi^k\right)$ in
-$\Lambda_\text{G}^\mathrm{N}, \Lambda^\mathrm{W}$, is uniquely solvable
-provided the iterate's saturation $s^k = \Psi\left(\Pi^k - P^k\right)$
-satisfies $s_\star \le s^k \le 1 - s_\star$. Second, the discrete
-frozen problem on $Q_h\times W_h$ inherits
-all of hypotheses (i)--(iii) above: continuity is preserved, coercivity
-passes to the discrete kernel by conformity, and the inf-sup of $b$ on
-$Q_h\times W_h$ is proven in~\eqref{eq:69}; the same test-function
-argument used above for $b_{\rho_0}$ applies to the discrete spaces
-because $\widehat{q}\left(w_h\right)\in Q_h$ whenever $w_h\in W_h$ for
-the choice $Q_h = \mathcal{X}_{k-1}^2 \times \mathcal{X}_k^2 \times \mathbb{R}$,
-$W_h = \mathcal{H}_k^2$. Hence the discrete generalized saddle-point
-problem is also uniquely solvable, with constants independent of $h$.
-
-The Newton linearization at $\bar q$ adds the coefficient sensitivities
-that are absent from the frozen Picard problem. For
+The Newton linearization adds the coefficient sensitivities absent from the
+frozen problem. For a reference pair
+$(\bar q,\bar w)\in Q\times W$ and
 $\delta q=(\delta P,\delta\Pi,\delta V_P,\delta V_\Pi,\delta\Theta)$, define
 \[
     D\Lambda_\text{G}^{\mathrm{N},0}[\delta q]
@@ -1064,14 +925,7 @@ and set
     + \left(KD\Lambda^{\mathrm{W},0}[\delta q]\,\bar V_\Pi,\widehat V_\Pi\right)
     + \rho^\prime(\bar\Theta)\bar N^\mathrm{N}(1)\,\delta\Theta\,\widehat\Theta .
 \end{equation}
-The source contribution $\int_0^\varphi P\,\widehat P\, dy$ in~\eqref{eq:a-form} is
-already linear in $P$, so its Fr\'echet derivative coincides with the same form
-in $a_0$ and adds nothing to $\mathcal{K}_{\bar q}$. The derivative of the trace
-coupling $\widehat\Theta\,\rho(\Theta) N^\mathrm{N}(1)$ in the
-$\delta N^\mathrm{N}$ direction produces $\rho_0\,\widehat\Theta\,\delta N^\mathrm{N}(1)$,
-which is precisely the contribution already absorbed into $b_{\rho_0}$ via the
-family $b_c$ in~\eqref{eq:bc-form}; it therefore does not appear separately in
-$\mathcal{K}_{\bar q}$. The Newton leading form is
+The Newton leading form is
 \[
     a_1^{\bar q}\left(\delta q,\widehat q\right)
     \coloneqq a_0\left(\delta q,\widehat q\right)
@@ -1080,7 +934,8 @@ $\mathcal{K}_{\bar q}$. The Newton leading form is
 
 \begin{theorem}[Newton linearization]
     \label{thm:newton-linearized-wp}
-    Assume the hypotheses of Theorem~\ref{thm:frozen-picard-wp}, and in
+    Assume the hypotheses of Theorem~\ref{thm:frozen-picard-wp} for
+    $\bar q$, and in
     addition that the coefficient maps
     $\Lambda_\text{G}^\mathrm{N}$, $\Lambda^\mathrm{W}$, and $\rho$ are
     continuously differentiable on the admissible range, that the reference
@@ -1103,106 +958,20 @@ $\mathcal{K}_{\bar q}$. The Newton leading form is
 \end{theorem}
 
 The injectivity hypothesis~\eqref{eq:newton-injectivity} is the precise
-statement that $\bar q$ is a non-degenerate state of the linearized operator;
-it is not automatic and can fail at turning points or bifurcations of the
-nonlinear problem~\eqref{eqs:40}.
-
-\begin{proof}
-We apply the abstract well-posedness theory for generalized saddle-point
-problems~\cite[\S 4.2.3]{BoffiBrezziFortin2013} to the block operator obtained
-by replacing $a_0$ with $a_1^{\bar q}$ in~\eqref{eqs:linearized}. The two
-inf-sup conditions on $b$ and $b_{\rho_0}$ verified in the proof of
-Theorem~\ref{thm:frozen-picard-wp} are unchanged, since neither bilinear form
-on the constraint side of the system is modified by the Newton step. It
-remains to verify continuity of $a_1^{\bar q}$ on $Q\times Q$ and invertibility
-of $a_1^{\bar q}$ on $\ker b$.
-
-\emph{Continuity of $a_1^{\bar q}$.} Continuity of $a_0$ was established in
-the proof of Theorem~\ref{thm:frozen-picard-wp}. The form $\mathcal{K}_{\bar q}$
-is also continuous on $Q\times Q$: for the two integral terms, Cauchy--Schwarz
-and the boundedness of $\partial_P\Lambda_\text{G}^\mathrm{N},
-\partial_\Pi\Lambda_\text{G}^\mathrm{N},\partial_P\Lambda^\mathrm{W},
-\partial_\Pi\Lambda^\mathrm{W}$ on the two-phase range together with
-$\bar V_P,\bar V_\Pi\in L^\infty(0,1)$ give, for instance,
-\[
-    \left|\left(K\,\partial_P\Lambda_\text{G}^\mathrm{N}\,\delta P\,\bar V_P,
-    \widehat V_P\right)\right|
-    \le K\,\|\partial_P\Lambda_\text{G}^\mathrm{N}\|_{L^\infty}\,
-    \|\bar V_P\|_{L^\infty}\,\|\delta P\|_{L^2}\,\|\widehat V_P\|_{L^2},
-\]
-and analogously for the other three integral pieces; the trace term is
-controlled by $|\rho^\prime(\bar\Theta)\,\bar N^\mathrm{N}(1)|\,
-|\delta\Theta|\,|\widehat\Theta|$. Summing yields a continuity constant
-depending on $K$, $\|\bar V_P\|_{L^\infty}$, $\|\bar V_\Pi\|_{L^\infty}$,
-$|\rho^\prime(\bar\Theta)\bar N^\mathrm{N}(1)|$, and Lipschitz bounds for
-$\Lambda_\text{G}^\mathrm{N}$ and $\Lambda^\mathrm{W}$ on the two-phase range.
-
-\emph{Invertibility of $a_1^{\bar q}$ on $\ker b$.} Define the bounded
-operators $T_0,T_{\mathcal{K}}:\ker b\to(\ker b)^\prime$ by
-\[
-    \langle T_0\,\delta q,\widehat q\rangle = a_0(\delta q,\widehat q),
-    \qquad
-    \langle T_{\mathcal{K}}\,\delta q,\widehat q\rangle
-    = \mathcal{K}_{\bar q}(\delta q,\widehat q),
-    \qquad \widehat q\in\ker b.
-\]
-By Theorem~\ref{thm:frozen-picard-wp}, $a_0$ is coercive on $\ker b$ with
-constant $\alpha=K\Lambda_{\min}/C_1$, hence by Lax--Milgram $T_0$ is an
-isomorphism. We claim $T_{\mathcal{K}}$ is compact. By
-Lemma~\ref{lem:ker-b}, every $\delta q\in\ker b$ satisfies $\delta P\in
-H^1_0(0,1)$, $\delta\Pi\in H^1(0,1)$ with $\delta\Pi(0)=0$,
-$\delta V_P=-\delta P^\prime$, $\delta V_\Pi=-\delta\Pi^\prime$, and
-$\delta\Theta=\delta\Pi(1)$. The form $\mathcal{K}_{\bar q}$ pairs only the
-\emph{values} $\delta P,\delta\Pi$ and the trace $\delta\Theta=\delta\Pi(1)$
-against fixed reference fields, never the derivatives
-$\delta P^\prime,\delta\Pi^\prime$. The Rellich--Kondrachov theorem in one
-dimension provides the compact embeddings
-$H^1(0,1)\hookrightarrow L^2(0,1)$ and the compact trace
-$H^1(0,1)\to\mathbb{R}$ at $y=1$. Composing with multiplication by the
-bounded coefficients and the $L^\infty$ frozen fields shows that the linear
-map $\delta q\mapsto T_{\mathcal{K}}\,\delta q$ takes the unit ball of
-$\ker b$ to a relatively compact subset of $(\ker b)^\prime$, hence
-$T_{\mathcal{K}}$ is compact.
-
-The operator $T_1\coloneqq T_0+T_{\mathcal{K}}$ is therefore a compact
-perturbation of an isomorphism, hence Fredholm of index zero on $\ker b$.
-The injectivity hypothesis~\eqref{eq:newton-injectivity} is precisely the
-statement $\ker T_1=\{0\}$, so $T_1$ is bijective; by the bounded inverse
-theorem $T_1^{-1}$ is continuous, which is equivalent to the inf-sup
-condition
-\[
-    \inf_{\substack{\delta q\in\ker b\\ \delta q\ne 0}}
-    \sup_{\substack{\widehat q\in\ker b\\ \widehat q\ne 0}}
-    \frac{a_1^{\bar q}(\delta q,\widehat q)}{\|\delta q\|_Q\|\widehat q\|_Q}
-    \ge \alpha_1(\bar q) > 0
-\]
-for some $\alpha_1(\bar q)$ depending continuously on the operator norms of
-$T_0^{-1}$ and $T_{\mathcal{K}}$.
-
-With continuity, the two inf-sup conditions on $b$ and $b_{\rho_0}$, and the
-inf-sup of $a_1^{\bar q}$ on $\ker b$ all in hand, the abstract theory
-of~\cite[Theorem~4.2.3]{BoffiBrezziFortin2013} yields a unique solution
-$(q,w)\in Q\times W$ and the stated stability bound.
-\end{proof}
+nondegeneracy condition for the full Newton linearization. It is not automatic:
+it can fail at turning points or bifurcations of the nonlinear discrete
+problem~\eqref{eqs:standard-form}. In the computations below, this is the
+condition certified by the smallest singular value of the assembled Newton
+matrix.
 
 \begin{remark}[A conservative sufficient margin]
 \label{rem:conservative-newton-margin}
-A simpler, but conservative, route to verifying the
-hypothesis~\eqref{eq:newton-injectivity} is to bound $\mathcal{K}_{\bar q}$
-on $\ker b$ by Cauchy--Schwarz and Young's inequality and require the
-resulting bound to be smaller than the frozen coercivity constant
-$\alpha=K\Lambda_{\min}/C_1$. This produces an explicit checkable margin
-in $\|\bar V_P\|_{L^\infty}$, $\|\bar V_\Pi\|_{L^\infty}$,
-$|\rho^\prime(\bar\Theta)|$, and the Hardy--Poincar\'e constants of
-Lemmas~\ref{lem:HP} and~\ref{lem:Poincare}, but the resulting inequality is
-typically far from sharp because it discards sign cancellation in
-$\mathcal{K}_{\bar q}$ and uses worst-case $L^\infty$ bounds in place of the
-spatial structure of the frozen profiles. In the computations below we
-therefore use the smallest singular value $\sigma_{\min}(A_{1,h}^k)$ of the
-assembled discrete Newton operator as the practical injectivity certificate;
-this quantity is the discrete counterpart of $\alpha_1(\bar q)$ and is
-typically several orders of magnitude larger than the analytic margin would
-suggest.
+A sufficient analytic test for~\eqref{eq:newton-injectivity} is to bound
+$\mathcal{K}_{\bar q}$ on $\ker b$ and require that bound to be smaller than
+the frozen coercivity margin. That estimate is useful structurally but is very
+conservative. The numerical study therefore records
+$\sigma_{\min}(A_{1,h}^k)$, the smallest singular value of the assembled
+Newton operator, as the practical discrete injectivity certificate.
 \end{remark}
 
 \begin{corollary}[Local Newton convergence]
@@ -1221,123 +990,6 @@ suggest.
     the inverse bound $C_N(\bar q)$ from Theorem~\ref{thm:newton-linearized-wp}
     and on the local second-derivative bounds.
 \end{corollary}
-
-
-\section{Mixed Finite Element Method}
-\label{sec:fem}
-    We consider an unstructured mesh $\mathcal{L}_h$ of $2N$ line segments in $\left[0, 1\right]$,
-    and assume that $0 < \varphi < 1/2$.
-    We choose the length $\ell_i$ of each line segment so that
-    \begin{subequations}
-        \begin{align}
-            \ell_i =& \ell_{i-1}r, \quad i = 2, \ldots, 2N, \label{eq:65a}\\
-            \sum_{i=1}^N \ell_i =& \varphi, \label{eq:65b} \\
-            \sum_{i=1}^{2N} \ell_i =& 1, \label{eq:65c}
-        \end{align}
-    \end{subequations}
-    for some $r > 1$.
-    Substituting~\eqref{eq:65a} into~\eqref{eq:65b} and~\eqref{eq:65c}
-    and simplifying the geometric series, it follows that
-    \begin{subequations}
-        \label{eqs:66}
-        \begin{align}
-            \ell_1 =& \varphi \frac{r - 1}{r^N - 1}, \label{eq:66a} \\
-            \ell_1 =& \frac{r - 1}{r^{2N} - 1}, \label{eq:66b}
-        \end{align}
-    \end{subequations}
-    Together,~\eqref{eqs:66} form a quadratic equation in $r^N$,
-    whose solution implies that (if $0 < \varphi < 1/2$),
-    \begin{equation}
-        \label{eq:67}
-        r = \left(\frac{1 - \varphi}{\varphi}\right)^{1/N}.
-    \end{equation}
-    Given $0 < \varphi < 1/2$ and a positive $N$,
-    $r > 1$ is uniquely determined from~\eqref{eq:67},
-    and $\ell_1$ is then found from~\eqref{eq:66a}.
-    The mesh $\mathcal{L}_h$ is then constructed
-    using~\eqref{eq:65a}.
-
-
-
-    The discrete mixed problem is: find
-    $\left(q_h, w_h\right) \in Q_h \times W_h$ such that
-    \begin{equation}
-        \label{eq:68}
-    \begin{aligned}
-    \mathcal{A}\left(q_h, w_h; \widehat{q}_h\right) + b(\widehat{q}_h, w_h)
-    =& 0, \\
-    b(q_h, \widehat{w}_h)
-    =& g(\widehat{w}_h),
-    \end{aligned}
-    \end{equation}
-    for all $\left(\widehat{q}_h, \widehat{w}_h\right) \in Q_h \times W_h$.
-    If 
-    \[
-        W_h = \mathcal{H}_k^2,
-        \quad
-        Q_h = \mathcal{X}_{k-1}^2 \times \mathcal{X}_k^2 \times \mathbb{R},
-    \]
-    for some $k\ge 1$, it can be shown that
-    \begin{equation}
-        \label{eq:69}
-        \inf_{\substack{w_h\in W_h,\\w_h\ne 0}}
-        \sup_{\substack{q_h\in Q_h,\\q_h\ne 0}}
-        \frac{b(q_h,w_h)}{\|q_h\|_Q \|w_h\|_W} \ge 1.
-    \end{equation}
-    Here, we use the same product norms as above:
-    \[
-        \|q_h\|_Q^2 = \|P_h\|_{L^2}^2 + \|\Pi_h\|_{L^2}^2
-        + \|V_{P,h}\|_{L^2}^2 + \|V_{\Pi,h}\|_{L^2}^2 + |\Theta_h|^2,
-        \quad
-        \|w_h\|_W^2 = \|N_h^\mathrm{N}\|_{H^1}^2 + \|N_h^\mathrm{W}\|_{H^1}^2.
-    \]
-    To see this, we note that for any
-    $\widehat{w}_h = \left(\widehat{N}_h^\mathrm{N}, \widehat{N}_h^\mathrm{W}\right) \in W_h$,
-    we can choose
-    $q_h = \left(P_h, \Pi_h, V_{P,h}, V_{\Pi,h}, \Theta_h\right) \in Q_h$ such that
-    \[
-        q_h\left(\widehat{w}_h\right) = \left(
-            \left(\widehat{N}_h^\mathrm{N}\right)^\prime, \left(\widehat{N}_h^\mathrm{W}\right)^\prime,
-            -\widehat{N}_h^\mathrm{N}, -\widehat{N}_h^\mathrm{W}, -\widehat{N}_h^\mathrm{W}\left(1\right)
-        \right),
-    \]
-    because $\left(\widehat{N}_h^\mathrm{N}\right)^\prime,\left(\widehat{N}_h^\mathrm{W}\right)^\prime \in \mathcal{X}_{k-1}$
-    and $\widehat{N}_h^\mathrm{N},\widehat{N}_h^\mathrm{W} \in \mathcal{X}_k$.
-    Then
-    \[
-        b\left(q_h\left(\widehat{w}_h\right), \widehat{w}_h\right)
-        = \|q_h\left(\widehat{w}_h\right)\|_Q^2
-        = \|\widehat{w}_h\|_W^2 + \left|\widehat{N}_h^\mathrm{W}\left(1\right)\right|^2
-        \ge \|\widehat{w}_h\|_W^2.
-    \]
-    Therefore
-    \[
-        \sup_{\substack{q_h\in Q_h,\\q_h\ne 0}}
-        \frac{b(q_h,\widehat{w}_h)}{\|q_h\|_Q} 
-        \ge \frac{b(q_h\left(\widehat{w}_h\right),\widehat{w}_h)}{\|q_h\left(\widehat{w}_h\right)\|_Q}
-        = \|q_h\left(\widehat{w}_h\right)\|_Q
-        \ge \|\widehat{w}_h\|_W,
-    \]
-    and~\eqref{eq:69} follows.
-
-    We solve~\eqref{eq:68} with Newton's method and a back-tracking line
-    search. Given an iterate $\left(q_h^k, w_h^k\right)$, the Newton
-    correction $\left(\delta q_h, \delta w_h\right)$ is defined by the
-    linearization
-    \[
-        D\mathcal{A}\left(q_h^k, w_h^k; \widehat{q}_h\right)
-        \left[\delta q_h, \delta w_h\right]
-        + b\left(\widehat{q}_h, \delta w_h\right)
-        =
-        - \mathcal{A}\left(q_h^k, w_h^k; \widehat{q}_h\right)
-        - b\left(\widehat{q}_h, w_h^k\right),
-    \]
-    together with
-    \[
-        b\left(\delta q_h, \widehat{w}_h\right)
-        = g\left(\widehat{w}_h\right) - b\left(q_h^k, \widehat{w}_h\right),
-    \]
-    for all $\left(\widehat{q}_h, \widehat{w}_h\right) \in Q_h\times W_h$.
 
     Using the converged numerical solution
     $\left(q_h^\star, w_h^\star\right) \in Q_h \times W_h$,
@@ -1394,8 +1046,8 @@ suggest.
             $m$ & 0.59 \\
             $b$ & 0.5 \\
             $\varphi$ & 0.1 \\
-            $s_\star$ & 0.995 \\
-            $s_\text{G}^\star$ & 0.3 \\
+            $s_\text{L}^\star$ & 0.995 \\
+            $s_\text{G}^\star$ & 0.995 \\
             \hline
         \end{tabular}
         \label{tbl:1}
@@ -1429,12 +1081,23 @@ suggest.
         \qquad 0 \le s \le s_\text{G}^\star.
     \end{equation}
     In the numerical implementation this expression is used up to
-    $s_\text{G}^\star=0.3$ with $b=0.5$.
-    For $s>s_\text{G}^\star$, $\lambda_\text{G}$ is continued by a quartic
-    polynomial that matches the value and first two derivatives at
-    $s_\text{G}^\star$ and satisfies
-    $\lambda_\text{G}\left(1\right)=0$ and
-    $\lambda_\text{G}^\prime\left(1\right)=-2$.
+    $s_\text{G}^\star=0.995$ with $b=0.5$.
+    For $s>s_\text{G}^\star$, $\lambda_\text{G}$ is continued by the
+    power-tail form
+    \[
+        \lambda_\text{G}\left(s\right)
+        =
+        \left(1-s\right)^2
+        \left(c_0 + c_1\left(1-s\right)
+        + c_2\left(1-s\right)^2\right),
+    \]
+    where the coefficients match the value and first two derivatives of
+    \eqref{eq:73} at $s_\text{G}^\star$.
+    This continuation preserves the raw van Genuchten{--}Mualem law over
+    nearly the entire saturation interval while regularizing the singular
+    high-saturation curvature of the raw gas mobility.
+    The liquid-mobility and capillary-diffusion continuations use the same
+    high-saturation cutoff $s_\text{L}^\star=0.995$.
     In the numerical implementation, the inverse Kirchhoff map $\Psi$ is not
     computed by solving $\Phi\left(s\right)=z$ at each quadrature point.
     Instead, for the fixed constitutive parameters used in a solve, we
@@ -1501,8 +1164,8 @@ suggest.
 
     The nonlinear systems in the refinement and parameter-identification
     computations are solved with the full Newton linearization described in
-    Theorem~\ref{thm:newton-linearized-wp}, together with the admissibility
-    line search described above. In diagnostic runs we also assembled frozen
+    Theorem~\ref{thm:newton-linearized-wp}, together with an admissibility
+    line search that keeps iterates in the two-phase range. In diagnostic runs we also assembled frozen
     Picard and partial-Jacobian ablation matrices. Those ablations are not used
     as solvers for the reported manuscript figures: the frozen Picard iteration
     is useful as a structural well-posedness result, but it was not a reliable
@@ -1981,347 +1644,265 @@ suggest.
     \bibliographystyle{unsrt}
     \bibliography{references}
 
-    \section{Appendix}
-    \begin{lemma}
+    \appendix
+    \section{Proofs and Auxiliary Results}
+    \label{app:well-posedness}
+
+    \begin{lemma}[Density of the dyadic set]
+        \label{lem:dyadic-density}
         $\mathcal{Q}$ is a dense subset of $\left[0, \beta\right]$.
     \end{lemma}
     \begin{proof}
         Pick any $X_0 \in \left[0, \beta\right]$.
-        For any $\epsilon > 0$, we can find $i \in \mathbb{N}_0$ such that
+        For any $\epsilon > 0$, choose $i \in \mathbb{N}_0$ so that
+        $\beta/2^{i+1}<\epsilon$, and set
         \[
-            \frac{\beta}{2^{i+1}} < \epsilon.
+            j = \left\lfloor \frac{2^{i+1}X_0}{\beta} \right\rfloor.
         \]
-        If we pick
+        Then
         \[
-            j = \left\lfloor \frac{2^{i+1}X_0}{\beta} \right\rfloor,
+            \frac{\beta j}{2^{i+1}} \le X_0
+            \le \frac{\beta(j+1)}{2^{i+1}},
         \]
-        where $\lfloor \cdot \rfloor$ is the floor function,
-        it follows that
-        \[
-            j \le \frac{2^{i+1}X_0}{\beta} \le j + 1.
-        \]
-        Multiplying the left, middle, and right sides by $\frac{\beta}{2^{i+1}}$ gives
-        \[
-            \frac{\beta j}{2^{i+1}} \le X_0 \le \frac{\beta\left(j + 1\right)}{2^{i+1}},
-        \]
-        and therefore
-        \[
-            0 \le X_0 - \frac{\beta j}{2^{i+1}} \le \frac{\beta}{2^{i+1}} < \epsilon.
-        \]
-        We have thus found one point, $\beta j/2^{i+1}$, in $\mathcal{Q}$ that is 
-        within an arbitrary neighborhood of $X_0$.
-        Since $X_0$ was an arbitrary point in $[0, \beta]$, it follows
-        that we can find a point in $\mathcal{Q}$ that is arbitrarily close to any point in $[0, \beta]$,
-        and therefore $\mathcal{Q}$ is dense in $[0, \beta]$.
+        so $\beta j/2^{i+1}\in\mathcal{Q}$ lies within $\epsilon$ of $X_0$.
     \end{proof}
 
-    \begin{lemma}
+    \begin{lemma}[Trace at the outlet]
         \label{lem:trace}
-        There exists some constant $C_{tr} > 0$ such that
+        There exists a constant $C_{tr} > 0$ such that
         \begin{equation}
             \label{eq:82}
-            |u\left(1\right)| \le C_{tr} \|u\|_{H^1\left(0, 1\right)}
-            \quad u \in H^1\left(0, 1\right).
+            |u(1)| \le C_{tr} \|u\|_{H^1(0, 1)}
+            \quad u \in H^1(0, 1).
         \end{equation}
     \end{lemma}
-    \begin{proof}[Proof of Lemma~\ref{lem:trace}]
-        Pick $u\in H^1\left(0, 1\right)$.
-        From the identity
+    \begin{proof}
+        For $u\in H^1(0,1)$,
         \[
-            \int_0^1 u\left(x\right)\, dx
-            = \left[u x\right]_0^1 - \int_0^1 x u^\prime\left(x\right)\, dx,
+            u(1)
+            = \int_0^1 u(x)\, dx + \int_0^1 x u^\prime(x)\, dx.
         \]
-        rearranging yields
+        The triangle inequality and Cauchy--Schwarz give
         \[
-            u\left(1\right)
-            = \int_0^1 u\left(x\right)\, dx + \int_0^1 x u^\prime\left(x\right)\, dx.
-        \]
-        The result follows with $C_{tr}=1+1/\sqrt{3}$ from the triangle
-        inequality and Cauchy{--}Schwarz:
-        \[
-            |u\left(1\right)|
-            \le \|u\|_{L^2\left(0, 1\right)} + \|x\|_{L^2\left(0, 1\right)}\|u^\prime\|_{L^2\left(0, 1\right)}
-            = \|u\|_{L^2\left(0, 1\right)} + \frac{1}{\sqrt{3}}\|u^\prime\|_{L^2\left(0, 1\right)}.
+            |u(1)|
+            \le \|u\|_{L^2(0,1)}
+            + \frac{1}{\sqrt{3}}\|u^\prime\|_{L^2(0,1)}
+            \le \left(1+\frac{1}{\sqrt{3}}\right)\|u\|_{H^1(0,1)}.
         \]
     \end{proof}
-    \begin{lemma}
-        \label{lem:trace2}
+
+    \begin{lemma}[Hardy--Poincar\'{e} lower bound]
+        \label{lem:HP}
+        Let $a(y)>0$ a.e.\ on $(0,1)$ and assume
+        \[
+            H \coloneqq \int_{0}^1 \min\left\{
+                \int_0^y a(x)^{-1}\, dx,
+                \int_y^1 a(x)^{-1}\, dx
+            \right\}\, dy < \infty .
+        \]
+        Then, for any $u\in H_0^1(0,1)$,
         \begin{equation}
-            |u\left(0\right)| \le \|u\|_{H^1\left(0, 1\right)}
-            \quad u \in H^1\left(0, 1\right).
+            \label{eq:92}
+            \int_0^1 a(y)|u^\prime(y)|^2 \, dy
+            \ge \frac{1}{H}\int_0^1 |u(y)|^2\, dy.
         \end{equation}
     \end{lemma}
-    \begin{proof}[Proof of Lemma~\ref{lem:trace2}]
-        Consider the identity
+    \begin{proof}
+        Since $u(0)=u(1)=0$, Cauchy--Schwarz gives, for each $y\in[0,1]$,
         \[
-            \int_0^1 u\left(x\right)\, dx
-            = -\left[u\left(1 - x\right)\right]_0^1 + \int_0^1 \left(1 - x\right) u^\prime\left(x\right)\, dx.
+            |u(y)|^2
+            \le \int_0^1 a(x)|u^\prime(x)|^2\,dx
+            \min\left\{
+                \int_0^y a(x)^{-1}\,dx,
+                \int_y^1 a(x)^{-1}\,dx
+            \right\}.
         \]
-        Rearranging yields
+        Integrating over $y$ yields~\eqref{eq:92}.
+    \end{proof}
+
+    \begin{lemma}[Poincar\'{e} lower bound]
+        \label{lem:Poincare}
+        Let $a(y)>0$ a.e.\ on $(0,1)$ and define
         \[
-            -u\left(0\right) = - \int_0^1 u\left(x\right)\, dx + \int_0^1 \left(1 - x\right) u^\prime\left(x\right)\, dx.
+            H_L \coloneqq \int_0^1 (1-x)a(x)^{-1}\,dx < \infty .
         \]
-        From the triangle inequality and Cauchy{--}Schwarz, it follows that
+        Then, for any $u\in H^1(0,1)$ with $u(0)=0$,
+        \begin{equation}
+            \label{eq:93}
+            \int_0^1 a(y)|u^\prime(y)|^2\,dy
+            \ge \frac{1}{H_L}\int_0^1 |u(y)|^2\,dy.
+        \end{equation}
+    \end{lemma}
+    \begin{proof}
+        For each $y\in[0,1]$,
         \[
-        \begin{aligned}
-            \lvert u\left(0\right) \rvert
-            \le & \|u\|_{L^2\left(0, 1\right)} + \|1 - x\|_{L^2\left(0, 1\right)} \|u^\prime\|_{L^2\left(0, 1\right)} \\
-            = & \|u\|_{L^2\left(0, 1\right)} + \frac{1}{\sqrt{3}} \|u^\prime\|_{L^2\left(0, 1\right)} \\
-            \le & \|u\|_{L^2\left(0, 1\right)} + \|u^\prime\|_{L^2\left(0, 1\right)} \\
-            = & \|u\|_{H^1\left(0, 1\right)}.
-        \end{aligned}
+            |u(y)|^2
+            \le
+            \left(\int_0^y a(x)|u^\prime(x)|^2\,dx\right)
+            \left(\int_0^y a(x)^{-1}\,dx\right).
+        \]
+        Integrating in $y$ and exchanging order gives
+        \[
+            \|u\|_{L^2}^2
+            \le \int_0^1 a(x)|u^\prime(x)|^2
+            \left(\int_x^1\int_0^y a(z)^{-1}\,dz\,dy\right)dx
+            \le H_L\int_0^1 a(x)|u^\prime(x)|^2\,dx.
         \]
     \end{proof}
 
-\begin{proof}[Proof of Lemma~\ref{lem:HP}]
-    For $y\in [0, 1]$, since $u\left(0\right) = 0$,
-    \[
-        u\left(y\right) = \int_0^y u^\prime\left(x\right)\, dx
-        = \int_0^y \frac{u^\prime\left(x\right)}{\sqrt{a\left(x\right)}} \sqrt{a\left(x\right)}\, dx,
-    \]
-    and therefore
-    \[
-        \lvert u\left(y\right)\rvert^2
-        \le \int_0^y a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
-        \int_0^y \frac{1}{a\left(x\right)}\, dx.
-    \]
-    Since $u\left(1\right) = 0$, similarly,
-    \[
-        \lvert u\left(y\right)\rvert^2
-        \le \int_y^1 a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
-        \int_y^1 \frac{1}{a\left(x\right)}\, dx.
-    \]
-    Putting the inequalities together, we have,
-    \[
-        \lvert u\left(y\right)\rvert^2
-        \le \int_0^1 a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
-        \min{\left(\int_0^y a\left(x\right)^{-1}\, dx, \int_y^1 a\left(x\right)^{-1}\, dx\right)}.
-    \]
-    Integrating over $y$ and rearranging yields~\eqref{eq:92}.
-\end{proof}
-\begin{proof}[Proof of Lemma~\ref{lem:Poincare}]
-    As in the proof of Lemma~\ref{lem:HP}, we obtain
-    \[
-        \lvert u\left(y\right)\rvert^2
-        \le \int_0^y a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
-        \int_0^y \frac{1}{a\left(x\right)}\, dx.
-    \]
-    Integrating over $y$ yields
-    \[
-        \|u\|_{L^2}^2
-        \le \int_0^1 \left\{\int_0^y a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, dx
-        \int_0^y \frac{1}{a\left(x\right)}\, dx\right\}\, dy
-        = \int_0^1 a\left(x\right)\lvert u^\prime\left(x\right)\rvert^2\, K\left(x\right) dx
-    \]
-    using the Fubini-Tonelli theorem, where
-    \[
-        K\left(x\right) = \int_x^1 \int_0^y \frac{1}{a\left(z\right)}\, dz\, dy.
-    \]
-    Using another swap and simplification,
-    \[
-    \begin{aligned}
-        K\left(x\right) 
-        =& \int_0^1 a\left(z\right)^{-1}\, \int_s^1\mathbf{1}_{z\le y} \, dy \, dz, \\
-        =& \int_0^s a\left(z\right)^{-1}\, \int_s^1\mathbf{1}_{z\le y} \, dy \, dz + 
-                \int_s^1 a\left(z\right)^{-1}\, \int_s^1\mathbf{1}_{z\le y} \, dy \, dz, \\
-        =& \int_0^s a\left(z\right)^{-1}\, (1 - s)\, dz + 
-                \int_s^1 a\left(z\right)^{-1}\, (1 - z)\, dz, \\
-        \le& \int_0^s a\left(z\right)^{-1}\, (1 - z)\, dz + 
-                \int_s^1 a\left(z\right)^{-1}\, (1 - z)\, dz = H_L.
-    \end{aligned}
-    \]
-    Rearranging yields the result~\eqref{eq:93}.
-\end{proof}
-\begin{proof}[Continuity of $b$]
-    \label{prf:cnt-b}
-    Use the triangle and Cauchy{--}Schwarz inequalities.
-    From~\eqref{eq:42},
-    \[
-        \left|b\left(q, \widehat{w}\right)\right|
-        \le \vect{u}\cdot\vect{v}
-        \le \|\vect{u}\|_{\ell^2}\|\vect{v}\|_{\ell^2},
-    \]
-    where
-    \[
-        \begin{aligned}
-        \vect{u} =& \left(\|P\|_{L^2}, \|\Pi\|_{L^2}, \|V_P\|_{L^2}, \|V_\Pi\|_{L^2}, |\Theta|\right), \\
-        \vect{v} =& \left(\|\left(\widehat{N}^\mathrm{N}\right)^\prime\|_{L^2}, \|\left(\widehat{N}^\mathrm{W}\right)^\prime\|_{L^2}, \|\widehat{N}^\mathrm{N}\|_{L^2}, \|\widehat{N}^\mathrm{W}\|_{L^2}, |\widehat{N}^\mathrm{W}\left(1\right)|\right).
-        \end{aligned}
-    \]
-    Since $\|\vect{u}\|_{\ell^2} = \|q\|_Q$, $\|u\|_{L^2} \le \|u\|_{H^1}$ for all
-    $u\in H^1\left(0, 1\right)$, and
-    $|\widehat{N}^\mathrm{W}\left(1\right)| \le C_{tr}\|\widehat{N}^\mathrm{W}\|_{H^1}$ by Lemma~\ref{lem:trace},
-    \[
-        \|\vect{v}\|_{\ell^2}^2
-        \le \|\widehat{N}^\mathrm{N}\|_{H^1}^2 + \left(1 + C_{tr}^2\right)\|\widehat{N}^\mathrm{W}\|_{H^1}^2
-        \le \left(1 + C_{tr}^2\right)\|\widehat{w}\|_W^2.
-    \]
-    Thus,
-    \[
-        \left|b\left(q, \widehat{w}\right)\right|
-        \le \sqrt{1 + C_{tr}^2}\|q\|_Q \|\widehat{w}\|_W.
-    \]
-\end{proof}
+    \begin{lemma}[Kernel of the constraint form]
+        \label{lem:ker-b}
+        If $q=(P,\Pi,V_P,V_\Pi,\Theta)\in Q$ satisfies
+        $b(q,\widehat w)=0$ for every $\widehat w\in W$, then
+        $P\in H_0^1(0,1)$, $\Pi\in H^1(0,1)$ with $\Pi(0)=0$,
+        $V_P=-P^\prime$, $V_\Pi=-\Pi^\prime$, and $\Theta=\Pi(1)$.
+    \end{lemma}
+    \begin{proof}
+        Testing with $(\widehat N^\mathrm{N},0)$ and then restricting to
+        $\widehat N^\mathrm{N}\in H_0^1(0,1)$ gives
+        $(P,(\widehat N^\mathrm{N})^\prime)=(V_P,\widehat N^\mathrm{N})$,
+        hence $P\in H^1(0,1)$ and $V_P=-P^\prime$ in distributions.
+        Integration by parts in the full identity then yields
+        $P(0)=P(1)=0$.
 
+        Testing with $(0,\widehat N^\mathrm{W})$ similarly gives
+        $\Pi\in H^1(0,1)$ and $V_\Pi=-\Pi^\prime$. Integration by parts leaves
+        \[
+            (\Pi(1)-\Theta)\widehat N^\mathrm{W}(1)
+            - \Pi(0)\widehat N^\mathrm{W}(0)=0
+            \quad \forall\,\widehat N^\mathrm{W}\in H^1(0,1),
+        \]
+        so $\Pi(0)=0$ and $\Theta=\Pi(1)$.
+    \end{proof}
 
-\begin{theorem}[Equivalence of the constraint equation and derivative identities]
-Let $W:=H^1(0,1)^2$ and
-\[
-Q := [L^2(0,1)]^4 \times \mathbb{R}.
-\]
-Write $q=(P,\Pi,V_P,V_\Pi,\Theta)\in Q$ and
-$w=(N^\mathrm{N},N^\mathrm{W})\in W$.
-Assume that $b:Q\times W\to \mathbb{R}$ and $g:W\to \mathbb{R}$ are given by
-\begin{align}
-b(q,\widehat{w})
-&= -(V_\Pi,\widehat{N}^\mathrm{W}) + (\Pi,(\widehat{N}^\mathrm{W})') - \Theta\,\widehat{N}^\mathrm{W}(1)
-   \;-\; (V_P,\widehat{N}^\mathrm{N}) + (P,(\widehat{N}^\mathrm{N})'), \label{eq:84}\\
-g(\widehat{w})
-&= -P_{\mathrm{in}}\,\widehat{N}^\mathrm{N}(0) + P_{\mathrm{out}}\,\widehat{N}^\mathrm{N}(1) - P_{\mathrm{in}}\widehat{N}^\mathrm{W}(0),
-\label{eq:85}
-\end{align}
-for all $\widehat{w}=(\widehat{N}^\mathrm{N},\widehat{N}^\mathrm{W})\in W$, where
-$(\cdot,\cdot)$ denotes the $L^2(0,1)$ inner product.
+    \begin{lemma}[Continuity and inf-sup of the coupling forms]
+        \label{lem:b-coupling}
+        The form $b$ is continuous on $Q\times W$, and each $b_c$ is
+        continuous on $W\times Q$. Moreover,
+        \[
+            \inf_{\substack{w\in W\\w\ne0}}
+            \sup_{\substack{q\in Q\\q\ne0}}
+            \frac{b(q,w)}{\|q\|_Q\|w\|_W}\ge 1,
+            \qquad
+            \inf_{\substack{w\in W\\w\ne0}}
+            \sup_{\substack{\widehat q\in Q\\\widehat q\ne0}}
+            \frac{b_c(w,\widehat q)}{\|\widehat q\|_Q\|w\|_W}\ge 1 .
+        \]
+    \end{lemma}
+    \begin{proof}
+        Continuity of $b$ follows from the triangle and Cauchy--Schwarz
+        inequalities:
+        \[
+            |b(q,\widehat w)|
+            \le \sqrt{1+C_{tr}^2}\|q\|_Q\|\widehat w\|_W,
+        \]
+        where Lemma~\ref{lem:trace} controls the endpoint trace. Therefore
+        \[
+            |b_c(w,\widehat q)|
+            \le \left(\sqrt{1+C_{tr}^2}+|c|C_{tr}\right)
+            \|w\|_W\|\widehat q\|_Q .
+        \]
 
-Suppose $q\in Q$ satisfies the constraint equation
-\begin{equation}
-b(q,\widehat{w})=g(\widehat{w})\qquad \forall \widehat{w}\in W. \label{eq:86}
-\end{equation}
-Then the following hold:
+        For $w=(N^\mathrm{N},N^\mathrm{W})\in W$, choose
+        \[
+            q(w)=\left(
+                (N^\mathrm{N})^\prime,
+                (N^\mathrm{W})^\prime,
+                -N^\mathrm{N},-N^\mathrm{W},
+                -N^\mathrm{W}(1)
+            \right).
+        \]
+        Then $b(q(w),w)=\|w\|_W^2+|N^\mathrm{W}(1)|^2
+        =\|q(w)\|_Q^2$, which gives the inf-sup bound for $b$.
 
-\begin{enumerate}
-\item The scalar variables $P,\Pi$ belong to $H^1(0,1)$ and satisfy, in the sense of
-distributions on $(0,1)$,
-\begin{equation}
-V_P = -P',\qquad V_\Pi = -\Pi'. \label{eq:87}
-\end{equation}
+        For $b_c$, choose instead
+        \[
+            \widehat q_c(w)=\left(
+                (N^\mathrm{N})^\prime,
+                (N^\mathrm{W})^\prime,
+                -N^\mathrm{N},-N^\mathrm{W},
+                cN^\mathrm{N}(1)-N^\mathrm{W}(1)
+            \right).
+        \]
+        A direct substitution into~\eqref{eq:bc-form} gives
+        \[
+            b_c(w,\widehat q_c(w))
+            = \|w\|_W^2+\left(cN^\mathrm{N}(1)-N^\mathrm{W}(1)\right)^2
+            = \|\widehat q_c(w)\|_Q^2,
+        \]
+        and hence the stated inf-sup bound.
+    \end{proof}
 
-\item The trace variable $\Theta$ coincides with the boundary trace of $\Pi$ at $y=1$:
-\begin{equation}
-\Theta = \Pi(1). \label{eq:88}
-\end{equation}
+    \begin{lemma}[Discrete coupling inf-sup]
+        \label{lem:discrete-b-infsup}
+        For $W_h=\mathcal{H}_d^2$ and
+        $Q_h=\mathcal{X}_{d-1}^2\times\mathcal{X}_d^2\times\mathbb{R}$,
+        the inf-sup constructions in Lemma~\ref{lem:b-coupling} belong to
+        $Q_h$ whenever $w_h\in W_h$. Consequently the same lower bound holds
+        on $Q_h\times W_h$, uniformly in $h$.
+    \end{lemma}
+    \begin{proof}
+        If $w_h\in W_h$, then the derivatives
+        $(N_h^\mathrm{N})^\prime$ and $(N_h^\mathrm{W})^\prime$ lie in
+        $\mathcal{X}_{d-1}$, while $N_h^\mathrm{N}$ and $N_h^\mathrm{W}$
+        lie in $\mathcal{X}_d$. Thus the test functions used in
+        Lemma~\ref{lem:b-coupling} are admissible elements of $Q_h$.
+    \end{proof}
 
-\item The boundary traces of $P$ at $0$ and $1$ and of $\Pi$ at $0$ are fixed by $g$:
-\begin{equation}
-P(0)=P_{\mathrm{in}},\qquad P(1)=P_{\mathrm{out}},\qquad \Pi(0)=P_{\mathrm{in}},
-\label{eq:89}
-\end{equation}
-in the trace sense.
-\end{enumerate}
+    \begin{proof}[Proof of Theorem~\ref{thm:frozen-picard-wp}]
+        The generalized saddle-point theorem
+        \cite[Theorem~4.2.3]{BoffiBrezziFortin2013} requires continuity of
+        $a_0$, $b$, and $b_{\rho_0}$, inf-sup conditions on $b$ and
+        $b_{\rho_0}$, and coercivity of $a_0$ on $\ker b$. The first two
+        requirements follow from Lemma~\ref{lem:b-coupling} and the boundedness
+        of the frozen coefficient fields on the two-phase range.
 
-Conversely, if $P,\Pi\in H^1(0,1)$ satisfy \eqref{eq:89} and one defines
-\[
-V_P:=-P',\qquad V_\Pi:=-\Pi',\qquad \Theta:=\Pi(1),
-\]
-then $q=(P,\Pi,V_P,V_\Pi,\Theta)\in Q$ satisfies \eqref{eq:86}.
-\end{theorem}
+        It remains to check coercivity. By Lemma~\ref{lem:ker-b}, every
+        $q\in\ker b$ satisfies $V_P=-P^\prime$ with $P\in H_0^1(0,1)$ and
+        $V_\Pi=-\Pi^\prime$ with $\Pi(0)=0$ and $\Theta=\Pi(1)$. Since the
+        frozen mobilities are bounded below by some $\Lambda_{\min}>0$,
+        \[
+            a_0(q,q)
+            \ge K\Lambda_{\min}
+            \left(\|P^\prime\|_{L^2}^2+\|\Pi^\prime\|_{L^2}^2\right).
+        \]
+        Lemmas~\ref{lem:HP}, \ref{lem:Poincare}, and~\ref{lem:trace} bound
+        $\|P\|_{L^2}$, $\|\Pi\|_{L^2}$, and $|\Theta|$ by the same derivative
+        terms. Hence $a_0(q,q)\ge \alpha\|q\|_Q^2$ on $\ker b$ for some
+        $\alpha>0$. The abstract theorem then gives the unique solution and
+        stability estimate~\eqref{eq:linearized-stability}.
+    \end{proof}
 
-\begin{proof}
-\textbf{Step 1: Recover $P\in H^1$ and $V_P=-P'$.}
-Fix an arbitrary test function $\widehat{N}^\mathrm{N}\in H^1(0,1)$ and choose
-$\widehat{w}=(\widehat{N}^\mathrm{N},0)\in W$ in \eqref{eq:86}. Using \eqref{eq:84}--\eqref{eq:85},
-\begin{equation}
--(V_P,\widehat{N}^\mathrm{N}) + (P,(\widehat{N}^\mathrm{N})')
-= -P_{\mathrm{in}}\widehat{N}^\mathrm{N}(0) + P_{\mathrm{out}}\widehat{N}^\mathrm{N}(1)
-\qquad \forall \widehat{N}^\mathrm{N}\in H^1(0,1). \label{eq:90}
-\end{equation}
-Restricting \eqref{eq:90} to $\widehat{N}^\mathrm{N}\in H_0^1(0,1)$ yields
-\[
-(P,(\widehat{N}^\mathrm{N})') = (V_P,\widehat{N}^\mathrm{N})
-\qquad \forall \widehat{N}^\mathrm{N}\in H_0^1(0,1).
-\]
-By definition of the distributional derivative, this implies $P\in H^1(0,1)$ and
-$-P'=V_P$ in $\mathcal D'(0,1)$, hence \eqref{eq:87}$_1$.
+    \begin{proof}[Proof of Theorem~\ref{thm:newton-linearized-wp}]
+        We apply the same generalized saddle-point theorem, with $a_0$ replaced
+        by $a_1^{\bar q}$. The two coupling inf-sup conditions are unchanged.
+        The form $a_1^{\bar q}$ is continuous because $a_0$ is continuous and
+        $\mathcal{K}_{\bar q}$ is bounded by Cauchy--Schwarz using the assumed
+        $L^\infty$ bounds on $\bar V_P,\bar V_\Pi$ and the bounded derivatives
+        of $\Lambda_\text{G}^\mathrm{N}$, $\Lambda^\mathrm{W}$, and $\rho$.
 
-Moreover, since $P\in H^1(0,1)$ has well-defined traces at $0$ and $1$, integration
-by parts in \eqref{eq:90} gives
-\[
-= -(V_P,\widehat{N}^\mathrm{N}) + (P,(\widehat{N}^\mathrm{N})')
-= -(-P',\widehat{N}^\mathrm{N}) + (P,(\widehat{N}^\mathrm{N})')
-= P(1)\widehat{N}^\mathrm{N}(1) - P(0)\widehat{N}^\mathrm{N}(0),
-\]
-and comparing with the right-hand side of \eqref{eq:90} yields
-$P(0)=P_{\mathrm{in}}$ and $P(1)=P_{\mathrm{out}}$.
+        On $\ker b$, the operator induced by $a_0$ is an isomorphism by the
+        coercivity just proved. The perturbation induced by
+        $\mathcal{K}_{\bar q}$ is compact: by Lemma~\ref{lem:ker-b}, elements
+        of $\ker b$ are controlled in $H^1$ through $P$ and $\Pi$, while
+        $\mathcal{K}_{\bar q}$ depends on the compactly embedded quantities
+        $\delta P,\delta\Pi\in L^2(0,1)$ and the compact trace
+        $\delta\Theta=\delta\Pi(1)$. Thus $a_1^{\bar q}$ induces a Fredholm
+        operator of index zero on $\ker b$. The injectivity hypothesis
+        \eqref{eq:newton-injectivity} makes this operator bijective, so the
+        bounded inverse theorem supplies the required kernel inf-sup constant.
+        The generalized saddle-point theorem then gives the stated solvability
+        and stability estimate.
+    \end{proof}
 
-\textbf{Step 2: Recover $\Pi\in H^1$, $V_\Pi=-\Pi'$, and $\Theta=\Pi(1)$.}
-Fix an arbitrary test function $\widehat{N}^\mathrm{W}\in H^1(0,1)$ and choose
-$\widehat{w}=(0,\widehat{N}^\mathrm{W})\in W$ in \eqref{eq:86}. Using \eqref{eq:84}--\eqref{eq:85},
-\begin{equation}
--(V_\Pi,\widehat{N}^\mathrm{W}) + (\Pi,(\widehat{N}^\mathrm{W})') - \Theta\,\widehat{N}^\mathrm{W}(1) = -P_{\mathrm{in}}\widehat{N}^\mathrm{W}(0)
-\qquad \forall \widehat{N}^\mathrm{W}\in H^1(0,1). \label{eq:91}
-\end{equation}
-Restricting \eqref{eq:91} to $\widehat{N}^\mathrm{W}\in H_0^1(0,1)$ yields
-\[
-(\Pi,(\widehat{N}^\mathrm{W})') = (V_\Pi,\widehat{N}^\mathrm{W})
-\qquad \forall \widehat{N}^\mathrm{W}\in H_0^1(0,1),
-\]
-which implies $\Pi\in H^1(0,1)$ and $-\Pi'=V_\Pi$ in $\mathcal D'(0,1)$, hence
-\eqref{eq:87}$_2$.
-
-Now $\Pi\in H^1(0,1)$ has well-defined traces. Integrating by parts in the left-hand side of
-\eqref{eq:91} and using $V_\Pi=-\Pi'$ gives
-\[
-= -(V_\Pi,\widehat{N}^\mathrm{W}) + (\Pi,(\widehat{N}^\mathrm{W})')
-= -(-\Pi',\widehat{N}^\mathrm{W}) + (\Pi,(\widehat{N}^\mathrm{W})')
-= \Pi(1)\widehat{N}^\mathrm{W}(1) - \Pi(0)\widehat{N}^\mathrm{W}(0).
-\]
-Substituting this into \eqref{eq:91} yields
-\[
-\big(\Pi(1)-\Theta\big)\widehat{N}^\mathrm{W}(1) - \Pi(0)\widehat{N}^\mathrm{W}(0) = -P_{\mathrm{in}}\widehat{N}^\mathrm{W}(0)
-\qquad \forall \widehat{N}^\mathrm{W}\in H^1(0,1).
-\]
-Choosing $\widehat{N}^\mathrm{W}$ with $\widehat{N}^\mathrm{W}(1)=0$ and $\widehat{N}^\mathrm{W}(0)\neq 0$ gives $\Pi(0)=P_{\mathrm{in}}$.
-Choosing $\widehat{N}^\mathrm{W}$ with $\widehat{N}^\mathrm{W}(0)=0$ and $\widehat{N}^\mathrm{W}(1)\neq 0$ gives $\Theta=\Pi(1)$.
-This proves \eqref{eq:88} and the remaining boundary condition in \eqref{eq:89}.
-
-\textbf{Step 3: Converse.}
-Assume $P,\Pi\in H^1(0,1)$ satisfy \eqref{eq:89} and define
-$V_P=-P'$, $V_\Pi=-\Pi'$, and $\Theta=\Pi(1)$. Then for any
-$\widehat{w}=(\widehat{N}^\mathrm{N},\widehat{N}^\mathrm{W})\in W$, integration by parts yields
-\[
-= -(V_P,\widehat{N}^\mathrm{N})+(P,(\widehat{N}^\mathrm{N})')
-= P(1)\widehat{N}^\mathrm{N}(1)-P(0)\widehat{N}^\mathrm{N}(0)
-= -P_{\mathrm{in}}\widehat{N}^\mathrm{N}(0)+P_{\mathrm{out}}\widehat{N}^\mathrm{N}(1),
-\]
-and similarly
-\[
-= -(V_\Pi,\widehat{N}^\mathrm{W})+(\Pi,(\widehat{N}^\mathrm{W})')-\Theta\widehat{N}^\mathrm{W}(1)
-= -\Pi(0)\widehat{N}^\mathrm{W}(0)
-= -P_{\mathrm{in}}\widehat{N}^\mathrm{W}(0),
-\]
-so $b(q,\widehat{w})=g(\widehat{w})$ for all $\widehat{w}\in W$, i.e. \eqref{eq:86} holds.
-\end{proof}
-
-\begin{lemma}[Hardy-Poincar\'{e} Lower Bound]
-    \label{lem:HP}
-    Let $a\left(y\right) > 0$ a. e. on $(0, 1)$
-    and assume
-    \[
-        H \coloneqq \int_{0}^1 \min{\left(
-            \int_0^y a\left(x\right)^{-1}\, dx,
-            \int_y^1 a\left(x\right)^{-1}\, dx
-        \right)}\, dy
-    \]
-    Then, for any $u\in H_0^1\left(0, 1\right)$,
-    \begin{equation}
-        \label{eq:92}
-        \int_0^1 a\left(y\right)\lvert u^\prime\left(y\right)\rvert^2 \, dy
-        \ge \frac{1}{H}\int_0^1 \lvert u\left(y\right)\rvert^2\, dy.
-    \end{equation}
-\end{lemma}
-
-\begin{lemma}[P\'{o}incare]
-    \label{lem:Poincare}
-    For any $u\in H^1(0,1)$ with $u(0)=0$, $a\left(y\right) > 0$ a. e. on $(0, 1)$,
-    \begin{equation}
-        \label{eq:93}
-        \int_0^1 a\left(y\right)\lvert u^\prime\left(y\right)\rvert^2 \, dy
-        \ge \frac{1}{H_L}\int_0^1 \lvert u\left(y\right)\rvert^2\, dy,
-    \end{equation}
-    where $H_L$ is defined as
-    \[
-        H_L \coloneqq \int_{0}^1 \left(1 - x\right)a\left(x\right)^{-1}\, dx.
-    \]
-\end{lemma}
+    \begin{proof}[Proof of Corollary~\ref{cor:newton-local-convergence}]
+        Theorem~\ref{thm:newton-linearized-wp} gives an invertible derivative
+        at the discrete solution. Together with the assumed twice continuous
+        differentiability and local second-derivative bounds, the
+        Brezzi--Rappaz--Raviart theorem~\cite{BrezziRappazRaviart1980}, or the
+        equivalent finite-dimensional Newton--Kantorovich theorem, gives a
+        neighborhood in which Newton's method is well defined and converges
+        quadratically.
+    \end{proof}
 
 \end{document}

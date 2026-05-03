@@ -73,10 +73,9 @@
     that directly approximates pressure, a Kirchhoff-transformed water potential,
     and phase flow rates, 
     while weakly enforcing the nonlinear outlet condition through an auxiliary trace variable.
-    The resulting system is recast as a generalized saddle-point problem
-    with a state-dependent bilinear coupling, and we use classical theory to establish
-    well-posedness of its linearization at any state where the saturation is bounded
-    away from the degeneracies of pure gas and pure liquid flow.
+    The resulting finite-dimensional system is recast as a generalized
+    saddle-point problem with a state-dependent bilinear coupling, giving
+    a practical discrete nonsingularity certificate for the Newton linearization.
     Despite possessing nonlinearities and approaching a degeneracy
     near the boundary of pure liquid flow,
     a mesh refinement analysis in an
@@ -138,10 +137,8 @@
     element discretization of the reduced problem.
     We recast the resulting perturbed nonlinear saddle-point
     problem in a form that exposes a state-dependent bilinear coupling
-    and use classical theory for generalized saddle-point
-    problems~\cite{Nicolaides1982,BernardiCanutoMaday1988,BoffiBrezziFortin2013}
-    to establish well-posedness of any linearization performed at a state
-    bounded away from the degeneracies of pure gas and pure liquid flow.
+    and state finite-dimensional solvability criteria for the frozen
+    and Newton linearizations used in the computations.
     To assess the accuracy
     of the discrete approximations, we perform
     a mesh-refinement analysis and observe stable low-order
@@ -656,28 +653,6 @@
     $V_\Pi \coloneqq V_{\Pi,y}$,
     and $K\coloneqq K_{yy}$.
 
-    For the continuous well-posedness statements below, set
-    \[
-        W = H^1\left(0,1\right)^2,
-        \qquad
-        Q = \left[L^2\left(0,1\right)\right]^4\times\mathbb{R},
-    \]
-    with generic elements
-    \[
-        w = \left(N^\mathrm{N}, N^\mathrm{W}\right),
-        \qquad
-        q = \left(P,\Pi,V_P,V_\Pi,\Theta\right),
-    \]
-    and norms
-    \[
-        \|w\|_W^2
-        \coloneqq \|N^\mathrm{N}\|_{H^1}^2 + \|N^\mathrm{W}\|_{H^1}^2,
-        \qquad
-        \|q\|_Q^2
-        \coloneqq \|P\|_{L^2}^2 + \|\Pi\|_{L^2}^2
-        + \|V_P\|_{L^2}^2 + \|V_\Pi\|_{L^2}^2 + |\Theta|^2.
-    \]
-
     We consider an unstructured mesh $\mathcal{L}_h$ of $2N$ line segments in $\left[0, 1\right]$,
     and assume that $0 < \varphi < 1/2$.
     We choose the length $\ell_i$ of each line segment so that
@@ -733,12 +708,25 @@
         \qquad
         Q_h = \mathcal{X}_{d-1}^2 \times \mathcal{X}_d^2 \times \mathbb{R},
     \]
+    with generic elements
+    \[
+        w = \left(N^\mathrm{N}, N^\mathrm{W}\right),
+        \qquad
+        q = \left(P,\Pi,V_P,V_\Pi,\Theta\right).
+    \]
     Thus $P,\Pi\in\mathcal{X}_{d-1}$, $V_P,V_\Pi\in\mathcal{X}_d$,
     and $\Theta\in\mathbb{R}$.
     We will use $\widehat{X}$ to denote the test function associated
     with a function $X$ in the same space.
-    We equip $Q_h$ and $W_h$ with the restrictions of the
-    $\|\cdot\|_Q$ and $\|\cdot\|_W$ norms.
+    We equip these spaces with the norms
+    \[
+        \|w\|_{W_h}^2
+        \coloneqq \|N^\mathrm{N}\|_{H^1}^2 + \|N^\mathrm{W}\|_{H^1}^2,
+        \qquad
+        \|q\|_{Q_h}^2
+        \coloneqq \|P\|_{L^2}^2 + \|\Pi\|_{L^2}^2
+        + \|V_P\|_{L^2}^2 + \|V_\Pi\|_{L^2}^2 + |\Theta|^2.
+    \]
 
     Multiplying~\eqref{eq:33c} and~\eqref{eq:34c} by
     $\left(\widehat{N}^\mathrm{N}, \widehat{N}^\mathrm{W}\right)\in W_h$,
@@ -834,161 +822,127 @@
 
 
 
-\subsection{Linearized Well-Posedness}
+\subsection{Discrete Linearized Solvability}
 \label{sec:linearized}
 
-The continuous extension of~\eqref{eqs:standard-form} is an asymmetric
-generalized saddle-point problem: the first equation contains the
-state-dependent coupling $b_{\rho(\Theta)}$, while the constraint equation
-contains the original form $b$. This mismatch is the analytic footprint of the
-nonlinear outlet condition~\eqref{eq:23b} and is the reason that the usual
-symmetric Brezzi framework does not apply directly. The needed generalized
-saddle-point ingredients are verified in Appendix~\ref{app:well-posedness}.
+The nonlinear system~\eqref{eqs:standard-form} is an asymmetric discrete
+saddle-point problem: the first equation contains the state-dependent coupling
+$b_{\rho(\Theta)}$, while the constraint equation contains the original form
+$b$. This mismatch comes from the nonlinear outlet condition~\eqref{eq:23b}.
+For the computations, the useful question is therefore finite-dimensional:
+when is the assembled linear system for a Picard or Newton step nonsingular?
+The discrete kernel and inf-sup ingredients are recorded in
+Appendix~\ref{app:well-posedness}.
 
 Fix a reference state
-$\bar q=(\bar P,\bar\Pi,\bar V_P,\bar V_\Pi,\bar\Theta)\in Q$ whose
-saturation $\bar s=\Psi(\bar\Pi-\bar P)$ satisfies
-$s_\star\le \bar s\le 1-s_\star$ a.e.\ on $(0,1)$ for some
-$s_\star\in(0,1/2)$, and set $\rho_0\coloneqq\rho(\bar\Theta)$.
-The frozen leading form is
+$\bar q_h=(\bar P_h,\bar\Pi_h,\bar V_{P,h},\bar V_{\Pi,h},\bar\Theta_h)\in Q_h$
+whose saturation $\bar s_h=\Psi(\bar\Pi_h-\bar P_h)$ satisfies
+$s_\star\le \bar s_h\le 1-s_\star$ a.e.\ on $(0,1)$ for some
+$s_\star\in(0,1/2)$, and set $\rho_0\coloneqq\rho(\bar\Theta_h)$.
+The frozen leading form on $Q_h$ is
 \begin{equation}
-    \label{eq:a0}
-    a_0(q,\widehat q)
+    \label{eq:discrete-a0}
+    a_{0,h}(q_h,\widehat q_h)
     \coloneqq
-    \int_0^\varphi P\widehat P\,dy
-    + \left(K\Lambda_\text{G}^\mathrm{N}(\bar P,\bar\Pi)V_P,\widehat V_P\right)
-    + \left(K\Lambda^\mathrm{W}(\bar P,\bar\Pi)V_\Pi,\widehat V_\Pi\right).
+    \int_0^\varphi P_h\widehat P_h\,dy
+    + \left(K\Lambda_\text{G}^\mathrm{N}(\bar P_h,\bar\Pi_h)V_{P,h},\widehat V_{P,h}\right)
+    + \left(K\Lambda^\mathrm{W}(\bar P_h,\bar\Pi_h)V_{\Pi,h},\widehat V_{\Pi,h}\right).
 \end{equation}
-The corresponding frozen linear problem is: given $\ell\in Q^\prime$ and
-$r\in W^\prime$, find $(q,w)\in Q\times W$ such that
+The corresponding frozen linear problem is: given linear functionals
+$L_h$ on $Q_h$ and $R_h$ on $W_h$, find $(q_h,w_h)\in Q_h\times W_h$ such that
 \begin{subequations}
-    \label{eqs:linearized}
+    \label{eqs:discrete-linearized}
     \begin{align}
-        a_0(q,\widehat q)
-        + b_{\rho_0}(w,\widehat q)
-        =& \ell(\widehat q),
-        &\forall\,\widehat q\in Q,
-        \label{eq:linearized-a}\\
-        b(q,\widehat w)
-        =& r(\widehat w),
-        &\forall\,\widehat w\in W.
-        \label{eq:linearized-b}
+        a_{0,h}(q_h,\widehat q_h)
+        + b_{\rho_0}(w_h,\widehat q_h)
+        =& L_h(\widehat q_h),
+        &\forall\,\widehat q_h\in Q_h,
+        \label{eq:discrete-linearized-a}\\
+        b(q_h,\widehat w_h)
+        =& R_h(\widehat w_h),
+        &\forall\,\widehat w_h\in W_h.
+        \label{eq:discrete-linearized-b}
     \end{align}
 \end{subequations}
 
-\begin{theorem}[Frozen Picard linearization]
-    \label{thm:frozen-picard-wp}
-    Let $\bar q \in Q$ satisfy the two-phase bound above, and define $a_0$ and
-    $b_{\rho_0}$ as in~\eqref{eq:a0} and~\eqref{eq:bc-form}.
-    Then for every $\ell\in Q^\prime$ and $r\in W^\prime$, the frozen
-    problem~\eqref{eqs:linearized} admits a unique solution
-    $(q,w)\in Q\times W$, with the stability bound
+\begin{theorem}[Discrete frozen linearization]
+    \label{thm:discrete-frozen-linearization}
+    Let $\bar q_h \in Q_h$ satisfy the two-phase bound above, and define
+    $a_{0,h}$ and $b_{\rho_0}$ as in~\eqref{eq:discrete-a0}
+    and~\eqref{eq:bc-form}. Then for every pair of linear functionals
+    $L_h$ and $R_h$, the frozen problem~\eqref{eqs:discrete-linearized}
+    admits a unique solution $(q_h,w_h)\in Q_h\times W_h$, with
     \begin{equation}
-        \label{eq:linearized-stability}
-        \|q\|_Q + \|w\|_W
-        \le C(\bar q)
-        \left(\|\ell\|_{Q^\prime} + \|r\|_{W^\prime}\right),
+        \label{eq:discrete-linearized-stability}
+        \|q_h\|_{Q_h} + \|w_h\|_{W_h}
+        \le C_h(\bar q_h)
+        \left(\|L_h\|_{Q_h^\prime} + \|R_h\|_{W_h^\prime}\right).
     \end{equation}
-    where $C(\bar q)$ depends only on $K$, $C_{tr}$,
-    $\rho_0$, the Poincar\'e constants from
-    Lemmas~\ref{lem:HP} and~\ref{lem:Poincare}, and upper and lower
-    bounds for
-    $\Lambda_\text{G}^\mathrm{N}(\bar P,\bar\Pi),
-    \Lambda^\mathrm{W}(\bar P,\bar\Pi)$ on the range
-    $s_\star \le \bar{s} \le 1 - s_\star$.
 \end{theorem}
 
-Theorem~\ref{thm:frozen-picard-wp} implies that each admissible frozen
-subproblem is uniquely solvable. Its conforming discrete analogue on
-$Q_h\times W_h$ inherits the same structure; the needed discrete inf-sup
-construction is recorded in Lemma~\ref{lem:discrete-b-infsup}.
-
-The Newton linearization adds the coefficient sensitivities absent from the
-frozen problem. For a reference pair
-$(\bar q,\bar w)\in Q\times W$ and
-$\delta q=(\delta P,\delta\Pi,\delta V_P,\delta V_\Pi,\delta\Theta)$, define
+Theorem~\ref{thm:discrete-frozen-linearization} is a structural result for the
+assembled mixed system; it is not a claim that Picard iteration is an efficient
+nonlinear solver. The nonlinear solves reported below use the full Newton
+linearization. For a reference pair
+$(\bar q_h,\bar w_h)\in Q_h\times W_h$ and
+$\delta q_h=(\delta P_h,\delta\Pi_h,\delta V_{P,h},\delta V_{\Pi,h},\delta\Theta_h)$, define
 \[
-    D\Lambda_\text{G}^{\mathrm{N},0}[\delta q]
+    D\Lambda_\text{G}^{\mathrm{N},0}[\delta q_h]
     \coloneqq
-    D\Lambda_\text{G}^{\mathrm{N}}(\bar P,\bar\Pi)[\delta P,\delta\Pi],
+    D\Lambda_\text{G}^{\mathrm{N}}(\bar P_h,\bar\Pi_h)[\delta P_h,\delta\Pi_h],
     \qquad
-    D\Lambda^{\mathrm{W},0}[\delta q]
+    D\Lambda^{\mathrm{W},0}[\delta q_h]
     \coloneqq
-    D\Lambda^{\mathrm{W}}(\bar P,\bar\Pi)[\delta P,\delta\Pi],
+    D\Lambda^{\mathrm{W}}(\bar P_h,\bar\Pi_h)[\delta P_h,\delta\Pi_h],
 \]
 and set
 \begin{equation}
-    \label{eq:newton-coefficient-form}
-    \mathcal{K}_{\bar q}\left(\delta q,\widehat q\right)
+    \label{eq:discrete-newton-coefficient-form}
+    \mathcal{K}_{\bar q_h}\left(\delta q_h,\widehat q_h\right)
     \coloneqq
-    \left(KD\Lambda_\text{G}^{\mathrm{N},0}[\delta q]\,\bar V_P,\widehat V_P\right)
-    + \left(KD\Lambda^{\mathrm{W},0}[\delta q]\,\bar V_\Pi,\widehat V_\Pi\right)
-    + \rho^\prime(\bar\Theta)\bar N^\mathrm{N}(1)\,\delta\Theta\,\widehat\Theta .
+    \left(KD\Lambda_\text{G}^{\mathrm{N},0}[\delta q_h]\,\bar V_{P,h},\widehat V_{P,h}\right)
+    + \left(KD\Lambda^{\mathrm{W},0}[\delta q_h]\,\bar V_{\Pi,h},\widehat V_{\Pi,h}\right)
+    + \rho^\prime(\bar\Theta_h)\bar N_h^\mathrm{N}(1)\,\delta\Theta_h\,\widehat\Theta_h .
 \end{equation}
 The Newton leading form is
 \[
-    a_1^{\bar q}\left(\delta q,\widehat q\right)
-    \coloneqq a_0\left(\delta q,\widehat q\right)
-    + \mathcal{K}_{\bar q}\left(\delta q,\widehat q\right).
+    a_{1,h}^{\bar q_h}\left(\delta q_h,\widehat q_h\right)
+    \coloneqq a_{0,h}\left(\delta q_h,\widehat q_h\right)
+    + \mathcal{K}_{\bar q_h}\left(\delta q_h,\widehat q_h\right).
 \]
 
-\begin{theorem}[Newton linearization]
-    \label{thm:newton-linearized-wp}
-    Assume the hypotheses of Theorem~\ref{thm:frozen-picard-wp} for
-    $\bar q$, and in
-    addition that the coefficient maps
-    $\Lambda_\text{G}^\mathrm{N}$, $\Lambda^\mathrm{W}$, and $\rho$ are
-    continuously differentiable on the admissible range, that the reference
-    fluxes satisfy $\bar V_P,\bar V_\Pi\in L^\infty(0,1)$, and that the
-    homogeneous restricted problem
+\begin{theorem}[Discrete Newton linearization]
+    \label{thm:discrete-newton-linearization}
+    Let $A_{1,h}(\bar q_h,\bar w_h)$ denote the assembled matrix for the
+    Newton linearization of~\eqref{eqs:standard-form} at
+    $(\bar q_h,\bar w_h)$, using $a_{1,h}^{\bar q_h}$ in the first block
+    and the constraint block $b$ in the second. The Newton step is uniquely
+    solvable if and only if the homogeneous assembled system has only the
+    zero solution, equivalently
     \begin{equation}
-        \label{eq:newton-injectivity}
-        a_1^{\bar q}\left(\delta q,\widehat q\right)=0
-        \quad\text{for all }\widehat q\in\ker b
+        \label{eq:discrete-newton-certificate}
+        \sigma_{\min}\left(A_{1,h}(\bar q_h,\bar w_h)\right) > 0 .
     \end{equation}
-    admits only $\delta q=0$ in $\ker b$. Then, for every $\ell\in Q^\prime$
-    and $r\in W^\prime$, the Newton linearized problem obtained by replacing
-    $a_0$ with $a_1^{\bar q}$ in~\eqref{eqs:linearized} admits a unique
-    solution $(q,w)\in Q\times W$ and satisfies a stability estimate of the
-    form
-    \[
-        \|q\|_Q+\|w\|_W
-        \le C_N(\bar q)\left(\|\ell\|_{Q^\prime}+\|r\|_{W^\prime}\right).
-    \]
+    In that case the solution depends continuously on the residual, with
+    stability constant bounded by the reciprocal of the smallest singular
+    value in the assembled norm.
 \end{theorem}
 
-The injectivity hypothesis~\eqref{eq:newton-injectivity} is the precise
-nondegeneracy condition for the full Newton linearization. It is not automatic:
-it can fail at turning points or bifurcations of the nonlinear discrete
-problem~\eqref{eqs:standard-form}. In the computations below, this is the
-condition certified by the smallest singular value of the assembled Newton
-matrix.
+The certificate~\eqref{eq:discrete-newton-certificate} is the main
+nondegeneracy check used in this paper. It may fail at turning points or
+bifurcations of the nonlinear discrete problem~\eqref{eqs:standard-form}, so
+we report $\sigma_{\min}(A_{1,h}^k)$ along the Newton iterates in the
+convergence study.
 
-\begin{remark}[A conservative sufficient margin]
-\label{rem:conservative-newton-margin}
-A sufficient analytic test for~\eqref{eq:newton-injectivity} is to bound
-$\mathcal{K}_{\bar q}$ on $\ker b$ and require that bound to be smaller than
-the frozen coercivity margin. That estimate is useful structurally but is very
-conservative. The numerical study therefore records
-$\sigma_{\min}(A_{1,h}^k)$, the smallest singular value of the assembled
-Newton operator, as the practical discrete injectivity certificate.
-\end{remark}
-
-\begin{corollary}[Local Newton convergence]
-    \label{cor:newton-local-convergence}
-    Let $(q^\star,w^\star)$ be a discrete solution in the two-phase regime,
-    and assume the discrete Newton operator at $(q^\star,w^\star)$ satisfies
-    the hypotheses of Theorem~\ref{thm:newton-linearized-wp}. Assume in
-    addition that the nonlinear residual is twice continuously Fr\'echet
-    differentiable in a neighborhood of $(q^\star,w^\star)$, with second
-    derivatives of $\rho$, $\Lambda_\text{G}^\mathrm{N}$, and $\Lambda^\mathrm{W}$
-    bounded on that neighborhood. Then the Brezzi--Rappaz--Raviart
-    theorem~\cite{BrezziRappazRaviart1980}, equivalently a Newton--Kantorovich
-    argument applied to the assembled discrete system, gives a neighborhood of
-    $(q^\star,w^\star)$ on which Newton's method is well defined and converges
-    quadratically. The neighborhood radius and contraction constants depend on
-    the inverse bound $C_N(\bar q)$ from Theorem~\ref{thm:newton-linearized-wp}
-    and on the local second-derivative bounds.
+\begin{corollary}[Discrete local Newton convergence]
+    \label{cor:discrete-newton-local-convergence}
+    Let $(q_h^\star,w_h^\star)$ be a discrete solution in the two-phase regime.
+    If
+    $\sigma_{\min}\left(A_{1,h}(q_h^\star,w_h^\star)\right)>0$
+    and the nonlinear residual is twice continuously differentiable in a
+    neighborhood of $(q_h^\star,w_h^\star)$, then the finite-dimensional
+    Newton--Kantorovich theorem gives a neighborhood on which Newton's method
+    is well defined and converges quadratically.
 \end{corollary}
 
     Using the converged numerical solution
@@ -1164,11 +1118,11 @@ Newton operator, as the practical discrete injectivity certificate.
 
     The nonlinear systems in the refinement and parameter-identification
     computations are solved with the full Newton linearization described in
-    Theorem~\ref{thm:newton-linearized-wp}, together with an admissibility
+    Theorem~\ref{thm:discrete-newton-linearization}, together with an admissibility
     line search that keeps iterates in the two-phase range. In diagnostic runs we also assembled frozen
     Picard and partial-Jacobian ablation matrices. Those ablations are not used
     as solvers for the reported manuscript figures: the frozen Picard iteration
-    is useful as a structural well-posedness result, but it was not a reliable
+    is useful as a structural solvability result, but it was not a reliable
     nonlinear fixed-point iteration in this parameter regime. The ablation
     tests instead serve to identify which Newton coefficient sensitivities are
     numerically active.
@@ -1176,12 +1130,10 @@ Newton operator, as the practical discrete injectivity certificate.
     For each dense diagnostic Newton linearization we record
     $\sigma_{\min}(A_{1,h}^k)$, the smallest singular value of the assembled
     Newton matrix at iteration $k$. This value is the discrete counterpart of
-    the injectivity hypothesis in Theorem~\ref{thm:newton-linearized-wp}; a
+    the nonsingularity certificate in Theorem~\ref{thm:discrete-newton-linearization}; a
     positive value certifies that the computed linearized system is nonsingular.
-    We use this assembled singular-value check rather than the conservative
-    Young-inequality margin from Remark~\ref{rem:conservative-newton-margin}, because
-    the latter is only a sufficient analytic bound and can be much smaller than
-    the true discrete invertibility margin.
+    We use this assembled singular-value check because it measures the actual
+    discrete operator used by the solver.
 
 
     \begin{figure}[h!]
@@ -1305,12 +1257,13 @@ Newton operator, as the practical discrete injectivity certificate.
     Hence, if $\left(N^\mathrm{N}\right)^k, \left(N^\mathrm{W}\right)^k \in H^{d+1}\left(0, 1\right)$,
     \begin{equation}
         \label{eq:79}
-        \inf_{\hat{w}_h^\star \in W_h} \|w^k - \hat{w}_h^\star\|_W
+        \inf_{\hat{w}_h^\star \in W_h}
+        \|w^k - \hat{w}_h^\star\|_{H^1(0,1)^2}
         \le C_3^k h^d\left(
             \|\left(N^\mathrm{N}\right)^k\|_{H^{d+1}} + \|\left(N^\mathrm{W}\right)^k\|_{H^{d+1}}
         \right).
     \end{equation}
-    From Lemma~\ref{lem:trace}, it also follows that
+    The one-dimensional trace inequality also gives
     \begin{equation}
         \label{eq:80}
         \left|\left(N^\mathrm{N}\right)^{k}\left(1\right) - N_h^{\mathrm{N},k}\left(1\right)\right|,
@@ -1376,7 +1329,7 @@ Newton operator, as the practical discrete injectivity certificate.
     across the iteration.
     The former characterizes the conditioning of the linearization at the
     discrete solution; the latter certifies that the discrete injectivity
-    hypothesis of Theorem~\ref{thm:newton-linearized-wp} held at every iterate
+    certificate of Theorem~\ref{thm:discrete-newton-linearization} held at every iterate
     the line search visited.
 
     \begin{table}[p]
@@ -1388,31 +1341,31 @@ Newton operator, as the practical discrete injectivity certificate.
         $\sigma_{\min}(A_{1,h}^\star)$ &
         $\min_k \sigma_{\min}(A_{1,h}^k)$ \\
         \hline
-        1 & 8 & 3 & 24 & $1.32\times 10^{-7}$ & $7.60\times 10^{-8}$ \\
-        1 & 8 & 4 & 2 & $4.36\times 10^{-8}$ & $3.74\times 10^{-8}$ \\
-        1 & 8 & 5 & 2 & $1.36\times 10^{-8}$ & $1.18\times 10^{-8}$ \\
-        1 & 8 & 6 & 2 & $3.92\times 10^{-9}$ & $3.49\times 10^{-9}$ \\
-        1 & 8 & 7 & 2 & $1.05\times 10^{-9}$ & $9.71\times 10^{-10}$ \\
-        1 & 8 & 8 & 1 & $2.58\times 10^{-10}$ & $2.58\times 10^{-10}$ \\
-        1 & 8 & 9 & 1 & $6.22\times 10^{-11}$ & $6.22\times 10^{-11}$ \\
-        2 & 8 & 1 & 20 & $8.91\times 10^{-8}$ & $7.60\times 10^{-8}$ \\
-        2 & 8 & 2 & 2 & $2.82\times 10^{-8}$ & $2.81\times 10^{-8}$ \\
-        2 & 8 & 3 & 2 & $8.83\times 10^{-9}$ & $8.82\times 10^{-9}$ \\
-        2 & 8 & 4 & 2 & $2.72\times 10^{-9}$ & $2.72\times 10^{-9}$ \\
-        2 & 8 & 5 & 2 & $8.03\times 10^{-10}$ & $8.03\times 10^{-10}$ \\
-        2 & 8 & 6 & 1 & $2.26\times 10^{-10}$ & $2.26\times 10^{-10}$ \\
-        2 & 8 & 7 & 1 & $6.06\times 10^{-11}$ & $6.06\times 10^{-11}$ \\
-        3 & 2 & 2 & 15 & $2.45\times 10^{-7}$ & $2.40\times 10^{-7}$ \\
-        3 & 2 & 3 & 2 & $8.54\times 10^{-8}$ & $8.54\times 10^{-8}$ \\
-        3 & 2 & 4 & 2 & $2.94\times 10^{-8}$ & $2.94\times 10^{-8}$ \\
-        3 & 2 & 5 & 2 & $9.95\times 10^{-9}$ & $9.95\times 10^{-9}$ \\
-        3 & 2 & 6 & 1 & $3.24\times 10^{-9}$ & $3.24\times 10^{-9}$ \\
-        3 & 2 & 7 & 1 & $9.95\times 10^{-10}$ & $9.95\times 10^{-10}$ \\
-        4 & 8 & 0 & 16 & $1.13\times 10^{-7}$ & $1.03\times 10^{-7}$ \\
-        4 & 8 & 1 & 2 & $3.84\times 10^{-8}$ & $3.83\times 10^{-8}$ \\
-        4 & 8 & 2 & 2 & $1.25\times 10^{-8}$ & $1.25\times 10^{-8}$ \\
-        4 & 8 & 3 & 2 & $3.84\times 10^{-9}$ & $3.84\times 10^{-9}$ \\
-        4 & 8 & 4 & 1 & $1.11\times 10^{-9}$ & $1.11\times 10^{-9}$ \\
+        1 & 8 & 3 & 13 & $7.41\times 10^{-8}$ & $2.82\times 10^{-8}$ \\
+        1 & 8 & 4 & 3 & $2.26\times 10^{-8}$ & $2.14\times 10^{-8}$ \\
+        1 & 8 & 5 & 3 & $7.00\times 10^{-9}$ & $6.50\times 10^{-9}$ \\
+        1 & 8 & 6 & 2 & $2.19\times 10^{-9}$ & $1.98\times 10^{-9}$ \\
+        1 & 8 & 7 & 2 & $6.87\times 10^{-10}$ & $6.11\times 10^{-10}$ \\
+        1 & 8 & 8 & 2 & $2.15\times 10^{-10}$ & $1.92\times 10^{-10}$ \\
+        1 & 8 & 9 & 1 & $5.99\times 10^{-11}$ & $5.99\times 10^{-11}$ \\
+        2 & 8 & 1 & 13 & $7.53\times 10^{-7}$ & $7.27\times 10^{-8}$ \\
+        2 & 8 & 2 & 3 & $2.25\times 10^{-7}$ & $1.68\times 10^{-7}$ \\
+        2 & 8 & 3 & 2 & $6.83\times 10^{-8}$ & $5.18\times 10^{-8}$ \\
+        2 & 8 & 4 & 2 & $2.09\times 10^{-8}$ & $1.61\times 10^{-8}$ \\
+        2 & 8 & 5 & 2 & $6.49\times 10^{-9}$ & $5.04\times 10^{-9}$ \\
+        2 & 8 & 6 & 1 & $1.95\times 10^{-9}$ & $1.57\times 10^{-9}$ \\
+        2 & 8 & 7 & 1 & $6.07\times 10^{-10}$ & $4.83\times 10^{-10}$ \\
+        3 & 2 & 2 & 12 & $2.13\times 10^{-6}$ & $2.02\times 10^{-7}$ \\
+        3 & 2 & 3 & 3 & $6.64\times 10^{-7}$ & $5.03\times 10^{-7}$ \\
+        3 & 2 & 4 & 3 & $2.00\times 10^{-7}$ & $1.59\times 10^{-7}$ \\
+        3 & 2 & 5 & 2 & $6.06\times 10^{-8}$ & $4.98\times 10^{-8}$ \\
+        3 & 2 & 6 & 2 & $1.87\times 10^{-8}$ & $1.57\times 10^{-8}$ \\
+        3 & 2 & 7 & 1 & $5.77\times 10^{-9}$ & $4.93\times 10^{-9}$ \\
+        4 & 8 & 0 & 12 & $5.05\times 10^{-7}$ & $6.03\times 10^{-8}$ \\
+        4 & 8 & 1 & 3 & $1.51\times 10^{-7}$ & $1.12\times 10^{-7}$ \\
+        4 & 8 & 2 & 2 & $4.57\times 10^{-8}$ & $3.52\times 10^{-8}$ \\
+        4 & 8 & 3 & 2 & $1.40\times 10^{-8}$ & $1.12\times 10^{-8}$ \\
+        4 & 8 & 4 & 1 & $4.38\times 10^{-9}$ & $3.49\times 10^{-9}$ \\
         \hline
     \end{tabular}
     \caption{
@@ -1420,12 +1373,12 @@ Newton operator, as the practical discrete injectivity certificate.
         the convergence study.
         The worst case across all Newton iterates ($\min_k$) certifies
         discrete invertibility at every iterate per
-        Theorem~\ref{thm:newton-linearized-wp}; the value at the converged
+        Theorem~\ref{thm:discrete-newton-linearization}; the value at the converged
         iterate ($\sigma_{\min}^\star$) characterizes the conditioning of the
         linearization at the solution.
         All 25 configurations exhibit $\sigma_{\min}^\star > 0$, empirically
-        certifying the injectivity hypothesis of
-        Theorem~\ref{thm:newton-linearized-wp} across the entire mesh-refinement
+        certifying the nonsingularity condition of
+        Theorem~\ref{thm:discrete-newton-linearization} across the entire mesh-refinement
         and polynomial-degree range examined.
     }
     \label{tab:sigma-min}
@@ -1433,20 +1386,20 @@ Newton operator, as the practical discrete injectivity certificate.
 
     Across all 25 configurations, $\sigma_{\min}^\star$ remains strictly
     positive and decreases under refinement at an empirically observed rate
-    $\sigma_{\min}^\star \sim h^{p_d}$ with $p_1 = 1.84$, $p_2 = 1.75$,
-    $p_3 = 1.58$, and $p_4 = 1.67$.
+    $\sigma_{\min}^\star \sim h^{p_d}$ with $p_1 = 1.70$, $p_2 = 1.71$,
+    $p_3 = 1.71$, and $p_4 = 1.71$.
     These fitted exponents summarize the observed scaling within the refinement
     windows shown in Figures~\ref{fig:d1}--\ref{fig:d4}; we do not characterize
     the asymptotic rate further.
     The Newton-iterate ratio $\min_k \sigma_{\min}^k / \sigma_{\min}^\star$
-    has median $1.0$ and minimum $0.58$ across the 25 configurations,
-    indicating that the line search did not visit iterates substantially closer
-    to degeneracy than the converged operator.
-    Together these observations empirically certify the injectivity hypothesis
-    of Theorem~\ref{thm:newton-linearized-wp} at every Newton iterate of every
+    has median $0.80$ and minimum $0.095$ across the 25 configurations.
+    The smallest ratio occurs on the coarsest $d=3$ solve, while every recorded
+    iterate remains above the floating-point threshold used in the computation.
+    Together these observations empirically certify the nonsingularity condition
+    of Theorem~\ref{thm:discrete-newton-linearization} at every Newton iterate of every
     solve in the convergence study, with $\sigma_{\min}^\star$ exceeding the
     floating-point floor by more than four orders of magnitude in the worst case
-    at $(d,N_0,r) = (2,8,7)$.
+    at $(d,N_0,r) = (1,8,9)$.
 
     \begin{figure}[h]
         \centering
@@ -1621,15 +1574,18 @@ Newton operator, as the practical discrete injectivity certificate.
     in Figure~\ref{fig:parameter-identification}.
     Relative to the baseline parameter values in Table~\ref{tbl:1}, the fitted
     scale factors are
-    $K^\star=0.730109985348$ and $\Pi^\star=0.712759853462$,
-    giving $K=43.8193$ and
-    $\Pi=1.9416\times 10^{-3}$~mol/s.
+    $K^\star=1.04995546728$ and $\Pi^\star=0.724807248759$,
+    giving $K=63.0157$ and
+    $\Pi=2.3817\times 10^{-3}$~mol/s.
+    The fitted $K^\star$ is close to the upper end of the bounded search
+    interval, so this calibration should be interpreted as a bounded-search
+    fitted point rather than as evidence of an interior optimum.
     At this point, the gas term in \eqref{eq:81} is
-    $0.066881858582$, the water term is $0.059718483641$, and the weighted
-    objective value is $0.728537069458$.
-    Thus, the maximum relative mismatch is about $6.69\%$ for gas and
-    $5.97\%$ for water across the three averaged experiments.
-    The signed gas residuals are $-6.69\%$, $+6.69\%$, and $+2.80\%$
+    $0.061327252182$, the water term is $0.102402577146$, and the weighted
+    objective value is $0.715675098970$.
+    Thus, the maximum relative mismatch is about $6.13\%$ for gas and
+    $10.24\%$ for water across the three averaged experiments.
+    The signed gas residuals are $-6.13\%$, $+6.13\%$, and $-1.12\%$
     as the pressure drop decreases, so the fitted model does not show a
     one-sided gas over-prediction.
     The simulated outlet gas flow-rates decrease somewhat linearly with
@@ -1667,242 +1623,145 @@ Newton operator, as the practical discrete injectivity certificate.
         so $\beta j/2^{i+1}\in\mathcal{Q}$ lies within $\epsilon$ of $X_0$.
     \end{proof}
 
-    \begin{lemma}[Trace at the outlet]
-        \label{lem:trace}
-        There exists a constant $C_{tr} > 0$ such that
-        \begin{equation}
-            \label{eq:82}
-            |u(1)| \le C_{tr} \|u\|_{H^1(0, 1)}
-            \quad u \in H^1(0, 1).
-        \end{equation}
-    \end{lemma}
-    \begin{proof}
-        For $u\in H^1(0,1)$,
-        \[
-            u(1)
-            = \int_0^1 u(x)\, dx + \int_0^1 x u^\prime(x)\, dx.
-        \]
-        The triangle inequality and Cauchy--Schwarz give
-        \[
-            |u(1)|
-            \le \|u\|_{L^2(0,1)}
-            + \frac{1}{\sqrt{3}}\|u^\prime\|_{L^2(0,1)}
-            \le \left(1+\frac{1}{\sqrt{3}}\right)\|u\|_{H^1(0,1)}.
-        \]
-    \end{proof}
-
-    \begin{lemma}[Hardy--Poincar\'{e} lower bound]
-        \label{lem:HP}
-        Let $a(y)>0$ a.e.\ on $(0,1)$ and assume
-        \[
-            H \coloneqq \int_{0}^1 \min\left\{
-                \int_0^y a(x)^{-1}\, dx,
-                \int_y^1 a(x)^{-1}\, dx
-            \right\}\, dy < \infty .
-        \]
-        Then, for any $u\in H_0^1(0,1)$,
-        \begin{equation}
-            \label{eq:92}
-            \int_0^1 a(y)|u^\prime(y)|^2 \, dy
-            \ge \frac{1}{H}\int_0^1 |u(y)|^2\, dy.
-        \end{equation}
-    \end{lemma}
-    \begin{proof}
-        Since $u(0)=u(1)=0$, Cauchy--Schwarz gives, for each $y\in[0,1]$,
-        \[
-            |u(y)|^2
-            \le \int_0^1 a(x)|u^\prime(x)|^2\,dx
-            \min\left\{
-                \int_0^y a(x)^{-1}\,dx,
-                \int_y^1 a(x)^{-1}\,dx
-            \right\}.
-        \]
-        Integrating over $y$ yields~\eqref{eq:92}.
-    \end{proof}
-
-    \begin{lemma}[Poincar\'{e} lower bound]
-        \label{lem:Poincare}
-        Let $a(y)>0$ a.e.\ on $(0,1)$ and define
-        \[
-            H_L \coloneqq \int_0^1 (1-x)a(x)^{-1}\,dx < \infty .
-        \]
-        Then, for any $u\in H^1(0,1)$ with $u(0)=0$,
-        \begin{equation}
-            \label{eq:93}
-            \int_0^1 a(y)|u^\prime(y)|^2\,dy
-            \ge \frac{1}{H_L}\int_0^1 |u(y)|^2\,dy.
-        \end{equation}
-    \end{lemma}
-    \begin{proof}
-        For each $y\in[0,1]$,
-        \[
-            |u(y)|^2
-            \le
-            \left(\int_0^y a(x)|u^\prime(x)|^2\,dx\right)
-            \left(\int_0^y a(x)^{-1}\,dx\right).
-        \]
-        Integrating in $y$ and exchanging order gives
-        \[
-            \|u\|_{L^2}^2
-            \le \int_0^1 a(x)|u^\prime(x)|^2
-            \left(\int_x^1\int_0^y a(z)^{-1}\,dz\,dy\right)dx
-            \le H_L\int_0^1 a(x)|u^\prime(x)|^2\,dx.
-        \]
-    \end{proof}
-
-    \begin{lemma}[Kernel of the constraint form]
-        \label{lem:ker-b}
-        If $q=(P,\Pi,V_P,V_\Pi,\Theta)\in Q$ satisfies
-        $b(q,\widehat w)=0$ for every $\widehat w\in W$, then
-        $P\in H_0^1(0,1)$, $\Pi\in H^1(0,1)$ with $\Pi(0)=0$,
-        $V_P=-P^\prime$, $V_\Pi=-\Pi^\prime$, and $\Theta=\Pi(1)$.
-    \end{lemma}
-    \begin{proof}
-        Testing with $(\widehat N^\mathrm{N},0)$ and then restricting to
-        $\widehat N^\mathrm{N}\in H_0^1(0,1)$ gives
-        $(P,(\widehat N^\mathrm{N})^\prime)=(V_P,\widehat N^\mathrm{N})$,
-        hence $P\in H^1(0,1)$ and $V_P=-P^\prime$ in distributions.
-        Integration by parts in the full identity then yields
-        $P(0)=P(1)=0$.
-
-        Testing with $(0,\widehat N^\mathrm{W})$ similarly gives
-        $\Pi\in H^1(0,1)$ and $V_\Pi=-\Pi^\prime$. Integration by parts leaves
-        \[
-            (\Pi(1)-\Theta)\widehat N^\mathrm{W}(1)
-            - \Pi(0)\widehat N^\mathrm{W}(0)=0
-            \quad \forall\,\widehat N^\mathrm{W}\in H^1(0,1),
-        \]
-        so $\Pi(0)=0$ and $\Theta=\Pi(1)$.
-    \end{proof}
-
-    \begin{lemma}[Continuity and inf-sup of the coupling forms]
-        \label{lem:b-coupling}
-        The form $b$ is continuous on $Q\times W$, and each $b_c$ is
-        continuous on $W\times Q$. Moreover,
-        \[
-            \inf_{\substack{w\in W\\w\ne0}}
-            \sup_{\substack{q\in Q\\q\ne0}}
-            \frac{b(q,w)}{\|q\|_Q\|w\|_W}\ge 1,
-            \qquad
-            \inf_{\substack{w\in W\\w\ne0}}
-            \sup_{\substack{\widehat q\in Q\\\widehat q\ne0}}
-            \frac{b_c(w,\widehat q)}{\|\widehat q\|_Q\|w\|_W}\ge 1 .
-        \]
-    \end{lemma}
-    \begin{proof}
-        Continuity of $b$ follows from the triangle and Cauchy--Schwarz
-        inequalities:
-        \[
-            |b(q,\widehat w)|
-            \le \sqrt{1+C_{tr}^2}\|q\|_Q\|\widehat w\|_W,
-        \]
-        where Lemma~\ref{lem:trace} controls the endpoint trace. Therefore
-        \[
-            |b_c(w,\widehat q)|
-            \le \left(\sqrt{1+C_{tr}^2}+|c|C_{tr}\right)
-            \|w\|_W\|\widehat q\|_Q .
-        \]
-
-        For $w=(N^\mathrm{N},N^\mathrm{W})\in W$, choose
-        \[
-            q(w)=\left(
-                (N^\mathrm{N})^\prime,
-                (N^\mathrm{W})^\prime,
-                -N^\mathrm{N},-N^\mathrm{W},
-                -N^\mathrm{W}(1)
-            \right).
-        \]
-        Then $b(q(w),w)=\|w\|_W^2+|N^\mathrm{W}(1)|^2
-        =\|q(w)\|_Q^2$, which gives the inf-sup bound for $b$.
-
-        For $b_c$, choose instead
-        \[
-            \widehat q_c(w)=\left(
-                (N^\mathrm{N})^\prime,
-                (N^\mathrm{W})^\prime,
-                -N^\mathrm{N},-N^\mathrm{W},
-                cN^\mathrm{N}(1)-N^\mathrm{W}(1)
-            \right).
-        \]
-        A direct substitution into~\eqref{eq:bc-form} gives
-        \[
-            b_c(w,\widehat q_c(w))
-            = \|w\|_W^2+\left(cN^\mathrm{N}(1)-N^\mathrm{W}(1)\right)^2
-            = \|\widehat q_c(w)\|_Q^2,
-        \]
-        and hence the stated inf-sup bound.
-    \end{proof}
-
     \begin{lemma}[Discrete coupling inf-sup]
         \label{lem:discrete-b-infsup}
-        For $W_h=\mathcal{H}_d^2$ and
-        $Q_h=\mathcal{X}_{d-1}^2\times\mathcal{X}_d^2\times\mathbb{R}$,
-        the inf-sup constructions in Lemma~\ref{lem:b-coupling} belong to
-        $Q_h$ whenever $w_h\in W_h$. Consequently the same lower bound holds
-        on $Q_h\times W_h$, uniformly in $h$.
+        For every $c\in\mathbb{R}$, the forms $b$ and $b_c$ satisfy
+        \[
+            \inf_{\substack{w_h\in W_h\\w_h\ne0}}
+            \sup_{\substack{q_h\in Q_h\\q_h\ne0}}
+            \frac{b(q_h,w_h)}{\|q_h\|_{Q_h}\|w_h\|_{W_h}}\ge 1,
+            \qquad
+            \inf_{\substack{w_h\in W_h\\w_h\ne0}}
+            \sup_{\substack{\widehat q_h\in Q_h\\\widehat q_h\ne0}}
+            \frac{b_c(w_h,\widehat q_h)}
+            {\|\widehat q_h\|_{Q_h}\|w_h\|_{W_h}}\ge 1 .
+        \]
     \end{lemma}
     \begin{proof}
-        If $w_h\in W_h$, then the derivatives
-        $(N_h^\mathrm{N})^\prime$ and $(N_h^\mathrm{W})^\prime$ lie in
-        $\mathcal{X}_{d-1}$, while $N_h^\mathrm{N}$ and $N_h^\mathrm{W}$
-        lie in $\mathcal{X}_d$. Thus the test functions used in
-        Lemma~\ref{lem:b-coupling} are admissible elements of $Q_h$.
+        For $w_h=(N_h^\mathrm{N},N_h^\mathrm{W})\in W_h$, choose
+        \[
+            q_h(w_h)=\left(
+                (N_h^\mathrm{N})^\prime,
+                (N_h^\mathrm{W})^\prime,
+                -N_h^\mathrm{N},-N_h^\mathrm{W},
+                -N_h^\mathrm{W}(1)
+            \right).
+        \]
+        Since derivatives of functions in $\mathcal{H}_d$ lie in
+        $\mathcal{X}_{d-1}$, this is an admissible element of $Q_h$.
+        Substitution gives
+        \[
+            b(q_h(w_h),w_h)
+            = \|w_h\|_{W_h}^2+|N_h^\mathrm{W}(1)|^2
+            = \|q_h(w_h)\|_{Q_h}^2,
+        \]
+        which yields the first bound.
+
+        For $b_c$, choose
+        \[
+            \widehat q_{c,h}(w_h)=\left(
+                (N_h^\mathrm{N})^\prime,
+                (N_h^\mathrm{W})^\prime,
+                -N_h^\mathrm{N},-N_h^\mathrm{W},
+                cN_h^\mathrm{N}(1)-N_h^\mathrm{W}(1)
+            \right).
+        \]
+        Then
+        \[
+            b_c(w_h,\widehat q_{c,h}(w_h))
+            = \|w_h\|_{W_h}^2
+            +\left(cN_h^\mathrm{N}(1)-N_h^\mathrm{W}(1)\right)^2
+            = \|\widehat q_{c,h}(w_h)\|_{Q_h}^2,
+        \]
+        and the second bound follows.
     \end{proof}
 
-    \begin{proof}[Proof of Theorem~\ref{thm:frozen-picard-wp}]
+    \begin{lemma}[Discrete kernel coercivity]
+        \label{lem:discrete-kernel-coercivity}
+        Let
+        \[
+            \mathcal{K}_h
+            \coloneqq \left\{q_h\in Q_h:
+            b(q_h,\widehat w_h)=0\quad\forall\,\widehat w_h\in W_h\right\}.
+        \]
+        For $c\in\mathbb{R}$, also let
+        \[
+            \mathcal{K}_{c,h}
+            \coloneqq \left\{\widehat q_h\in Q_h:
+            b_c(w_h,\widehat q_h)=0\quad\forall\,w_h\in W_h\right\}.
+        \]
+        If the frozen mobilities in~\eqref{eq:discrete-a0} are bounded below by
+        a positive constant, then $a_{0,h}$ is positive definite on
+        $\mathcal{K}_h$ and on $\mathcal{K}_{c,h}$.
+    \end{lemma}
+    \begin{proof}
+        The form $a_{0,h}$ is nonnegative on $\mathcal{K}_h$.
+        If $q_h=(P_h,\Pi_h,V_{P,h},V_{\Pi,h},\Theta_h)\in\mathcal{K}_h$
+        and $a_{0,h}(q_h,q_h)=0$, then $V_{P,h}=V_{\Pi,h}=0$ and
+        $P_h=0$ on $(0,\varphi)$.
+
+        With $V_{P,h}=0$, the gas constraint gives
+        $(P_h,(\widehat N_h^\mathrm{N})^\prime)=0$ for every
+        $\widehat N_h^\mathrm{N}\in\mathcal{H}_d$. Since every element of
+        $\mathcal{X}_{d-1}$ is the derivative of some function in
+        $\mathcal{H}_d$, choosing $(\widehat N_h^\mathrm{N})^\prime=P_h$
+        yields $P_h=0$ on $(0,1)$.
+
+        With $V_{\Pi,h}=0$, the water constraint gives
+        $(\Pi_h,(\widehat N_h^\mathrm{W})^\prime)
+        -\Theta_h\widehat N_h^\mathrm{W}(1)=0$ for every
+        $\widehat N_h^\mathrm{W}\in\mathcal{H}_d$. Testing with constants gives
+        $\Theta_h=0$, and then choosing
+        $(\widehat N_h^\mathrm{W})^\prime=\Pi_h$ gives $\Pi_h=0$.
+        Hence $q_h=0$.
+
+        The same argument applies to $\mathcal{K}_{c,h}$. The only extra term is
+        $c\widehat\Theta_h N_h^\mathrm{N}(1)$ in $b_c$, and the water equation
+        tested with constants still gives $\widehat\Theta_h=0$. The gas and
+        water tests then reduce to the same derivative identities as above.
+        Since both spaces are finite dimensional, nonnegativity plus these
+        nullspace properties gives positive definiteness.
+    \end{proof}
+
+    \begin{proof}[Proof of Theorem~\ref{thm:discrete-frozen-linearization}]
         The generalized saddle-point theorem
         \cite[Theorem~4.2.3]{BoffiBrezziFortin2013} requires continuity of
-        $a_0$, $b$, and $b_{\rho_0}$, inf-sup conditions on $b$ and
-        $b_{\rho_0}$, and coercivity of $a_0$ on $\ker b$. The first two
-        requirements follow from Lemma~\ref{lem:b-coupling} and the boundedness
-        of the frozen coefficient fields on the two-phase range.
-
-        It remains to check coercivity. By Lemma~\ref{lem:ker-b}, every
-        $q\in\ker b$ satisfies $V_P=-P^\prime$ with $P\in H_0^1(0,1)$ and
-        $V_\Pi=-\Pi^\prime$ with $\Pi(0)=0$ and $\Theta=\Pi(1)$. Since the
-        frozen mobilities are bounded below by some $\Lambda_{\min}>0$,
-        \[
-            a_0(q,q)
-            \ge K\Lambda_{\min}
-            \left(\|P^\prime\|_{L^2}^2+\|\Pi^\prime\|_{L^2}^2\right).
-        \]
-        Lemmas~\ref{lem:HP}, \ref{lem:Poincare}, and~\ref{lem:trace} bound
-        $\|P\|_{L^2}$, $\|\Pi\|_{L^2}$, and $|\Theta|$ by the same derivative
-        terms. Hence $a_0(q,q)\ge \alpha\|q\|_Q^2$ on $\ker b$ for some
-        $\alpha>0$. The abstract theorem then gives the unique solution and
-        stability estimate~\eqref{eq:linearized-stability}.
+        $a_{0,h}$, $b$, and $b_{\rho_0}$, inf-sup conditions on $b$ and
+        $b_{\rho_0}$, and coercivity of $a_{0,h}$ on the corresponding
+        constraint kernels.
+        Continuity is automatic in the finite-dimensional spaces once the frozen
+        coefficient fields are bounded. Lemma~\ref{lem:discrete-b-infsup}
+        gives the two inf-sup conditions, and
+        Lemma~\ref{lem:discrete-kernel-coercivity} gives kernel coercivity.
+        The theorem then gives unique solvability and the stability
+        estimate~\eqref{eq:discrete-linearized-stability}.
     \end{proof}
 
-    \begin{proof}[Proof of Theorem~\ref{thm:newton-linearized-wp}]
-        We apply the same generalized saddle-point theorem, with $a_0$ replaced
-        by $a_1^{\bar q}$. The two coupling inf-sup conditions are unchanged.
-        The form $a_1^{\bar q}$ is continuous because $a_0$ is continuous and
-        $\mathcal{K}_{\bar q}$ is bounded by Cauchy--Schwarz using the assumed
-        $L^\infty$ bounds on $\bar V_P,\bar V_\Pi$ and the bounded derivatives
-        of $\Lambda_\text{G}^\mathrm{N}$, $\Lambda^\mathrm{W}$, and $\rho$.
-
-        On $\ker b$, the operator induced by $a_0$ is an isomorphism by the
-        coercivity just proved. The perturbation induced by
-        $\mathcal{K}_{\bar q}$ is compact: by Lemma~\ref{lem:ker-b}, elements
-        of $\ker b$ are controlled in $H^1$ through $P$ and $\Pi$, while
-        $\mathcal{K}_{\bar q}$ depends on the compactly embedded quantities
-        $\delta P,\delta\Pi\in L^2(0,1)$ and the compact trace
-        $\delta\Theta=\delta\Pi(1)$. Thus $a_1^{\bar q}$ induces a Fredholm
-        operator of index zero on $\ker b$. The injectivity hypothesis
-        \eqref{eq:newton-injectivity} makes this operator bijective, so the
-        bounded inverse theorem supplies the required kernel inf-sup constant.
-        The generalized saddle-point theorem then gives the stated solvability
-        and stability estimate.
+    \begin{proof}[Proof of Theorem~\ref{thm:discrete-newton-linearization}]
+        The Newton step is a square finite-dimensional linear system. Such a
+        system is uniquely solvable for every residual if and only if its
+        homogeneous system has only the zero solution. This is equivalent to all
+        singular values of the assembled matrix being positive, and therefore
+        to~\eqref{eq:discrete-newton-certificate}. The reciprocal of the
+        smallest singular value gives the standard finite-dimensional inverse
+        bound in the assembled norm.
     \end{proof}
 
-    \begin{proof}[Proof of Corollary~\ref{cor:newton-local-convergence}]
-        Theorem~\ref{thm:newton-linearized-wp} gives an invertible derivative
-        at the discrete solution. Together with the assumed twice continuous
-        differentiability and local second-derivative bounds, the
-        Brezzi--Rappaz--Raviart theorem~\cite{BrezziRappazRaviart1980}, or the
-        equivalent finite-dimensional Newton--Kantorovich theorem, gives a
-        neighborhood in which Newton's method is well defined and converges
-        quadratically.
+    \begin{proof}[Proof of Corollary~\ref{cor:discrete-newton-local-convergence}]
+        Theorem~\ref{thm:discrete-newton-linearization} gives an invertible
+        derivative at the discrete solution. The finite-dimensional
+        Newton--Kantorovich theorem then gives the stated local quadratic
+        convergence.
     \end{proof}
+
+    \paragraph{Continuous analogue.}
+    One can also formulate a frozen continuous generalized saddle-point problem
+    in natural $L^2$ and $H^1$ spaces and prove an analogous Picard
+    linearization result under sufficient trace, Poincar\'e, boundedness, and
+    positive-mobility assumptions, using the same generalized saddle-point
+    framework~\cite{Nicolaides1982,BernardiCanutoMaday1988,BoffiBrezziFortin2013}.
+    That continuous statement is not used as the numerical nondegeneracy
+    certificate here; the computations are certified by the assembled discrete
+    singular-value check in Theorem~\ref{thm:discrete-newton-linearization}.
 
 \end{document}

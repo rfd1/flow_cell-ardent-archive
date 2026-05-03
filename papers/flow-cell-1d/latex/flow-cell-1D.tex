@@ -311,7 +311,7 @@
     We will assume that, at each $\left(x, y\right) \in \widetilde{\Omega}$,
     \begin{equation}
         \label{eq:gas-mixture}
-        p_\text{G} > p_\text{G}^\text{W}.
+        p_\text{G} > p_\text{G}^\text{w}.
     \end{equation}
     This implies that $0 < c_\mathrm{G}^\mathrm{w} < 1$,
     or that
@@ -443,7 +443,7 @@
         {\Lambda^\mathrm{W}\left(\sigma\right)}
         \, d\sigma,  \quad 0 < s < 1,
     \]
-    where $\Lambda^\mathrm{W}\left(s\right) \coloneqq P_\mathrm{G}^\mathrm{W}\lambda_\mathrm{G}\left(s\right) + \nu \lambda_\mathrm{L}\left(s\right)$,
+    where $\Lambda^\mathrm{W}\left(s\right) \coloneqq P_\text{G}^\text{w}\lambda_\mathrm{G}\left(s\right) + \nu \lambda_\mathrm{L}\left(s\right)$,
     to formulate 
     the problem in terms of a complementary pressure
     \[
@@ -475,11 +475,14 @@
     where $\Lambda_\text{G}^\mathrm{N}\left(P,\Pi\right)
     \coloneqq
     \left(P - P_\text{G}^\text{w}\right)\lambda_\text{G}\left(\Psi\left(\Pi-P\right)\right)$
+    and we use the composed shorthand
+    $\Lambda^\mathrm{W}\left(P,\Pi\right)
+    \coloneqq \Lambda^\mathrm{W}\left(\Psi\left(\Pi-P\right)\right)$
     and $\vect{N}^\mathrm{N}$ represents the molar flow rate of nitrogen.
     Here $\mathbf{1}_{\{Y \le \varphi\}}$ is the indicator function
     that is equal to 1 if $Y \le \varphi$ and 0 otherwise.
     Note that the assumption~\eqref{eq:gas-mixture} 
-    can be restated as $P > P_\mathrm{G}^\mathrm{W}$,
+    can be restated as $P > P_\text{G}^\text{w}$,
     which implies that $\Lambda_\mathrm{G}^\mathrm{N} > 0$
     if $ 0 < \Psi\left(\Pi - P\right) < 1$.
     The water balance Equation~\eqref{eq:7} becomes
@@ -487,7 +490,7 @@
         \label{eq:21}
         \begin{align}
             \nabla \cdot \vect{N}^\text{W} =& 0, \\
-            \vect{N}^\text{W} =&  -\Lambda^\text{W}\left(\Psi\left(\Pi - P\right)\right)\mat{K}\nabla \Pi,
+            \vect{N}^\text{W} =&  -\Lambda^\mathrm{W}\left(P,\Pi\right)\mat{K}\nabla \Pi,
         \end{align}
     \end{subequations}
     for each $\left(X, Y\right) \in \Omega$,
@@ -504,19 +507,18 @@
             \Pi\left(X, 0\right) =& P_\text{in}, & P\left(X, 0\right) =& P_\text{in}, &\text{on }&\Gamma_\mathrm{in},\label{eq:23a}\\
             P\left(X, 1\right) =& P_\text{out}, & 
             \vect{N}^\text{W}\left(X, 1\right)\cdot\vect{n} =&
-            \rho\left(\Theta\right)\vect{N}^\mathrm{N}\cdot\vect{n},&\text{on }&\Gamma_\mathrm{out},\label{eq:23b}
+            \rho\left(\Pi\left(X,1\right)\right)\vect{N}^\mathrm{N}\cdot\vect{n},&\text{on }&\Gamma_\mathrm{out},\label{eq:23b}
         \end{align}
     \end{subequations}
-    where $\Theta \coloneqq \Pi\left(X,1\right)$ is the outlet boundary value,
-    and $\rho$ is defined by
+    where $\rho$ is defined pointwise on admissible outlet traces by
     \[
-        \rho\left(\Theta\right)
+        \rho\left(\vartheta\right)
         =
             \frac{
-                \Lambda^\mathrm{W}\left(\Psi\left(\Theta - P_\text{out}\right)\right)
+                \Lambda^\mathrm{W}\left(\Psi\left(\vartheta - P_\text{out}\right)\right)
                 }
                 {
-                \Lambda_\text{G}^\mathrm{N}\left(P_\text{out},\Theta\right)    
+                \Lambda_\text{G}^\mathrm{N}\left(P_\text{out},\vartheta\right)
                 }.
     \]
 
@@ -534,21 +536,14 @@
         (the set of $2^{i}+1$ equally-spaced points in $[0, \beta]$),
         define $\mathcal{Q} \coloneqq \bigcup_{m=0}^\infty \mathcal{Q}_m$,
         and let $\vect{n}_X$ be the unit vector in the $X$-direction.
-        Assume that the mathematical problem defined by
+        Assume that, with $K_{yy}$ and all other data fixed, the
+        mathematical problem defined by
         Equations~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22},
-        and~\eqref{eqs:23} admits a unique solution with
+        and~\eqref{eqs:23} admits a unique solution for every
+        horizontal permeability coefficient $K_{xx}>0$, with
         $P,\Pi\in C^1\left(\overline{\Omega}\right)$ and
         $\vect{N}^\mathrm{N}, \vect{N}^\mathrm{W}
         \in C^1\left(\Omega\right)^2 \cap C\left(\overline{\Omega}\right)^2$.
-        Assume also that, for every $i\ge0$ and
-        $j=0,\ldots,2^i-1$, the corresponding rectangular problem
-        on
-        $\left(\beta j/2^i,\beta\left(j+1\right)/2^i\right)
-        \times\left(0,1\right)$ has a unique solution with the same
-        regularity when
-        the original inlet and outlet conditions are imposed on
-        $Y=0$ and $Y=1$ and homogeneous normal-flux conditions are
-        imposed on the vertical sides.
         Then, for each non-negative integer $i$,
         \begin{equation}
             \label{eq:26}
@@ -576,6 +571,15 @@
         By the induction hypothesis, the restriction of the solution
         to $\Omega_{i,j}$ satisfies homogeneous normal-flux conditions
         on both vertical sides of the slab.
+        The rectangular problem on this slab is unique. Indeed, if
+        $L_{i,j}=b_{i,j}-a_{i,j}$ and
+        $\xi=\beta\left(X-a_{i,j}\right)/L_{i,j}$, then pulling a
+        slab solution back to $(0,\beta)\times(0,1)$ and scaling the
+        horizontal flux component by $\beta/L_{i,j}$ gives the same
+        rectangular problem with
+        $K_{xx}$ replaced by $\left(\beta/L_{i,j}\right)^2K_{xx}$.
+        The assumed uniqueness for every positive $K_{xx}$ therefore
+        gives uniqueness on $\Omega_{i,j}$.
         Define the slab reflection
         \begin{equation}
             \label{eq:27}
@@ -607,7 +611,7 @@
         the reflected fields solve the same rectangular problem on
         $\Omega_{i,j}$ with the same inlet, outlet, and lateral
         boundary conditions.
-        The dyadic-slab uniqueness assumption therefore implies
+        The slab uniqueness just obtained therefore implies
         $\vect{N}^{\alpha}=\widehat{\vect{N}}^{\alpha,(i,j)}$
         on $\Omega_{i,j}$.
         At the midpoint
@@ -630,6 +634,11 @@
     \end{proof}
 
     Consequently, under the assumptions of Lemma~\ref{lem:symmetry},
+    the diagonal structure of $\mat{K}$, the positivity of $K_{xx}$, and the
+    positivity of $\Lambda_\text{G}^\mathrm{N}$ and $\Lambda^\mathrm{W}$ in the
+    two-phase regime imply from the constitutive laws that
+    $\partial_X P=\partial_X\Pi=0$. The vertical flux components are therefore
+    also independent of $X$, and
     Equations~\eqref{eq:20} and~\eqref{eq:21} can be expressed as
     \begin{subequations}
         \label{eqs:33}
@@ -644,7 +653,7 @@
         \label{eqs:34}
         \begin{align}
             \frac{d N_y^\mathrm{W}}{d Y} =& 0, \label{eq:34a}\\
-            N_y^\mathrm{W} =& K_\text{yy}\Lambda^\mathrm{W}\left(P,\Pi\right) V_{\Pi,y},
+            N_y^\mathrm{W} =& K_{yy}\Lambda^\mathrm{W}\left(P,\Pi\right) V_{\Pi,y},
             \label{eq:34b} \\
             V_{\Pi,y}=& - \frac{d \Pi}{d Y}, \label{eq:34c}
         \end{align}
@@ -876,7 +885,10 @@ Fix a reference state
 $\bar q_h=(\bar P_h,\bar\Pi_h,\bar V_{P,h},\bar V_{\Pi,h},\bar\Theta_h)\in Q_h$
 whose saturation $\bar s_h=\Psi(\bar\Pi_h-\bar P_h)$ satisfies
 $s_\star\le \bar s_h\le 1-s_\star$ a.e.\ on $(0,1)$ for some
-$s_\star\in(0,1/2)$, and set $\rho_0\coloneqq\rho(\bar\Theta_h)$.
+$s_\star\in(0,1/2)$. Assume also that the outlet trace is admissible, with
+$\bar s_{\Theta,h}\coloneqq\Psi(\bar\Theta_h-P_\text{out})$ satisfying
+$s_\star\le \bar s_{\Theta,h}\le 1-s_\star$, and set
+$\rho_0\coloneqq\rho(\bar\Theta_h)$.
 The frozen leading form on $Q_h$ is
 \begin{equation}
     \label{eq:discrete-a0}
@@ -905,8 +917,9 @@ $L_h$ on $Q_h$ and $R_h$ on $W_h$, find $(q_h,w_h)\in Q_h\times W_h$ such that
 
 \begin{theorem}[Discrete frozen linearization]
     \label{thm:discrete-frozen-linearization}
-    Let $\bar q_h \in Q_h$ satisfy the two-phase bound above, and assume
-    $K>0$ and that there exists $p_\star>0$ such that
+    Let $\bar q_h \in Q_h$ satisfy the two-phase and outlet-admissibility
+    bounds above, and assume $K>0$, $P_\text{out}>P_\text{G}^\text{w}$, and
+    that there exists $p_\star>0$ such that
     $\bar P_h-P_\text{G}^\text{w}\ge p_\star$ a.e.\ on $(0,1)$.
     Define $a_{0,h}$ and $b_{\rho_0}$ as in~\eqref{eq:discrete-a0}
     and~\eqref{eq:bc-form}. Then for every pair of linear functionals
@@ -935,10 +948,13 @@ $\delta q_h=(\delta P_h,\delta\Pi_h,\delta V_{P,h},\delta V_{\Pi,h},\delta\Theta
     \coloneqq
     D\Lambda^{\mathrm{W}}(\bar P_h,\bar\Pi_h)[\delta P_h,\delta\Pi_h],
 \]
+where $D$ denotes the derivative of the composed coefficient maps
+$(P,\Pi)\mapsto\Lambda_\text{G}^{\mathrm{N}}(P,\Pi)$ and
+$(P,\Pi)\mapsto\Lambda^\mathrm{W}(P,\Pi)$,
 and set
 \begin{equation}
     \label{eq:discrete-newton-coefficient-form}
-    \mathcal{K}_{\bar q_h}\left(\delta q_h,\widehat q_h\right)
+    \mathcal{K}_{\bar q_h,\bar w_h}\left(\delta q_h,\widehat q_h\right)
     \coloneqq
     \left(KD\Lambda_\text{G}^{\mathrm{N},0}[\delta q_h]\,\bar V_{P,h},\widehat V_{P,h}\right)
     + \left(KD\Lambda^{\mathrm{W},0}[\delta q_h]\,\bar V_{\Pi,h},\widehat V_{\Pi,h}\right)
@@ -946,19 +962,60 @@ and set
 \end{equation}
 The Newton leading form is
 \[
-    a_{1,h}^{\bar q_h}\left(\delta q_h,\widehat q_h\right)
+    a_{1,h}^{\bar q_h,\bar w_h}\left(\delta q_h,\widehat q_h\right)
     \coloneqq a_{0,h}\left(\delta q_h,\widehat q_h\right)
-    + \mathcal{K}_{\bar q_h}\left(\delta q_h,\widehat q_h\right).
+    + \mathcal{K}_{\bar q_h,\bar w_h}\left(\delta q_h,\widehat q_h\right).
+\]
+At the same reference pair, the derivative of the first equation with respect
+to the flux variable is the frozen coupling
+$b_{\rho_0}(\delta w_h,\widehat q_h)
+=b_{\rho(\bar\Theta_h)}(\delta w_h,\widehat q_h)$. Hence, for residual
+functionals $\mathcal R_Q\in Q_h^\prime$ and
+$\mathcal R_W\in W_h^\prime$, the Newton correction has the block form
+\begin{subequations}
+    \label{eqs:discrete-newton-step}
+    \begin{align}
+        a_{1,h}^{\bar q_h,\bar w_h}(\delta q_h,\widehat q_h)
+        + b_{\rho_0}(\delta w_h,\widehat q_h)
+        =& \mathcal R_Q(\widehat q_h),
+        &\forall\,\widehat q_h\in Q_h,
+        \label{eq:discrete-newton-step-a}\\
+        b(\delta q_h,\widehat w_h)
+        =& \mathcal R_W(\widehat w_h),
+        &\forall\,\widehat w_h\in W_h.
+        \label{eq:discrete-newton-step-b}
+    \end{align}
+\end{subequations}
+Equivalently, after bases are chosen, the assembled Newton matrix has the
+block structure
+\begin{equation}
+    \label{eq:discrete-newton-block-matrix}
+    A_{1,h}(\bar q_h,\bar w_h)
+    =
+    \begin{pmatrix}
+        A_{QQ}^{\bar q_h,\bar w_h} & B_{\rho_0}\\
+        B & 0
+    \end{pmatrix},
+\end{equation}
+where
+\[
+    \begin{aligned}
+        \langle A_{QQ}^{\bar q_h,\bar w_h}\delta q_h,\widehat q_h\rangle
+        &= a_{1,h}^{\bar q_h,\bar w_h}(\delta q_h,\widehat q_h),\\
+        \langle B_{\rho_0}\delta w_h,\widehat q_h\rangle
+        &= b_{\rho_0}(\delta w_h,\widehat q_h),\\
+        \langle B\delta q_h,\widehat w_h\rangle
+        &= b(\delta q_h,\widehat w_h).
+    \end{aligned}
 \]
 
 \begin{theorem}[Discrete Newton linearization]
     \label{thm:discrete-newton-linearization}
-    Let $A_{1,h}(\bar q_h,\bar w_h)$ denote the assembled matrix for the
-    Newton linearization of~\eqref{eqs:standard-form} at
-    $(\bar q_h,\bar w_h)$, using $a_{1,h}^{\bar q_h}$ in the first block
-    and the constraint block $b$ in the second. The Newton step is uniquely
-    solvable if and only if the homogeneous assembled system has only the
-    zero solution, equivalently
+    Let $A_{1,h}(\bar q_h,\bar w_h)$ denote the assembled matrix
+    in~\eqref{eq:discrete-newton-block-matrix} for the Newton linearization
+    of~\eqref{eqs:standard-form} at $(\bar q_h,\bar w_h)$. The Newton step
+    is uniquely solvable if and only if the homogeneous assembled system has
+    only the zero solution, equivalently
     \begin{equation}
         \label{eq:discrete-newton-certificate}
         \sigma_{\min}\left(A_{1,h}(\bar q_h,\bar w_h)\right) > 0 .
@@ -976,13 +1033,18 @@ convergence study.
 
 \begin{corollary}[Discrete local Newton convergence]
     \label{cor:discrete-newton-local-convergence}
-    Let $(q_h^\star,w_h^\star)$ be a discrete solution in the two-phase regime.
+    Let $(q_h^\star,w_h^\star)$ be an interior admissible discrete solution in
+    the two-phase regime, including an admissible outlet trace for $\rho$.
     If
     $\sigma_{\min}\left(A_{1,h}(q_h^\star,w_h^\star)\right)>0$
-    and the nonlinear residual is twice continuously differentiable in a
-    neighborhood of $(q_h^\star,w_h^\star)$, then the finite-dimensional
-    Newton--Kantorovich theorem gives a neighborhood on which Newton's method
-    is well defined and converges quadratically.
+    and the finite-dimensional nonlinear residual assembled for Newton's
+    method is twice continuously differentiable in an admissible neighborhood
+    of $(q_h^\star,w_h^\star)$, then there is a smaller neighborhood of
+    $(q_h^\star,w_h^\star)$ such that Newton iterates starting in that
+    neighborhood are well defined, remain in the admissible neighborhood, and
+    converge quadratically to $(q_h^\star,w_h^\star)$. For tabulated
+    constitutive surrogates, this statement applies on neighborhoods that do
+    not cross clipping breakpoints or other nonsmooth surrogate endpoints.
 \end{corollary}
 
     Using the converged numerical solution
@@ -1096,14 +1158,22 @@ convergence study.
     Instead, for the fixed constitutive parameters used in a solve, we
     precompute the strictly increasing map $\Phi$ on a dense saturation grid
     $s\in\left[s_{\min},1\right]$, store the tabulated pairs
-    $\left(\Phi\left(s_j\right), s_j\right)$, and use the resulting inverse table
-    as a monotone surrogate for $\Psi$ on
-    $\left[\Phi\left(s_{\min}\right),0\right]$.
-    During assembly, $\Psi\left(z\right)$ is evaluated by monotone interpolation
-    in this precomputed table, so no additional nonlinear scalar solve is
-    required inside Newton's method. Once $s=\Psi\left(z\right)$ is recovered,
-    the derivative needed in the Jacobian is obtained from the inverse-function
-    identity
+    $\left(\Phi\left(s_j\right), s_j\right)$, and construct a certified
+    monotone $C^2$ inverse spline on
+    $\left[\Phi\left(s_{\min}\right),0\right]$. For the full-gradient
+    Kirchhoff map, the spline is cubic in a smooth increasing logarithmic
+    coordinate of $z$; this spreads the near-floor part of the inverse map
+    without losing $C^2$ regularity in $z$ away from the clipping endpoints.
+    Before any nonlinear solve is launched, the code checks this spline on
+    every interval: the coordinate derivative must be nonnegative, the
+    recovered saturation must stay in $\left[s_{\min},1\right]$, and the value,
+    first derivative, and second derivative in the spline coordinate must agree
+    across interior knots to the prescribed tolerance. If this certificate
+    fails, the run aborts before simulation. During assembly, $\Psi\left(z\right)$
+    is evaluated from this certified smooth surrogate, so no additional
+    nonlinear scalar solve is required inside Newton's method. The Jacobian
+    uses the derivative of the same spline surrogate. For the exact inverse
+    map, the corresponding derivative is given by the inverse-function identity
     \[
         \Psi^\prime\left(z\right)
         = \frac{1}{\Phi^\prime\left(\Psi\left(z\right)\right)}
@@ -1867,17 +1937,72 @@ convergence study.
     \end{proof}
 
     \begin{proof}[Proof of Theorem~\ref{thm:discrete-frozen-linearization}]
-        The generalized saddle-point theorem
-        \cite[Theorem~4.2.3]{BoffiBrezziFortin2013} requires continuity of
-        $a_{0,h}$, $b$, and $b_{\rho_0}$, inf-sup conditions on $b$ and
-        $b_{\rho_0}$, and coercivity of $a_{0,h}$ on the corresponding
-        constraint kernels.
-        Continuity is automatic in the finite-dimensional spaces once the frozen
-        coefficient fields are bounded. Lemma~\ref{lem:discrete-b-infsup}
-        gives the two inf-sup conditions, and
-        Lemma~\ref{lem:discrete-kernel-coercivity} gives kernel coercivity.
-        The theorem then gives unique solvability and the stability
-        estimate~\eqref{eq:discrete-linearized-stability}.
+        The two-phase bound, $K>0$, and the lower bound on
+        $\bar P_h-P_\text{G}^\text{w}$ imply that the frozen coefficient fields
+        in $a_{0,h}$ are bounded and bounded below by positive constants.
+        Hence the forms are continuous and the weighted velocity terms in
+        $a_{0,h}$ are positive definite.
+
+        Consider the homogeneous version of~\eqref{eqs:discrete-linearized}.
+        The second equation gives $q_h\in\mathcal{K}_h$. Write
+        \[
+            q_h=(P_h,\Pi_h,V_{P,h},V_{\Pi,h},\Theta_h).
+        \]
+        The gas component
+        \[
+            \widehat q_h^P
+            \coloneqq (P_h,0,V_{P,h},0,0)
+        \]
+        belongs to $\mathcal{K}_{\rho_0,h}$, because $q_h\in\mathcal{K}_h$
+        gives the gas constraint and all water and trace terms vanish.
+        Testing the first homogeneous equation with $\widehat q_h^P$ gives
+        \[
+            \int_0^\varphi P_h^2\,dy
+            + \left(K\Lambda_\text{G}^\mathrm{N}(\bar P_h,\bar\Pi_h)
+            V_{P,h},V_{P,h}\right)=0 .
+        \]
+        Positivity of the frozen gas weight gives $V_{P,h}=0$ and
+        $P_h=0$ on $(0,\varphi)$. Since $q_h\in\mathcal{K}_h$, the gas
+        constraint then yields $P_h=0$ on $(0,1)$ as in the proof of
+        Lemma~\ref{lem:discrete-kernel-coercivity}.
+
+        It remains to eliminate the water block. Because
+        $\mathcal{H}_d\subset\mathcal{X}_d$ and the $L^2$ inner product is
+        nondegenerate on $\mathcal{H}_d$, there exists
+        $G_{\Theta,h}\in\mathcal{H}_d\subset\mathcal{X}_d$ such that
+        \[
+            (G_{\Theta,h},N_h^\mathrm{N})
+            =\rho_0\Theta_hN_h^\mathrm{N}(1)
+            \qquad\forall\,N_h^\mathrm{N}\in\mathcal{H}_d .
+        \]
+        Hence
+        \[
+            \widehat q_h^W
+            \coloneqq (0,\Pi_h,G_{\Theta,h},V_{\Pi,h},\Theta_h)
+        \]
+        lies in $\mathcal{K}_{\rho_0,h}$: the chosen lift cancels the
+        asymmetric gas trace term, while the water constraint is the one
+        already satisfied by $q_h\in\mathcal{K}_h$. Testing with
+        $\widehat q_h^W$ gives
+        \[
+            \left(K\Lambda^\mathrm{W}(\bar P_h,\bar\Pi_h)
+            V_{\Pi,h},V_{\Pi,h}\right)=0 .
+        \]
+        Positivity of the frozen water weight gives $V_{\Pi,h}=0$. The water
+        constraint for $q_h\in\mathcal{K}_h$ then gives $\Theta_h=0$ by
+        testing with constants, and then $\Pi_h=0$ by testing with
+        $(\widehat N_h^\mathrm{W})^\prime=\Pi_h$. Thus $q_h=0$.
+
+        The first equation now reduces to
+        $b_{\rho_0}(w_h,\widehat q_h)=0$ for all
+        $\widehat q_h\in Q_h$, and the $b_{\rho_0}$ inf-sup condition from
+        Lemma~\ref{lem:discrete-b-infsup} gives $w_h=0$.
+
+        The frozen block operator is a square linear map between
+        $Q_h\times W_h$ and its dual. Since its homogeneous kernel is trivial,
+        finite-dimensional linear algebra gives bijectivity for every
+        $(L_h,R_h)$. The inverse is bounded in the chosen finite-dimensional
+        norms, yielding~\eqref{eq:discrete-linearized-stability}.
     \end{proof}
 
     \begin{proof}[Proof of Theorem~\ref{thm:discrete-newton-linearization}]
@@ -1892,9 +2017,12 @@ convergence study.
 
     \begin{proof}[Proof of Corollary~\ref{cor:discrete-newton-local-convergence}]
         Theorem~\ref{thm:discrete-newton-linearization} gives an invertible
-        derivative at the discrete solution. The finite-dimensional
-        Newton--Kantorovich theorem then gives the stated local quadratic
-        convergence.
+        derivative at the discrete solution. On the admissible neighborhood,
+        the assumed $C^2$ residual has locally Lipschitz derivative. The
+        finite-dimensional Newton--Kantorovich theorem therefore gives a
+        smaller neighborhood of the solution on which Newton's method is well
+        defined for every initial guess in that neighborhood and converges
+        quadratically.
     \end{proof}
 
     \paragraph{Continuous analogue.}

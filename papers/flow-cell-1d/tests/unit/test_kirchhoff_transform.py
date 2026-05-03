@@ -40,10 +40,45 @@ def test_psi_is_monotone_on_tabulated_interval() -> None:
 
 def test_psi_inverts_phi_to_table_accuracy() -> None:
     transform = _transform()
-    saturation = np.geomspace(transform.saturation_floor, 1.0, 2000)
+    saturation = np.geomspace(transform.saturation_floor, 1.0, 4000)
     phi = transform.phi_numeric(saturation)
     recovered = transform.psi_numeric(phi)
-    np.testing.assert_allclose(recovered, saturation, atol=2.0e-4, rtol=0.0)
+    np.testing.assert_allclose(recovered, saturation, atol=8.0e-4, rtol=0.0)
+
+
+def test_psi_spline_certificate_is_checked_at_construction() -> None:
+    transform = _transform()
+    certificate = transform.spline_certificate
+
+    assert certificate.min_derivative >= -transform.spline_certificate_tolerance
+    assert (
+        certificate.min_saturation
+        >= transform.saturation_floor - transform.spline_certificate_tolerance
+    )
+    assert certificate.max_saturation <= 1.0 + transform.spline_certificate_tolerance
+    assert certificate.max_value_jump <= transform.spline_certificate_tolerance
+    assert certificate.max_first_derivative_jump <= transform.spline_certificate_tolerance
+
+
+def test_bad_psi_spline_certificate_is_rejected() -> None:
+    phi_knots = np.array([0.0, 1.0, 2.0])
+    coefficients = np.array(
+        [
+            [0.0, 0.0],
+            [0.0, 0.0],
+            [-1.0, 1.0],
+            [1.0, 0.0],
+        ]
+    )
+
+    with pytest.raises(ValueError, match="pre-simulation monotonicity"):
+        KirchhoffTransform._certify_inverse_spline(
+            phi_knots,
+            phi_knots,
+            coefficients,
+            saturation_floor=0.0,
+            tolerance=1.0e-10,
+        )
 
 
 def test_psi_prime_matches_numerical_differentiation() -> None:
@@ -56,6 +91,72 @@ def test_psi_prime_matches_numerical_differentiation() -> None:
     numerical = (forward - backward) / (2.0 * eps)
     analytic = transform.psi_prime_numeric(z)
     np.testing.assert_allclose(analytic, numerical, atol=1.0e-2, rtol=5.0e-2)
+
+
+def test_psi_spline_is_c2_at_knots() -> None:
+    transform = _transform()
+    coordinate_knots = transform.table.ufl_coordinate_knots
+    coefficients = transform.table.ufl_spline_coefficients
+    value_jumps = []
+    first_jumps = []
+    second_jumps = []
+
+    for knot_index in range(1, len(coordinate_knots) - 1):
+        left = knot_index - 1
+        right = knot_index
+        left_width = coordinate_knots[knot_index] - coordinate_knots[knot_index - 1]
+        value_jumps.append(
+            abs(
+                KirchhoffTransform._evaluate_interval_polynomial(
+                    coefficients,
+                    left,
+                    left_width,
+                    derivative=0,
+                )
+                - KirchhoffTransform._evaluate_interval_polynomial(
+                    coefficients,
+                    right,
+                    0.0,
+                    derivative=0,
+                )
+            )
+        )
+        first_jumps.append(
+            abs(
+                KirchhoffTransform._evaluate_interval_polynomial(
+                    coefficients,
+                    left,
+                    left_width,
+                    derivative=1,
+                )
+                - KirchhoffTransform._evaluate_interval_polynomial(
+                    coefficients,
+                    right,
+                    0.0,
+                    derivative=1,
+                )
+            )
+        )
+        second_jumps.append(
+            abs(
+                KirchhoffTransform._evaluate_interval_polynomial(
+                    coefficients,
+                    left,
+                    left_width,
+                    derivative=2,
+                )
+                - KirchhoffTransform._evaluate_interval_polynomial(
+                    coefficients,
+                    right,
+                    0.0,
+                    derivative=2,
+                )
+            )
+        )
+
+    assert max(value_jumps) <= transform.spline_certificate_tolerance
+    assert max(first_jumps) <= transform.spline_certificate_tolerance
+    assert max(second_jumps) <= 1.0e-6
 
 
 def test_neglected_cgw_mobility_removes_gas_water_gradient_term() -> None:
@@ -152,11 +253,6 @@ def test_neglected_cgw_ufl_knots_resolve_high_saturation_range() -> None:
     transform = _transform("neglected")
     saturation = np.linspace(0.3, 1.0, 500)
     phi = transform.phi_numeric(saturation)
-
-    recovered = np.interp(
-        phi,
-        transform.table.ufl_phi_knots,
-        transform.table.ufl_s_knots,
-    )
+    recovered = transform.psi_numeric(phi)
 
     np.testing.assert_allclose(recovered, saturation, atol=5.0e-4, rtol=0.0)

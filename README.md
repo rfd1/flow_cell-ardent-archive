@@ -36,6 +36,27 @@ Common Commands
 - `make latex-flow-cell-2d`: compatibility target for the 2D/memo manuscript.
 - `make docs`: build the Sphinx site into `artifacts/docs/html`.
 
+1D Numerical Manuscript Artifacts
+---------------------------------
+
+The current 1D manuscript lives at `papers/flow-cell-1d/latex/flow-cell-1D.tex`.
+The manuscript-facing numerical workflow is:
+
+```bash
+cd papers/flow-cell-1d
+FORCE=1 ./scripts/run_flow_cell_1d_manuscript_artifacts.sh
+make verify-artifacts
+make latex
+```
+
+`run_flow_cell_1d_manuscript_artifacts.sh` regenerates the rational
+gas-mobility convergence ladders and Figures 2--9, the sigma-min summary and
+trace CSVs used by Table 2, the staged VGM-tail diagnostic used by Appendix A,
+the rational gas-mobility profile and parameter-identification artifacts, and
+the compiled PDF. For faster audits, `make verify-artifacts` is non-solving: it
+checks that the current TeX, CSVs, generated figures, inline numerical values,
+and PDF agree with the artifact contracts.
+
 Artifact Policy
 ---------------
 

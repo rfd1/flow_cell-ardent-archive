@@ -110,12 +110,98 @@ def test_parameter_fit_source_is_compared_to_inline_values(tmp_path) -> None:
         encoding="utf-8",
     )
     tex = r"""
-    $K^\star=0.767916693882$ and $\Pi^\star=0.713415360447$,
+    $K^\star=0.767916693882$ and $\mathcal{Q}_0^\star=0.713415360447$,
     At this point, the gas term in \eqref{eq:81} is
     $0.066915356420$, the water term is $0.047451873366$, and the weighted
     objective value is $0.716605437568$.
     """
 
     results = module._check_parameter_fit_sources(tex, simulation_dir)
+
+    assert [result.status for result in results] == ["PASS"]
+
+
+def test_gas_profile_table_is_compared_to_profile_csv(tmp_path) -> None:
+    module = _load_module()
+    simulation_dir = tmp_path / "sim"
+    compare_dir = simulation_dir / "compare_to_flow_cell"
+    compare_dir.mkdir(parents=True)
+    (compare_dir / "fit-profile-rational-lambda-g-b-relative-w10-final.csv").write_text(
+        "\n".join(
+            [
+                "lambda_g_b,final_k_yy_scale,final_pi_scale,gas_term,water_term,objective,convergence_gate_status",
+                "0.25,0.7680972652267805,0.713414920254786,0.0669153463759176,0.0477437089896635,0.7168971727488405,pass",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    tex = r"""
+    \begin{tabular}{rrrrrrc}
+    0.25 & 0.7681 & 0.7134 & 0.0669 & 0.0477 & 0.7169 & pass \\
+    \end{tabular}
+    \label{tab:gas-profile}
+    """
+
+    results = module._check_gas_profile_table(tex, simulation_dir)
+
+    assert [result.status for result in results] == ["PASS"]
+
+
+def test_vgm_tail_table_is_compared_to_staged_csv(tmp_path) -> None:
+    module = _load_module()
+    simulation_dir = tmp_path / "sim"
+    simulation_dir.mkdir()
+    (simulation_dir / "output-flowcell-phi=0.10-k=1-unstructured-rmax=6-gas=vgm-tail.csv").write_text(
+        "\n".join(
+            [
+                "refinement,P,Pi,Vp,Vpi,Ug,dUg,Ul,dUl,E_Ugbot",
+                "3,4,4,8,4,16,4,32,8,16",
+                "4,2,2,4,2,8,2,16,4,8",
+                "5,1,1,2,1,4,1,8,2,4",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    tex = r"""
+    \begin{tabular}{rrrrrrrrr}
+    1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+    \end{tabular}
+    \label{tab:vgm-tail-diagnostic}
+    """
+
+    results = module._check_vgm_tail_table(tex, simulation_dir)
+
+    assert [result.status for result in results] == ["PASS"]
+
+
+def test_convergence_smoke_checks_saturation_outlets_and_sigma(tmp_path) -> None:
+    module = _load_module()
+    simulation_dir = tmp_path / "sim"
+    simulation_dir.mkdir()
+    for name in module._expected_convergence_csvs():
+        (simulation_dir / name).write_text(
+            "\n".join(
+                [
+                    "s_min,s_max,s_out,ug_out,ul_out",
+                    "0.1,0.9,0.5,2.0,3.0",
+                ]
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+    (simulation_dir / "sigma-min-summary-flowcell-phi=0.10-N=8-label=test.csv").write_text(
+        "\n".join(
+            [
+                "d,N,r,min_k_sigma_min,sigma_min_star,run_label",
+                "1,8,3,1e-9,2e-9,test",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    results = module._check_convergence_smoke(simulation_dir, "test")
 
     assert [result.status for result in results] == ["PASS"]

@@ -8,6 +8,7 @@
 # Useful controls:
 #   FORCE=1 ./scripts/run_flow_cell_1d_manuscript_artifacts.sh
 #   RUN_CONVERGENCE=0 ./scripts/run_flow_cell_1d_manuscript_artifacts.sh
+#   RUN_VGM_TAIL=0 ./scripts/run_flow_cell_1d_manuscript_artifacts.sh
 #   RUN_PARAMID=0 ./scripts/run_flow_cell_1d_manuscript_artifacts.sh
 #   RUN_LATEX=0 ./scripts/run_flow_cell_1d_manuscript_artifacts.sh
 #   RUN_VERIFY=0 ./scripts/run_flow_cell_1d_manuscript_artifacts.sh
@@ -26,6 +27,7 @@ export PYTHONPATH="$PROJECT_ROOT/src${PYTHONPATH:+:$PYTHONPATH}"
 
 FORCE="${FORCE:-0}"
 RUN_CONVERGENCE="${RUN_CONVERGENCE:-1}"
+RUN_VGM_TAIL="${RUN_VGM_TAIL:-1}"
 RUN_PARAMID="${RUN_PARAMID:-1}"
 RUN_LATEX="${RUN_LATEX:-1}"
 RUN_VERIFY="${RUN_VERIFY:-1}"
@@ -147,6 +149,52 @@ for N_value, sigma_rows in sorted(sigma_rows_by_N.items()):
         label=sigma_label,
     )
     print(f"[manuscript-artifacts] wrote {summary_path}", flush=True)
+PY
+fi
+
+if [[ "$RUN_VGM_TAIL" = "1" ]]; then
+    remove_if_force \
+        "$SIM_DIR/output-flowcell-phi=0.10-k=1-unstructured-rmax=6-gas=vgm-tail.csv"
+
+    python3 - <<'PY'
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+import sys
+
+
+project_root = Path.cwd()
+
+
+def load_script_module(name: str, relative_path: str):
+    path = project_root / relative_path
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Could not import {path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+run = load_script_module("run_flow_cell_1d_convergence_vgm_tail", "scripts/run_flow_cell_1d_convergence.py")
+print(
+    "[manuscript-artifacts] VGM-tail staged diagnostic "
+    "d=1 N=8 rmin=3 rmax=6",
+    flush=True,
+)
+output_path, _sigma_rows = run.write_convergence_csv(
+    N=8,
+    k=1,
+    varphi=0.10,
+    refinement_min=3,
+    refinement_max=6,
+    formulation="kirchhoff",
+    gas_mobility="vgm-tail",
+    cgw_gradient_model="full",
+)
+print(f"[manuscript-artifacts] wrote {output_path}", flush=True)
 PY
 fi
 

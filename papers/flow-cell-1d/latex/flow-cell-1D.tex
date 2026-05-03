@@ -81,12 +81,12 @@
     a mesh refinement analysis in an
     experimentally-relevant parameter regime shows stable low-order
     self-convergence.
-    With experimental data, the permeability of the
-    porous medium and the permeance through the membrane
-    are identified by minimizing a dimensional relative-error objective
+    With experimental data, an effective spacer conductance
+    and membrane flow scale are fit by minimizing a dimensional
+    relative-error objective
     in the simulated outlet flow-rates.
-    The difference between simulation and experiment
-    at the optimal parameter values is quite small.
+    The calibrated model matches the three averaged experimental
+    conditions to within single-digit relative errors.
     As a result, we conclude that the numerical
     approach can provide a quantitative tool 
     for simulating liquid-swept membrane
@@ -108,7 +108,7 @@
     two-phase flow through a channel filled with a fibrous-porous spacer.
 
     The goal of this work is to 
-    develop and validate
+    develop and calibrate
     a quantitative description of two-phase flow
     through porous media in the permeate
     channel of such a device.
@@ -144,13 +144,12 @@
     a mesh-refinement analysis and observe stable low-order
     self-convergence.
     We then use the experiments
-    to identify the relative permeability
-    of flow through the spacer as well as the 
-    permeance of gas through the membrane.
-    Simulations performed with optimal
-    parameter values observe good agreement
-    with experimental data, providing
-    validity in its description of two-phase flow.
+    to fit an effective spacer conductance
+    and gas-transfer scale for the membrane.
+    Simulations performed with the fitted
+    parameter values show good agreement
+    with the averaged experimental data, supporting
+    comparison and calibration of this two-phase flow model.
     We conclude with a discussion of the implications of this work
     and future directions.
 
@@ -461,6 +460,10 @@
         \end{cases}
     \]
     so that $s = \Psi\left(\Pi - P\right)$.
+    If the endpoint limit $\Phi(0)$ is not finite for a particular
+    constitutive choice, this inverse statement is understood on a compact
+    admissible saturation interval, as in the clipped numerical surrogate used
+    in Section~\ref{sec:numerical}.
     The two-dimensional strong form of the nitrogen balance becomes
     \begin{subequations}
         \label{eq:20}
@@ -543,7 +546,10 @@
         horizontal permeability coefficient $K_{xx}>0$, with
         $P,\Pi\in C^1\left(\overline{\Omega}\right)$ and
         $\vect{N}^\mathrm{N}, \vect{N}^\mathrm{W}
-        \in C^1\left(\Omega\right)^2 \cap C\left(\overline{\Omega}\right)^2$.
+        \in C\left(\overline{\Omega}\right)^2$, with the fluxes
+        $C^1$ on the two open strips $0<Y<\varphi$ and $\varphi<Y<1$,
+        continuous normal traces across $Y=\varphi$, and the balances holding
+        there classically and on $\Omega$ in the weak-divergence sense.
         Then, for each non-negative integer $i$,
         \begin{equation}
             \label{eq:26}
@@ -659,8 +665,8 @@
         \end{align}
     \end{subequations}
     respectively.
-    Equations~\eqref{eqs:33} and~\eqref{eqs:34} with
-    boundary conditions~\eqref{eqs:23}
+    Under the assumptions of Lemma~\ref{lem:symmetry}, Equations~\eqref{eqs:33}
+    and~\eqref{eqs:34} with boundary conditions~\eqref{eqs:23}
     are independent of $X$ and thus entail only a one-dimensional problem.
     While this dramatically reduces the computational
     cost of the numerical simulations, it also provides
@@ -675,6 +681,8 @@
     $\mathcal{V}_\text{G}$ and $\mathcal{V}_\text{L}$ by
     $\pi p_\mathrm{F}\ell_x\ell_y$, can be expressed
     in terms of $N_y^\mathrm{N}$ and $N_y^\mathrm{W}$ as
+    follows. With the one-dimensional orientation used here, positive
+    $N_y^\alpha(1)$ denotes outflow through $Y=1$.
     \begin{equation}
         \label{eq:35}
         \frac{\mathcal{V}_\text{G}}{\pi p_\mathrm{F}\ell_x\ell_y}
@@ -802,6 +810,9 @@
     \]
     and the scalar trace variable $\Theta$ represents the outlet value of
     $\Pi$ in weak form.
+    Indeed, when the strong trace exists, the integration-by-parts identity in
+    the water constraint and arbitrary endpoint test values give
+    $\Theta=\Pi(1)$.
     The balance and constitutive equations become
     \begin{subequations}
         \label{eqs:36}
@@ -1087,6 +1098,8 @@ convergence study.
     described above.
     The numerical experiments were performed
     using the parameters depicted in the table below.
+    Here $K_{yy}$ is the one-dimensional coefficient denoted $K$ in
+    Section~\ref{sec:variational-form}.
 
     \begin{table}
         \centering
@@ -1316,17 +1329,17 @@ convergence study.
     orders suggested by the discrete spaces
     $Q_h = \mathcal{X}_{d-1}^2 \times \mathcal{X}_d^2 \times \mathbb{R}$
     and $W_h = \mathcal{H}_d^2$.
-    Let $\Pi_d: L^2\left(0, 1\right) \to \mathcal{X}_d$ be the 
+    Let $\mathcal{P}_d: L^2\left(0, 1\right) \to \mathcal{X}_d$ be the
     $L^2$-orthogonal projection,
     \[
-        \int_0^1 \left(v - \Pi_d v\right) \widehat{v}_h \, dy = 0,
+        \int_0^1 \left(v - \mathcal{P}_d v\right) \widehat{v}_h \, dy = 0,
         \quad \forall \widehat{v}_h \in \mathcal{X}_d,
     \]
     for any $v\in L^2\left(0, 1\right)$.
     Standard approximation theory yields
     \begin{equation}
         \label{eq:75}
-        \|v - \Pi_d v\|_{L^2}
+        \|v - \mathcal{P}_d v\|_{L^2}
         \le C h^{d+1} \|v\|_{H^{d+1}},
     \end{equation}
     for some constant $C$ independent of $h$ and $v$.
@@ -1336,10 +1349,10 @@ convergence study.
     then
     \[
         \inf_{\hat{q}_h^\star \in Q_h} \|q^k - \hat{q}_h^\star\|_Q
-        \le \|P^k - \Pi_{d-1} P^k\|_{L^2}
-        + \|\Pi^k - \Pi_{d-1} \Pi^k\|_{L^2}
-        + \|V_P^k - \Pi_d V_P^k\|_{L^2}
-        + \|V_\Pi^k - \Pi_d V_\Pi^k\|_{L^2},
+        \le \|P^k - \mathcal{P}_{d-1} P^k\|_{L^2}
+        + \|\Pi^k - \mathcal{P}_{d-1} \Pi^k\|_{L^2}
+        + \|V_P^k - \mathcal{P}_d V_P^k\|_{L^2}
+        + \|V_\Pi^k - \mathcal{P}_d V_\Pi^k\|_{L^2},
     \]
     and therefore
     \[
@@ -1403,9 +1416,9 @@ convergence study.
 
     For $d=2$, the reported slopes are low-order but consistently positive on
     all plotted fields except $\left(N^\mathrm{W}\right)^\prime$.
-    In particular, $P$ and $\Pi$ decay at about $2.02$ and $2.23$, $V_P$ and
-    $V_\Pi$ at about $1.71$ and $1.64$, $N^\mathrm{N}$ at about $5.10$,
-    $N^\mathrm{W}$ at about $4.56$, and the inlet nitrogen-flux error at
+    In particular, $P$ and $\Pi$ decay at about $1.48$ and $1.49$, $V_P$ and
+    $V_\Pi$ at about $1.39$ and $1.29$, $N^\mathrm{N}$ at about $1.91$,
+    $N^\mathrm{W}$ at about $1.10$, and the inlet nitrogen-flux error at
     about $1.92$.
     The liquid-gradient estimate is again negative, about $-0.99$.
 
@@ -1413,9 +1426,9 @@ convergence study.
     show that several estimates have low $R^2$, wide confidence intervals, or
     unstable adjacent-step rates.
     The selected $d=3$ ladder uses $N_0=2$ and $r=2,\ldots,8$; it gives
-    slopes about $1.86$ for $P$, $2.14$ for $\Pi$, $1.58$ for $V_P$,
-    $1.51$ for $V_\Pi$, $6.70$ for $N^\mathrm{N}$, $5.74$ for
-    $N^\mathrm{W}$, $3.22$ for $\left(N^\mathrm{N}\right)^\prime$,
+    slopes about $1.09$ for $P$, $1.08$ for $\Pi$, $1.13$ for $V_P$,
+    $1.03$ for $V_\Pi$, $2.46$ for $N^\mathrm{N}$, $1.20$ for
+    $N^\mathrm{W}$, $1.18$ for $\left(N^\mathrm{N}\right)^\prime$,
     $-1.04$ for $\left(N^\mathrm{W}\right)^\prime$, and $2.70$ for
     $N^\mathrm{N}(0)$.
     The selected $d=4$ ladder uses $N_0=8$ and $r=0,\ldots,5$; the
@@ -1442,9 +1455,10 @@ convergence study.
     converged iterate, and $\min_k \sigma_{\min}(A_{1,h}^k)$, the worst case
     across the iteration.
     The former characterizes the conditioning of the linearization at the
-    discrete solution; the latter certifies that the discrete injectivity
-    certificate of Theorem~\ref{thm:discrete-newton-linearization} held at every iterate
-    the line search visited.
+    discrete solution; the latter checks that the discrete injectivity
+    condition of Theorem~\ref{thm:discrete-newton-linearization} held, within
+    the assembled floating-point diagnostics, at every iterate the line search
+    visited.
 
     \begin{table}[p]
     \centering
@@ -1485,15 +1499,15 @@ convergence study.
     \caption{
         Smallest singular value of the assembled Newton linearization across
         the convergence study.
-        The worst case across all Newton iterates ($\min_k$) certifies
-        discrete invertibility at every iterate per
+        The worst case across all Newton iterates ($\min_k$) checks
+        discrete invertibility at every recorded assembled iterate per
         Theorem~\ref{thm:discrete-newton-linearization}; the value at the converged
         iterate ($\sigma_{\min}^\star$) characterizes the conditioning of the
         linearization at the solution.
         All 25 configurations exhibit $\sigma_{\min}^\star > 0$, empirically
-        certifying the nonsingularity condition of
-        Theorem~\ref{thm:discrete-newton-linearization} across the entire mesh-refinement
-        and polynomial-degree range examined.
+        verifying the finite-dimensional nonsingularity condition of
+        Theorem~\ref{thm:discrete-newton-linearization} for the assembled matrices
+        and floating-point threshold examined.
     }
     \label{tab:sigma-min}
     \end{table}
@@ -1509,11 +1523,12 @@ convergence study.
     has median $1.00$ and minimum $0.622$ across the 25 configurations.
     The smallest ratio occurs on the coarsest $d=1$ solve, while every recorded
     iterate remains above the floating-point threshold used in the computation.
-    Together these observations empirically certify the nonsingularity condition
-    of Theorem~\ref{thm:discrete-newton-linearization} at every Newton iterate of every
-    solve in the convergence study, with $\sigma_{\min}^\star$ exceeding the
-    floating-point floor by more than five orders of magnitude in the worst case
-    at $(d,N_0,r) = (1,8,9)$.
+    Together these observations empirically verify the finite-dimensional
+    nonsingularity condition of Theorem~\ref{thm:discrete-newton-linearization}
+    at every recorded Newton iterate of every solve in the convergence study,
+    relative to the stated floating-point threshold, with
+    $\sigma_{\min}^\star$ exceeding the floating-point floor by more than five
+    orders of magnitude in the worst case at $(d,N_0,r) = (1,8,9)$.
 
     \begin{figure}[h]
         \centering
@@ -1556,8 +1571,8 @@ convergence study.
     simulations is the ability of the numerical 
     solution to conserve mass.
     Since $N_h^\mathrm{N}, N_h^\mathrm{W} \in \mathcal{H}_d$,
-    each quantity is continuous between each element,
-    and therefore mass conservation is guaranteed.
+    normal flux continuity is built into the approximation, and the balance
+    equations enforce conservation in the discrete weak sense.
     However, $N^\mathrm{N}\left(0\right)$ is not necessarily
     zero in the numerical solution
     since the transformed inlet conditions $P=P_\text{in}$ and $\Pi=P_\text{in}$
@@ -1594,42 +1609,65 @@ convergence study.
     The dimensional unknowns are $h$,
     the thickness of the channel;
     $k_{yy}$, the $yy$-component of the permeability tensor;
-    and $\pi$, the permeance of $N_\mathrm{2}$ through the membrane.
-    This thickness of the channel $h$ is not known exactly
-    because the gas on the feed-side,
-    which is present at a much higher pressure,
+    and $\pi$, the permeance of $\mathrm{N}_2$ through the membrane.
+    The thickness $h$ is not known exactly
+    because the feed-side gas,
+    which is present at much higher pressure,
     compresses the spacer.
     The permeability of the spacer, $k_{yy}$,
     is not known accurately.
     The permeance of the membrane material, $\pi$,
-    is challenging to measure independently due
-    to the fact that liquid water is flowing
-    through the permeate-side of the membrane.
-    For simplicity and limitations in experimental resources,
-    we assume that $m$, $r$, and the liquid continuation threshold in
-    \eqref{eqs:72} are known. The rational gas-mobility parameter
-    $\lambda_{\text{G},b}$ is profiled over a small prescribed grid, and for
-    each candidate value we fit only $K$ and $\Pi$ in \eqref{eq:81}.
+    is challenging to measure independently because liquid water is flowing
+    through the permeate side of the membrane.
+    Since $K$ depends on the combination $h k_{yy}/\pi$, the fit below should
+    be interpreted as identifying an effective through-channel conductance
+    relative to the membrane permeance, not as an independent measurement of
+    $k_{yy}$ alone. With only three fitted operating conditions, we keep the
+    van Genuchten--Mualem parameters $m$ and $r$ from Gostick et
+    al.~\cite{Gostick2006b} and keep the liquid continuation threshold in
+    \eqref{eqs:72} fixed. The rational gas-mobility parameter
+    $\lambda_{\text{G},b}$ is profiled over the prescribed grid reported in
+    Appendix~\ref{app:gas-mobility-selection}; for each candidate value we fit
+    only $K$ and the membrane flow scale $\mathcal{Q}_\pi$ in \eqref{eq:81}.
+
+    The raw data file contains three replicate measurements at each of
+    $P_w=63.5$, $42$, and $21.75$~psig with $P_\mathrm{F}=147$~psig.
+    The calibration uses the average of each triplicate group, so the index
+    $i=1,2,3$ below denotes an averaged operating condition rather than an
+    individual replicate. A fourth single measurement at $P_w=6$~psig is not
+    used in this calibration. Gas and water molar flow rates are computed from
+    recorded collection volumes and elapsed times; the gas conversion in the
+    repository uses the ideal-gas molar density at 298~K and atmospheric
+    pressure, and the water conversion uses $18.02$~g/mol and a density of
+    $1$~g/mL. \textbf{[Author query: add flow-rate instrumentation and
+    accuracy, pressure instrumentation and accuracy, run temperature, whether
+    the gas flow is reported on a dry or humid basis, and whether water
+    evaporation was corrected.]}
 
     In terms of dimensionless parameters, the unknowns
     $h$, $k_{yy}$, and $\pi$
     are encapsulated in $K_{yy}=: K$ through its definition.
-    To convert the outlet flowrates measured experimentally
-    in units of mol/s, $\widetilde{Q}_\alpha$ for each phase $\alpha=\text{L, g}$,
-    to dimensionless units, they must be divided by
-    $\Pi\coloneqq \pi p_\mathrm{F}\ell_\text{x}\ell_\text{y}$,
-    which represents the flow of gas in mol/s that would go through
-    the membrane if the permeate pressure was 0 and $\varphi = 1$.
-    For each experiment $i$, the corresponding dimensionless model outputs are
+    To convert the outlet flow rates measured experimentally
+    in units of mol/s, $\widetilde{Q}_\alpha$ for each phase
+    $\alpha=\mathrm{G},\mathrm{L}$,
+    to dimensionless units, they must be divided by the dimensional membrane
+    flow scale
     \[
-        Q_\text{g}^\mathrm{mod}\left(K, i\right)
+        \mathcal{Q}_\pi \coloneqq \pi p_\mathrm{F}\ell_\mathrm{x}\ell_\mathrm{y}.
+    \]
+    This scale represents the flow of $\mathrm{N}_2$ in mol/s that would go
+    through the membrane if the permeate pressure was 0 and $\varphi = 1$.
+    For each averaged condition $i$, the corresponding dimensionless model
+    outputs are
+    \[
+        Q_\mathrm{G}^\mathrm{mod}\left(K, i\right)
         \coloneqq
         \frac{P_\text{out}}{P_\text{out} - P_\text{G}^\text{w}}
         N^\mathrm{N}\left(1\right)\left(K, i\right),
     \]
     and
     \[
-        Q_\text{L}^\mathrm{mod}\left(K, i\right)
+        Q_\mathrm{L}^\mathrm{mod}\left(K, i\right)
         \coloneqq
         N^\mathrm{W}\left(1\right)\left(K, i\right)
         - \frac{P_\text{G}^\text{w}}{P_\text{out} - P_\text{G}^\text{w}}
@@ -1637,39 +1675,41 @@ convergence study.
     \]
     The corresponding dimensional model predictions are
     \[
-        \widehat{Q}_\alpha\left(K,\Pi,i\right)
+        \widehat{Q}_\alpha\left(K,\mathcal{Q}_\pi,i\right)
         =
-        \Pi Q_\alpha^\mathrm{mod}\left(K,i\right),
-        \qquad \alpha\in\{\text{L},\text{g}\}.
+        \mathcal{Q}_\pi Q_\alpha^\mathrm{mod}\left(K,i\right),
+        \qquad \alpha\in\{\mathrm{G},\mathrm{L}\}.
     \]
-    In this way, $\Pi$ and $K$ are determined through the argument of
+    In this way, $\mathcal{Q}_\pi$ and $K$ are determined through the argument of
     \begin{equation}
         \label{eq:81}
-        \min_{K, \Pi} \left\{
+        \min_{K, \mathcal{Q}_\pi} \left\{
             \max_{i=1, \ldots, 3}
             \frac{
                 \left|
-                    \widetilde{Q}_\text{L}\left(i\right)
-                    - \widehat{Q}_\text{L}\left(K,\Pi,i\right)
+                    \widetilde{Q}_\mathrm{L}\left(i\right)
+                    - \widehat{Q}_\mathrm{L}\left(K,\mathcal{Q}_\pi,i\right)
                 \right|
             }{
-                \left|\widetilde{Q}_\text{L}\left(i\right)\right|
+                \left|\widetilde{Q}_\mathrm{L}\left(i\right)\right|
             }
             + 10 \max_{i=1, \ldots, 3}
             \frac{
                 \left|
-                    \widetilde{Q}_\text{g}\left(i\right)
-                    - \widehat{Q}_\text{g}\left(K,\Pi,i\right)
+                    \widetilde{Q}_\mathrm{G}\left(i\right)
+                    - \widehat{Q}_\mathrm{G}\left(K,\mathcal{Q}_\pi,i\right)
                 \right|
             }{
-                \left|\widetilde{Q}_\text{g}\left(i\right)\right|
+                \left|\widetilde{Q}_\mathrm{G}\left(i\right)\right|
             }
         \right\}.
     \end{equation}
     Here, the index $i$ runs over the total number of averaged experiments.
-    This dimensional relative-error objective weights the maximum gas relative
-    residual by a factor of 10 and the maximum water relative residual by a
-    factor of 1.
+    This dimensional relative-error objective uses the maximum relative error
+    rather than a least-squares residual so that no single operating condition
+    dominates the calibration. The factor 10 is a user-selected weighting that
+    emphasizes matching the $\mathrm{N}_2$ outlet flow; the unweighted maximum
+    relative residuals are reported below so that the weighting is explicit.
 
     \begin{figure}[h]
         \centering
@@ -1686,14 +1726,14 @@ convergence study.
     \end{figure}
 
     The experimental outlet flowrates are compared to the simulated
-    outlet flow rates at the fitted point $\left(K, \Pi\right)$
+    outlet flow rates at the fitted point $\left(K, \mathcal{Q}_0\right)$
     in Figure~\ref{fig:parameter-identification}.
     Relative to the baseline parameter values in Table~\ref{tbl:1}, the fitted
     scale factors at the selected $\lambda_{\text{G},b}=0.25$ are
-    $K^\star=0.767916693882$ and $\Pi^\star=0.713415360447$,
+    $K^\star=0.767916693882$ and $\mathcal{Q}_0^\star=0.713415360447$,
     giving $K=46.0884$ and
-    $\Pi=1.9434\times 10^{-3}$~mol/s.
-    The fitted $\Pi^\star$ is close to the lower end of the bounded search
+    $\mathcal{Q}_0=1.9434\times 10^{-3}$~mol/s.
+    The fitted $\mathcal{Q}_0^\star$ is close to the lower end of the bounded search
     interval, so this calibration should be interpreted as a bounded-search
     fitted point rather than as evidence of an interior optimum.
     At this point, the gas term in \eqref{eq:81} is
@@ -1753,7 +1793,7 @@ convergence study.
     rather than acting as a harmless endpoint regularization.
 
     Table~\ref{tab:gas-profile} gives the rational-law profile. For each
-    $\lambda_{\text{G},b}$, $K$ and $\Pi$ were refit using \eqref{eq:81}; the
+    $\lambda_{\text{G},b}$, $K$ and $\mathcal{Q}_0$ were refit using \eqref{eq:81}; the
     staged convergence gate used $N_0=8$, $d=1$, $\varphi=0.10$, and
     $r=3,\ldots,5$. The selected value is $\lambda_{\text{G},b}=0.25$, which
     has the lowest objective among the passing candidates. The expanded
@@ -1765,7 +1805,7 @@ convergence study.
     \scriptsize
     \begin{tabular}{rrrrrrc}
         \hline
-        $\lambda_{\text{G},b}$ & $K^\star$ & $\Pi^\star$ &
+        $\lambda_{\text{G},b}$ & $K^\star$ & $\mathcal{Q}_0^\star$ &
         gas term & water term & objective & gate \\
         \hline
         -0.5 & 0.8721 & 0.7166 & 0.0652 & 0.2231 & 0.8753 & fail \\

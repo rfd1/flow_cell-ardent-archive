@@ -93,7 +93,10 @@ PARAMETER_FIT_BASENAMES = (
     "fit-results-rel-w10-bounded-refit.csv",
 )
 PARAMETER_FIGURE = compare_figure_name(PARAMETER_RESULTS_CSV)
+RATIONAL_PROFILE_CSV = Path("compare_to_flow_cell/fit-profile-rational-lambda-g-b-relative-w10-final.csv")
+VGM_TAIL_DIAGNOSTIC_CSV = Path("output-flowcell-phi=0.10-k=1-unstructured-rmax=6-gas=vgm-tail.csv")
 STATIC_GRAPHICS = frozenset({"flow-cell-sketch.png"})
+VGM_TAIL_FIELDS = ("P", "Pi", "Vp", "Vpi", "Ug", "dUg", "Ul", "dUl", "E_Ugbot")
 
 
 def _load_module(module_name: str, path: Path) -> ModuleType:
@@ -581,7 +584,7 @@ def _compare_regenerated_figures(generated_dir: Path, figure_dir: Path) -> list[
 
 FIT_VALUE_PATTERNS = {
     "k_yy_scale": re.compile(r"K\^\\star=([0-9.eE+-]+)"),
-    "pi_scale": re.compile(r"\\Pi\^\\star=([0-9.eE+-]+)"),
+    "pi_scale": re.compile(r"(?:\\Pi\^\\star|\\mathcal\{Q\}_0\^\\star)=([0-9.eE+-]+)"),
     "gas_term": re.compile(r"gas term in\s+\\eqref\{eq:81\}\s+is\s+\$([0-9.eE+-]+)\$", re.DOTALL),
     "water_term": re.compile(r"water term is\s+\$([0-9.eE+-]+)\$", re.DOTALL),
     "objective": re.compile(r"objective value is\s+\$([0-9.eE+-]+)\$", re.DOTALL),
@@ -670,6 +673,195 @@ def _check_parameter_fit_sources(tex: str, simulation_dir: Path) -> list[CheckRe
     return results
 
 
+def _extract_table_block(tex: str, label: str) -> str | None:
+    label_token = rf"\label{{{label}}}"
+    label_index = tex.find(label_token)
+    if label_index < 0:
+        return None
+    begin = tex.rfind(r"\begin{tabular}", 0, label_index)
+    end = tex.find(r"\end{tabular}", begin)
+    if begin < 0 or end < 0:
+        return None
+    return tex[begin:end]
+
+
+GAS_PROFILE_ROW_RE = re.compile(
+    r"^\s*(?P<lambda>[+-]?\d+(?:\.\d+)?)\s*&\s*"
+    r"(?P<k>[+-]?\d+(?:\.\d+)?)\s*&\s*"
+    r"(?P<q0>[+-]?\d+(?:\.\d+)?)\s*&\s*"
+    r"(?P<gas>[+-]?\d+(?:\.\d+)?)\s*&\s*"
+    r"(?P<water>[+-]?\d+(?:\.\d+)?)\s*&\s*"
+    r"(?P<objective>[+-]?\d+(?:\.\d+)?)\s*&\s*"
+    r"(?P<gate>pass|fail)\s*\\\\",
+    re.MULTILINE,
+)
+
+
+def _check_gas_profile_table(tex: str, simulation_dir: Path) -> list[CheckResult]:
+    block = _extract_table_block(tex, "tab:gas-profile")
+    if block is None:
+        return [CheckResult("FAIL", "gas-profile table", "could not locate table block")]
+    table_rows = []
+    for match in GAS_PROFILE_ROW_RE.finditer(block):
+        table_rows.append(
+            {
+                "lambda_g_b": float(match.group("lambda")),
+                "final_k_yy_scale": float(match.group("k")),
+                "final_pi_scale": float(match.group("q0")),
+                "gas_term": float(match.group("gas")),
+                "water_term": float(match.group("water")),
+                "objective": float(match.group("objective")),
+                "gate": match.group("gate"),
+            }
+        )
+    if not table_rows:
+        return [CheckResult("FAIL", "gas-profile table", "could not parse rows")]
+
+    source = simulation_dir / RATIONAL_PROFILE_CSV
+    if not source.exists():
+        return [CheckResult("FAIL", "gas-profile source", f"missing {source}")]
+    data = pd.read_csv(source)
+    source_rows = {round(float(row["lambda_g_b"]), 12): row for _, row in data.iterrows()}
+    mismatches: list[str] = []
+    for table in table_rows:
+        key = round(table["lambda_g_b"], 12)
+        if key not in source_rows:
+            mismatches.append(f"missing lambda_g_b={table['lambda_g_b']:g}")
+            continue
+        row = source_rows[key]
+        for table_column, source_column in (
+            ("final_k_yy_scale", "final_k_yy_scale"),
+            ("final_pi_scale", "final_pi_scale"),
+            ("gas_term", "gas_term"),
+            ("water_term", "water_term"),
+            ("objective", "objective"),
+        ):
+            if not math.isclose(float(table[table_column]), float(row[source_column]), abs_tol=5.1e-5):
+                mismatches.append(
+                    f"lambda_g_b={table['lambda_g_b']:g} {table_column} "
+                    f"{table[table_column]:.4g} != {float(row[source_column]):.6g}"
+                )
+        source_gate = str(row["convergence_gate_status"])
+        if table["gate"] != source_gate:
+            mismatches.append(
+                f"lambda_g_b={table['lambda_g_b']:g} gate {table['gate']} != {source_gate}"
+            )
+    if mismatches:
+        return [CheckResult("FAIL", "gas-profile table", "; ".join(mismatches[:8]))]
+    return [CheckResult("PASS", "gas-profile table", f"{len(table_rows)} rows match profile CSV")]
+
+
+def _extract_vgm_tail_table_values(tex: str) -> list[float] | None:
+    block = _extract_table_block(tex, "tab:vgm-tail-diagnostic")
+    if block is None:
+        return None
+    for line in block.splitlines():
+        if line.count("&") != len(VGM_TAIL_FIELDS) - 1:
+            continue
+        raw_cells = [cell.strip() for cell in line.split("&")]
+        raw_cells[-1] = raw_cells[-1].split(r"\\", maxsplit=1)[0].strip()
+        try:
+            return [float(cell) for cell in raw_cells]
+        except ValueError:
+            continue
+    return None
+
+
+def _rate(refinement: np.ndarray, values: np.ndarray) -> float:
+    positive = np.isfinite(values) & (np.abs(values) > 0.0)
+    if np.count_nonzero(positive) < 2:
+        return float("nan")
+    slope, _intercept = np.polyfit(refinement[positive], np.log2(np.abs(values[positive])), 1)
+    return float(-slope)
+
+
+def _check_vgm_tail_table(tex: str, simulation_dir: Path) -> list[CheckResult]:
+    table_values = _extract_vgm_tail_table_values(tex)
+    if table_values is None:
+        return [CheckResult("FAIL", "VGM-tail table", "could not parse diagnostic row")]
+    source = simulation_dir / VGM_TAIL_DIAGNOSTIC_CSV
+    if not source.exists():
+        return [CheckResult("FAIL", "VGM-tail source", f"missing {source}")]
+    data = pd.read_csv(source)
+    refinement = data["refinement"].to_numpy(dtype=float)
+    source_values = [_rate(refinement, data[field].to_numpy(dtype=float)) for field in VGM_TAIL_FIELDS]
+    mismatches = []
+    for field, table_value, source_value in zip(VGM_TAIL_FIELDS, table_values, source_values):
+        if not math.isclose(table_value, source_value, abs_tol=5.1e-4):
+            mismatches.append(f"{field} {table_value:.3g} != {source_value:.6g}")
+    if mismatches:
+        return [CheckResult("FAIL", "VGM-tail table", "; ".join(mismatches))]
+    return [CheckResult("PASS", "VGM-tail table", "rates match staged diagnostic CSV")]
+
+
+def _check_convergence_smoke(simulation_dir: Path, sigma_label: str) -> list[CheckResult]:
+    missing = [name for name in _expected_convergence_csvs() if not (simulation_dir / name).exists()]
+    if missing:
+        return [
+            CheckResult(
+                "FAIL",
+                "convergence smoke",
+                "missing " + ", ".join(sorted(missing)[:6]),
+            )
+        ]
+
+    saturation_min = float("inf")
+    saturation_max = float("-inf")
+    outlet_product_min = float("inf")
+    for name in sorted(_expected_convergence_csvs()):
+        data = pd.read_csv(simulation_dir / name)
+        required = ("s_min", "s_max", "s_out", "ug_out", "ul_out")
+        missing_columns = [column for column in required if column not in data.columns]
+        if missing_columns:
+            return [
+                CheckResult(
+                    "FAIL",
+                    "convergence smoke",
+                    f"{name} missing columns {missing_columns}",
+                )
+            ]
+        values = data[list(required)].to_numpy(dtype=float)
+        if not np.isfinite(values).all():
+            return [CheckResult("FAIL", "convergence smoke", f"{name} contains nonfinite outlet/saturation values")]
+        saturation_min = min(saturation_min, float(data["s_min"].min()), float(data["s_out"].min()))
+        saturation_max = max(saturation_max, float(data["s_max"].max()), float(data["s_out"].max()))
+        outlet_product_min = min(outlet_product_min, float((data["ug_out"] * data["ul_out"]).min()))
+    if saturation_min < -1.0e-10 or saturation_max > 1.0 + 1.0e-8:
+        return [
+            CheckResult(
+                "FAIL",
+                "convergence smoke",
+                f"saturation range [{saturation_min:.6g}, {saturation_max:.6g}] outside [0, 1]",
+            )
+        ]
+    if outlet_product_min <= 0.0:
+        return [
+            CheckResult(
+                "FAIL",
+                "convergence smoke",
+                f"outlet gas/liquid product has nonpositive minimum {outlet_product_min:.6g}",
+            )
+        ]
+
+    sigma = _read_sigma_sources(simulation_dir, sigma_label)
+    if sigma is None:
+        return [CheckResult("FAIL", "convergence smoke", "missing sigma-min summary CSVs")]
+    sigma_values = sigma[["min_k_sigma_min", "sigma_min_star"]].to_numpy(dtype=float)
+    if not np.isfinite(sigma_values).all() or float(np.min(sigma_values)) <= 0.0:
+        return [CheckResult("FAIL", "convergence smoke", "nonpositive or nonfinite sigma-min value")]
+
+    return [
+        CheckResult(
+            "PASS",
+            "convergence smoke",
+            (
+                f"saturation=[{saturation_min:.6g},{saturation_max:.6g}], "
+                f"min ug*ul={outlet_product_min:.6g}, min sigma={float(np.min(sigma_values)):.6g}"
+            ),
+        )
+    ]
+
+
 def _run_checks(args: argparse.Namespace) -> list[CheckResult]:
     tex_path = args.tex.resolve()
     tex = tex_path.read_text(encoding="utf-8")
@@ -683,6 +875,9 @@ def _run_checks(args: argparse.Namespace) -> list[CheckResult]:
     results.extend(_check_parameter_table(tex))
     results.extend(_check_sigma_table(tex, simulation_dir, args.sigma_label))
     results.extend(_check_parameter_fit_sources(tex, simulation_dir))
+    results.extend(_check_gas_profile_table(tex, simulation_dir))
+    results.extend(_check_vgm_tail_table(tex, simulation_dir))
+    results.extend(_check_convergence_smoke(simulation_dir, args.sigma_label))
 
     if args.skip_regeneration:
         results.append(CheckResult("WARN", "plot regeneration", "skipped by --skip-regeneration"))

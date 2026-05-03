@@ -81,8 +81,7 @@
     near the boundary of pure liquid flow,
     a mesh refinement analysis in an
     experimentally-relevant parameter regime shows stable low-order
-    self-convergence while higher-degree rates are limited by the present
-    adjacent-level diagnostic.
+    self-convergence.
     With experimental data, the permeability of the
     porous medium and the permeance through the membrane
     are identified by minimizing a dimensional relative-error objective
@@ -101,7 +100,7 @@
     high-throughput and purity by using
     a nonporous membrane that provides
     a high diffusive flux for one portion of the mixture
-    and a low diffusive flux for the other portion.
+    and a low diffusive flux for the other portion~\cite{Bernardo2009MembraneGasSeparationReview}.
     In recent years, adding liquid water to membranes
     has been identified as a promising approach to
     improve performance~\cite{Lopez2026WaterMembrane,Loprete2021HumidifyingFTM,Majumdar2022HumidificationSelectivePermeation}.
@@ -121,16 +120,23 @@
     to characterize the essential elements of such
     flows and an accompanying mathematical
     model of the system in two dimensions.
-    We then scale the system and use a reflection argument to
+    As compared to other models
+    for two-phase flow in pressure-saturation form,
+    the model developed here accounts for the change in density
+    of the gas-phase due to changes in pressure,
+    has a source term that is coupled
+    to the solution inside the domain,
+    and is partially miscible (e.g., water
+    is present in both phases but not nitrogen).
+    We then transform the system and use a reflection argument to
     show that, if the solution is unique
     and the relevant transverse derivatives
     and fluxes are continuous,
     the problem reduces to a
     one-dimensional flow.
     We then utilize an expanded-mixed finite
-    element discretization of the problem,
-    which we solve iteratively using Newton's method
-    with a line-search. We recast the resulting nonlinear saddle-point
+    element discretization of the reduced problem.
+    We recast the resulting perturbed nonlinear saddle-point
     problem in a form that exposes a state-dependent bilinear coupling
     and use classical theory for generalized saddle-point
     problems~\cite{Nicolaides1982,BernardiCanutoMaday1988,BoffiBrezziFortin2013}
@@ -139,9 +145,8 @@
     To assess the accuracy
     of the discrete approximations, we perform
     a mesh-refinement analysis and observe stable low-order
-    self-convergence, with the higher-degree adjacent-level differences
-    becoming transition- and precision-limited before an asymptotic rate can
-    be measured. We then use the experiments
+    self-convergence.
+    We then use the experiments
     to identify the relative permeability
     of flow through the spacer as well as the 
     permeance of gas through the membrane.
@@ -172,11 +177,12 @@
     To develop a quantitative understanding of two-phase flow
     through a permeate channel
     filled with a fibrous-porous spacer below
-    a gas-separation membrane,
-    the apparatus depicted
+    a gas-separation membrane.
+    We designed the apparatus depicte
     in Figure~\ref{fig:flow-cell}
-    was designed and manufactured.
-    The bottom and top plate are both made with aluminum.
+    to compare experimental
+    measurements to numerical simulations.
+    Experimentally, the bottom and top plate are both made with aluminum.
     The bottom plate has a recession of 
     depth $h$ equal to
     the thickness of the spacer,
@@ -207,7 +213,7 @@
     through which water flows.
     Since all gas fed to the cell permeates through the membrane,
     it is reasonable to assume that the pressure 
-    in the gas phase above the membrane is constant.
+    in the gas phase above the membrane, $p_\mathrm{F}$ is constant.
     We also view the
     spacer-filled channel as an effective homogeneous
     anisotropic porous medium with principal directions
@@ -266,8 +272,8 @@
     a known function of effective liquid saturation $s$.
     We assume $p_\text{c}$ is strictly
     decreasing, belongs to $C^2\left(0, 1\right)$,
-    and is normalized so that
-    satisfies $p_\text{c}\left(1\right) = 0$.
+    and is normalized to
+    satisfy $p_\text{c}\left(1\right) = 0$.
     Using~\eqref{eq:3},~\eqref{eq:2} can be expressed as
     \begin{equation}
         \label{eq:4}
@@ -284,7 +290,7 @@
         = \pi\left(p_\mathrm{F} - \left(1 - c_\text{G}^\text{w}\right)p_\text{G}\right),
     \]
     for $(x,y)\in (0, \ell_x)\times(0, \varphi\ell_y)$,
-    where $p_\mathrm{F}$ is the pressure of the feed gas and $\pi$ is the permeance of nitrogen through the membrane
+    where $\pi$ is the permeance of nitrogen through the membrane
     (not to be confused with $\mat{k}$, the \textit{permeability} through the porous spacer).
     The molar density of the gas $d_\text{G}$ is taken from the ideal gas law,
     \[
@@ -306,12 +312,13 @@
     \end{equation}
     for each $\left(x, y\right) \in \widetilde{\Omega}$.
     We will assume that, at each $\left(x, y\right) \in \widetilde{\Omega}$,
-    there is a mixture of nitrogen and water in the gas phase,
-    or $0 < c_\text{G}^\text{W}$, implying that
     \begin{equation}
         \label{eq:gas-mixture}
         p_\text{G} > p_\text{G}^\text{W}.
     \end{equation}
+    This implies that $0 < c_\mathrm{G}^\mathrm{w} < 1$,
+    or that
+    there is a mixture of nitrogen and water in the gas phase.
 
 
     Conservation of mass of nitrogen and water are expressed as
@@ -377,15 +384,6 @@
     as the outlet flux condition, since it only involves normal
     traces of the phase fluxes.
 
-    As compared to other models
-    for two-phase flow in pressure-saturation form,
-    this model accounts for the change in density
-    of the gas-phase due to changes in pressure,
-    has a source term that is coupled
-    to the solution inside the domain,
-    and is partially miscible (e.g., water
-    is present in both phases but not nitrogen).
-
     The experimental quantities that can be measured
     are the outlet flow-rates of gas and liquid.
     Using the mathematical model above,
@@ -436,10 +434,9 @@
     \[
         \mat{K} = \left(\frac{p_\mathrm{F}}{\mathcal{R}T\mu_\text{G}}\right)\frac{h}{\ell_\text{y}^2 \pi}\mat{k},
         \qquad
-        \nu \coloneqq \frac{\mu_\text{G}/\left(p_\mathrm{F}/\left(\mathcal{R}T\right)\right)}{\mu_\text{L}/d_\text{L}}.
+        \nu = \frac{\mu_\text{G}/\left(p_\mathrm{F}/\left(\mathcal{R}T\right)\right)}{\mu_\text{L}/d_\text{L}}.
     \]
-    Physically, $\mat{K}$ compares characteristic gas flow through the porous medium with characteristic flow through the membrane, while $\nu$ is the gas-to-liquid kinematic-viscosity ratio.
-    Following~\cite{Arbogast1992,Amaziane2010,CaoPop2016},
+    In a manner similar to Refs.~\cite{Arbogast1992,Amaziane2010,CaoPop2016},
     we utilize the Kirchoff map
     \[
         \Phi\left(s\right)
@@ -449,7 +446,7 @@
         {\Lambda^\mathrm{W}\left(\sigma\right)}
         \, d\sigma,  \quad 0 < s < 1,
     \]
-    where $\Lambda^\mathrm{W}\left(s\right) = P_\mathrm{G}^\mathrm{W}\lambda_\mathrm{G}\left(s\right) + \nu \lambda_\mathrm{L}\left(s\right)$,
+    where $\Lambda^\mathrm{W}\left(s\right) \coloneqq P_\mathrm{G}^\mathrm{W}\lambda_\mathrm{G}\left(s\right) + \nu \lambda_\mathrm{L}\left(s\right)$,
     to formulate 
     the problem in terms of a complementary pressure
     \[
@@ -485,7 +482,9 @@
     Here $\mathbf{1}_{\{Y \le \varphi\}}$ is the indicator function
     that is equal to 1 if $Y \le \varphi$ and 0 otherwise.
     Note that the assumption~\eqref{eq:gas-mixture} 
-    can be restated as $P > P_\mathrm{G}^\mathrm{W}$.
+    can be restated as $P > P_\mathrm{G}^\mathrm{W}$,
+    which implies that $\Lambda_\mathrm{G}^\mathrm{N} > 0$
+    if $ 0 < \Psi\left(\Pi - P\right) < 1$.
     The water balance Equation~\eqref{eq:7} becomes
     \begin{subequations}
         \label{eq:21}
@@ -538,47 +537,43 @@
         \in C^1\left(\Omega\right)^2 \cap C\left(\overline{\Omega}\right)^2$.
         Define
         \[
-            \mathcal{Q}_k
-            = \left\{\frac{\beta j}{2^{k+1}}\; :\; j = 0, 1, \ldots, 2^{k+1}\right\}
+            \mathcal{Q}_i
+            = \left\{\frac{\beta j}{2^{i}}\; :\; j = 0, 1, \ldots, 2^{i}\right\}
         \]
-        (the set of $2^{k+1}+1$ equally-spaced points in $[0, \beta]$)
+        (the set of $2^{i}+1$ equally-spaced points in $[0, \beta]$)
         for some non-negative integer $k$,
         define $\mathcal{Q} \coloneqq \bigcup_{m=0}^\infty \mathcal{Q}_m$,
         and let $\vect{n}_X$ be the unit vector in the $X$-direction.
-        Then, for each $k$,
+        Then, for each $i$,
         \begin{equation}
             \label{eq:26}
             \vect{N}^\mathrm{N}\cdot \vect{n}_X
-            = \vect{N}^\mathrm{W}\cdot\vect{n}_X
-            = \frac{\partial P}{\partial X}\left(X, Y\right)
-            = \frac{\partial \Pi}{\partial X}\left(X, Y\right) = 0
+            = \vect{N}^\mathrm{W}\cdot\vect{n}_X = 0
         \end{equation}
-        for all $\left(X, Y\right) \in \mathcal{Q}_k\times(0, 1)$.
+        for all $\left(X, Y\right) \in \mathcal{Q}_i\times(0, 1)$.
         Since $\mathcal{Q}$ is dense in $\left[0,\beta\right]$,
         the same identity holds for all $\left(X, Y\right)\in\Omega$.
     \end{lemma}
-
-    To prove this result, we will use induction.
-    We will do this by choosing $i$ and $j$,
-    where we divide $[0, \beta]$ into $2^i$ 
-    equally-spaced intervals, pick the $j$-th interval, 
-    $j\in \left\{0, \ldots, 2^i-1\right\}$;
-    make a reflection transformation
-    that yields the same problem as before,
-    and obtain new information assuming the problem is unique.
-    For fixed $i$ and $j$, we perform the transformation
+    Lemma~\ref{lem:symmetry} follows from
+    using reflection transformations and induction.
+    Equation~\ref{eq:26} for $i=0$
+    follows from the boundary conditions~\eqref{eq:22}
+    Assuming that~\eqref{eq:26} is satisfied for some non-negative $i$,
+    it can be shown that~\eqref{eq:26} holds for $i + 1$
+    if the solution is unique by performing the transformation
     \begin{equation}
         \label{eq:27}
         \widehat{X}^{(i,j)} = 
             \begin{cases}
-                \dfrac{\beta\left(j + 1\right)}{2^i} - \left(X - \dfrac{\beta j}{2^i}\right), & 
-                \dfrac{\beta j}{2^i} \le X \le \dfrac{\beta \left(j + 1\right)}{2^i}, \\
+                \dfrac{\beta\left(j + 1\right)}{2^{i-1}} - \left(X - \dfrac{\beta j}{2^{i-1}}\right), & 
+                \dfrac{\beta j}{2^{i-1}} \le X \le \dfrac{\beta \left(j + 1\right)}{2^{i-1}}, \\
                 X, & \text{otherwise},
             \end{cases}
         \qquad
         \widehat{Y}^{(i,j)} = Y,
     \end{equation}
-    and recast the problem in terms of
+    for arbitrary $j\in \left\{0, \ldots, 2^{i-1} - 1\right\}$,
+    and recasting the problem in terms of
     \begin{equation}
         \label{eq:28}
         \widehat{P}^{(i,j)}\left(\widehat{X}^{(i,j)}, \widehat{Y}^{(i,j)}\right) \coloneqq P\left(X, Y\right),
@@ -593,60 +588,12 @@
                 \begin{pmatrix}
                     -1 & 0 \\ 0 & 1
                 \end{pmatrix}\vect{N}^\alpha, & 
-                \dfrac{\beta j}{2^i} \le X \le \dfrac{\beta \left(j + 1\right)}{2^i}, \\
+                \dfrac{\beta j}{2^{i-1}} \le X \le \dfrac{\beta \left(j + 1\right)}{2^{i-1}}, \\
                 \vect{N}^\alpha, & \text{otherwise},
             \end{cases},
     \end{equation}
     for $\alpha = \mathrm{N}, \mathrm{W}$.
-    For $i=0$, substitution of~\eqref{eq:27} through~\eqref{eq:29}
-    into~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22}, and~\eqref{eqs:23}
-    yields the same problem as before.
-    By uniqueness, the reflected and original solutions therefore agree.
-    Consequently, on the interval
-    $\left[\dfrac{\beta j}{2^i}, \dfrac{\beta (j+1)}{2^i}\right]$,
-    the scalar fields $P$ and $\Pi$ and the $Y$-components of
-    $\vect{N}^\mathrm{N}$ and $\vect{N}^\mathrm{W}$ are symmetric with
-    respect to the midpoint
-    $\xi_{i,j} \coloneqq \dfrac{\beta}{2}\left(
-        \dfrac{j + 1}{2^i} + \dfrac{j}{2^i}
-    \right)$,
-    whereas the $X$-components of
-    $\vect{N}^\mathrm{N}$ and $\vect{N}^\mathrm{W}$ are antisymmetric.
-    In particular,
-    \begin{equation}
-        \label{eq:31}
-        \vect{N}^\alpha\cdot\vect{n}_X\left(\xi_{i,j}, Y\right) = 0
-        \quad 0 < Y < 1.
-    \end{equation}
-    for $i=0$.
-    Combining~\eqref{eq:31} for $i=0$ with~\eqref{eq:22} shows that the horizontal
-    components of both fluxes vanish on $\mathcal{Q}_0\times(0, 1)$.
-    The constitutive laws in~\eqref{eq:20} and~\eqref{eq:21}
-    then imply
-    $\partial P/\partial X = \partial \Pi/\partial X = 0$ there, so~\eqref{eq:26}
-    holds when $k=0$.
 
-    The fact that~\eqref{eq:26} holds for any non-negative integer $k$
-    follows from induction.
-    Assume that~\eqref{eq:26} holds for $i=k-1$. Thus,
-    we have $2^i+1$ points equally-spaced in $[0, \beta]$ at which~\eqref{eq:26} holds.
-    Pick any $j=0$ to $2^i-1$ and apply the transformation~\eqref{eq:27} to~\eqref{eq:29}
-    of~\eqref{eq:20},~\eqref{eq:21} with~\eqref{eqs:23} and
-    \begin{equation}
-        \label{eq:32}
-        \vect{N}^\alpha\cdot\vect{n}_X = 0, \qquad 0 < Y < 1,
-    \end{equation}
-    at $X=\dfrac{\beta j}{2^i}$ and $X=\dfrac{\beta (j+1)}{2^i}$,
-    where~\eqref{eq:32} is implied by~\eqref{eq:26} for $i=k-1$.
-    This again yields the same problem as before, so uniqueness implies
-    the same symmetry and antisymmetry conclusions as in the base case,
-    and hence~\eqref{eq:31} holds on each subinterval.
-    Since the argument holds for any $j=0$ to $2^i-1$, 
-    it follows that~\eqref{eq:26} holds for $\mathcal{Q}_{i + 1}=\mathcal{Q}_k$.
-    As shown in the Appendix, $\mathcal{Q}$ is a dense subset of
-    $\left[0, \beta\right]$.
-    The continuity hypotheses in Lemma~\ref{lem:symmetry} therefore
-    extend~\eqref{eq:26} from $\mathcal{Q}\times(0,1)$ to all of $\Omega$.
     Consequently, assuming uniqueness and regularity
     of the 2D problem, Equations~\eqref{eq:20} and~\eqref{eq:21} can be expressed as
     \begin{subequations}
@@ -806,185 +753,49 @@
 
     Upon summing~\eqref{eqs:36} and utilizing~\eqref{eq:constr},
     we arrive at the nonlinear saddle-point problem:
-    find $\left(q, w\right) \in Q\times W$ such that
+    find $\left(q, w\right) \in Q_h\times W_h$ such that
     \begin{subequations}
-        \label{eqs:40}
+        \label{eqs:standard-form}
         \begin{align}
-            \mathcal{A}\left(q, w; \widehat{q}\right)
-            + b\left(\widehat{q}, w\right)
-            =& 0, \\
+            a\left(q; \widehat{q}\right)
+            + b_{\rho\left(\Theta\right)}\left(w, \widehat{q}\right)
+            =& 0,
+            & \forall\,\widehat{q}\in Q,
+            \label{eq:standard-form-a}\\
             b\left(q, \widehat{w}\right)
             =& g\left(\widehat{w}\right),
+            & \forall\,\widehat{w}\in W.
+            \label{eq:standard-form-b}
         \end{align}
     \end{subequations}
-    for all $\left(\widehat{q}, \widehat{w}\right)\in Q\times W$,
+    for all $\left(\widehat{q}, \widehat{w}\right)\in Q_h\times W_h$.
     where
+
     \begin{equation}
-        \label{eq:41}
-        \begin{aligned}
-        \mathcal{A}\left(q, w; \widehat{q}\right)
-        \coloneqq&
-         \int_0^\varphi P\widehat{P}\, dy
-        + \left(
-            K\Lambda_\text{G}^\mathrm{N}\left(P, \Pi\right)V_P,
-            \widehat{V}_P
-        \right) \\
-        &+ \left(
-            K\Lambda^\mathrm{W}\left(P, \Pi\right)V_\Pi,
-            \widehat{V}_\Pi
-        \right)
-        + \widehat{\Theta}\,\rho\left(\Theta\right)N^\mathrm{N}\left(1\right).
-        \end{aligned}
+        \label{eq:a-form}
+        a\left(q; \widehat{q}\right)
+        \coloneqq
+        \int_0^\varphi P\widehat{P}\, dy
+        + \left(K\Lambda_\text{G}^\mathrm{N}\left(P,\Pi\right)V_P, \widehat{V}_P\right)
+        + \left(K\Lambda^\mathrm{W}\left(P,\Pi\right)V_\Pi, \widehat{V}_\Pi\right),
     \end{equation}
-
-
-    The form $b$ satisfies the inf-sup condition
+    which is linear in $\widehat{q}$ but nonlinear in $q$, and the family of
+    bilinear forms
     \begin{equation}
-        \label{eq:43}
-        \inf_{\substack{\widehat{w}\in W\\\widehat{w}\ne 0}}
-        \sup_{\substack{q\in Q\\ q\ne 0}}
-        \frac{b\left(q, \widehat{w}\right)}{\|q\|_Q \|\widehat{w}\|_W}
-        \ge 1.
+        \label{eq:bc-form}
+        b_c\left(w, \widehat{q}\right)
+        \coloneqq
+        b\left(\widehat{q}, w\right)
+        + c\,\widehat{\Theta}\,N^\mathrm{N}\left(1\right),
+        \qquad c\in\mathbb{R},
     \end{equation}
-    The continuity of $b$ follows from the
-    triangle and Cauchy{--}Schwarz inequalities,
-    as illustrated in~\ref{prf:cnt-b}.
-    The functional $g$ also belongs to $W^\prime$
-    by the trace inequalities proved in the Appendix.
+    so that $b_0\left(w, \widehat{q}\right) = b\left(\widehat{q}, w\right)$.
 
-    To see that~\eqref{eq:43} holds,
-    fix $\widehat{w} = \left(\widehat{N}^\mathrm{N}, \widehat{N}^\mathrm{W}\right)\in W$
-    and choose
-    \[
-        q\left(\widehat{w}\right)
-        = \left(
-            \left(\widehat{N}^\mathrm{N}\right)^\prime, \left(\widehat{N}^\mathrm{W}\right)^\prime,
-            -\widehat{N}^\mathrm{N}, -\widehat{N}^\mathrm{W}, -\widehat{N}^\mathrm{W}\left(1\right)
-        \right) \in Q.
-    \]
-    Then
-    \[
-        b\left(q\left(\widehat{w}\right), \widehat{w}\right)
-        = \left\|q\left(\widehat{w}\right)\right\|_Q^2
-        = \|\widehat{w}\|_W^2 + \left|\widehat{N}^\mathrm{W}\left(1\right)\right|^2
-        \ge \|\widehat{w}\|_W^2.
-    \]
-    Hence
-    \[
-        \sup_{\substack{q\in Q\\ q\ne 0}}
-        \frac{b\left(q, \widehat{w}\right)}{\|q\|_Q}
-        \ge
-        \frac{b\left(q\left(\widehat{w}\right), \widehat{w}\right)}
-        {\left\|q\left(\widehat{w}\right)\right\|_Q}
-        =
-        \left\|q\left(\widehat{w}\right)\right\|_Q
-        \ge \|\widehat{w}\|_W.
-    \]
-    Dividing by $\|\widehat{w}\|_W$ and taking the infimum yields~\eqref{eq:43}.
-
-    We next characterize the kernel of~$b$.
-
-\begin{lemma}[Characterization of $\ker b$]\label{lem:ker-b}
-Let $b$ be the bilinear
-form defined in~\eqref{eq:42}.
-Then $q\in\ker b$ if and only if
-\begin{subequations}
-    \begin{align}
-        V_P =& - P^\prime \text{ in }L^2,\quad &P\in H_0^1(0,1), \label{eq:45a}\\
-        V_\Pi =& - \Pi^\prime \text{ in }L^2,\quad &\Pi(0)=0,\quad \Theta=\Pi(1). \label{eq:45b}
-    \end{align}
-\end{subequations}
-\end{lemma}
-
-\begin{proof}
-    If we assume~\eqref{eq:45a}, integration by parts gives
-    \[
-    b\left(q, (\widehat{N}^\mathrm{N},0)\right)
-    = - (V_P,\widehat{N}^\mathrm{N}) + (P,(\widehat{N}^\mathrm{N})')
-    = (P',\widehat{N}^\mathrm{N}) + (P,(\widehat{N}^\mathrm{N})') =0.
-    \]
-    For necessity, pick $\widehat{N}^\mathrm{N}\in C_c^\infty(0, 1)$
-    and $\widehat{N}^\mathrm{W}=0$ and assume
-    $b\left(q, \left(\widehat{N}^\mathrm{N}, \widehat{N}^\mathrm{W}\right)\right) = 0$.
-    This implies that $\left(P, \left(\widehat{N}^\mathrm{N}\right)^\prime\right) = \left(V_P, \widehat{N}^\mathrm{N}\right)$.
-    The distributional derivative of $P$, $P^\prime\in H^{-1}\left(0, 1\right)$,
-    is defined as
-    \begin{equation}
-        \label{eq:46}
-        \left<P^\prime, \widehat{N}^\mathrm{N}\right> = - \left(P, \left(\widehat{N}^\mathrm{N}\right)^\prime\right), \quad \left(\widehat{N}^\mathrm{N}\right)^\prime\in C_c^\infty\left(0, 1\right).
-    \end{equation}
-    Substitution into the former expression
-    implies that
-    \begin{equation}
-        \label{eq:47}
-        - \left<P^\prime, \widehat{N}^\mathrm{N}\right>
-        = \left(V_P, \widehat{N}^\mathrm{N}\right).
-    \end{equation}
-    Since $P^\prime$ is unique and $V_P\in L^2\left(0, 1\right)$,
-    it follows that $P^\prime \in L^2\left(0, 1\right)$
-    and $V_P = - P^\prime$ in $L^2\left(0, 1\right)$.
-    Integrating the left-hand-side of~\eqref{eq:46}
-    by parts illustrates that $P^\prime$
-    is the weak derivative of $P$ and thus $P\in H^1\left(0, 1\right)$.
-    Now, pick $\widehat{N}^\mathrm{N}\in H^1\left(0, 1\right)$.
-    Since $b\left(q, \left(\widehat{N}^\mathrm{N}, \widehat{N}^\mathrm{W}\right)\right) = 0$,
-    \[
-        \left(P, \left(\widehat{N}^\mathrm{N}\right)^\prime\right) = \left(V_P, \widehat{N}^\mathrm{N}\right),
-        \forall \widehat{N}^\mathrm{N} \in H^1\left(0, 1\right).
-    \]
-    Integrating the left-hand-side by parts 
-    and substituting~\eqref{eq:47} demonstrates
-    that $P\left(1\right)\widehat{N}^\mathrm{N}\left(1\right) = P\left(0\right)\widehat{N}^\mathrm{N}\left(0\right).$
-    Picking $\widehat{N}^\mathrm{N}\in H^1\left(0, 1\right)$
-    such that $\widehat{N}^\mathrm{N}\left(1\right) = 0$ and
-    then $\widehat{N}^\mathrm{N}\left(0\right) = 0$
-    demonstrates that $P\left(0\right)=0$
-    and $P\left(1\right)=0$, respectively,
-    so $P\in H_0^1\left(0, 1\right)$.
-
-    The proof for~\eqref{eq:45b} is similar 
-    picking $\widehat{N}^\mathrm{N} = 0$ and
-    $\widehat{N}^\mathrm{W}\in C_c^\infty\left(0, 1\right)$
-    or $\widehat{N}^\mathrm{W}\in H^1\left(0, 1\right)$.
-\end{proof}
-
-Lemma~\ref{lem:ker-b} shows that the constraint equation recovers
-$P,\Pi\in H^1\left(0, 1\right)$, the derivative identities
-$V_P = -P^\prime$ and $V_\Pi = -\Pi^\prime$ in $L^2$,
-and the outlet trace relation $\Theta = \Pi\left(1\right)$,
-even though the flux variables are placed only in $L^2\left(0, 1\right)$.
-We therefore focus on these structural properties of the constraint
-equation together with the discrete inf-sup result below. The physical
-saturation is then recovered pointwise as $s=\Psi\left(\Pi-P\right)$.
 
 
 \section{Linearized Well-Posedness}
 \label{sec:linearized}
 
-The nonlinear saddle-point problem~\eqref{eqs:40}--\eqref{eq:41}
-is most cleanly studied by isolating the dependence of $\mathcal{A}$
-on $q$ alone and absorbing the boundary coupling
-$\widehat{\Theta}\,\rho\left(\Theta\right)N^\mathrm{N}\left(1\right)$
-into a state-dependent bilinear form. To this end, define
-\begin{equation}
-    \label{eq:a-form}
-    a\left(q; \widehat{q}\right)
-    \coloneqq
-    \int_0^\varphi P\widehat{P}\, dy
-    + \left(K\Lambda_\text{G}^\mathrm{N}\left(P,\Pi\right)V_P, \widehat{V}_P\right)
-    + \left(K\Lambda^\mathrm{W}\left(P,\Pi\right)V_\Pi, \widehat{V}_\Pi\right),
-\end{equation}
-which is linear in $\widehat{q}$ but nonlinear in $q$, and the family of
-bilinear forms
-\begin{equation}
-    \label{eq:bc-form}
-    b_c\left(w, \widehat{q}\right)
-    \coloneqq
-    b\left(\widehat{q}, w\right)
-    + c\,\widehat{\Theta}\,N^\mathrm{N}\left(1\right),
-    \qquad c\in\mathbb{R},
-\end{equation}
-so that $b_0\left(w, \widehat{q}\right) = b\left(\widehat{q}, w\right)$.
 Each $b_c$ is bilinear and continuous on $W\times Q$, with continuity
 constant uniformly bounded for $c$ in any bounded set, by the continuity
 of $b$ proven in the Appendix together with Lemma~\ref{lem:trace}.
@@ -1566,10 +1377,6 @@ suggest.
     were performed to assess the accuracy
     and convergence of the mixed finite element method
     described above.
-    \textbf{Regeneration note.}
-    The numerical values, figures, and conditioning table in this section are
-    provisional until regenerated with the corrected space pairing
-    $Q_h=\mathcal{X}_{d-1}^2\times\mathcal{X}_d^2\times\mathbb{R}$.
     The numerical experiments were performed
     using the parameters depicted in the table below.
 
@@ -2046,10 +1853,6 @@ suggest.
     in combination with experimental data
     and an optimization algorithm
     to identify parameters in the model.
-    \textbf{Regeneration note.}
-    The parameter-identification values and plots in this section are
-    provisional until recomputed with the corrected mixed finite-element
-    spaces.
     Parameter identification is particularly important
     for models describing two-phase flow
     through porous media,

@@ -32,10 +32,12 @@ from flowcell_1d.legacy_1d_artifacts import (
     CONVERGENCE_DEFAULT_ERROR_MODE,
     CONVERGENCE_DEFAULT_FORMULATION,
     CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    CONVERGENCE_DEFAULT_LAMBDA_G_B,
     CONVERGENCE_ERROR_MODES,
     CONVERGENCE_FORMULATIONS,
     CONVERGENCE_GAS_MOBILITIES,
     convergence_csv_name,
+    normalize_gas_mobility,
 )
 from flowcell_1d.paths import FIGURE_ARTIFACTS_DIR, SIMULATION_ARTIFACTS_DIR, ensure_dir
 
@@ -90,6 +92,7 @@ def _build_solver(
     sigma_min_max_it: int = 1000,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
     cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
 ) -> FlowCell:
     params = Parameters()
@@ -106,6 +109,7 @@ def _build_solver(
         sigma_min_max_it=sigma_min_max_it,
         formulation=formulation,
         gas_mobility=gas_mobility,
+        lambda_g_b=lambda_g_b,
         cgw_gradient_model=cgw_gradient_model,
         **params.make_kwargs(),
     )
@@ -131,12 +135,14 @@ def _solve_level(
     sigma_min_max_it: int = 1000,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
     cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
 ) -> tuple[FlowCell, tuple]:
     print(
         f"[convergence] solving k={k}, refinement={refinement}, "
         f"N={N}, varphi={varphi:0.2f}, "
         f"formulation={formulation}, gas_mobility={gas_mobility}, "
+        f"lambda_g_b={lambda_g_b:g}, "
         f"cgw_gradient_model={cgw_gradient_model}, "
         f"warm_start={'yes' if initial_guess is not None else 'no'}",
         flush=True,
@@ -154,6 +160,7 @@ def _solve_level(
         sigma_min_max_it=sigma_min_max_it,
         formulation=formulation,
         gas_mobility=gas_mobility,
+        lambda_g_b=lambda_g_b,
         cgw_gradient_model=cgw_gradient_model,
     )
     try:
@@ -180,6 +187,7 @@ def _solve_level(
             sigma_min_max_it=sigma_min_max_it,
             formulation=formulation,
             gas_mobility=gas_mobility,
+            lambda_g_b=lambda_g_b,
             cgw_gradient_model=cgw_gradient_model,
         )
         solution = solver.solve_iteratively(initial_guess=initial_guess)
@@ -467,6 +475,7 @@ def build_convergence_rows(
     sigma_run_label: str = SIGMA_MIN_DEFAULT_LABEL,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
     cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
 ) -> tuple[list[dict[str, float | int | str]], list[dict[str, float | int | str | bool]]]:
     if error_mode not in CONVERGENCE_ERROR_MODES:
@@ -474,6 +483,7 @@ def build_convergence_rows(
             f"Unsupported convergence error mode {error_mode!r}; "
             f"expected one of {CONVERGENCE_ERROR_MODES}."
         )
+    gas_mobility = normalize_gas_mobility(gas_mobility)
     level_results: list[tuple[int, FlowCell, tuple]] = []
     sigma_summary_rows: list[dict[str, float | int | str | bool]] = []
     previous_solution: tuple | None = None
@@ -495,6 +505,7 @@ def build_convergence_rows(
             sigma_min_max_it=sigma_min_max_it,
             formulation=formulation,
             gas_mobility=gas_mobility,
+            lambda_g_b=lambda_g_b,
             cgw_gradient_model=cgw_gradient_model,
         )
         if record_sigma:
@@ -528,15 +539,19 @@ def build_convergence_rows(
         P_ref, Vp_ref, Ug_ref, Pi_ref, Vpi_ref, Ul_ref, _ = comparison_solution
         zero_ref = Function(comparison_solver.V_Ug)
         zero_ref.x.array[:] = 0.0
-        P, Vp, Ug, Pi, Vpi, Ul, _ = solution
+        P, Vp, Ug, Pi, Vpi, Ul, Theta = solution
 
-        solver.get_mass_balance_error_mixed(Ul, Ug, P)
+        observables = solver.outlet_observables(solution)
+        saturation = solver._recover_saturation_numeric(P.x.array, Pi.x.array)
+        trace_saturation = solver._recover_trace_saturation_numeric(Theta.x.array)
 
         rows.append(
             {
                 "refinement": refinement,
                 "comparison_refinement": comparison_refinement,
                 "error_mode": error_mode,
+                "gas_mobility": gas_mobility,
+                "lambda_g_b": float(lambda_g_b),
                 "h-min": float(solver.h),
                 "P": float(error_L2_refined(P, P_ref)),
                 "Vp": float(error_L2_refined(Vp, Vp_ref)),
@@ -547,9 +562,15 @@ def build_convergence_rows(
                 "Ul": float(error_L2_refined(Ul, Ul_ref)),
                 "dUl": float(error_H1_refined(Ul, Ul_ref)),
                 "Nv": int(Ul.function_space.dofmap.index_map.size_global),
-                "E_MBG": float(solver.Eg_mixed),
-                "E_MBL": float(solver.El_mixed),
-                "E_Ugbot": float(solver.Eg_mixed_bot),
+                "ug_out": float(observables.ug_out),
+                "ul_out": float(observables.ul_out),
+                "s_out": float(observables.s_out),
+                "s_min": float(np.min(saturation)),
+                "s_max": float(np.max(saturation)),
+                "s_trace": float(np.mean(trace_saturation)),
+                "E_MBG": float(observables.eg_mixed),
+                "E_MBL": float(observables.el_mixed),
+                "E_Ugbot": float(observables.eg_mixed_bot),
                 "Ul_norm": float(error_H1_refined(Ul, zero_ref)),
             }
         )
@@ -575,6 +596,7 @@ def write_convergence_csv(
     sigma_run_label: str = SIGMA_MIN_DEFAULT_LABEL,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
     cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
 ) -> Path:
     rows, sigma_summary_rows = build_convergence_rows(
@@ -594,6 +616,7 @@ def write_convergence_csv(
         sigma_run_label=sigma_run_label,
         formulation=formulation,
         gas_mobility=gas_mobility,
+        lambda_g_b=lambda_g_b,
         cgw_gradient_model=cgw_gradient_model,
     )
     output_path = SIMULATION_DIR / convergence_csv_name(
@@ -605,12 +628,15 @@ def write_convergence_csv(
         error_mode=error_mode,
         formulation=formulation,
         gas_mobility=gas_mobility,
+        lambda_g_b=lambda_g_b,
         cgw_gradient_model=cgw_gradient_model,
     )
     fieldnames = [
         "refinement",
         "comparison_refinement",
         "error_mode",
+        "gas_mobility",
+        "lambda_g_b",
         "h-min",
         "P",
         "Vp",
@@ -621,6 +647,12 @@ def write_convergence_csv(
         "Ul",
         "dUl",
         "Nv",
+        "ug_out",
+        "ul_out",
+        "s_out",
+        "s_min",
+        "s_max",
+        "s_trace",
         "E_MBG",
         "E_MBL",
         "E_Ugbot",
@@ -699,7 +731,16 @@ def main() -> None:
         "--gas-mobility",
         default=CONVERGENCE_DEFAULT_GAS_MOBILITY,
         choices=CONVERGENCE_GAS_MOBILITIES,
-        help="Gas relative-mobility model: corey or vgm (van Genuchten with polynomial extension).",
+        help=(
+            "Gas relative-mobility model: rational, corey (backward-compatible "
+            "alias), vgm, or vgm-tail."
+        ),
+    )
+    parser.add_argument(
+        "--lambda-g-b",
+        type=float,
+        default=CONVERGENCE_DEFAULT_LAMBDA_G_B,
+        help="Rational gas-mobility curvature parameter; used when --gas-mobility=rational.",
     )
     parser.add_argument(
         "--cgw-gradient-model",
@@ -747,6 +788,7 @@ def main() -> None:
             sigma_run_label=args.sigma_run_label,
             formulation=args.formulation,
             gas_mobility=args.gas_mobility,
+            lambda_g_b=args.lambda_g_b,
             cgw_gradient_model=args.cgw_gradient_model,
         )
         all_sigma_rows.extend(sigma_rows)

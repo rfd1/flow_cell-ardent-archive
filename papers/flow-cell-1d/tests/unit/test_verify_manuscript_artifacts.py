@@ -26,9 +26,9 @@ def test_expected_generated_names_match_current_manuscript_contract() -> None:
 
     names = module._expected_generated_pngs()
 
-    assert "parameter-identification-results-vgm-relative-w10-final.png" in names
-    assert "convergence-flow-cell-varphi0.10-k=3-all-N=2-rmin=2-rmax=8-gas=vgm.png" in names
-    assert "output-flowcell-phi=0.10-k=4-unstructured-rmin=0-rmax=5-gas=vgm-velocity-bottom.png" in names
+    assert "parameter-identification-results-rational-relative-w10-final.png" in names
+    assert "convergence-flow-cell-varphi0.10-k=3-all-N=2-rmin=2-rmax=8-lambda-g-b=0.25.png" in names
+    assert "output-flowcell-phi=0.10-k=4-unstructured-rmin=0-rmax=5-lambda-g-b=0.25-velocity-bottom.png" in names
     assert len(names) == 9
 
 
@@ -58,7 +58,7 @@ def test_convergence_regeneration_uses_scratch_simulation_dir(monkeypatch, tmp_p
         (source_dir / name).write_text("refinement,comparison_refinement,error_mode\n", encoding="utf-8")
 
     def fake_load_module(_module_name: str, _path: Path):
-        def build_manuscript_plots(*, ks, N, varphi, refinement_min, refinement_max, gas_mobility):
+        def build_manuscript_plots(*, ks, N, varphi, refinement_min, refinement_max, gas_mobility, lambda_g_b):
             assert fake_module.SIMULATION_DIR != source_dir
             case = {
                 "varphi": varphi,
@@ -67,6 +67,7 @@ def test_convergence_regeneration_uses_scratch_simulation_dir(monkeypatch, tmp_p
                 "refinement_min": refinement_min,
                 "refinement_max": refinement_max,
                 "gas_mobility": gas_mobility,
+                "lambda_g_b": lambda_g_b,
             }
             (fake_module.SIMULATION_DIR / module.convergence_fit_diagnostics_name(**case)).write_text(
                 "field,display_rate\n",
@@ -102,17 +103,17 @@ def test_parameter_fit_source_is_compared_to_inline_values(tmp_path) -> None:
         "\n".join(
             [
                 "model,final_k_yy_scale,final_pi_scale,gas_term,water_term,objective",
-                "vgm,0.730108902816,0.712759944466,0.066882009400,0.059719480744,0.728539574741",
+                "rational,0.767916693882,0.713415360447,0.066915356420,0.047451873366,0.716605437568",
             ]
         )
         + "\n",
         encoding="utf-8",
     )
     tex = r"""
-    $K^\star=0.730108902816$ and $\Pi^\star=0.712759944466$,
+    $K^\star=0.767916693882$ and $\Pi^\star=0.713415360447$,
     At this point, the gas term in \eqref{eq:81} is
-    $0.066882009400$, the water term is $0.059719480744$, and the weighted
-    objective value is $0.728539574741$.
+    $0.066915356420$, the water term is $0.047451873366$, and the weighted
+    objective value is $0.716605437568$.
     """
 
     results = module._check_parameter_fit_sources(tex, simulation_dir)

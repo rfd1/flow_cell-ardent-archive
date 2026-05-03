@@ -25,7 +25,14 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from flowcell_1d.flow_cell import FlowCell, Parameters
-from flowcell_1d.legacy_1d_artifacts import fit_filename, results_filename
+from flowcell_1d.legacy_1d_artifacts import (
+    CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    CONVERGENCE_DEFAULT_LAMBDA_G_B,
+    CONVERGENCE_GAS_MOBILITIES,
+    fit_filename,
+    normalize_gas_mobility,
+    results_filename,
+)
 from flowcell_1d.paths import SIMULATION_ARTIFACTS_DIR, ensure_dir
 
 
@@ -42,12 +49,22 @@ def _quiet_solver_output():
             yield
 
 
-def _load_scales(*, fit_file: Path, use_default_scales: bool) -> tuple[float, float, bool]:
+def _load_fit_parameters(
+    *,
+    fit_file: Path,
+    use_default_scales: bool,
+) -> tuple[float, float, float | None, bool]:
     if fit_file.exists():
         payload = json.loads(fit_file.read_text())
-        return float(payload["k_yy_scale"]), float(payload["pi_scale"]), False
+        lambda_g_b = payload.get("lambda_g_b")
+        return (
+            float(payload["k_yy_scale"]),
+            float(payload["pi_scale"]),
+            None if lambda_g_b is None else float(lambda_g_b),
+            False,
+        )
     if use_default_scales:
-        return DEFAULT_K_YY_SCALE, DEFAULT_PI_SCALE, True
+        return DEFAULT_K_YY_SCALE, DEFAULT_PI_SCALE, None, True
     raise FileNotFoundError(
         f"Missing fit file {fit_file}. Run fit_legacy_1d_results.py first, "
         "or pass --use-default-scales to use the preserved historical fallback scales."
@@ -68,9 +85,15 @@ def main() -> None:
     )
     parser.add_argument(
         "--gas-mobility",
-        choices=("corey", "vgm"),
-        default="corey",
+        choices=CONVERGENCE_GAS_MOBILITIES,
+        default=CONVERGENCE_DEFAULT_GAS_MOBILITY,
         help="Gas-mobility model used for the simulated outlet flow rates.",
+    )
+    parser.add_argument(
+        "--lambda-g-b",
+        type=float,
+        default=None,
+        help="Override the rational gas-mobility curvature parameter from the fit JSON.",
     )
     parser.add_argument(
         "--fit-file",
@@ -85,20 +108,33 @@ def main() -> None:
         help="Optional override for the simulation results CSV path.",
     )
     args = parser.parse_args()
+    gas_mobility = normalize_gas_mobility(args.gas_mobility)
 
     base_fit_name = fit_filename(
         k=args.k,
         varphi=args.varphi,
         num_refinements=args.num_refinements,
     )
-    if args.gas_mobility == "vgm":
+    if gas_mobility == "vgm":
         stem, ext = base_fit_name.rsplit(".", 1)
         base_fit_name = f"{stem}-vgm.{ext}"
+    elif gas_mobility == "vgm-tail":
+        stem, ext = base_fit_name.rsplit(".", 1)
+        base_fit_name = f"{stem}-vgm-tail.{ext}"
     fit_file = args.fit_file if args.fit_file is not None else OUTPUT_DIR / base_fit_name
     print(f"Reading input parameters from {fit_file}")
-    k_yy_scale, pi_scale, used_default_scales = _load_scales(
+    k_yy_scale, pi_scale, fit_lambda_g_b, used_default_scales = _load_fit_parameters(
         fit_file=fit_file,
         use_default_scales=args.use_default_scales,
+    )
+    lambda_g_b = (
+        float(args.lambda_g_b)
+        if args.lambda_g_b is not None
+        else (
+            CONVERGENCE_DEFAULT_LAMBDA_G_B
+            if fit_lambda_g_b is None
+            else float(fit_lambda_g_b)
+        )
     )
     if args.results_file is not None:
         results_file = args.results_file
@@ -111,9 +147,15 @@ def main() -> None:
             conditions_file=args.file,
             used_default_scales=used_default_scales,
         )
-        if args.gas_mobility == "vgm":
+        if gas_mobility == "vgm":
             stem, ext = base_results_name.rsplit(".", 1)
             base_results_name = f"{stem}-vgm.{ext}"
+        elif gas_mobility == "vgm-tail":
+            stem, ext = base_results_name.rsplit(".", 1)
+            base_results_name = f"{stem}-vgm-tail.{ext}"
+        elif not np.isclose(lambda_g_b, CONVERGENCE_DEFAULT_LAMBDA_G_B):
+            stem, ext = base_results_name.rsplit(".", 1)
+            base_results_name = f"{stem}-lambda-g-b={lambda_g_b:g}.{ext}"
         results_file = OUTPUT_DIR / base_results_name
     df = pd.read_csv(args.file)
     p_fin = df["Pfin (psig)"][0]
@@ -150,7 +192,8 @@ def main() -> None:
                     theta_fixed=1.0,
                     mu_fixed=0.0,
                     nu_fixed=DEFAULT_OUTLET_REGULARIZATION,
-                    gas_mobility=args.gas_mobility,
+                    gas_mobility=gas_mobility,
+                    lambda_g_b=lambda_g_b,
                     **params.make_kwargs(),
                 )
                 solver.assemble()

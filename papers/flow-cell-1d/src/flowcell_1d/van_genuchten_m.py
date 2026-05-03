@@ -3,8 +3,26 @@
 import numpy as np
 
 
+VGM_TAIL_SC_G = 0.995
+VGM_TAIL_Q = 2.0
+
+
 def lm_g_below_cut(s, b, m):
     return (1 - s)**b*(1 - s**(1/m))**(2*m)
+
+
+def lm_g_power_tail(s, b, m, sc_g=VGM_TAIL_SC_G, q=VGM_TAIL_Q):
+    cutoff_value = lm_g_below_cut(sc_g, b, m)
+    return cutoff_value*((1 - s)/(1 - sc_g))**q
+
+
+def lm_g_vgm_tail(s, b, m, sc_g=VGM_TAIL_SC_G, q=VGM_TAIL_Q):
+    values = np.asarray(s, dtype=float)
+    return np.where(
+        values <= sc_g,
+        lm_g_below_cut(values, b, m),
+        lm_g_power_tail(values, b, m, sc_g=sc_g, q=q),
+    )
 
 
 def lm_g_prime_below_cut(s, b, m):

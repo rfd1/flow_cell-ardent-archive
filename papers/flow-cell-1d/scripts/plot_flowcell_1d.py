@@ -27,6 +27,7 @@ from flowcell_1d.legacy_1d_artifacts import (
     CONVERGENCE_DEFAULT_ERROR_MODE,
     CONVERGENCE_DEFAULT_FORMULATION,
     CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    CONVERGENCE_DEFAULT_LAMBDA_G_B,
     CONVERGENCE_ERROR_MODES,
     CONVERGENCE_FORMULATIONS,
     CONVERGENCE_GAS_MOBILITIES,
@@ -495,7 +496,8 @@ def build_manuscript_plots(
     *,
     allow_incomplete: bool = False,
     formulation: str = "kirchhoff",
-    gas_mobility: str = "corey",
+    gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
     cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
 ) -> None:
     for k in ks:
@@ -509,6 +511,7 @@ def build_manuscript_plots(
             error_mode=error_mode,
             formulation=formulation,
             gas_mobility=gas_mobility,
+            lambda_g_b=lambda_g_b,
             cgw_gradient_model=cgw_gradient_model,
         )
         df = pd.read_csv(file)
@@ -591,6 +594,7 @@ def build_manuscript_plots(
             error_mode=error_mode,
             formulation=formulation,
             gas_mobility=gas_mobility,
+            lambda_g_b=lambda_g_b,
             cgw_gradient_model=cgw_gradient_model,
         )
         fig.savefig(output, dpi=300, transparent=True)
@@ -609,6 +613,7 @@ def build_manuscript_plots(
                 error_mode=error_mode,
                 formulation=formulation,
                 gas_mobility=gas_mobility,
+                lambda_g_b=lambda_g_b,
                 cgw_gradient_model=cgw_gradient_model,
             ),
         ))
@@ -621,6 +626,7 @@ def build_manuscript_plots(
             error_mode=error_mode,
             formulation=formulation,
             gas_mobility=gas_mobility,
+            lambda_g_b=lambda_g_b,
             cgw_gradient_model=cgw_gradient_model,
         )
         pd.DataFrame(diagnostics).to_csv(diagnostics_path, index=False)
@@ -665,6 +671,7 @@ def main() -> None:
         default=CONVERGENCE_DEFAULT_GAS_MOBILITY,
         choices=CONVERGENCE_GAS_MOBILITIES,
     )
+    parser.add_argument("--lambda-g-b", type=float, default=CONVERGENCE_DEFAULT_LAMBDA_G_B)
     parser.add_argument(
         "--cgw-gradient-model",
         default=CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
@@ -682,6 +689,7 @@ def main() -> None:
         allow_incomplete=args.allow_incomplete,
         formulation=args.formulation,
         gas_mobility=args.gas_mobility,
+        lambda_g_b=args.lambda_g_b,
         cgw_gradient_model=args.cgw_gradient_model,
     )
 

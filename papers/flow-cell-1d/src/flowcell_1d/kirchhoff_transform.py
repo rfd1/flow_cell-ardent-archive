@@ -9,9 +9,13 @@ import ufl
 
 from flowcell_1d.van_genuchten_m import (
     VGM_Expressions,
+    VGM_TAIL_Q,
+    VGM_TAIL_SC_G,
     lm_l_below_cut,
+    lm_g_vgm_tail,
     p_c_prime_below_cut,
 )
+from flowcell_1d.legacy_1d_artifacts import normalize_gas_mobility
 
 
 def _cumulative_trapezoid(values: np.ndarray, points: np.ndarray) -> np.ndarray:
@@ -47,7 +51,7 @@ class KirchhoffTransform:
         p_gw: float,
         nu: float,
         saturation_floor: float,
-        gas_mobility: str = "corey",
+        gas_mobility: str = "rational",
         cgw_gradient_model: str = "full",
         corey_b: float = -0.1,
         table_size: int = 4097,
@@ -58,17 +62,24 @@ class KirchhoffTransform:
             raise ValueError("table_size must be at least 257")
         if ufl_knot_count < 5:
             raise ValueError("ufl_knot_count must be at least 5")
-        if gas_mobility not in ("corey", "vgm"):
+        gas_mobility = normalize_gas_mobility(gas_mobility)
+        if gas_mobility not in ("rational", "vgm", "vgm-tail"):
             raise ValueError(
-                f"gas_mobility must be 'corey' or 'vgm', got {gas_mobility!r}"
+                "gas_mobility must be 'rational', 'corey' (alias), "
+                f"'vgm', or 'vgm-tail', got {gas_mobility!r}"
             )
         if cgw_gradient_model not in ("full", "neglected"):
             raise ValueError(
                 "cgw_gradient_model must be 'full' or 'neglected', "
                 f"got {cgw_gradient_model!r}"
             )
+        if corey_b <= -1.0:
+            raise ValueError("corey_b must be greater than -1 so rational gas mobility stays finite")
 
-        self.vgm = VGM_Expressions(a=a, b=b, m=m, R=R)
+        if gas_mobility == "vgm-tail":
+            self.vgm = VGM_Expressions(a=a, b=b, m=m, R=R, sc_g=VGM_TAIL_SC_G, q=VGM_TAIL_Q)
+        else:
+            self.vgm = VGM_Expressions(a=a, b=b, m=m, R=R)
         self.a = float(a)
         self.b = float(b)
         self.m = float(m)
@@ -114,6 +125,11 @@ class KirchhoffTransform:
         values = np.asarray(saturation, dtype=float)
         if self.gas_mobility == "vgm":
             return np.asarray(self.vgm.lm_g(values), dtype=float)
+        if self.gas_mobility == "vgm-tail":
+            return np.asarray(
+                lm_g_vgm_tail(values, self.b, self.m, sc_g=self.vgm.sc_g, q=self.vgm.q),
+                dtype=float,
+            )
         one_minus_s = 1.0 - values
         b = self.corey_b
         denom = 1.0 + b * one_minus_s

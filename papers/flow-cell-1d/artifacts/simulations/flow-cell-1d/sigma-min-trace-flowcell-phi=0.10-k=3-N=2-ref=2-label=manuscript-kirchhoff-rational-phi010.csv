@@ -1,0 +1,16 @@
+N,d,k,linearized_sigma_min,linearized_sigma_min_converged,linearized_sigma_min_epsilon_threshold,linearized_sigma_min_estimated_dense_bytes,linearized_sigma_min_frobenius_norm,linearized_sigma_min_index,linearized_sigma_min_iterations,linearized_sigma_min_message,linearized_sigma_min_method,linearized_sigma_min_ncols,linearized_sigma_min_nconv,linearized_sigma_min_nrows,linearized_sigma_min_role,r,refinement,run_label,varphi
+2,3,3,9.483566876104225e-06,True,2.220446049250313e-15,834632,637.4912201055789,0,,,dense_svd,323,,323,newton_iterate,2,2,manuscript-kirchhoff-rational-phi010,0.1
+2,3,3,8.531814531147766e-06,True,2.220446049250313e-15,834632,988.2477946264502,1,,,dense_svd,323,,323,newton_iterate,2,2,manuscript-kirchhoff-rational-phi010,0.1
+2,3,3,6.934242537631963e-06,True,2.220446049250313e-15,834632,1696.9632309749525,2,,,dense_svd,323,,323,newton_iterate,2,2,manuscript-kirchhoff-rational-phi010,0.1
+2,3,3,5.724516473983581e-06,True,2.220446049250313e-15,834632,2254.6423592054393,3,,,dense_svd,323,,323,newton_iterate,2,2,manuscript-kirchhoff-rational-phi010,0.1
+2,3,3,4.805886260435125e-06,True,2.220446049250313e-15,834632,2776.544683772608,4,,,dense_svd,323,,323,newton_iterate,2,2,manuscript-kirchhoff-rational-phi010,0.1
+2,3,3,4.0450100812097676e-06,True,2.220446049250313e-15,834632,3215.1595557765613,5,,,dense_svd,323,,323,newton_iterate,2,2,manuscript-kirchhoff-rational-phi010,0.1
+2,3,3,3.453893382376976e-06,True,2.220446049250313e-15,834632,3572.240900860463,6,,,dense_svd,323,,323,newton_iterate,2,2,manuscript-kirchhoff-rational-phi010,0.1
+2,3,3,2.962699320096876e-06,True,2.220446049250313e-15,834632,3853.3684236471613,7,,,dense_svd,323,,323,newton_iterate,2,2,manuscript-kirchhoff-rational-phi010,0.1
+2,3,3,2.4747417872743123e-06,True,2.220446049250313e-15,834632,4180.591108461213,8,,,dense_svd,323,,323,newton_iterate,2,2,manuscript-kirchhoff-rational-phi010,0.1
+2,3,3,1.903140771718645e-06,True,2.220446049250313e-15,834632,4673.657713149685,9,,,dense_svd,323,,323,newton_iterate,2,2,manuscript-kirchhoff-rational-phi010,0.1
+2,3,3,1.1897932945311297e-06,True,2.220446049250313e-15,834632,5242.148446300951,10,,,dense_svd,323,,323,newton_iterate,2,2,manuscript-kirchhoff-rational-phi010,0.1
+2,3,3,3.687315492991045e-07,True,2.220446049250313e-15,834632,6258.599004543445,11,,,dense_svd,323,,323,newton_iterate,2,2,manuscript-kirchhoff-rational-phi010,0.1
+2,3,3,3.760535910066245e-07,True,2.220446049250313e-15,834632,6181.991180345779,12,,,dense_svd,323,,323,newton_iterate,2,2,manuscript-kirchhoff-rational-phi010,0.1
+2,3,3,3.760238099738465e-07,True,2.220446049250313e-15,834632,6181.739993746742,13,,,dense_svd,323,,323,newton_iterate,2,2,manuscript-kirchhoff-rational-phi010,0.1
+2,3,3,3.760230254469391e-07,True,2.220446049250313e-15,834632,6181.737040736047,14,,,dense_svd,323,,323,converged,2,2,manuscript-kirchhoff-rational-phi010,0.1

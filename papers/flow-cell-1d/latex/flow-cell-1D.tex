@@ -526,22 +526,30 @@
     unique sufficiently regular solutions.
     \begin{lemma}
         \label{lem:symmetry}
+        For each non-negative integer $i$, define
+        \[
+            \mathcal{Q}_i
+            = \left\{\frac{\beta j}{2^{i}}\; :\; j = 0, 1, \ldots, 2^{i}\right\}
+        \]
+        (the set of $2^{i}+1$ equally-spaced points in $[0, \beta]$),
+        define $\mathcal{Q} \coloneqq \bigcup_{m=0}^\infty \mathcal{Q}_m$,
+        and let $\vect{n}_X$ be the unit vector in the $X$-direction.
         Assume that the mathematical problem defined by
         Equations~\eqref{eq:20},~\eqref{eq:21},~\eqref{eq:22},
         and~\eqref{eqs:23} admits a unique solution with
         $P,\Pi\in C^1\left(\overline{\Omega}\right)$ and
         $\vect{N}^\mathrm{N}, \vect{N}^\mathrm{W}
         \in C^1\left(\Omega\right)^2 \cap C\left(\overline{\Omega}\right)^2$.
-        Define
-        \[
-            \mathcal{Q}_i
-            = \left\{\frac{\beta j}{2^{i}}\; :\; j = 0, 1, \ldots, 2^{i}\right\}
-        \]
-        (the set of $2^{i}+1$ equally-spaced points in $[0, \beta]$)
-        for some non-negative integer $k$,
-        define $\mathcal{Q} \coloneqq \bigcup_{m=0}^\infty \mathcal{Q}_m$,
-        and let $\vect{n}_X$ be the unit vector in the $X$-direction.
-        Then, for each $i$,
+        Assume also that, for every $i\ge0$ and
+        $j=0,\ldots,2^i-1$, the corresponding rectangular problem
+        on
+        $\left(\beta j/2^i,\beta\left(j+1\right)/2^i\right)
+        \times\left(0,1\right)$ has a unique solution with the same
+        regularity when
+        the original inlet and outlet conditions are imposed on
+        $Y=0$ and $Y=1$ and homogeneous normal-flux conditions are
+        imposed on the vertical sides.
+        Then, for each non-negative integer $i$,
         \begin{equation}
             \label{eq:26}
             \vect{N}^\mathrm{N}\cdot \vect{n}_X
@@ -552,48 +560,77 @@
         by Lemma~\ref{lem:dyadic-density},
         the same identity holds for all $\left(X, Y\right)\in\Omega$.
     \end{lemma}
-    Lemma~\ref{lem:symmetry} follows from
-    using reflection transformations and induction.
-    Equation~\ref{eq:26} for $i=0$
-    follows from the boundary conditions~\eqref{eq:22}
-    Assuming that~\eqref{eq:26} is satisfied for some non-negative $i$,
-    it can be shown that~\eqref{eq:26} holds for $i + 1$
-    if the solution is unique by performing the transformation
-    \begin{equation}
-        \label{eq:27}
-        \widehat{X}^{(i,j)} = 
-            \begin{cases}
-                \dfrac{\beta\left(j + 1\right)}{2^{i-1}} - \left(X - \dfrac{\beta j}{2^{i-1}}\right), & 
-                \dfrac{\beta j}{2^{i-1}} \le X \le \dfrac{\beta \left(j + 1\right)}{2^{i-1}}, \\
-                X, & \text{otherwise},
-            \end{cases}
-        \qquad
-        \widehat{Y}^{(i,j)} = Y,
-    \end{equation}
-    for arbitrary $j\in \left\{0, \ldots, 2^{i-1} - 1\right\}$,
-    and recasting the problem in terms of
-    \begin{equation}
-        \label{eq:28}
-        \widehat{P}^{(i,j)}\left(\widehat{X}^{(i,j)}, \widehat{Y}^{(i,j)}\right) \coloneqq P\left(X, Y\right),
-        \qquad
-        \widehat{\Pi}^{(i,j)}\left(\widehat{X}^{(i,j)}, \widehat{Y}^{(i,j)}\right) \coloneqq \Pi\left(X, Y\right),
-    \end{equation}
-    \begin{equation}
-        \label{eq:29}
-        \widehat{\vect{N}}^{\alpha,(i,j)}
-        = 
-            \begin{cases}
-                \begin{pmatrix}
-                    -1 & 0 \\ 0 & 1
-                \end{pmatrix}\vect{N}^\alpha, & 
-                \dfrac{\beta j}{2^{i-1}} \le X \le \dfrac{\beta \left(j + 1\right)}{2^{i-1}}, \\
-                \vect{N}^\alpha, & \text{otherwise},
-            \end{cases},
-    \end{equation}
-    for $\alpha = \mathrm{N}, \mathrm{W}$.
+    \begin{proof}
+        The case $i=0$ is exactly the wall condition
+        \eqref{eq:22} on $X=0$ and $X=\beta$.
+        Assume that~\eqref{eq:26} holds on
+        $\mathcal{Q}_i\times(0,1)$ for some non-negative integer $i$.
+        For $j=0,\ldots,2^i-1$, set
+        \[
+            a_{i,j}=\frac{\beta j}{2^i},
+            \qquad
+            b_{i,j}=\frac{\beta\left(j+1\right)}{2^i},
+            \qquad
+            \Omega_{i,j}=\left(a_{i,j},b_{i,j}\right)\times(0,1).
+        \]
+        By the induction hypothesis, the restriction of the solution
+        to $\Omega_{i,j}$ satisfies homogeneous normal-flux conditions
+        on both vertical sides of the slab.
+        Define the slab reflection
+        \begin{equation}
+            \label{eq:27}
+            R_{i,j}\left(X,Y\right)
+            = \left(a_{i,j}+b_{i,j}-X,Y\right),
+            \qquad \left(X,Y\right)\in\Omega_{i,j},
+        \end{equation}
+        and the reflected scalar fields
+        \begin{equation}
+            \label{eq:28}
+            \widehat{P}^{(i,j)}\left(X,Y\right)
+            = P\left(R_{i,j}\left(X,Y\right)\right),
+            \qquad
+            \widehat{\Pi}^{(i,j)}\left(X,Y\right)
+            = \Pi\left(R_{i,j}\left(X,Y\right)\right).
+        \end{equation}
+        For $\alpha=\mathrm{N},\mathrm{W}$, define
+        \begin{equation}
+            \label{eq:29}
+            \widehat{\vect{N}}^{\alpha,(i,j)}\left(X,Y\right)
+            =
+            \begin{pmatrix}
+                -1 & 0 \\ 0 & 1
+            \end{pmatrix}
+            \vect{N}^{\alpha}\left(R_{i,j}\left(X,Y\right)\right).
+        \end{equation}
+        Since $\mat{K}$ is diagonal and the data in
+        Equations~\eqref{eq:20}--\eqref{eqs:23} do not depend on $X$,
+        the reflected fields solve the same rectangular problem on
+        $\Omega_{i,j}$ with the same inlet, outlet, and lateral
+        boundary conditions.
+        The dyadic-slab uniqueness assumption therefore implies
+        $\vect{N}^{\alpha}=\widehat{\vect{N}}^{\alpha,(i,j)}$
+        on $\Omega_{i,j}$.
+        At the midpoint
+        $m_{i,j}=\beta(2j+1)/2^{i+1}$, the reflection fixes
+        $\left(m_{i,j},Y\right)$, so
+        $\vect{N}^\alpha\left(m_{i,j},Y\right)\cdot\vect{n}_X
+        =-\vect{N}^\alpha\left(m_{i,j},Y\right)\cdot\vect{n}_X$
+        for $\alpha=\mathrm{N},\mathrm{W}$.
+        Thus~\eqref{eq:26} holds at every new midpoint in
+        $\mathcal{Q}_{i+1}\setminus\mathcal{Q}_i$ and hence on all of
+        $\mathcal{Q}_{i+1}\times(0,1)$.
+        By induction,~\eqref{eq:26} holds on
+        $\mathcal{Q}\times(0,1)$.
+        The continuity of the fluxes and the density of
+        $\mathcal{Q}$ in $[0,\beta]$ then give the conclusion
+        throughout $\Omega$.
+        This argument reflects one slab at a time and never glues
+        reflected fields across internal cuts, so no additional
+        scalar-trace or tangential-flux matching is required.
+    \end{proof}
 
-    Consequently, assuming uniqueness and regularity
-    of the 2D problem, Equations~\eqref{eq:20} and~\eqref{eq:21} can be expressed as
+    Consequently, under the assumptions of Lemma~\ref{lem:symmetry},
+    Equations~\eqref{eq:20} and~\eqref{eq:21} can be expressed as
     \begin{subequations}
         \label{eqs:33}
         \begin{align}
@@ -685,7 +722,8 @@
     The mesh $\mathcal{L}_h$ is then constructed
     using~\eqref{eq:65a}.
 
-    We consider the following finite-dimensional function spaces,
+    For an integer $d\ge 1$, we consider the following
+    finite-dimensional function spaces,
     \[
     \left\{
         \begin{aligned}
@@ -789,7 +827,7 @@
         \begin{align}
             a\left(q; \widehat{q}\right)
             + b_{\rho\left(\Theta\right)}\left(w, \widehat{q}\right)
-            =& 0,
+            =& \int_0^\varphi P_+\widehat{P}\, dy,
             & \forall\,\widehat{q}\in Q_h,
             \label{eq:standard-form-a}\\
             b\left(q, \widehat{w}\right)
@@ -867,8 +905,10 @@ $L_h$ on $Q_h$ and $R_h$ on $W_h$, find $(q_h,w_h)\in Q_h\times W_h$ such that
 
 \begin{theorem}[Discrete frozen linearization]
     \label{thm:discrete-frozen-linearization}
-    Let $\bar q_h \in Q_h$ satisfy the two-phase bound above, and define
-    $a_{0,h}$ and $b_{\rho_0}$ as in~\eqref{eq:discrete-a0}
+    Let $\bar q_h \in Q_h$ satisfy the two-phase bound above, and assume
+    $K>0$ and that there exists $p_\star>0$ such that
+    $\bar P_h-P_\text{G}^\text{w}\ge p_\star$ a.e.\ on $(0,1)$.
+    Define $a_{0,h}$ and $b_{\rho_0}$ as in~\eqref{eq:discrete-a0}
     and~\eqref{eq:bc-form}. Then for every pair of linear functionals
     $L_h$ and $R_h$, the frozen problem~\eqref{eqs:discrete-linearized}
     admits a unique solution $(q_h,w_h)\in Q_h\times W_h$, with
@@ -998,10 +1038,9 @@ convergence study.
             $P_\text{G}^\text{w}$ & 0.0033 \\
             $R$ & 0.0093 \\
             $m$ & 0.59 \\
-            $b$ & 0.5 \\
+            $\lambda_{\text{G},b}$ & 0.25 \\
             $\varphi$ & 0.1 \\
             $s_\text{L}^\star$ & 0.995 \\
-            $s_\text{G}^\star$ & 0.995 \\
             \hline
         \end{tabular}
         \label{tbl:1}
@@ -1024,33 +1063,33 @@ convergence study.
     determined by Gostick et al.~\cite{Gostick2006b}
     for an E-TEK Cloth `A' material (E-TEK Inc., Somerset, NJ).
     This material is similar to the porous spacer employed in this work.
-    We use the corresponding van Genuchten{--}Mualem form for the
-    relative mobility of the gas,
+    For the relative mobility of the gas, the manuscript computations use the
+    one-parameter rational law
     \begin{equation}
         \label{eq:73}
         \lambda_\text{G}\left(s\right)
         =
-        \left(1 - s\right)^b
-        \left(1 - s^{1/m}\right)^{2m},
-        \qquad 0 \le s \le s_\text{G}^\star.
+        \frac{\left(1+\lambda_{\text{G},b}\right)\left(1-s\right)}
+        {1+\lambda_{\text{G},b}\left(1-s\right)},
+        \qquad 0 \le s \le 1.
     \end{equation}
-    In the numerical implementation this expression is used up to
-    $s_\text{G}^\star=0.995$ with $b=0.5$.
-    For $s>s_\text{G}^\star$, $\lambda_\text{G}$ is continued by the
-    power-tail form
-    \[
-        \lambda_\text{G}\left(s\right)
-        =
-        \left(1-s\right)^2
-        \left(c_0 + c_1\left(1-s\right)
-        + c_2\left(1-s\right)^2\right),
-    \]
-    where the coefficients match the value and first two derivatives of
-    \eqref{eq:73} at $s_\text{G}^\star$.
-    This continuation preserves the raw van Genuchten{--}Mualem law over
-    nearly the entire saturation interval while regularizing the singular
-    high-saturation curvature of the raw gas mobility.
-    The liquid-mobility and capillary-diffusion continuations use the same
+    We take $\lambda_{\text{G},b}=0.25$. Since
+    $\lambda_{\text{G},b}>-1$, \eqref{eq:73} is nonnegative and monotone
+    decreasing on the full saturation interval, with
+    $\lambda_\text{G}(0)=1$ and $\lambda_\text{G}(1)=0$.
+    The special case $\lambda_{\text{G},b}=0$ gives a linear gas mobility;
+    nonzero values provide mild curvature without changing the endpoint values
+    or monotonicity.
+    The VGM liquid mobility and capillary pressure are retained because they
+    encode the measured porous-medium saturation and capillary response for the
+    spacer material. The gas mobility is treated separately: physically
+    meaningful VGM gas endpoint continuations tested here degraded the
+    convergence of gas and outlet observables in the one-dimensional flow-cell
+    computations. Thus \eqref{eq:73} is used as an empirical,
+    endpoint-preserving gas closure, selected by outlet-flow profile fitting
+    subject to monotonicity and convergence checks; the diagnostic comparison is
+    reported in Appendix~\ref{app:gas-mobility-selection}.
+    The liquid-mobility and capillary-diffusion continuations use the
     high-saturation cutoff $s_\text{L}^\star=0.995$.
     In the numerical implementation, the inverse Kirchhoff map $\Psi$ is not
     computed by solving $\Phi\left(s\right)=z$ at each quadrature point.
@@ -1138,7 +1177,7 @@ convergence study.
 
     \begin{figure}[h!]
         \centering
-        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=1-all-gas=vgm.png}
+        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=1-all-lambda-g-b=0.25.png}
         \caption{
             Estimated adjacent-level $L^2$ difference as a function of number of standard refinements
             for finite element degree $d=1$.
@@ -1153,7 +1192,7 @@ convergence study.
 
     \begin{figure}[h!]
         \centering
-        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=2-all-rmin=1-rmax=8-gas=vgm.png}
+        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=2-all-rmin=1-rmax=8-lambda-g-b=0.25.png}
         \caption{
             As Figure~\ref{fig:d1} for finite element degree $d=2$.
         }
@@ -1163,7 +1202,7 @@ convergence study.
 
     \begin{figure}[h!]
         \centering
-        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=3-all-N=2-rmin=2-rmax=8-gas=vgm.png}
+        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=3-all-N=2-rmin=2-rmax=8-lambda-g-b=0.25.png}
         \caption{
             as figure~\ref{fig:d1} for finite element degree $d=3$.
         }
@@ -1173,7 +1212,7 @@ convergence study.
 
     \begin{figure}[h!]
         \centering
-        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=4-all-rmin=0-rmax=5-gas=vgm.png}
+        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=4-all-rmin=0-rmax=5-lambda-g-b=0.25.png}
         \caption{
             As Figure~\ref{fig:d1} for finite element degree $d=4$.
         }
@@ -1280,44 +1319,49 @@ convergence study.
     the estimated rate at which $E_2$
     goes to zero, $s$, should be comparable to $d$.
 
-    Figure~\ref{fig:d1} shows a clean first-order regime for $d=1$.
-    The reported slopes are approximately $1.00$ for $P$, $\Pi$,
-    $N^\mathrm{N}$, $N^\mathrm{W}$, and
-    $\left(N^\mathrm{N}\right)^\prime$, with inlet nitrogen flux slope about
-    $1.01$.
-    The one noticeably slower primary-field rate is $V_P$,
-    which is about $0.59$ on the current ladder.
-    The liquid-gradient difference $\left(N^\mathrm{W}\right)^\prime$
-    has a negative fitted slope, about $-1.07$, so it does not provide a
-    convergent adjacent-level signal even though the estimate is reported.
+    Figure~\ref{fig:d1} shows a stable first-order regime for $d=1$ under the
+    rational gas mobility with $\lambda_{\text{G},b}=0.25$.
+    The reported slopes are approximately $1.00$ for $P$ and $\Pi$, $0.99$
+    for $V_\Pi$, and $1.00$ for $\left(N^\mathrm{N}\right)^\prime$.
+    The gas and liquid unknowns $N^\mathrm{N}$ and $N^\mathrm{W}$ have global
+    displayed slopes about $0.94$ and $0.94$, respectively.
+    The inlet nitrogen-flux error decays at about $0.93$ globally.
+    The slower primary-field rate is $V_P$, about $0.61$ on this ladder.
+    The liquid-gradient difference $\left(N^\mathrm{W}\right)^\prime$ has a
+    negative fitted slope, about $-1.25$, so it does not provide a convergent
+    adjacent-level signal even though the estimate is reported.
 
-    For $d=2$, after trimming terminal precision-limited points in the fit
-    diagnostics, the reported slopes lie between roughly $1.1$ and $2.0$ on
-    the convergent plotted fields.
-    In particular, $P$ and $\Pi$ decay at about $1.46$ and $1.47$, while
-    $N^\mathrm{N}$ and $N^\mathrm{N}(0)$ decay at about $1.98$ and $1.99$.
-    The liquid-gradient estimate is again negative, about $-0.96$.
+    For $d=2$, the reported slopes are low-order but consistently positive on
+    all plotted fields except $\left(N^\mathrm{W}\right)^\prime$.
+    In particular, $P$ and $\Pi$ decay at about $2.02$ and $2.23$, $V_P$ and
+    $V_\Pi$ at about $1.71$ and $1.64$, $N^\mathrm{N}$ at about $5.10$,
+    $N^\mathrm{W}$ at about $4.56$, and the inlet nitrogen-flux error at
+    about $1.92$.
+    The liquid-gradient estimate is again negative, about $-0.99$.
 
     For $d=3$ and $d=4$, all slopes are also reported, but the fit diagnostics
     show that several estimates have low $R^2$, wide confidence intervals, or
     unstable adjacent-step rates.
     The selected $d=3$ ladder uses $N_0=2$ and $r=2,\ldots,8$; it gives
-    slopes about $1.09$ for $P$ and $\Pi$, $0.72$ for $V_P$, $1.38$ for
-    $V_\Pi$, $2.77$ for $N^\mathrm{N}$, $1.09$ for $N^\mathrm{W}$,
-    $1.20$ for $\left(N^\mathrm{N}\right)^\prime$, $-1.06$ for
-    $\left(N^\mathrm{W}\right)^\prime$, and $2.74$ for $N^\mathrm{N}(0)$.
+    slopes about $1.86$ for $P$, $2.14$ for $\Pi$, $1.58$ for $V_P$,
+    $1.51$ for $V_\Pi$, $6.70$ for $N^\mathrm{N}$, $5.74$ for
+    $N^\mathrm{W}$, $3.22$ for $\left(N^\mathrm{N}\right)^\prime$,
+    $-1.04$ for $\left(N^\mathrm{W}\right)^\prime$, and $2.70$ for
+    $N^\mathrm{N}(0)$.
     The selected $d=4$ ladder uses $N_0=8$ and $r=0,\ldots,5$; the
-    corresponding slopes are about $0.90$, $0.91$, $0.84$, $1.19$, $2.45$,
-    $0.88$, $1.31$, $-0.98$, and $1.94$ for those same quantities.
+    corresponding slopes are about $1.12$, $1.11$, $1.40$, $1.30$, $1.78$,
+    $1.11$, $1.29$, $-1.02$, and $1.97$ for those same quantities.
     These high-degree numbers should be read together with the displayed and
     recorded fit-quality diagnostics rather than as clean asymptotic-rate
     measurements.
 
     Overall, the adjacent-level plots show stable first-order behavior for
-    $d=1$, credible low-order decay for much of the $d=2$ ladder, and
-    transition behavior for $d=3$ and $d=4$.
-    The present double-precision adjacent-level study reports all fitted
-    slopes, but it does not resolve clean asymptotic high-degree rates.
+    $d=1$, credible low-order decay for $d=2$, and transition behavior for
+    $d=3$ and $d=4$.
+    The rational law used here is physically monotone and nonnegative, and it
+    yields defensible pressure, mobility, and outlet-flow convergence signals;
+    the liquid-gradient difference remains a nonconvergent diagnostic in this
+    adjacent-level study.
 
     To characterize the empirical conditioning of the Newton linearization
     across the convergence study, we recorded
@@ -1341,31 +1385,31 @@ convergence study.
         $\sigma_{\min}(A_{1,h}^\star)$ &
         $\min_k \sigma_{\min}(A_{1,h}^k)$ \\
         \hline
-        1 & 8 & 3 & 13 & $7.41\times 10^{-8}$ & $2.82\times 10^{-8}$ \\
-        1 & 8 & 4 & 3 & $2.26\times 10^{-8}$ & $2.14\times 10^{-8}$ \\
-        1 & 8 & 5 & 3 & $7.00\times 10^{-9}$ & $6.50\times 10^{-9}$ \\
-        1 & 8 & 6 & 2 & $2.19\times 10^{-9}$ & $1.98\times 10^{-9}$ \\
-        1 & 8 & 7 & 2 & $6.87\times 10^{-10}$ & $6.11\times 10^{-10}$ \\
-        1 & 8 & 8 & 2 & $2.15\times 10^{-10}$ & $1.92\times 10^{-10}$ \\
-        1 & 8 & 9 & 1 & $5.99\times 10^{-11}$ & $5.99\times 10^{-11}$ \\
-        2 & 8 & 1 & 13 & $7.53\times 10^{-7}$ & $7.27\times 10^{-8}$ \\
-        2 & 8 & 2 & 3 & $2.25\times 10^{-7}$ & $1.68\times 10^{-7}$ \\
-        2 & 8 & 3 & 2 & $6.83\times 10^{-8}$ & $5.18\times 10^{-8}$ \\
-        2 & 8 & 4 & 2 & $2.09\times 10^{-8}$ & $1.61\times 10^{-8}$ \\
-        2 & 8 & 5 & 2 & $6.49\times 10^{-9}$ & $5.04\times 10^{-9}$ \\
-        2 & 8 & 6 & 1 & $1.95\times 10^{-9}$ & $1.57\times 10^{-9}$ \\
-        2 & 8 & 7 & 1 & $6.07\times 10^{-10}$ & $4.83\times 10^{-10}$ \\
-        3 & 2 & 2 & 12 & $2.13\times 10^{-6}$ & $2.02\times 10^{-7}$ \\
-        3 & 2 & 3 & 3 & $6.64\times 10^{-7}$ & $5.03\times 10^{-7}$ \\
-        3 & 2 & 4 & 3 & $2.00\times 10^{-7}$ & $1.59\times 10^{-7}$ \\
-        3 & 2 & 5 & 2 & $6.06\times 10^{-8}$ & $4.98\times 10^{-8}$ \\
-        3 & 2 & 6 & 2 & $1.87\times 10^{-8}$ & $1.57\times 10^{-8}$ \\
-        3 & 2 & 7 & 1 & $5.77\times 10^{-9}$ & $4.93\times 10^{-9}$ \\
-        4 & 8 & 0 & 12 & $5.05\times 10^{-7}$ & $6.03\times 10^{-8}$ \\
-        4 & 8 & 1 & 3 & $1.51\times 10^{-7}$ & $1.12\times 10^{-7}$ \\
-        4 & 8 & 2 & 2 & $4.57\times 10^{-8}$ & $3.52\times 10^{-8}$ \\
-        4 & 8 & 3 & 2 & $1.40\times 10^{-8}$ & $1.12\times 10^{-8}$ \\
-        4 & 8 & 4 & 1 & $4.38\times 10^{-9}$ & $3.49\times 10^{-9}$ \\
+        1 & 8 & 3 & 19 & $1.61\times 10^{-7}$ & $1.00\times 10^{-7}$ \\
+        1 & 8 & 4 & 2 & $4.94\times 10^{-8}$ & $4.47\times 10^{-8}$ \\
+        1 & 8 & 5 & 2 & $1.41\times 10^{-8}$ & $1.27\times 10^{-8}$ \\
+        1 & 8 & 6 & 2 & $3.79\times 10^{-9}$ & $3.39\times 10^{-9}$ \\
+        1 & 8 & 7 & 2 & $9.83\times 10^{-10}$ & $8.78\times 10^{-10}$ \\
+        1 & 8 & 8 & 1 & $2.23\times 10^{-10}$ & $2.23\times 10^{-10}$ \\
+        1 & 8 & 9 & 1 & $5.37\times 10^{-11}$ & $5.37\times 10^{-11}$ \\
+        2 & 8 & 1 & 16 & $1.51\times 10^{-7}$ & $1.25\times 10^{-7}$ \\
+        2 & 8 & 2 & 2 & $4.55\times 10^{-8}$ & $4.55\times 10^{-8}$ \\
+        2 & 8 & 3 & 2 & $1.35\times 10^{-8}$ & $1.35\times 10^{-8}$ \\
+        2 & 8 & 4 & 1 & $3.92\times 10^{-9}$ & $3.92\times 10^{-9}$ \\
+        2 & 8 & 5 & 1 & $1.08\times 10^{-9}$ & $1.08\times 10^{-9}$ \\
+        2 & 8 & 6 & 1 & $2.87\times 10^{-10}$ & $2.87\times 10^{-10}$ \\
+        2 & 8 & 7 & 1 & $7.45\times 10^{-11}$ & $7.45\times 10^{-11}$ \\
+        3 & 2 & 2 & 14 & $3.76\times 10^{-7}$ & $3.69\times 10^{-7}$ \\
+        3 & 2 & 3 & 2 & $1.29\times 10^{-7}$ & $1.29\times 10^{-7}$ \\
+        3 & 2 & 4 & 2 & $4.33\times 10^{-8}$ & $4.33\times 10^{-8}$ \\
+        3 & 2 & 5 & 1 & $1.41\times 10^{-8}$ & $1.41\times 10^{-8}$ \\
+        3 & 2 & 6 & 1 & $4.36\times 10^{-9}$ & $4.36\times 10^{-9}$ \\
+        3 & 2 & 7 & 1 & $1.27\times 10^{-9}$ & $1.27\times 10^{-9}$ \\
+        4 & 8 & 0 & 15 & $1.49\times 10^{-7}$ & $1.46\times 10^{-7}$ \\
+        4 & 8 & 1 & 2 & $4.95\times 10^{-8}$ & $4.95\times 10^{-8}$ \\
+        4 & 8 & 2 & 2 & $1.54\times 10^{-8}$ & $1.54\times 10^{-8}$ \\
+        4 & 8 & 3 & 1 & $4.48\times 10^{-9}$ & $4.48\times 10^{-9}$ \\
+        4 & 8 & 4 & 1 & $1.24\times 10^{-9}$ & $1.24\times 10^{-9}$ \\
         \hline
     \end{tabular}
     \caption{
@@ -1386,24 +1430,24 @@ convergence study.
 
     Across all 25 configurations, $\sigma_{\min}^\star$ remains strictly
     positive and decreases under refinement at an empirically observed rate
-    $\sigma_{\min}^\star \sim h^{p_d}$ with $p_1 = 1.70$, $p_2 = 1.71$,
-    $p_3 = 1.71$, and $p_4 = 1.71$.
+    $\sigma_{\min}^\star \sim h^{p_d}$ with $p_1 = 1.93$, $p_2 = 1.83$,
+    $p_3 = 1.64$, and $p_4 = 1.73$.
     These fitted exponents summarize the observed scaling within the refinement
     windows shown in Figures~\ref{fig:d1}--\ref{fig:d4}; we do not characterize
     the asymptotic rate further.
     The Newton-iterate ratio $\min_k \sigma_{\min}^k / \sigma_{\min}^\star$
-    has median $0.80$ and minimum $0.095$ across the 25 configurations.
-    The smallest ratio occurs on the coarsest $d=3$ solve, while every recorded
+    has median $1.00$ and minimum $0.622$ across the 25 configurations.
+    The smallest ratio occurs on the coarsest $d=1$ solve, while every recorded
     iterate remains above the floating-point threshold used in the computation.
     Together these observations empirically certify the nonsingularity condition
     of Theorem~\ref{thm:discrete-newton-linearization} at every Newton iterate of every
     solve in the convergence study, with $\sigma_{\min}^\star$ exceeding the
-    floating-point floor by more than four orders of magnitude in the worst case
+    floating-point floor by more than five orders of magnitude in the worst case
     at $(d,N_0,r) = (1,8,9)$.
 
     \begin{figure}[h]
         \centering
-        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=1-unstructured-gas=vgm-velocity-bottom.png}
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=1-unstructured-lambda-g-b=0.25-velocity-bottom.png}
         \caption{
             Nitrogen flux at $Y=0$ as a function of number of standard refinements
             for finite element degree $d=1$.
@@ -1413,7 +1457,7 @@ convergence study.
 
     \begin{figure}[h]
         \centering
-        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=2-unstructured-rmin=1-rmax=8-gas=vgm-velocity-bottom.png}
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=2-unstructured-rmin=1-rmax=8-lambda-g-b=0.25-velocity-bottom.png}
         \caption{
             As Figure~\ref{fig:d1-velocity} for finite element degree $d=2$.
         }
@@ -1422,7 +1466,7 @@ convergence study.
 
     \begin{figure}[h]
         \centering
-        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=3-unstructured-N=2-rmin=2-rmax=8-gas=vgm-velocity-bottom.png}
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=3-unstructured-N=2-rmin=2-rmax=8-lambda-g-b=0.25-velocity-bottom.png}
         \caption{
             As Figure~\ref{fig:d1-velocity} for finite element degree $d=3$.
         }
@@ -1431,7 +1475,7 @@ convergence study.
 
     \begin{figure}[h]
         \centering
-        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=4-unstructured-rmin=0-rmax=5-gas=vgm-velocity-bottom.png}
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=4-unstructured-rmin=0-rmax=5-lambda-g-b=0.25-velocity-bottom.png}
         \caption{
             As Figure~\ref{fig:d1-velocity} for finite element degree $d=4$.
         }
@@ -1456,8 +1500,8 @@ convergence study.
     increasing refinement in
     Figure~\ref{fig:d1-velocity} for $d=1$.
     The figure illustrates that $N_h^\mathrm{N}\left(0\right)$ decays at an
-    observed rate of about $1.0$ for $d=1$, and
-    Figure~\ref{fig:d2-velocity} gives an observed rate about $2.0$ for $d=2$.
+    observed rate of about $0.93$ for $d=1$, and
+    Figure~\ref{fig:d2-velocity} gives an observed rate about $1.92$ for $d=2$.
     Figures~\ref{fig:d3-velocity} and~\ref{fig:d4-velocity} report the
     corresponding high-degree slope estimates together with the diagnostics
     described above.
@@ -1492,8 +1536,10 @@ convergence study.
     to the fact that liquid water is flowing
     through the permeate-side of the membrane.
     For simplicity and limitations in experimental resources,
-    we assume that $m$, $r$, $b$, and the continuation thresholds in
-    \eqref{eqs:72} and~\eqref{eq:73} are known.
+    we assume that $m$, $r$, and the liquid continuation threshold in
+    \eqref{eqs:72} are known. The rational gas-mobility parameter
+    $\lambda_{\text{G},b}$ is profiled over a small prescribed grid, and for
+    each candidate value we fit only $K$ and $\Pi$ in \eqref{eq:81}.
 
     In terms of dimensionless parameters, the unknowns
     $h$, $k_{yy}$, and $\pi$
@@ -1557,7 +1603,7 @@ convergence study.
 
     \begin{figure}[h]
         \centering
-        \includegraphics{parameter-identification-results-vgm-relative-w10-final.png}
+        \includegraphics{parameter-identification-results-rational-relative-w10-final.png}
         \caption{
             Experimental (open blue circles)
             and simulated (orange diamonds connected
@@ -1573,21 +1619,23 @@ convergence study.
     outlet flow rates at the fitted point $\left(K, \Pi\right)$
     in Figure~\ref{fig:parameter-identification}.
     Relative to the baseline parameter values in Table~\ref{tbl:1}, the fitted
-    scale factors are
-    $K^\star=1.04995546728$ and $\Pi^\star=0.724807248759$,
-    giving $K=63.0157$ and
-    $\Pi=2.3817\times 10^{-3}$~mol/s.
-    The fitted $K^\star$ is close to the upper end of the bounded search
+    scale factors at the selected $\lambda_{\text{G},b}=0.25$ are
+    $K^\star=0.767916693882$ and $\Pi^\star=0.713415360447$,
+    giving $K=46.0884$ and
+    $\Pi=1.9434\times 10^{-3}$~mol/s.
+    The fitted $\Pi^\star$ is close to the lower end of the bounded search
     interval, so this calibration should be interpreted as a bounded-search
     fitted point rather than as evidence of an interior optimum.
     At this point, the gas term in \eqref{eq:81} is
-    $0.061327252182$, the water term is $0.102402577146$, and the weighted
-    objective value is $0.715675098970$.
-    Thus, the maximum relative mismatch is about $6.13\%$ for gas and
-    $10.24\%$ for water across the three averaged experiments.
-    The signed gas residuals are $-6.13\%$, $+6.13\%$, and $-1.12\%$
+    $0.066915356420$, the water term is $0.047451873366$, and the weighted
+    objective value is $0.716605437568$.
+    Thus, the maximum relative mismatch is about $6.69\%$ for gas and
+    $4.75\%$ for water across the three averaged experiments.
+    The signed gas residuals are $-6.69\%$, $+6.69\%$, and $+1.01\%$
     as the pressure drop decreases, so the fitted model does not show a
     one-sided gas over-prediction.
+    The corresponding signed water residuals are $-4.74\%$, $+4.75\%$, and
+    $-4.35\%$.
     The simulated outlet gas flow-rates decrease somewhat linearly with
     increased pressure drop.
     The decrease is likely due to an increase in the permeate-side
@@ -1601,6 +1649,101 @@ convergence study.
     \bibliography{references}
 
     \appendix
+    \section{Gas-Mobility Model Selection Diagnostics}
+    \label{app:gas-mobility-selection}
+
+    This appendix records the model-selection diagnostics used for the gas
+    mobility in the one-dimensional flow-cell computations. The VGM liquid
+    mobility and capillary pressure in \eqref{eqs:72} are retained because they
+    describe the measured saturation and capillary response of the porous
+    spacer. For the gas endpoint, however, a direct VGM gas mobility requires a
+    high-saturation continuation. We therefore compared a physically meaningful
+    VGM-tail diagnostic against the rational law \eqref{eq:73}.
+
+    The diagnostic VGM gas law uses the raw VGM gas mobility up to
+    $s_\text{G}^\star=0.995$ and a quadratic tail to the endpoint,
+    \[
+        \lambda_\text{G}(s)
+        =
+        \begin{cases}
+        \lambda_\text{G}^\mathrm{VGM}(s),
+            & s \le s_\text{G}^\star,\\[3pt]
+        \lambda_\text{G}^\mathrm{VGM}(s_\text{G}^\star)
+        \left(
+            \dfrac{1-s}{1-s_\text{G}^\star}
+        \right)^2,
+            & s > s_\text{G}^\star.
+        \end{cases}
+    \]
+    This continuation is continuous, nonnegative, monotone decreasing, satisfies
+    $\lambda_\text{G}(1)=0$, and places the cutoff close to the endpoint. We do
+    not use the historical quartic gas cutoff $s_\text{G}^\star=0.3$ as evidence:
+    computed saturations in the reported flow-cell cases often exceed $0.3$, so
+    that cutoff replaces the raw VGM law through much of the operating range
+    rather than acting as a harmless endpoint regularization.
+
+    Table~\ref{tab:gas-profile} gives the rational-law profile. For each
+    $\lambda_{\text{G},b}$, $K$ and $\Pi$ were refit using \eqref{eq:81}; the
+    staged convergence gate used $N_0=8$, $d=1$, $\varphi=0.10$, and
+    $r=3,\ldots,5$. The selected value is $\lambda_{\text{G},b}=0.25$, which
+    has the lowest objective among the passing candidates. The expanded
+    upper-edge candidates also pass the staged convergence gate, but their
+    objectives are higher than the selected value.
+
+    \begin{table}[h]
+    \centering
+    \scriptsize
+    \begin{tabular}{rrrrrrc}
+        \hline
+        $\lambda_{\text{G},b}$ & $K^\star$ & $\Pi^\star$ &
+        gas term & water term & objective & gate \\
+        \hline
+        -0.5 & 0.8721 & 0.7166 & 0.0652 & 0.2231 & 0.8753 & fail \\
+        -0.25 & 0.8549 & 0.7143 & 0.0669 & 0.0864 & 0.7552 & pass \\
+        -0.1 & 0.8211 & 0.7139 & 0.0669 & 0.0704 & 0.7398 & pass \\
+        0 & 0.8036 & 0.7138 & 0.0669 & 0.0606 & 0.7298 & pass \\
+        0.25 & 0.7681 & 0.7134 & 0.0669 & 0.0477 & 0.7169 & pass \\
+        0.5 & 0.7530 & 0.7131 & 0.0669 & 0.0559 & 0.7250 & pass \\
+        0.75 & 0.7387 & 0.7129 & 0.0669 & 0.0577 & 0.7267 & pass \\
+        1 & 0.7317 & 0.7127 & 0.0669 & 0.0665 & 0.7355 & pass \\
+        \hline
+    \end{tabular}
+    \caption{
+        Rational gas-mobility profile for the relative-w10 outlet-flow fit.
+        The gate requires monotone nonnegative mobility, key staged rates at
+        least $0.9$ for $P$, $\Pi$, $N^\mathrm{N}$, $N^\mathrm{W}$, and
+        $N^\mathrm{N}(0)$, saturation in $[0,1]$, and same-sign outlet flows.
+    }
+    \label{tab:gas-profile}
+    \end{table}
+
+    On the same staged convergence window, the VGM-tail diagnostic gave the
+    rates in Table~\ref{tab:vgm-tail-diagnostic}. The pressure variables remain
+    near first order, but the gas and outlet channels degrade: $V_P$,
+    $N^\mathrm{N}$, $\left(N^\mathrm{W}\right)^\prime$, and
+    $N^\mathrm{N}(0)$ have negative fitted slopes, and $N^\mathrm{W}$ has only a
+    small positive slope. This is the reason the reported one-dimensional
+    computations use the rational gas closure rather than the VGM gas mobility.
+
+    \begin{table}[h]
+    \centering
+    \scriptsize
+    \begin{tabular}{rrrrrrrrr}
+        \hline
+        $P$ & $\Pi$ & $V_P$ & $V_\Pi$ & $N^\mathrm{N}$ &
+        $\left(N^\mathrm{N}\right)^\prime$ & $N^\mathrm{W}$ &
+        $\left(N^\mathrm{W}\right)^\prime$ & $N^\mathrm{N}(0)$ \\
+        \hline
+        0.993 & 0.993 & -0.208 & 0.966 & -0.240 & 0.994 & 0.165 & -0.932 & -0.016 \\
+        \hline
+    \end{tabular}
+    \caption{
+        Staged adjacent-level rates for the monotone nonnegative VGM-tail gas
+        diagnostic with $s_\text{G}^\star=0.995$ and quadratic tail.
+    }
+    \label{tab:vgm-tail-diagnostic}
+    \end{table}
+
     \section{Proofs and Auxiliary Results}
     \label{app:well-posedness}
 

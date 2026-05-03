@@ -15,8 +15,10 @@ CONVERGENCE_ERROR_MODES = ("adjacent-level", "fixed-reference")
 CONVERGENCE_DEFAULT_FORMULATION = "kirchhoff"
 CONVERGENCE_FORMULATIONS = ("kirchhoff", "pressure-saturation")
 CONVERGENCE_FORMULATION_TOKEN = {"kirchhoff": "k", "pressure-saturation": "ps"}
-CONVERGENCE_DEFAULT_GAS_MOBILITY = "corey"
-CONVERGENCE_GAS_MOBILITIES = ("corey", "vgm")
+CONVERGENCE_DEFAULT_GAS_MOBILITY = "rational"
+CONVERGENCE_GAS_MOBILITIES = ("rational", "corey", "vgm", "vgm-tail")
+RATIONAL_GAS_MOBILITY_ALIASES = {"corey": "rational"}
+CONVERGENCE_DEFAULT_LAMBDA_G_B = -0.1
 CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL = "full"
 CONVERGENCE_CGW_GRADIENT_MODELS = ("full", "neglected")
 
@@ -37,6 +39,16 @@ def _float_token(value: float) -> str:
     return f"{value:0.2f}"
 
 
+def _is_default_lambda_g_b(value: float) -> bool:
+    return abs(float(value) - CONVERGENCE_DEFAULT_LAMBDA_G_B) <= 1.0e-15
+
+
+def normalize_gas_mobility(gas_mobility: str) -> str:
+    """Return the canonical gas-mobility token used in new artifacts."""
+    token = str(gas_mobility)
+    return RATIONAL_GAS_MOBILITY_ALIASES.get(token, token)
+
+
 def expected_convergence_refinements(refinement_min: int, refinement_max: int) -> tuple[int, ...]:
     return tuple(range(refinement_min, refinement_max))
 
@@ -49,9 +61,11 @@ def convergence_suffix(
     error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
     cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
 ) -> str:
     parts: list[str] = []
+    gas_mobility = normalize_gas_mobility(gas_mobility)
     if N != CONVERGENCE_DEFAULT_N:
         parts.append(f"N={N}")
     if refinement_min != CONVERGENCE_DEFAULT_REFINEMENT_MIN:
@@ -64,6 +78,8 @@ def convergence_suffix(
         parts.append(f"formulation={CONVERGENCE_FORMULATION_TOKEN[formulation]}")
     if gas_mobility != CONVERGENCE_DEFAULT_GAS_MOBILITY:
         parts.append(f"gas={_safe_token(gas_mobility)}")
+    if gas_mobility == "rational" and not _is_default_lambda_g_b(lambda_g_b):
+        parts.append(f"lambda-g-b={lambda_g_b:g}")
     if cgw_gradient_model != CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL:
         parts.append(f"cgw={_safe_token(cgw_gradient_model)}")
     return "" if not parts else "-" + "-".join(parts)
@@ -90,6 +106,7 @@ def convergence_csv_name(
     error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
     cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
     mesh_kind: str | None = None,
 ) -> str:
@@ -100,6 +117,7 @@ def convergence_csv_name(
         error_mode=error_mode,
         formulation=formulation,
         gas_mobility=gas_mobility,
+        lambda_g_b=lambda_g_b,
         cgw_gradient_model=cgw_gradient_model,
     )
     kind = mesh_kind_for_varphi(varphi) if mesh_kind is None else mesh_kind
@@ -116,6 +134,7 @@ def convergence_plot_name(
     error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
     cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
     mesh_kind: str | None = None,
 ) -> str:
@@ -126,6 +145,7 @@ def convergence_plot_name(
         error_mode=error_mode,
         formulation=formulation,
         gas_mobility=gas_mobility,
+        lambda_g_b=lambda_g_b,
         cgw_gradient_model=cgw_gradient_model,
     )
     kind = mesh_kind_for_varphi(varphi) if mesh_kind is None else mesh_kind
@@ -143,6 +163,7 @@ def convergence_bottom_velocity_name(
     error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
     cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
     mesh_kind: str | None = None,
 ) -> str:
@@ -153,6 +174,7 @@ def convergence_bottom_velocity_name(
         error_mode=error_mode,
         formulation=formulation,
         gas_mobility=gas_mobility,
+        lambda_g_b=lambda_g_b,
         cgw_gradient_model=cgw_gradient_model,
     )
     kind = mesh_kind_for_varphi(varphi) if mesh_kind is None else mesh_kind
@@ -169,6 +191,7 @@ def convergence_fit_diagnostics_name(
     error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
     cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
     mesh_kind: str | None = None,
 ) -> str:
@@ -179,6 +202,7 @@ def convergence_fit_diagnostics_name(
         error_mode=error_mode,
         formulation=formulation,
         gas_mobility=gas_mobility,
+        lambda_g_b=lambda_g_b,
         cgw_gradient_model=cgw_gradient_model,
     )
     kind = mesh_kind_for_varphi(varphi) if mesh_kind is None else mesh_kind

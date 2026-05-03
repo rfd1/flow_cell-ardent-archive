@@ -54,6 +54,20 @@ def test_constructor_validates_gas_mobility() -> None:
         FlowCell(N=4, k=1, varphi=0.10, gas_mobility="bogus", **params.make_kwargs())
 
 
+def test_constructor_validates_lambda_g_b() -> None:
+    params = Parameters()
+    params.scale()
+    with pytest.raises(ValueError, match="lambda_g_b"):
+        FlowCell(N=4, k=1, varphi=0.10, lambda_g_b=-1.0, **params.make_kwargs())
+
+
+def test_constructor_normalizes_corey_alias_to_rational() -> None:
+    params = Parameters()
+    params.scale()
+    solver = FlowCell(N=4, k=1, varphi=0.10, gas_mobility="corey", **params.make_kwargs())
+    assert solver.gas_mobility == "rational"
+
+
 def test_constructor_validates_cgw_gradient_model() -> None:
     params = Parameters()
     params.scale()

@@ -13,7 +13,7 @@ Usage against an isolated run directory:
 
     python scripts/verify_manuscript_artifacts.py \
         --simulation-dir artifacts/experiments/RUN/simulations/flow-cell-1d \
-        --sigma-label corrected-kirchhoff-vgm-phi010
+        --sigma-label manuscript-kirchhoff-rational-phi010
 """
 
 from __future__ import annotations
@@ -83,9 +83,12 @@ CONVERGENCE_CASES = (
     ConvergenceCase(degree=4, N=8, refinement_min=0, refinement_max=5),
 )
 
-PARAMETER_RESULTS_CSV = Path("compare_to_flow_cell/results-vgm-relative-w10-final.csv")
+MANUSCRIPT_LAMBDA_G_B = 0.25
+PARAMETER_MODEL = "rational"
+PARAMETER_RESULTS_CSV = Path("compare_to_flow_cell/results-rational-relative-w10-final.csv")
 PARAMETER_FIT_BASENAMES = (
-    "fit-results-vgm-relative-w10-final.csv",
+    "fit-results-rational-b0p25-relative-w10-final.csv",
+    "fit-results-rational-b025-relative-w10-final.csv",
     "fit-results-relative-w10-final.csv",
     "fit-results-rel-w10-bounded-refit.csv",
 )
@@ -152,7 +155,6 @@ def _current_parameter_values() -> dict[str, float]:
             "P_gw": float(params.P_gw),
             "R": float(params.R),
             "m": float(params.m),
-            "b": float(params.b),
         }
     except ModuleNotFoundError:
         defaults = _parameter_defaults_from_ast()
@@ -173,14 +175,13 @@ def _current_parameter_values() -> dict[str, float]:
             "P_gw": _get_p_wg(T) / p_f,
             "R": bar_to_Pa(float(defaults["r_bar"])) / p_f,
             "m": float(defaults["m"]),
-            "b": float(defaults["b"]),
         }
         del d_f
 
     vgm_defaults = _vgm_defaults_from_ast()
     values["varphi"] = 0.1
     values["s_star"] = float(vgm_defaults["sc"])
-    values["s_G_star"] = float(vgm_defaults["sc_g"])
+    values["lambda_g_b"] = float(MANUSCRIPT_LAMBDA_G_B)
     return values
 
 
@@ -221,7 +222,8 @@ def _expected_convergence_pngs() -> set[str]:
             "N": case.N,
             "refinement_min": case.refinement_min,
             "refinement_max": case.refinement_max,
-            "gas_mobility": "vgm",
+            "gas_mobility": "rational",
+            "lambda_g_b": MANUSCRIPT_LAMBDA_G_B,
         }
         names.add(convergence_plot_name(**kwargs))
         names.add(convergence_bottom_velocity_name(**kwargs))
@@ -237,7 +239,8 @@ def _expected_convergence_csvs(*, include_diagnostics: bool = False) -> set[str]
             "N": case.N,
             "refinement_min": case.refinement_min,
             "refinement_max": case.refinement_max,
-            "gas_mobility": "vgm",
+            "gas_mobility": "rational",
+            "lambda_g_b": MANUSCRIPT_LAMBDA_G_B,
         }
         names.add(convergence_csv_name(**kwargs))
         if include_diagnostics:
@@ -290,10 +293,10 @@ def _extract_parameter_table(tex: str) -> dict[str, tuple[float, str]]:
         r"$P_\text{G}^\text{w}$": "P_gw",
         r"$R$": "R",
         r"$m$": "m",
-        r"$b$": "b",
+        r"$\lambda_{\text{G},b}$": "lambda_g_b",
         r"$\varphi$": "varphi",
         r"$s_\star$": "s_star",
-        r"$s_\text{G}^\star$": "s_G_star",
+        r"$s_\text{L}^\star$": "s_star",
     }
     values: dict[str, tuple[float, str]] = {}
     for line in tex.splitlines():
@@ -533,7 +536,8 @@ def _regenerate_convergence_figures(simulation_dir: Path, output_dir: Path) -> l
             varphi=0.10,
             refinement_min=case.refinement_min,
             refinement_max=case.refinement_max,
-            gas_mobility="vgm",
+            gas_mobility="rational",
+            lambda_g_b=MANUSCRIPT_LAMBDA_G_B,
         )
     return [CheckResult("PASS", "convergence regeneration", f"wrote plot-only figures to {output_dir}")]
 
@@ -626,12 +630,12 @@ def _check_parameter_fit_sources(tex: str, simulation_dir: Path) -> list[CheckRe
     source = paths[0]
     data = pd.read_csv(source)
     if "model" in data.columns:
-        rows = data[data["model"].astype(str) == "vgm"]
+        rows = data[data["model"].astype(str) == PARAMETER_MODEL]
     else:
         rows = data
     if rows.empty:
         return [
-            CheckResult("FAIL", "parameter-fit source", f"no VGM row in {source}")
+            CheckResult("FAIL", "parameter-fit source", f"no {PARAMETER_MODEL} row in {source}")
         ]
     row = rows.iloc[0]
     source_values = {
@@ -660,7 +664,7 @@ def _check_parameter_fit_sources(tex: str, simulation_dir: Path) -> list[CheckRe
             CheckResult(
                 "PASS",
                 "parameter-fit inline values",
-                f"matches VGM row in {source}",
+                f"matches {PARAMETER_MODEL} row in {source}",
             )
         )
     return results

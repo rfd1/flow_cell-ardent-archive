@@ -30,6 +30,10 @@ if str(SRC_DIR) not in sys.path:
 
 import fit_legacy_1d_results as fit_driver
 from flowcell_1d.flow_cell import FlowCell, Parameters
+from flowcell_1d.legacy_1d_artifacts import (
+    CONVERGENCE_DEFAULT_LAMBDA_G_B,
+    normalize_gas_mobility,
+)
 from flowcell_1d.paths import FIGURE_ARTIFACTS_DIR, SIMULATION_ARTIFACTS_DIR, ensure_dir
 from flowcell_1d.units import psig_to_Pa
 
@@ -41,13 +45,14 @@ GAS_WEIGHT = 10.0
 BOUND_EDGE_TOLERANCE = 1.0e-8
 VGM_BOUNDARY_SUSPICIOUS_DISTANCE = 0.02
 
-DEFAULT_COREY_STARTS = (
+DEFAULT_RATIONAL_STARTS = (
     (0.7629716515, 0.7659014718),
     (0.70, 0.70),
     (0.80, 0.70),
     (0.70, 0.85),
     (0.90, 0.80),
 )
+DEFAULT_COREY_STARTS = DEFAULT_RATIONAL_STARTS
 DEFAULT_VGM_STARTS = (
     (0.80, 0.70),
     (0.95, 0.70),
@@ -127,6 +132,7 @@ def _solve_outlet(
     k_yy_scale: float,
     pi_scale: float,
     gas_mobility: str,
+    lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
 ) -> dict[str, float]:
     params = Parameters(p_f__psig=p_fin, p_w__psig=float(p_w))
     params.scale()
@@ -144,6 +150,7 @@ def _solve_outlet(
             mu_fixed=0.0,
             nu_fixed=DEFAULT_OUTLET_REGULARIZATION,
             gas_mobility=gas_mobility,
+            lambda_g_b=lambda_g_b,
             **params.make_kwargs(),
         )
         solver.assemble()
@@ -178,9 +185,11 @@ class RelativeObjectiveEvaluator:
         k: int,
         varphi: float,
         num_refinements: int,
-        coefficient_cache: dict[tuple[str, float], tuple[np.ndarray, np.ndarray]],
+        coefficient_cache: dict[tuple[str, float, float], tuple[np.ndarray, np.ndarray]],
+        lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
     ) -> None:
-        self.model = model
+        self.model = normalize_gas_mobility(model)
+        self.lambda_g_b = float(lambda_g_b)
         self.p_fin = p_fin
         self.averaged = averaged
         self.k = k
@@ -191,7 +200,7 @@ class RelativeObjectiveEvaluator:
         self.solver_k_evaluations = 0
 
     def _coefficients(self, k_yy_scale: float) -> tuple[np.ndarray, np.ndarray]:
-        key = (self.model, float(k_yy_scale))
+        key = (self.model, float(self.lambda_g_b), float(k_yy_scale))
         if key not in self.coefficient_cache:
             gas_coefficients = []
             water_coefficients = []
@@ -205,6 +214,7 @@ class RelativeObjectiveEvaluator:
                     k_yy_scale=float(k_yy_scale),
                     pi_scale=1.0,
                     gas_mobility=self.model,
+                    lambda_g_b=self.lambda_g_b,
                 )
                 gas_coefficients.append(float(outlet["Vgas_model"]))
                 water_coefficients.append(float(outlet["Vwater_model"]))
@@ -270,6 +280,7 @@ def _evaluate_fit_residuals(
     k: int,
     varphi: float,
     num_refinements: int,
+    lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
 ) -> tuple[dict[str, float], list[dict[str, object]]]:
     residual_rows: list[dict[str, object]] = []
     gas_abs_values = []
@@ -284,6 +295,7 @@ def _evaluate_fit_residuals(
             k_yy_scale=k_yy_scale,
             pi_scale=pi_scale,
             gas_mobility=model,
+            lambda_g_b=lambda_g_b,
         )
         gas_exp = float(entry["Vgas_exp"])
         water_exp = float(entry["Vwater_exp"])
@@ -298,6 +310,7 @@ def _evaluate_fit_residuals(
         residual_rows.append(
             {
                 "model": model,
+                "lambda_g_b": float(lambda_g_b),
                 "experiment_index": int(entry["experiment_index"]),
                 "Pw_psig_avg": float(entry["Pw_psig_avg"]),
                 "Q_g_exp": gas_exp,
@@ -388,11 +401,13 @@ def _run_reduced_scalar(
     k: int,
     varphi: float,
     num_refinements: int,
+    lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
 ) -> tuple[list[dict[str, object]], dict[str, object], list[dict[str, object]]]:
     _check_starts_in_bounds(
         model=model, starts=starts, k_bounds=k_bounds, pi_bounds=pi_bounds
     )
-    coefficient_cache: dict[tuple[str, float], tuple[np.ndarray, np.ndarray]] = {}
+    model = normalize_gas_mobility(model)
+    coefficient_cache: dict[tuple[str, float, float], tuple[np.ndarray, np.ndarray]] = {}
     evaluator = RelativeObjectiveEvaluator(
         model=model,
         p_fin=p_fin,
@@ -401,6 +416,7 @@ def _run_reduced_scalar(
         varphi=varphi,
         num_refinements=num_refinements,
         coefficient_cache=coefficient_cache,
+        lambda_g_b=lambda_g_b,
     )
     pi_x_tolerance = float(optimizer_options.get("pi_xatol", 1.0e-8))
     best_by_k: dict[float, tuple[float, dict[str, float], object]] = {}
@@ -446,6 +462,7 @@ def _run_reduced_scalar(
         k=k,
         varphi=varphi,
         num_refinements=num_refinements,
+        lambda_g_b=lambda_g_b,
     )
     if abs(float(validation_terms["objective"]) - float(terms["objective"])) > 1.0e-8:
         raise RuntimeError(
@@ -469,6 +486,7 @@ def _run_reduced_scalar(
         start_terms = start_terms_by_index[start_index - 1]
         row = {
             "model": model,
+            "lambda_g_b": float(lambda_g_b),
             "start_index": start_index,
             "start_k_yy_scale": float(start[0]),
             "start_pi_scale": float(start[1]),
@@ -519,7 +537,9 @@ def _run_multistart(
     k: int,
     varphi: float,
     num_refinements: int,
+    lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
 ) -> tuple[list[dict[str, object]], dict[str, object], list[dict[str, object]]]:
+    model = normalize_gas_mobility(model)
     if optimizer_method == "ReducedScalar":
         return _run_reduced_scalar(
             model=model,
@@ -532,6 +552,7 @@ def _run_multistart(
             k=k,
             varphi=varphi,
             num_refinements=num_refinements,
+            lambda_g_b=lambda_g_b,
         )
     _check_starts_in_bounds(
         model=model, starts=starts, k_bounds=k_bounds, pi_bounds=pi_bounds
@@ -539,7 +560,7 @@ def _run_multistart(
     rows: list[dict[str, object]] = []
     best_row: dict[str, object] | None = None
     best_residuals: list[dict[str, object]] = []
-    coefficient_cache: dict[tuple[str, float], tuple[np.ndarray, np.ndarray]] = {}
+    coefficient_cache: dict[tuple[str, float, float], tuple[np.ndarray, np.ndarray]] = {}
     for start_index, start in enumerate(starts, start=1):
         evaluator = RelativeObjectiveEvaluator(
             model=model,
@@ -549,6 +570,7 @@ def _run_multistart(
             varphi=varphi,
             num_refinements=num_refinements,
             coefficient_cache=coefficient_cache,
+            lambda_g_b=lambda_g_b,
         )
         result = minimize(
             evaluator.objective,
@@ -567,6 +589,7 @@ def _run_multistart(
             k=k,
             varphi=varphi,
             num_refinements=num_refinements,
+            lambda_g_b=lambda_g_b,
         )
         if abs(float(validation_terms["objective"]) - float(terms["objective"])) > 1.0e-8:
             raise RuntimeError(
@@ -582,6 +605,7 @@ def _run_multistart(
         )
         row = {
             "model": model,
+            "lambda_g_b": float(lambda_g_b),
             "start_index": start_index,
             "start_k_yy_scale": float(start[0]),
             "start_pi_scale": float(start[1]),
@@ -657,6 +681,7 @@ def _fit_payload(
         "varphi": float(varphi),
         "num_refinements": int(num_refinements),
         "gas_mobility": str(selected["model"]),
+        "lambda_g_b": float(selected.get("lambda_g_b", CONVERGENCE_DEFAULT_LAMBDA_G_B)),
         "norm": "max",
         "objective_formulation": "relative",
         "gas_weight": GAS_WEIGHT,
@@ -721,6 +746,7 @@ def _smooth_sweep(
                 k_yy_scale=float(fit["k_yy_scale"]),
                 pi_scale=float(fit["pi_scale"]),
                 gas_mobility=gas_mobility,
+                lambda_g_b=float(fit.get("lambda_g_b", CONVERGENCE_DEFAULT_LAMBDA_G_B)),
             )
             rows.append(
                 {
@@ -739,15 +765,15 @@ def _smooth_sweep(
 def _write_candidate_overlay(
     *,
     p_fin: float,
-    corey_fit: dict[str, object],
+    rational_fit: dict[str, object],
     vgm_fit: dict[str, object],
-    corey_smooth_path: Path,
+    rational_smooth_path: Path,
     vgm_smooth_path: Path,
     figure_path: Path,
 ) -> None:
-    corey_smooth = _smooth_sweep(p_fin=p_fin, fit=corey_fit, gas_mobility="corey")
+    rational_smooth = _smooth_sweep(p_fin=p_fin, fit=rational_fit, gas_mobility="rational")
     vgm_smooth = _smooth_sweep(p_fin=p_fin, fit=vgm_fit, gas_mobility="vgm")
-    corey_smooth.to_csv(corey_smooth_path, index=False)
+    rational_smooth.to_csv(rational_smooth_path, index=False)
     vgm_smooth.to_csv(vgm_smooth_path, index=False)
 
     df_exp = pd.read_csv(DATA_DIR / "sept3.csv")
@@ -760,18 +786,18 @@ def _write_candidate_overlay(
     ax[0].plot(dps, u_gas * 60.0, "o", label="Experiment", mfc="None", color="black")
     ax[1].plot(dps, u_water, "o", label="Experiment", mfc="None", color="black")
     ax[0].plot(
-        corey_smooth["Pw (psig)"],
-        corey_smooth["Vg out mixed"] * 60.0,
+        rational_smooth["Pw (psig)"],
+        rational_smooth["Vg out mixed"] * 60.0,
         "--d",
-        label="Corey relative-w10",
+        label="Rational relative-w10",
         mfc="None",
         color="tab:blue",
     )
     ax[1].plot(
-        corey_smooth["Pw (psig)"],
-        corey_smooth["Vl out mixed"],
+        rational_smooth["Pw (psig)"],
+        rational_smooth["Vl out mixed"],
         "--d",
-        label="Corey relative-w10",
+        label="Rational relative-w10",
         mfc="None",
         color="tab:blue",
     )
@@ -840,6 +866,183 @@ def _optimizer_options(
     return options
 
 
+def _parse_lambda_g_b_grid(text: str) -> list[float]:
+    values = [float(value.strip()) for value in text.split(",") if value.strip()]
+    if not values:
+        raise ValueError("lambda_g_b profile grid must contain at least one value")
+    if any(value <= -1.0 for value in values):
+        raise ValueError("lambda_g_b profile values must be greater than -1")
+    return list(dict.fromkeys(values))
+
+
+def _profile_refinement_values(coarse_values: list[float], best_b: float) -> list[float]:
+    best_index = coarse_values.index(best_b)
+    if best_index == 0:
+        return [-0.75, -0.625]
+    if best_index == len(coarse_values) - 1:
+        return [0.5, 0.75, 1.0]
+    return [
+        0.5*(coarse_values[best_index - 1] + best_b),
+        0.5*(best_b + coarse_values[best_index + 1]),
+    ]
+
+
+def _load_profile_gate_status(path: Path | None) -> dict[float, dict[str, object]]:
+    if path is None:
+        return {}
+    df = pd.read_csv(path)
+    gates: dict[float, dict[str, object]] = {}
+    for _, row in df.iterrows():
+        lambda_g_b = float(row["lambda_g_b"])
+        if "gate_pass" in row:
+            gate_pass = bool(row["gate_pass"])
+        else:
+            key_rates = [
+                float(row[f"rate_{field}"])
+                for field in ("P", "Pi", "Ug", "Ul", "E_Ugbot")
+            ]
+            saturation_ok = float(row["s_min"]) >= -1.0e-10 and float(row["s_max"]) <= 1.0 + 1.0e-10
+            outlet_ok = (
+                float(row["ug_out_min"])*float(row["ug_out_max"]) > 0.0
+                and float(row["ul_out_min"])*float(row["ul_out_max"]) > 0.0
+            )
+            gate_pass = bool(min(key_rates) >= 0.9 and saturation_ok and outlet_ok)
+        gates[lambda_g_b] = {
+            "convergence_gate_status": "pass" if gate_pass else "fail",
+            "convergence_gate_pass": gate_pass,
+        }
+    return gates
+
+
+def _profile_selection_key(row: dict[str, object]) -> tuple[float, int, float]:
+    b_value = float(row["lambda_g_b"])
+    preferred = 0 if np.isclose(b_value, -0.1) else 1
+    return (abs(b_value), preferred, b_value)
+
+
+def _run_lambda_g_b_profile(
+    *,
+    suffix: str,
+    coarse_grid: list[float],
+    gates_csv: Path | None,
+    starts: list[tuple[float, float]],
+    k_bounds: tuple[float, float],
+    pi_bounds: tuple[float, float],
+    optimizer_method: str,
+    optimizer_options: dict[str, float | int],
+    p_fin: float,
+    averaged: list[dict[str, float]],
+    k: int,
+    varphi: float,
+    num_refinements: int,
+    denominator_report: dict[str, float],
+) -> None:
+    gates = _load_profile_gate_status(gates_csv)
+    all_start_rows: list[dict[str, object]] = []
+    residual_rows: list[dict[str, object]] = []
+    selected_rows: list[dict[str, object]] = []
+    fit_by_b: dict[float, dict[str, object]] = {}
+    paths = {
+        "profile_csv": SIM_DIR / f"fit-profile-rational-lambda-g-b-{suffix}.csv",
+        "fit_starts_csv": SIM_DIR / f"fit-starts-rational-lambda-g-b-{suffix}.csv",
+        "fit_residuals_csv": SIM_DIR / f"fit-residuals-rational-lambda-g-b-{suffix}.csv",
+        "profile_json": SIM_DIR / f"fit-profile-rational-lambda-g-b-{suffix}.json",
+        "selected_fit_json": SIM_DIR / f"fit-legacy-1d-rational-{suffix}.json",
+    }
+    _fail_if_outputs_exist(list(paths.values()))
+
+    def fit_candidate(lambda_g_b: float, stage: str) -> None:
+        if lambda_g_b in fit_by_b:
+            return
+        print(f"Running rational lambda_g_b profile candidate b={lambda_g_b:g}")
+        rows, best, residuals = _run_multistart(
+            model="rational",
+            starts=starts,
+            k_bounds=k_bounds,
+            pi_bounds=pi_bounds,
+            optimizer_method=optimizer_method,
+            optimizer_options=optimizer_options,
+            p_fin=p_fin,
+            averaged=averaged,
+            k=k,
+            varphi=varphi,
+            num_refinements=num_refinements,
+            lambda_g_b=lambda_g_b,
+        )
+        best = dict(best)
+        best["profile_stage"] = stage
+        fit_by_b[lambda_g_b] = best
+        all_start_rows.extend({**row, "profile_stage": stage} for row in rows)
+        residual_rows.extend({**row, "profile_stage": stage} for row in residuals)
+
+    for lambda_g_b in coarse_grid:
+        fit_candidate(float(lambda_g_b), "coarse")
+    coarse_best = min((fit_by_b[float(value)] for value in coarse_grid), key=lambda row: float(row["objective"]))
+    for lambda_g_b in _profile_refinement_values(coarse_grid, float(coarse_best["lambda_g_b"])):
+        fit_candidate(float(lambda_g_b), "refined")
+
+    best_objective = min(float(row["objective"]) for row in fit_by_b.values())
+    for row in fit_by_b.values():
+        gate = gates.get(float(row["lambda_g_b"]), {
+            "convergence_gate_status": "not_evaluated",
+            "convergence_gate_pass": False,
+        })
+        row.update(gate)
+        row["selected_by_objective"] = bool(np.isclose(float(row["objective"]), best_objective))
+        selected_rows.append(row)
+
+    has_gate_data = bool(gates)
+    eligible = [
+        row for row in selected_rows
+        if bool(row["convergence_gate_pass"]) or not has_gate_data
+    ]
+    if not eligible:
+        raise RuntimeError("No profiled rational lambda_g_b value passed the staged convergence gate")
+    eligible_best = min(float(row["objective"]) for row in eligible)
+    near_best = [
+        row for row in eligible
+        if float(row["objective"]) <= 1.01*eligible_best
+    ]
+    selected = sorted(near_best, key=_profile_selection_key)[0]
+    for row in selected_rows:
+        row["selected"] = bool(row is selected)
+
+    selected_fit = _fit_payload(
+        selected=selected,
+        k=k,
+        varphi=varphi,
+        num_refinements=num_refinements,
+    )
+    selected_fit["profile_selection_rule"] = (
+        "lowest objective among staged-gate-passing values; if within 1%, "
+        "choose mildest curvature with b=-0.1 as tie-breaker"
+    )
+    selected_fit["profile_gate_source"] = None if gates_csv is None else str(gates_csv)
+
+    _write_csv(paths["profile_csv"], sorted(selected_rows, key=lambda row: float(row["lambda_g_b"])))
+    _write_csv(paths["fit_starts_csv"], all_start_rows)
+    _write_csv(paths["fit_residuals_csv"], residual_rows)
+    paths["selected_fit_json"].write_text(json.dumps(selected_fit, indent=2) + "\n")
+    paths["profile_json"].write_text(
+        json.dumps(
+            {
+                "suffix": suffix,
+                "coarse_grid": coarse_grid,
+                "evaluated_lambda_g_b": sorted(float(value) for value in fit_by_b),
+                "selected_lambda_g_b": float(selected["lambda_g_b"]),
+                "selected": selected_fit,
+                "relative_denominator_report": denominator_report,
+                "profile_gate_source": None if gates_csv is None else str(gates_csv),
+                "artifacts": {name: str(path) for name, path in paths.items()},
+            },
+            indent=2,
+        )
+        + "\n"
+    )
+    for name, path in paths.items():
+        print(f"Wrote {name}: {path}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-suffix", default="rel-w10-bounded-refit")
@@ -848,8 +1051,38 @@ def main() -> None:
     parser.add_argument("--num-refinements", type=int, default=4)
     parser.add_argument("--corey-k-bounds", type=float, nargs=2, default=(0.4, 0.9))
     parser.add_argument("--corey-pi-bounds", type=float, nargs=2, default=(0.7, 1.5))
+    parser.add_argument("--rational-k-bounds", type=float, nargs=2, dest="corey_k_bounds", default=argparse.SUPPRESS)
+    parser.add_argument("--rational-pi-bounds", type=float, nargs=2, dest="corey_pi_bounds", default=argparse.SUPPRESS)
     parser.add_argument("--vgm-k-bounds", type=float, nargs=2, default=(0.60, 1.05))
     parser.add_argument("--vgm-pi-bounds", type=float, nargs=2, default=(0.55, 0.85))
+    parser.add_argument(
+        "--models",
+        choices=("both", "rational", "corey", "vgm"),
+        default="both",
+        help="Which gas-mobility model(s) to refit.",
+    )
+    parser.add_argument(
+        "--lambda-g-b",
+        type=float,
+        default=CONVERGENCE_DEFAULT_LAMBDA_G_B,
+        help="Rational gas-mobility curvature for a single rational fit.",
+    )
+    parser.add_argument(
+        "--profile-lambda-g-b",
+        action="store_true",
+        help="Fit K and Pi over a lambda_g_b profile and write the selected rational fit.",
+    )
+    parser.add_argument(
+        "--lambda-g-b-grid",
+        default="-0.5,-0.25,-0.1,0,0.25",
+        help="Comma-separated coarse lambda_g_b profile grid.",
+    )
+    parser.add_argument(
+        "--profile-gates-csv",
+        type=Path,
+        default=None,
+        help="Optional staged convergence sweep summary used to gate lambda_g_b profile candidates.",
+    )
     parser.add_argument(
         "--optimizer-method",
         choices=("Nelder-Mead", "Powell", "ReducedScalar"),
@@ -872,6 +1105,15 @@ def main() -> None:
         metavar=("K_YY_SCALE", "PI_SCALE"),
     )
     parser.add_argument(
+        "--rational-start",
+        action="append",
+        nargs=2,
+        type=float,
+        metavar=("K_YY_SCALE", "PI_SCALE"),
+        dest="corey_start",
+        default=argparse.SUPPRESS,
+    )
+    parser.add_argument(
         "--vgm-start",
         action="append",
         nargs=2,
@@ -881,18 +1123,24 @@ def main() -> None:
     args = parser.parse_args()
 
     suffix = _suffix_token(args.output_suffix)
+    run_rational = args.models in ("both", "rational", "corey")
+    run_vgm = args.models in ("both", "vgm")
+    if args.profile_lambda_g_b and args.models not in ("rational", "corey"):
+        raise ValueError("--profile-lambda-g-b expects --models rational or --models corey")
     paths = {
         "fit_results_csv": SIM_DIR / f"fit-results-{suffix}.csv",
         "fit_starts_csv": SIM_DIR / f"fit-starts-{suffix}.csv",
         "fit_residuals_csv": SIM_DIR / f"fit-residuals-{suffix}.csv",
         "fit_results_json": SIM_DIR / f"fit-results-{suffix}.json",
-        "corey_fit_json": SIM_DIR / f"fit-legacy-1d-{suffix}.json",
-        "vgm_fit_json": SIM_DIR / f"fit-legacy-1d-vgm-{suffix}.json",
-        "corey_smooth_csv": SIM_DIR / f"results-corey-{suffix}-smooth.csv",
-        "vgm_smooth_csv": SIM_DIR / f"results-vgm-{suffix}-smooth.csv",
-        "figure": FIGURE_DIR / f"figure10-relative-w10-bounded-refit.png",
     }
-    _fail_if_outputs_exist(list(paths.values()))
+    if run_rational:
+        paths["rational_fit_json"] = SIM_DIR / f"fit-legacy-1d-rational-{suffix}.json"
+    if run_vgm:
+        paths["vgm_fit_json"] = SIM_DIR / f"fit-legacy-1d-vgm-{suffix}.json"
+    if run_rational and run_vgm:
+        paths["rational_smooth_csv"] = SIM_DIR / f"results-rational-{suffix}-smooth.csv"
+        paths["vgm_smooth_csv"] = SIM_DIR / f"results-vgm-{suffix}-smooth.csv"
+        paths["figure"] = FIGURE_DIR / f"figure10-relative-w10-bounded-refit.png"
 
     p_fin, averaged, denominator_report = _load_experiment_averages()
     print(
@@ -901,9 +1149,9 @@ def main() -> None:
         f"min(|Q_L|)={denominator_report['min_abs_water_flow']:.6e}"
     )
 
-    corey_starts = _parse_starts(args.corey_start, DEFAULT_COREY_STARTS)
+    rational_starts = _parse_starts(args.corey_start, DEFAULT_RATIONAL_STARTS)
     vgm_starts = _parse_starts(args.vgm_start, DEFAULT_VGM_STARTS)
-    corey_bounds = (tuple(float(v) for v in args.corey_k_bounds), tuple(float(v) for v in args.corey_pi_bounds))
+    rational_bounds = (tuple(float(v) for v in args.corey_k_bounds), tuple(float(v) for v in args.corey_pi_bounds))
     vgm_bounds = (tuple(float(v) for v in args.vgm_k_bounds), tuple(float(v) for v in args.vgm_pi_bounds))
     optimizer_options = _optimizer_options(
         method=args.optimizer_method,
@@ -912,68 +1160,101 @@ def main() -> None:
         f_tolerance=args.f_tolerance,
     )
 
-    print("Running Corey relative-w10 multi-start refit")
-    corey_rows, corey_best, corey_residuals = _run_multistart(
-        model="corey",
-        starts=corey_starts,
-        k_bounds=corey_bounds[0],
-        pi_bounds=corey_bounds[1],
-        optimizer_method=args.optimizer_method,
-        optimizer_options=optimizer_options,
-        p_fin=p_fin,
-        averaged=averaged,
-        k=args.k,
-        varphi=args.varphi,
-        num_refinements=args.num_refinements,
-    )
-    print("Running VGM bounded relative-w10 multi-start refit")
-    vgm_rows, vgm_best, vgm_residuals = _run_multistart(
-        model="vgm",
-        starts=vgm_starts,
-        k_bounds=vgm_bounds[0],
-        pi_bounds=vgm_bounds[1],
-        optimizer_method=args.optimizer_method,
-        optimizer_options=optimizer_options,
-        p_fin=p_fin,
-        averaged=averaged,
-        k=args.k,
-        varphi=args.varphi,
-        num_refinements=args.num_refinements,
-    )
+    if args.profile_lambda_g_b:
+        _run_lambda_g_b_profile(
+            suffix=suffix,
+            coarse_grid=_parse_lambda_g_b_grid(args.lambda_g_b_grid),
+            gates_csv=args.profile_gates_csv,
+            starts=rational_starts,
+            k_bounds=rational_bounds[0],
+            pi_bounds=rational_bounds[1],
+            optimizer_method=args.optimizer_method,
+            optimizer_options=optimizer_options,
+            p_fin=p_fin,
+            averaged=averaged,
+            k=args.k,
+            varphi=args.varphi,
+            num_refinements=args.num_refinements,
+            denominator_report=denominator_report,
+        )
+        return
 
-    corey_fit = _fit_payload(
-        selected=corey_best,
-        k=args.k,
-        varphi=args.varphi,
-        num_refinements=args.num_refinements,
-    )
-    vgm_fit = _fit_payload(
-        selected=vgm_best,
-        k=args.k,
-        varphi=args.varphi,
-        num_refinements=args.num_refinements,
-    )
-    selected_rows = [
-        {**corey_best, "selected": True},
-        {**vgm_best, "selected": True},
-    ]
-    all_start_rows = corey_rows + vgm_rows
-    residual_rows = corey_residuals + vgm_residuals
+    _fail_if_outputs_exist(list(paths.values()))
 
-    paths["corey_fit_json"].write_text(json.dumps(corey_fit, indent=2) + "\n")
-    paths["vgm_fit_json"].write_text(json.dumps(vgm_fit, indent=2) + "\n")
+    selected_rows = []
+    all_start_rows = []
+    residual_rows = []
+    rational_rows: list[dict[str, object]] = []
+    vgm_rows: list[dict[str, object]] = []
+    rational_fit = None
+    vgm_fit = None
+
+    if run_rational:
+        print("Running rational relative-w10 multi-start refit")
+        rational_rows, rational_best, rational_residuals = _run_multistart(
+            model="rational",
+            starts=rational_starts,
+            k_bounds=rational_bounds[0],
+            pi_bounds=rational_bounds[1],
+            optimizer_method=args.optimizer_method,
+            optimizer_options=optimizer_options,
+            p_fin=p_fin,
+            averaged=averaged,
+            k=args.k,
+            varphi=args.varphi,
+            num_refinements=args.num_refinements,
+            lambda_g_b=args.lambda_g_b,
+        )
+        rational_fit = _fit_payload(
+            selected=rational_best,
+            k=args.k,
+            varphi=args.varphi,
+            num_refinements=args.num_refinements,
+        )
+        selected_rows.append({**rational_best, "selected": True})
+        all_start_rows.extend(rational_rows)
+        residual_rows.extend(rational_residuals)
+        paths["rational_fit_json"].write_text(json.dumps(rational_fit, indent=2) + "\n")
+
+    if run_vgm:
+        print("Running VGM bounded relative-w10 multi-start refit")
+        vgm_rows, vgm_best, vgm_residuals = _run_multistart(
+            model="vgm",
+            starts=vgm_starts,
+            k_bounds=vgm_bounds[0],
+            pi_bounds=vgm_bounds[1],
+            optimizer_method=args.optimizer_method,
+            optimizer_options=optimizer_options,
+            p_fin=p_fin,
+            averaged=averaged,
+            k=args.k,
+            varphi=args.varphi,
+            num_refinements=args.num_refinements,
+        )
+        vgm_fit = _fit_payload(
+            selected=vgm_best,
+            k=args.k,
+            varphi=args.varphi,
+            num_refinements=args.num_refinements,
+        )
+        selected_rows.append({**vgm_best, "selected": True})
+        all_start_rows.extend(vgm_rows)
+        residual_rows.extend(vgm_residuals)
+        paths["vgm_fit_json"].write_text(json.dumps(vgm_fit, indent=2) + "\n")
+
     _write_csv(paths["fit_results_csv"], selected_rows)
     _write_csv(paths["fit_starts_csv"], all_start_rows)
     _write_csv(paths["fit_residuals_csv"], residual_rows)
 
-    _write_candidate_overlay(
-        p_fin=p_fin,
-        corey_fit=corey_fit,
-        vgm_fit=vgm_fit,
-        corey_smooth_path=paths["corey_smooth_csv"],
-        vgm_smooth_path=paths["vgm_smooth_csv"],
-        figure_path=paths["figure"],
-    )
+    if rational_fit is not None and vgm_fit is not None:
+        _write_candidate_overlay(
+            p_fin=p_fin,
+            rational_fit=rational_fit,
+            vgm_fit=vgm_fit,
+            rational_smooth_path=paths["rational_smooth_csv"],
+            vgm_smooth_path=paths["vgm_smooth_csv"],
+            figure_path=paths["figure"],
+        )
 
     payload = {
         "suffix": suffix,
@@ -989,21 +1270,24 @@ def main() -> None:
         ),
         "objective_evaluator": "cached linear pi_scale dimensional relative objective",
         "relative_denominator_report": denominator_report,
-        "corey": {
-            "bounds": {"k": list(corey_bounds[0]), "pi": list(corey_bounds[1])},
-            "starts": corey_starts,
-            "selected": corey_fit,
-            "basin_summary": _basin_summary(corey_rows),
-        },
-        "vgm": {
+        "models": args.models,
+        "artifacts": {name: str(path) for name, path in paths.items()},
+    }
+    if rational_fit is not None:
+        payload["rational"] = {
+            "bounds": {"k": list(rational_bounds[0]), "pi": list(rational_bounds[1])},
+            "starts": rational_starts,
+            "selected": rational_fit,
+            "basin_summary": _basin_summary(rational_rows),
+        }
+    if vgm_fit is not None:
+        payload["vgm"] = {
             "bounds": {"k": list(vgm_bounds[0]), "pi": list(vgm_bounds[1])},
             "starts": vgm_starts,
             "selected": vgm_fit,
             "basin_summary": _basin_summary(vgm_rows),
             "boundary_suspicious_threshold": VGM_BOUNDARY_SUSPICIOUS_DISTANCE,
-        },
-        "artifacts": {name: str(path) for name, path in paths.items()},
-    }
+        }
     paths["fit_results_json"].write_text(json.dumps(payload, indent=2) + "\n")
 
     for name, path in paths.items():

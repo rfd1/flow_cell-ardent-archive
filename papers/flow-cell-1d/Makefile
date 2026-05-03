@@ -1,5 +1,6 @@
 DOC ?= flow-cell-1D.tex
 LATEX_OUT_DIR ?= $(CURDIR)/artifacts/papers
+SIGMA_LABEL ?= manuscript-kirchhoff-rational-phi010
 
 .PHONY: latex latex-force latexdiff suite suite-dry-run update-artifacts verify-artifacts tests
 
@@ -22,7 +23,7 @@ update-artifacts:
 	./scripts/run_flow_cell_1d_manuscript_artifacts.sh
 
 verify-artifacts:
-	PYTHONPATH="$(CURDIR)/src$${PYTHONPATH:+:$$PYTHONPATH}" python3 scripts/verify_manuscript_artifacts.py
+	PYTHONPATH="$(CURDIR)/src$${PYTHONPATH:+:$$PYTHONPATH}" python3 scripts/verify_manuscript_artifacts.py --sigma-label "$(SIGMA_LABEL)"
 
 tests:
 	pytest tests/unit -q

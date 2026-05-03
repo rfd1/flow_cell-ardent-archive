@@ -29,9 +29,11 @@ from flowcell_1d.units import (inches_to_meters, celcius_to_kelvin,
                        psig_to_Pa, mil_to_meters, R_SI_UNITS,
                        GPU_to_SI, bar_to_Pa)
 from flowcell_1d.van_genuchten_m import (
-    VGM_Expressions, lm_l_below_cut, lm_g_below_cut, p_c_prime_below_cut,
+    VGM_Expressions, VGM_TAIL_Q, VGM_TAIL_SC_G, lm_l_below_cut,
+    lm_g_below_cut, lm_g_power_tail, lm_g_vgm_tail, p_c_prime_below_cut,
     lm_l_prime_below_cut, negative_lmlpcp_p_below_cut)
 from flowcell_1d.kirchhoff_transform import KirchhoffTransform
+from flowcell_1d.legacy_1d_artifacts import normalize_gas_mobility
 from flowcell_1d.linear_algebra import SigmaMinResult, compute_sigma_min
 from flowcell_1d.solver_diagnostics import IterationControls, OutletObservables
 
@@ -174,7 +176,8 @@ class FlowCell:
                  sigma_min_tol: float = DEFAULT_SIGMA_MIN_TOL,
                  sigma_min_max_it: int = DEFAULT_SIGMA_MIN_MAX_IT,
                  formulation: str = "kirchhoff",
-                 gas_mobility: str = "corey",
+                 gas_mobility: str = "rational",
+                 lambda_g_b: float = -0.1,
                  cgw_gradient_model: str = "full",
                  mesh_output_dir=None):
 
@@ -278,10 +281,14 @@ class FlowCell:
             raise ValueError(
                 f"formulation must be 'kirchhoff' or 'pressure-saturation', got {formulation!r}"
             )
-        if gas_mobility not in ("corey", "vgm"):
+        gas_mobility = normalize_gas_mobility(gas_mobility)
+        if gas_mobility not in ("rational", "vgm", "vgm-tail"):
             raise ValueError(
-                f"gas_mobility must be 'corey' or 'vgm', got {gas_mobility!r}"
+                "gas_mobility must be 'rational', 'corey' (alias), "
+                f"'vgm', or 'vgm-tail', got {gas_mobility!r}"
             )
+        if lambda_g_b <= -1.0:
+            raise ValueError("lambda_g_b must be greater than -1 so rational gas mobility stays finite")
         if cgw_gradient_model not in ("full", "neglected"):
             raise ValueError(
                 "cgw_gradient_model must be 'full' or 'neglected', "
@@ -307,8 +314,11 @@ class FlowCell:
             self.mesh,
             default_scalar_type(self.jacobian_mass_shift)
         )
-        self.vgm = VGM_Expressions(R=R, m=m, a=a, b=b)
-        self.lambda_g_b = -0.1
+        if self.gas_mobility == "vgm-tail":
+            self.vgm = VGM_Expressions(R=R, m=m, a=a, b=b, sc_g=VGM_TAIL_SC_G, q=VGM_TAIL_Q)
+        else:
+            self.vgm = VGM_Expressions(R=R, m=m, a=a, b=b)
+        self.lambda_g_b = float(lambda_g_b)
         self.m = Constant(self.mesh, default_scalar_type(self.vgm.m))
         self.n = 1./(1. - self.m)
         self.ps = [
@@ -433,6 +443,7 @@ class FlowCell:
         print(f"jacobian_mass_shift = {self.jacobian_mass_shift}")
         print(f"sigma_min_diagnostics = {self.sigma_min_diagnostics}")
         print(f"cgw_gradient_model = {self.cgw_gradient_model}")
+        print(f"lambda_g_b = {self.lambda_g_b}")
 
     def get_lmlbar_and_D(self, s, below_cut=False):
         coeffs = [self.one, s, s*s, s*s*s, s*s*s*s]
@@ -460,6 +471,12 @@ class FlowCell:
             coeffs = [self.one, s, s*s, s*s*s, s*s*s*s]
             poly = sum(i*j for (i, j) in zip(coeffs, self.rs))
             return ufl.conditional(ufl.le(s, self.sc_g), lm_g, poly)
+        if self.gas_mobility == "vgm-tail":
+            lm_g = lm_g_below_cut(s, self.b, self.m)
+            if below_cut:
+                return lm_g
+            tail = lm_g_power_tail(s, self.b, self.m, sc_g=self.vgm.sc_g, q=self.vgm.q)
+            return ufl.conditional(ufl.le(s, self.sc_g), lm_g, tail)
         oms = self.one - s
         b = self.lambda_g_b
         return (1. + b)*oms/(1. + b*oms)
@@ -499,6 +516,11 @@ class FlowCell:
         values = np.asarray(s_values, dtype=float)
         if self.gas_mobility == "vgm":
             return np.asarray(self.vgm.lm_g(values), dtype=float)
+        if self.gas_mobility == "vgm-tail":
+            return np.asarray(
+                lm_g_vgm_tail(values, self.vgm.b, self.vgm.m, sc_g=self.vgm.sc_g, q=self.vgm.q),
+                dtype=float,
+            )
         one_minus_s = 1.0 - values
         b = self.lambda_g_b
         return (1.0 + b) * one_minus_s / (1.0 + b * one_minus_s)
@@ -1745,7 +1767,7 @@ class FlowCell:
         kappa = p_f*d_f*k_yy*self.beta*h/mu_g
 
         self.Vg = -assemble_scalar(form(
-            kappa*Pg*lm_g_below_cut(s, self.b, self.m)*ufl.grad(Pg)*self.dGt
+            kappa*Pg*self.get_lmgbar(s)*ufl.grad(Pg)*self.dGt
         ))
         self.Vl = -assemble_scalar(form(
             kappa*self.nu*lm_l__bar*ufl.grad(Pg)*self.dGt

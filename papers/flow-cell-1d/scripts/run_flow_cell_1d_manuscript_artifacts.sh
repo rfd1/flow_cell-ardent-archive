@@ -2,8 +2,8 @@
 # Regenerate the data-derived artifacts used by latex/flow-cell-1D.tex.
 #
 # This is the manuscript-facing workflow, not the legacy broad suite. It writes
-# the exact VGM/per-degree-window convergence figures, the sigma-min summaries,
-# the final relative-w10 VGM parameter-identification artifacts, and the PDF.
+# the exact rational/per-degree-window convergence figures, the sigma-min summaries,
+# the final relative-w10 rational parameter-identification artifacts, and the PDF.
 #
 # Useful controls:
 #   FORCE=1 ./scripts/run_flow_cell_1d_manuscript_artifacts.sh
@@ -29,8 +29,10 @@ RUN_CONVERGENCE="${RUN_CONVERGENCE:-1}"
 RUN_PARAMID="${RUN_PARAMID:-1}"
 RUN_LATEX="${RUN_LATEX:-1}"
 RUN_VERIFY="${RUN_VERIFY:-1}"
-SIGMA_LABEL="${SIGMA_LABEL:-manuscript-kirchhoff-vgm-phi010}"
+SIGMA_LABEL="${SIGMA_LABEL:-manuscript-kirchhoff-rational-phi010}"
+LAMBDA_G_B="${LAMBDA_G_B:-0.25}"
 export SIGMA_LABEL
+export LAMBDA_G_B
 
 SIM_DIR="$PROJECT_ROOT/artifacts/simulations/flow-cell-1d"
 FIG_DIR="$PROJECT_ROOT/artifacts/figures/flow-cell-1d"
@@ -76,6 +78,7 @@ import sys
 
 project_root = Path.cwd()
 sigma_label = os.environ["SIGMA_LABEL"]
+lambda_g_b = float(os.environ["LAMBDA_G_B"])
 windows = {
     1: {"N": 8, "refinement_min": 3, "refinement_max": 10},
     2: {"N": 8, "refinement_min": 1, "refinement_max": 8},
@@ -115,7 +118,8 @@ for degree, window in windows.items():
         sigma_min_diagnostics=True,
         sigma_run_label=sigma_label,
         formulation="kirchhoff",
-        gas_mobility="vgm",
+        gas_mobility="rational",
+        lambda_g_b=lambda_g_b,
         cgw_gradient_model="full",
     )
     all_sigma_rows.extend(sigma_rows)
@@ -127,7 +131,8 @@ for degree, window in windows.items():
         refinement_min=window["refinement_min"],
         refinement_max=window["refinement_max"],
         formulation="kirchhoff",
-        gas_mobility="vgm",
+        gas_mobility="rational",
+        lambda_g_b=lambda_g_b,
         cgw_gradient_model="full",
     )
 
@@ -148,47 +153,108 @@ fi
 if [[ "$RUN_PARAMID" = "1" ]]; then
     remove_if_force \
         "$COMPARE_SIM_DIR/fit-results-relative-w10-final.csv" \
+        "$COMPARE_SIM_DIR/fit-profile-rational-lambda-g-b-relative-w10-final.csv" \
+        "$COMPARE_SIM_DIR/fit-profile-rational-lambda-g-b-relative-w10-final.json" \
+        "$COMPARE_SIM_DIR/fit-starts-rational-lambda-g-b-relative-w10-final.csv" \
+        "$COMPARE_SIM_DIR/fit-residuals-rational-lambda-g-b-relative-w10-final.csv" \
+        "$COMPARE_SIM_DIR/fit-results-rational-b025-relative-w10-final.csv" \
+        "$COMPARE_SIM_DIR/fit-results-rational-b0p25-relative-w10-final.csv" \
+        "$COMPARE_SIM_DIR/fit-starts-rational-b025-relative-w10-final.csv" \
+        "$COMPARE_SIM_DIR/fit-starts-rational-b0p25-relative-w10-final.csv" \
+        "$COMPARE_SIM_DIR/fit-residuals-rational-b025-relative-w10-final.csv" \
+        "$COMPARE_SIM_DIR/fit-residuals-rational-b0p25-relative-w10-final.csv" \
+        "$COMPARE_SIM_DIR/fit-results-rational-b025-relative-w10-final.json" \
+        "$COMPARE_SIM_DIR/fit-results-rational-b0p25-relative-w10-final.json" \
         "$COMPARE_SIM_DIR/fit-starts-relative-w10-final.csv" \
         "$COMPARE_SIM_DIR/fit-residuals-relative-w10-final.csv" \
         "$COMPARE_SIM_DIR/fit-results-relative-w10-final.json" \
-        "$COMPARE_SIM_DIR/fit-legacy-1d-relative-w10-final.json" \
+        "$COMPARE_SIM_DIR/fit-legacy-1d-rational-relative-w10-final.json" \
+        "$COMPARE_SIM_DIR/fit-legacy-1d-rational-rational-b025-relative-w10-final.json" \
+        "$COMPARE_SIM_DIR/fit-legacy-1d-rational-rational-b0p25-relative-w10-final.json" \
         "$COMPARE_SIM_DIR/fit-legacy-1d-vgm-relative-w10-final.json" \
-        "$COMPARE_SIM_DIR/results-corey-relative-w10-final-smooth.csv" \
+        "$COMPARE_SIM_DIR/results-rational-relative-w10-final.csv" \
         "$COMPARE_SIM_DIR/results-vgm-relative-w10-final-smooth.csv" \
         "$COMPARE_SIM_DIR/results-vgm-relative-w10-final.csv" \
+        "$FIG_DIR/parameter-identification-results-rational-relative-w10-final.png" \
         "$FIG_DIR/parameter-identification-results-vgm-relative-w10-final.png" \
+        "$FIG_DIR/s-out-results-rational-relative-w10-final.png" \
         "$FIG_DIR/s-out-results-vgm-relative-w10-final.png" \
         "$COMPARE_FIG_DIR/figure10-relative-w10-bounded-refit.png"
 
+    python3 -u scripts/run_rational_b_sweep.py \
+        --lambda-g-bs=-0.5,-0.25,-0.1,0,0.25,0.5,0.75,1.0 \
+        --N 8 --k 1 --varphi 0.10 --refinement-min 3 --refinement-max 6
+
     python3 -u experiments/compare_to_flow_cell/run_relative_bounded_refit.py \
         --output-suffix relative-w10-final \
+        --models rational \
+        --profile-lambda-g-b \
+        --profile-gates-csv "$SIM_DIR/rational-b-sweep-phi=0.10-k=1-N=8-rmin=3-rmax=6.csv" \
+        --lambda-g-b-grid=-0.5,-0.25,-0.1,0,0.25 \
         --optimizer-method ReducedScalar \
-        --maxfev-per-start 80 \
-        --corey-k-bounds 0.4 0.9 \
-        --corey-pi-bounds 0.7 1.5 \
-        --corey-start 0.7629716515 0.7659014718 \
-        --corey-start 0.70 0.70 \
-        --corey-start 0.80 0.70 \
-        --corey-start 0.70 0.85 \
-        --corey-start 0.90 0.80 \
-        --vgm-k-bounds 0.60 1.05 \
-        --vgm-pi-bounds 0.55 0.85 \
-        --vgm-start 0.80 0.70 \
-        --vgm-start 0.95 0.70 \
-        --vgm-start 0.80 0.60 \
-        --vgm-start 0.80 0.80 \
-        --vgm-start 0.65 0.70 \
-        --vgm-start 0.90 0.68 \
-        --vgm-start 0.75 0.72 \
-        --vgm-start 0.85 0.68
+        --maxfev-per-start 6 \
+        --x-tolerance 1e-3 \
+        --rational-k-bounds 0.4 0.9 \
+        --rational-pi-bounds 0.7 1.5 \
+        --rational-start 0.7629716515 0.7659014718
+
+    selected_b=$(python3 - <<'PY'
+import json
+from pathlib import Path
+payload = json.loads(Path("artifacts/simulations/flow-cell-1d/compare_to_flow_cell/fit-profile-rational-lambda-g-b-relative-w10-final.json").read_text())
+print(float(payload["selected_lambda_g_b"]))
+PY
+)
+    selected_suffix=$(python3 - <<'PY'
+import json
+from pathlib import Path
+payload = json.loads(Path("artifacts/simulations/flow-cell-1d/compare_to_flow_cell/fit-profile-rational-lambda-g-b-relative-w10-final.json").read_text())
+print(f"rational-b{float(payload['selected_lambda_g_b']):g}".replace(".", "p").replace("-", "m") + "-relative-w10-final")
+PY
+)
+
+    python3 -u experiments/compare_to_flow_cell/run_relative_bounded_refit.py \
+        --output-suffix "$selected_suffix" \
+        --models rational \
+        --lambda-g-b "$selected_b" \
+        --optimizer-method ReducedScalar \
+        --maxfev-per-start 20 \
+        --x-tolerance 1e-4 \
+        --rational-k-bounds 0.4 0.9 \
+        --rational-pi-bounds 0.7 1.5 \
+        --rational-start 0.7680972652267805 0.713414920254786
+
+    python3 - <<'PY'
+from pathlib import Path
+import json
+
+compare_dir = Path("artifacts/simulations/flow-cell-1d/compare_to_flow_cell")
+profile_json = compare_dir / "fit-profile-rational-lambda-g-b-relative-w10-final.json"
+payload = json.loads(profile_json.read_text())
+selected_b = float(payload["selected_lambda_g_b"])
+selected_suffix = f"rational-b{selected_b:g}".replace(".", "p").replace("-", "m") + "-relative-w10-final"
+source = compare_dir / f"fit-legacy-1d-rational-{selected_suffix}.json"
+target = compare_dir / "fit-legacy-1d-rational-relative-w10-final.json"
+fit = json.loads(source.read_text())
+fit["profile_selection_rule"] = (
+    "lowest objective among staged-gate-passing values; if within 1%, "
+    "choose mildest curvature with b=-0.1 as tie-breaker"
+)
+fit["profile_gate_source"] = "artifacts/simulations/flow-cell-1d/rational-b-sweep-phi=0.10-k=1-N=8-rmin=3-rmax=6.csv"
+fit["profile_refined_selected_fit_source"] = str(source)
+target.write_text(json.dumps(fit, indent=2) + "\n")
+payload["selected"] = fit
+payload["selected_lambda_g_b"] = selected_b
+profile_json.write_text(json.dumps(payload, indent=2) + "\n")
+PY
 
     python3 -u experiments/compare_to_flow_cell/run_legacy_1d.py \
-        --gas-mobility vgm \
-        --fit-file "$COMPARE_SIM_DIR/fit-legacy-1d-vgm-relative-w10-final.json" \
-        --results-file "$COMPARE_SIM_DIR/results-vgm-relative-w10-final.csv"
+        --gas-mobility rational \
+        --fit-file "$COMPARE_SIM_DIR/fit-legacy-1d-rational-relative-w10-final.json" \
+        --results-file "$COMPARE_SIM_DIR/results-rational-relative-w10-final.csv"
 
     python3 -u experiments/compare_to_flow_cell/compare_legacy_1d.py \
-        --results-file "$COMPARE_SIM_DIR/results-vgm-relative-w10-final.csv"
+        --results-file "$COMPARE_SIM_DIR/results-rational-relative-w10-final.csv"
 fi
 
 if [[ "$RUN_LATEX" = "1" ]]; then

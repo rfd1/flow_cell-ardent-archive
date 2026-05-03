@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from flowcell_1d.kirchhoff_transform import KirchhoffTransform
 
@@ -71,6 +72,80 @@ def test_neglected_cgw_mobility_removes_gas_water_gradient_term() -> None:
         neglected_mobility,
         neglected.nu * neglected.lambda_l_numeric(saturation),
     )
+
+
+def test_rational_gas_mobility_is_monotone_nonnegative_for_sweep_values() -> None:
+    saturation = np.linspace(0.0, 1.0, 2001)
+    for rational_b in (-0.5, -0.25, -0.1, 0.0, 0.25):
+        transform = _transform()
+        transform.corey_b = rational_b
+        mobility = transform.lambda_g_numeric(saturation)
+        assert np.min(mobility) >= -1.0e-14
+        assert np.max(mobility) <= 1.0 + 1.0e-14
+        assert np.all(np.diff(mobility) <= 1.0e-14)
+
+
+def test_rational_b_must_keep_mobility_finite() -> None:
+    with pytest.raises(ValueError, match="rational gas mobility"):
+        KirchhoffTransform(
+            a=0.5,
+            b=-0.1,
+            m=0.59,
+            R=0.0089,
+            p_gw=0.0033,
+            nu=1.0,
+            saturation_floor=1.0e-8,
+            corey_b=-1.0,
+        )
+
+
+def test_corey_alias_matches_rational_gas_mobility() -> None:
+    saturation = np.linspace(0.0, 1.0, 2001)
+    rational = KirchhoffTransform(
+        a=0.5,
+        b=-0.1,
+        m=0.59,
+        R=0.0089,
+        p_gw=0.0033,
+        nu=1.0,
+        saturation_floor=1.0e-8,
+        gas_mobility="rational",
+        corey_b=-0.25,
+    )
+    alias = KirchhoffTransform(
+        a=0.5,
+        b=-0.1,
+        m=0.59,
+        R=0.0089,
+        p_gw=0.0033,
+        nu=1.0,
+        saturation_floor=1.0e-8,
+        gas_mobility="corey",
+        corey_b=-0.25,
+    )
+    np.testing.assert_allclose(
+        rational.lambda_g_numeric(saturation),
+        alias.lambda_g_numeric(saturation),
+    )
+
+
+def test_vgm_tail_gas_mobility_is_monotone_nonnegative_and_endpoint_correct() -> None:
+    saturation = np.linspace(0.0, 1.0, 5001)
+    transform = KirchhoffTransform(
+        a=0.5,
+        b=0.5,
+        m=0.59,
+        R=0.0089,
+        p_gw=0.0033,
+        nu=1.0,
+        saturation_floor=1.0e-8,
+        gas_mobility="vgm-tail",
+    )
+    mobility = transform.lambda_g_numeric(saturation)
+    assert np.min(mobility) >= -1.0e-14
+    assert mobility[0] == pytest.approx(1.0)
+    assert mobility[-1] == pytest.approx(0.0)
+    assert np.all(np.diff(mobility) <= 1.0e-12)
 
 
 def test_neglected_cgw_ufl_knots_resolve_high_saturation_range() -> None:

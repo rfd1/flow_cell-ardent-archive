@@ -87,3 +87,47 @@ def test_cgw_gradient_model_names_are_suffixed() -> None:
         "convergence-flow-cell-varphi1.00-k=4-all-uniform-"
         "rmin=0-rmax=5-gas=vgm-cgw=neglected.png"
     )
+
+
+def test_nondefault_rational_lambda_g_b_names_are_suffixed() -> None:
+    assert convergence_csv_name(
+        varphi=0.10,
+        k=1,
+        N=8,
+        refinement_min=3,
+        refinement_max=6,
+        gas_mobility="rational",
+        lambda_g_b=-0.25,
+    ) == "output-flowcell-phi=0.10-k=1-unstructured-rmax=6-lambda-g-b=-0.25.csv"
+    assert convergence_plot_name(
+        varphi=0.10,
+        k=1,
+        N=8,
+        refinement_min=3,
+        refinement_max=6,
+        gas_mobility="rational",
+        lambda_g_b=0.25,
+    ) == "convergence-flow-cell-varphi0.10-k=1-all-rmax=6-lambda-g-b=0.25.png"
+
+
+def test_corey_alias_uses_rational_artifact_names() -> None:
+    assert convergence_csv_name(
+        varphi=0.10,
+        k=1,
+        N=8,
+        refinement_min=3,
+        refinement_max=6,
+        gas_mobility="corey",
+        lambda_g_b=-0.25,
+    ) == "output-flowcell-phi=0.10-k=1-unstructured-rmax=6-lambda-g-b=-0.25.csv"
+
+
+def test_vgm_tail_artifact_names_are_suffixed() -> None:
+    assert convergence_csv_name(
+        varphi=0.10,
+        k=1,
+        N=8,
+        refinement_min=3,
+        refinement_max=6,
+        gas_mobility="vgm-tail",
+    ) == "output-flowcell-phi=0.10-k=1-unstructured-rmax=6-gas=vgm-tail.csv"

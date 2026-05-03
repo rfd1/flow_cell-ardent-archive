@@ -62,6 +62,7 @@ def test_solve_level_forwards_initial_guess_to_solver(monkeypatch) -> None:
         k=2,
         varphi=0.1,
         initial_guess=initial_guess,
+        lambda_g_b=-0.25,
         cgw_gradient_model="neglected",
     )
 
@@ -81,7 +82,8 @@ def test_solve_level_forwards_initial_guess_to_solver(monkeypatch) -> None:
         "sigma_min_tol": 1.0e-10,
         "sigma_min_max_it": 1000,
         "formulation": "kirchhoff",
-        "gas_mobility": "corey",
+        "gas_mobility": "rational",
+        "lambda_g_b": -0.25,
         "cgw_gradient_model": "neglected",
         "dummy": 42,
     }
@@ -252,6 +254,24 @@ def test_build_convergence_rows_solves_coarse_to_fine_and_uses_adjacent_referenc
             self.El_mixed = 20.0 + self.refinement
             self.Eg_mixed_bot = 30.0 + self.refinement
 
+        def outlet_observables(self, solution):
+            del solution
+            return SimpleNamespace(
+                ug_out=1.0 + self.refinement,
+                ul_out=2.0 + self.refinement,
+                s_out=0.7 + 0.01 * self.refinement,
+                eg_mixed=10.0 + self.refinement,
+                el_mixed=20.0 + self.refinement,
+                eg_mixed_bot=30.0 + self.refinement,
+            )
+
+        def _recover_saturation_numeric(self, P_values, Pi_values):
+            del P_values
+            return np.asarray(Pi_values, dtype=float)
+
+        def _recover_trace_saturation_numeric(self, theta_values):
+            return np.asarray(theta_values, dtype=float)
+
     def fake_solve_level(
         *,
         refinement: int,
@@ -304,6 +324,7 @@ def test_build_convergence_rows_solves_coarse_to_fine_and_uses_adjacent_referenc
     assert rows[1]["comparison_refinement"] == 5
     assert rows[0]["error_mode"] == "adjacent-level"
     assert rows[1]["error_mode"] == "adjacent-level"
+    assert rows[0]["gas_mobility"] == "rational"
     assert rows[0]["P"] == pytest.approx(304.0)
     assert rows[1]["P"] == pytest.approx(405.0)
     assert rows[0]["dUg"] == pytest.approx(3004.0)
@@ -312,6 +333,13 @@ def test_build_convergence_rows_solves_coarse_to_fine_and_uses_adjacent_referenc
     assert rows[1]["Ul_norm"] == pytest.approx(4000.0)
     assert rows[0]["Nv"] == 103
     assert rows[1]["Nv"] == 104
+    assert rows[0]["lambda_g_b"] == pytest.approx(-0.1)
+    assert rows[1]["ug_out"] == pytest.approx(5.0)
+    assert rows[1]["ul_out"] == pytest.approx(6.0)
+    assert rows[1]["s_out"] == pytest.approx(0.74)
+    assert rows[1]["s_min"] == pytest.approx(4.0)
+    assert rows[1]["s_max"] == pytest.approx(4.0)
+    assert rows[1]["s_trace"] == pytest.approx(4.0)
     assert rows[0]["E_MBG"] == pytest.approx(13.0)
     assert rows[1]["E_MBL"] == pytest.approx(24.0)
     assert rows[1]["E_Ugbot"] == pytest.approx(34.0)
@@ -363,6 +391,24 @@ def test_build_convergence_rows_can_still_use_fixed_reference_diagnostics(monkey
             self.Eg_mixed = 10.0 + self.refinement
             self.El_mixed = 20.0 + self.refinement
             self.Eg_mixed_bot = 30.0 + self.refinement
+
+        def outlet_observables(self, solution):
+            del solution
+            return SimpleNamespace(
+                ug_out=1.0 + self.refinement,
+                ul_out=2.0 + self.refinement,
+                s_out=0.7 + 0.01 * self.refinement,
+                eg_mixed=10.0 + self.refinement,
+                el_mixed=20.0 + self.refinement,
+                eg_mixed_bot=30.0 + self.refinement,
+            )
+
+        def _recover_saturation_numeric(self, P_values, Pi_values):
+            del P_values
+            return np.asarray(Pi_values, dtype=float)
+
+        def _recover_trace_saturation_numeric(self, theta_values):
+            return np.asarray(theta_values, dtype=float)
 
     def fake_solve_level(
         *,
@@ -484,6 +530,24 @@ def test_build_convergence_rows_writes_sigma_traces_and_summary(monkeypatch, tmp
 
         def get_mass_balance_error_mixed(self, Ul, Ug, P) -> None:
             del Ul, Ug, P
+
+        def outlet_observables(self, solution):
+            del solution
+            return SimpleNamespace(
+                ug_out=1.0 + self.refinement,
+                ul_out=2.0 + self.refinement,
+                s_out=0.7 + 0.01 * self.refinement,
+                eg_mixed=self.Eg_mixed,
+                el_mixed=self.El_mixed,
+                eg_mixed_bot=self.Eg_mixed_bot,
+            )
+
+        def _recover_saturation_numeric(self, P_values, Pi_values):
+            del P_values
+            return np.asarray(Pi_values, dtype=float)
+
+        def _recover_trace_saturation_numeric(self, theta_values):
+            return np.asarray(theta_values, dtype=float)
 
     solve_calls: list[tuple[int, bool]] = []
 

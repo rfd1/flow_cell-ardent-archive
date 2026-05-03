@@ -1,0 +1,4 @@
+N,d,k,linearized_sigma_min,linearized_sigma_min_converged,linearized_sigma_min_epsilon_threshold,linearized_sigma_min_estimated_dense_bytes,linearized_sigma_min_frobenius_norm,linearized_sigma_min_index,linearized_sigma_min_iterations,linearized_sigma_min_message,linearized_sigma_min_method,linearized_sigma_min_ncols,linearized_sigma_min_nconv,linearized_sigma_min_nrows,linearized_sigma_min_role,r,refinement,run_label,varphi
+8,2,2,3.236632066330005e-08,True,2.220446049250313e-15,6465608,5705.82004953259,0,,,dense_svd,899,,899,newton_iterate,2,2,manuscript-kirchhoff-vgm-phi010,0.1
+8,2,2,2.8080555334662187e-08,True,2.220446049250313e-15,6465608,5712.829052656541,1,,,dense_svd,899,,899,newton_iterate,2,2,manuscript-kirchhoff-vgm-phi010,0.1
+8,2,2,2.815883095739831e-08,True,2.220446049250313e-15,6465608,5712.8829571267415,2,,,dense_svd,899,,899,converged,2,2,manuscript-kirchhoff-vgm-phi010,0.1

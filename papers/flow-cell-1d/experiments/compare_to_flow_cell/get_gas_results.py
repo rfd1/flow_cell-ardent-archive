@@ -7,7 +7,7 @@ from scipy.optimize import minimize_scalar
 import matplotlib.pyplot as plt
 
 DIR_NAME = Path(__file__).resolve().parent
-PROJECT_ROOT = DIR_NAME.parents[2]
+PROJECT_ROOT = DIR_NAME.parents[1]
 SRC_DIR = PROJECT_ROOT / "src"
 DATA_DIR = PROJECT_ROOT / "data" / "compare_to_flow_cell"
 

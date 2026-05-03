@@ -257,7 +257,7 @@ def _write_sigma_trace(
     )
     fieldnames = sorted({key for row in rows for key in row})
     with output.open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer = csv.DictWriter(handle, fieldnames=fieldnames, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     return output
@@ -384,7 +384,7 @@ def write_sigma_summary(
     output = SIMULATION_DIR / sigma_summary_csv_name(varphi=varphi, N=N, label=label)
     fieldnames = sorted({key for row in rows for key in row})
     with output.open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer = csv.DictWriter(handle, fieldnames=fieldnames, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     return output
@@ -443,7 +443,7 @@ def compare_sigma_summaries(
         right_label=right_label,
     )
     with output.open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     return output
@@ -627,7 +627,7 @@ def write_convergence_csv(
         "Ul_norm",
     ]
     with output_path.open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer = csv.DictWriter(handle, fieldnames=fieldnames, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     return output_path, sigma_summary_rows

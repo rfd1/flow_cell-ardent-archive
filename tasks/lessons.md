@@ -20,3 +20,4 @@
 - When a user asks to see all convergence-rate estimates, do not suppress slopes solely because `R^2`, confidence width, local-rate spread, or precision diagnostics are poor; report the slope and show the diagnostic quality next to it.
 - When comparing manuscript variables to code spaces, guard against notation traps: code names like `V_P` may mean "space for pressure", while manuscript $V_P$ means the pressure-gradient unknown.
 - When diagnosing MUMPS failures, classify the exact `INFOG(1)` code before choosing a remedy: `-9` is workspace headroom, while `-10` is the singular/zero-pivot path where numerical regularization may be relevant.
+- When describing generated artifacts as stale, explicitly separate provenance from authenticity: "not reproduced from this clean commit" does not mean the file was fabricated.

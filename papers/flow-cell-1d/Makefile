@@ -1,7 +1,7 @@
 DOC ?= flow-cell-1D.tex
 LATEX_OUT_DIR ?= $(CURDIR)/artifacts/papers
 
-.PHONY: latex latex-force latexdiff suite suite-dry-run tests
+.PHONY: latex latex-force latexdiff suite suite-dry-run update-artifacts verify-artifacts tests
 
 latex:
 	LATEX_OUT_DIR="$(LATEX_OUT_DIR)" ../../scripts/build_paper.sh "$(CURDIR)/latex/$(DOC)"
@@ -17,6 +17,12 @@ suite:
 
 suite-dry-run:
 	FLOWCELL_1D_DRY_RUN=1 ./scripts/run_flow_cell_1d_suite.sh
+
+update-artifacts:
+	./scripts/run_flow_cell_1d_manuscript_artifacts.sh
+
+verify-artifacts:
+	PYTHONPATH="$(CURDIR)/src$${PYTHONPATH:+:$$PYTHONPATH}" python3 scripts/verify_manuscript_artifacts.py
 
 tests:
 	pytest tests/unit -q

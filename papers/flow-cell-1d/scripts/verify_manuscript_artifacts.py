@@ -584,7 +584,7 @@ def _compare_regenerated_figures(generated_dir: Path, figure_dir: Path) -> list[
 
 FIT_VALUE_PATTERNS = {
     "k_yy_scale": re.compile(r"K\^\\star=([0-9.eE+-]+)"),
-    "pi_scale": re.compile(r"(?:\\Pi\^\\star|\\mathcal\{Q\}_0\^\\star)=([0-9.eE+-]+)"),
+    "pi_scale": re.compile(r"(?:\\Pi\^\\star|\\mathcal\{Q\}_(?:0|\\pi)\^\\star)=([0-9.eE+-]+)"),
     "gas_term": re.compile(r"gas term in\s+\\eqref\{eq:81\}\s+is\s+\$([0-9.eE+-]+)\$", re.DOTALL),
     "water_term": re.compile(r"water term is\s+\$([0-9.eE+-]+)\$", re.DOTALL),
     "objective": re.compile(r"objective value is\s+\$([0-9.eE+-]+)\$", re.DOTALL),

@@ -266,8 +266,8 @@ PY
         --models rational \
         --lambda-g-b "$selected_b" \
         --optimizer-method ReducedScalar \
-        --maxfev-per-start 20 \
-        --x-tolerance 1e-4 \
+        --maxfev-per-start 80 \
+        --x-tolerance 1e-5 \
         --rational-k-bounds 0.4 0.9 \
         --rational-pi-bounds 0.7 1.5 \
         --rational-start 0.7680972652267805 0.713414920254786

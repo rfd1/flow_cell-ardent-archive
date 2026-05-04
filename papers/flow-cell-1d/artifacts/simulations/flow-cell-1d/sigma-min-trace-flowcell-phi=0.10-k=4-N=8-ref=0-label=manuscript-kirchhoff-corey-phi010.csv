@@ -1,0 +1,16 @@
+N,d,k,linearized_sigma_min,linearized_sigma_min_converged,linearized_sigma_min_epsilon_threshold,linearized_sigma_min_estimated_dense_bytes,linearized_sigma_min_frobenius_norm,linearized_sigma_min_index,linearized_sigma_min_iterations,linearized_sigma_min_message,linearized_sigma_min_method,linearized_sigma_min_ncols,linearized_sigma_min_nconv,linearized_sigma_min_nrows,linearized_sigma_min_role,r,refinement,run_label,varphi
+8,4,4,3.048358125056518e-06,True,2.220446049250313e-15,1404488,620.7307499614126,0,,,dense_svd,419,,419,newton_iterate,0,0,manuscript-kirchhoff-corey-phi010,0.1
+8,4,4,2.8748393551434807e-06,True,2.220446049250313e-15,1404488,955.2960453585439,1,,,dense_svd,419,,419,newton_iterate,0,0,manuscript-kirchhoff-corey-phi010,0.1
+8,4,4,2.5388952015988136e-06,True,2.220446049250313e-15,1404488,1656.4684664508625,2,,,dense_svd,419,,419,newton_iterate,0,0,manuscript-kirchhoff-corey-phi010,0.1
+8,4,4,2.24082061705167e-06,True,2.220446049250313e-15,1404488,2211.6427258930325,3,,,dense_svd,419,,419,newton_iterate,0,0,manuscript-kirchhoff-corey-phi010,0.1
+8,4,4,1.9847656530500968e-06,True,2.220446049250313e-15,1404488,2632.8938801844383,4,,,dense_svd,419,,419,newton_iterate,0,0,manuscript-kirchhoff-corey-phi010,0.1
+8,4,4,1.7558523005667025e-06,True,2.220446049250313e-15,1404488,3048.620816097939,5,,,dense_svd,419,,419,newton_iterate,0,0,manuscript-kirchhoff-corey-phi010,0.1
+8,4,4,1.5579456573530337e-06,True,2.220446049250313e-15,1404488,3387.489860669477,6,,,dense_svd,419,,419,newton_iterate,0,0,manuscript-kirchhoff-corey-phi010,0.1
+8,4,4,1.3855386069022747e-06,True,2.220446049250313e-15,1404488,3832.1450629142855,7,,,dense_svd,419,,419,newton_iterate,0,0,manuscript-kirchhoff-corey-phi010,0.1
+8,4,4,1.2122721288023318e-06,True,2.220446049250313e-15,1404488,4104.736190590053,8,,,dense_svd,419,,419,newton_iterate,0,0,manuscript-kirchhoff-corey-phi010,0.1
+8,4,4,1.0077406001123013e-06,True,2.220446049250313e-15,1404488,4473.0229880741235,9,,,dense_svd,419,,419,newton_iterate,0,0,manuscript-kirchhoff-corey-phi010,0.1
+8,4,4,7.52963472132033e-07,True,2.220446049250313e-15,1404488,5037.20010380781,10,,,dense_svd,419,,419,newton_iterate,0,0,manuscript-kirchhoff-corey-phi010,0.1
+8,4,4,1.894509837218774e-07,True,2.220446049250313e-15,1404488,6460.605879181123,11,,,dense_svd,419,,419,newton_iterate,0,0,manuscript-kirchhoff-corey-phi010,0.1
+8,4,4,1.950181674856601e-07,True,2.220446049250313e-15,1404488,6333.294612282646,12,,,dense_svd,419,,419,newton_iterate,0,0,manuscript-kirchhoff-corey-phi010,0.1
+8,4,4,1.9488668942003194e-07,True,2.220446049250313e-15,1404488,6331.973276757023,13,,,dense_svd,419,,419,newton_iterate,0,0,manuscript-kirchhoff-corey-phi010,0.1
+8,4,4,1.948861859195485e-07,True,2.220446049250313e-15,1404488,6331.973228031327,14,,,dense_svd,419,,419,converged,0,0,manuscript-kirchhoff-corey-phi010,0.1

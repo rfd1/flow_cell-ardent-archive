@@ -19,6 +19,7 @@
 \newtheorem{lemma}{Lemma}
 \newtheorem{theorem}{Theorem}
 \newtheorem{corollary}{Corollary}
+\renewcommand{\thelemma}{S\arabic{lemma}}
 
 \renewcommand{\thesection}{S\arabic{section}}
 \renewcommand{\thesubsection}{S\arabic{section}.\arabic{subsection}}
@@ -89,7 +90,8 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
     $\sigma_{\min}(A_{1,h}^k)$, the smallest singular value of the assembled
     Newton matrix at iteration $k$. This value is the discrete counterpart of
     the assembled singular-value diagnostic used in the main manuscript; a
-    positive value certifies that the computed linearized system is nonsingular.
+    positive computed value, relative to the assembled floating-point threshold,
+    indicates that the computed linearized system is nonsingular.
     We use this assembled singular-value check because it measures the actual
     discrete operator used by the solver.
 

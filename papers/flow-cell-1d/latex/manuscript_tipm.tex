@@ -177,7 +177,7 @@
     below the membrane.
 
     We model the flow of gas and liquid through the recession with
-    domain $\widetilde{\Omega} = \left[0, \ell_x\right]\times \left[0, \ell_y\right]$,
+    domain $\Omega_\mathrm{phys} = \left[0, \ell_x\right]\times \left[0, \ell_y\right]$,
     where $\ell_y > \ell_x$ is the primary direction
     through which water flows.
     Since all gas fed to the apparatus permeates through the membrane,
@@ -197,16 +197,15 @@
     via an effective Darcy{--}Muskat law
     \begin{equation}
         \label{eq:1}
-        \vect{u}_\text{G} = - \frac{\lambda_\text{G}\left(s\right)}{\mu_\text{G}}\mat{k}\widetilde{\nabla} p_\text{G},
+        \vect{u}_\text{G} = - \frac{\lambda_\text{G}\left(s\right)}{\mu_\text{G}}\mat{k}\nabla_{x,y} p_\text{G},
     \end{equation}
     and
     \begin{equation}
         \label{eq:2}
-        \vect{u}_\text{L} = - \frac{\lambda_\text{L}\left(s\right)}{\mu_\text{L}}\mat{k}\widetilde{\nabla} p_\text{L}\left(p_\text{G}, s\right),
+        \vect{u}_\text{L} = - \frac{\lambda_\text{L}\left(s\right)}{\mu_\text{L}}\mat{k}\nabla_{x,y} p_\text{L}\left(p_\text{G}, s\right),
     \end{equation}
     respectively.
-    Here and below, $\widetilde{\nabla} = \widetilde{\nabla}_{x,y}$
-    denotes the gradient with respect to the dimensional coordinates
+    Here and below, $\nabla_{x,y}$ denotes the gradient with respect to the dimensional coordinates
     $\left(x, y\right)$.
     In~\eqref{eq:1} and~\eqref{eq:2}, $\lambda_\text{G}\left(s\right)$
     and $\lambda_\text{L}\left(s\right)$ provide the \textit{relative mobility}~\citep{Helmig1997}
@@ -224,7 +223,7 @@
     The analytical expressions
     used for $\lambda_\alpha$, $\alpha = \text{G, L}$,
     are presented in Section~\ref{sec:numerical}.
-    On the inlet $\widetilde{\Gamma}_\text{in} \coloneqq [0, \ell_x]\times \{0\}$,
+    On the inlet $\Gamma_\mathrm{in}^\mathrm{phys} \coloneqq [0, \ell_x]\times \{0\}$,
     the condition $s=1$ in~\eqref{eqs:BC1} below
     is understood only as a boundary condition.
     The positive constants
@@ -247,7 +246,7 @@
     \begin{equation}
         \label{eq:4}
         \vect{u}_\text{L} = - \frac{\lambda_\text{L}\left(s\right)}{\mu_\text{L}}\mat{k}\left[
-            \widetilde{\nabla} p_\text{G} - p_\text{c}^\prime\left(s\right)\widetilde{\nabla}s \right].
+            \nabla_{x,y} p_\text{G} - p_\text{c}^\prime\left(s\right)\nabla_{x,y}s \right].
     \end{equation}
     The portion of the membrane through which gas permeates
     is denoted as $(0, \ell_x)\times (0, \varphi \ell_y)$ for some $0 < \varphi < 1$.
@@ -263,9 +262,9 @@
     (not to be confused with $\mat{k}$, the \textit{permeability} through the porous spacer).
     The molar density of the gas $d_\text{G}$ is taken from the ideal gas law,
     \[
-        d_\text{G} = d_\text{G}\left(p_\text{G}\right) = \frac{p_\text{G}}{\mathcal{R}T},
+        d_\text{G} = d_\text{G}\left(p_\text{G}\right) = \frac{p_\text{G}}{RT},
     \]
-    where $\mathcal{R}$ is the gas constant and $T$ is the room temperature.
+    where $R$ is the gas constant and $T$ is the room temperature.
     The gas is assumed to be in local equilibrium
     with the liquid, so that the partial pressure
     of water in the gas phase is equal to its
@@ -279,8 +278,8 @@
         \label{eq:5}
         c_\text{G}^\text{w} = \frac{p_\text{G}^\text{w}}{p_\text{G}},
     \end{equation}
-    for each $\left(x, y\right) \in \widetilde{\Omega}$.
-    We will assume that, at each $\left(x, y\right) \in \widetilde{\Omega}$,
+    for each $\left(x, y\right) \in \Omega_\mathrm{phys}$.
+    We will assume that, at each $\left(x, y\right) \in \Omega_\mathrm{phys}$,
     \begin{equation}
         \label{eq:gas-mixture}
         p_\text{G} > p_\text{G}^\text{w}.
@@ -293,7 +292,7 @@
     Conservation of mass of nitrogen and water are expressed as
     \begin{equation}
         \label{eq:6}
-        \widetilde{\nabla}\cdot\left(
+        \nabla_{x,y}\cdot\left(
             \left(1 - c_\text{G}^\text{w}\right)d_\text{G}h\vect{u}_\text{G}
         \right)
         = \begin{cases}
@@ -304,12 +303,12 @@
     and
     \begin{equation}
         \label{eq:7}
-        h\widetilde{\nabla}\cdot\left(
+        h\nabla_{x,y}\cdot\left(
             c_\text{G}^\text{w}d_\text{G}\vect{u}_\text{G} + d_\text{L}\vect{u}_\text{L}
             \right) = 0,
     \end{equation}
     respectively,
-    for all $\left(x, y\right) \in \widetilde{\Omega}$,
+    for all $\left(x, y\right) \in \Omega_\mathrm{phys}$,
     where $d_\text{L}$ is a constant
     representing the molar density of the liquid.
     The boundary conditions are
@@ -317,27 +316,27 @@
         \label{eqs:BC1}
         s = 1, \qquad p_\text{L}\left(p_\text{G}, s\right) = \mathsf{p_{in}},
     \end{equation}
-    on $\widetilde{\Gamma}_\text{in}$, 
+    on $\Gamma_\mathrm{in}^\mathrm{phys}$,
     \begin{equation}
         \label{eq:11}
         \vect{u}_\text{G}\cdot\vect{n} = \vect{u}_\text{L}\cdot \vect{n} = 0,
     \end{equation}
-    on the union of the walls, $\widetilde{\Gamma}_\text{wall} = \{0, \ell_x\}\times(0, \ell_y),$
+    on the union of the walls, $\Gamma_\mathrm{wall}^\mathrm{phys} = \{0, \ell_x\}\times(0, \ell_y),$
     where $\vect{n} = \vect{n}\left(x, y\right)$ is the outward-pointing unit normal vector,
     and
     \begin{equation}
         \label{eq:14}
         p_\text{G} = \mathsf{p_{out}} < \mathsf{p_{in}}, \qquad
-        \widetilde{\nabla} s \cdot\vect{n} = 0,
+        \nabla_{x,y} s \cdot\vect{n} = 0,
     \end{equation}
-    on the outlet $\widetilde{\Gamma}_\text{out} = [0, \ell_x]\times\{\ell_y\}$.
-    Since $s=1$ on $\widetilde{\Gamma}_\text{in}$,
+    on the outlet $\Gamma_\mathrm{out}^\mathrm{phys} = [0, \ell_x]\times\{\ell_y\}$.
+    Since $s=1$ on $\Gamma_\mathrm{in}^\mathrm{phys}$,
     $p_\mathrm{c} = p_\mathrm{G} - p_\mathrm{L}$,
     and $p_\mathrm{c}\left(1\right) = 0$,
     the second equation of~\eqref{eqs:BC1} is equivalent to
     \begin{equation}
         \label{eq:12a}
-        p_\text{G} = \mathsf{p_{in}}, \qquad \text{ on }\widetilde{\Gamma}_\text{in}.
+        p_\text{G} = \mathsf{p_{in}}, \qquad \text{ on }\Gamma_\mathrm{in}^\mathrm{phys}.
     \end{equation}
     In the strong form, the second condition in~\eqref{eq:14}
     together with~\eqref{eq:4} and~\eqref{eq:1} implies
@@ -347,7 +346,7 @@
         = \left(\frac{\lambda_\mathrm{L}\left(s\right)\mu_\mathrm{G}}
         {\lambda_\mathrm{G}\left(s\right)\mu_\mathrm{L}}\right)
         \vect{u}_\mathrm{G}\cdot \vect{n},
-        \qquad \text{ on } \widetilde{\Gamma}_\text{out}.
+        \qquad \text{ on } \Gamma_\mathrm{out}^\mathrm{phys}.
     \end{equation}
     In the mixed formulation below, we impose~\eqref{eq:14a}
     as the outlet flux condition, since it only involves normal
@@ -360,13 +359,13 @@
     \begin{equation}
         \label{eq:16}
         \mathcal{V}_\text{G} = 
-        h\int_{\widetilde{\Gamma}_\text{out}} d_\text{G}\vect{u}_\text{G}\cdot\vect{n}_\text{y}\, dx
+        h\int_{\Gamma_\mathrm{out}^\mathrm{phys}} d_\text{G}\vect{u}_\text{G}\cdot\vect{n}_\text{y}\, dx
     \end{equation}
     and
     \begin{equation}
         \label{eq:17}
         \mathcal{V}_\text{L} 
-        = h d_\text{L}\int_{\widetilde{\Gamma}_\text{out}} \vect{u}_\text{L}\cdot\vect{n}_\text{y}\, dx
+        = h d_\text{L}\int_{\Gamma_\mathrm{out}^\mathrm{phys}} \vect{u}_\text{L}\cdot\vect{n}_\text{y}\, dx
     \end{equation}
     respectively,
     where $\vect{n}_\text{y}$ is the unit normal vector
@@ -403,12 +402,12 @@
     We also define $\mat{K}$, the ratio of characteristic gas flow through the porous medium and characteristic flow through the membrane,
     and $\nu$, the ratio of viscosity and molar density of the gas divided by the liquid, as
     \[
-        \mat{K} = \left(\frac{p_\mathrm{F}}{\mathcal{R}T\mu_\text{G}}\right)\frac{h}{\ell_\text{y}^2 \pi}\mat{k},
+        \mat{K} = \left(\frac{p_\mathrm{F}}{RT\mu_\text{G}}\right)\frac{h}{\ell_\text{y}^2 \pi}\mat{k},
         \qquad
-        \nu = \frac{\mu_\text{G}/\left(p_\mathrm{F}/\left(\mathcal{R}T\right)\right)}{\mu_\text{L}/d_\text{L}}.
+        \nu = \frac{\mu_\text{G}/\left(p_\mathrm{F}/\left(RT\right)\right)}{\mu_\text{L}/d_\text{L}}.
     \]
     In a manner similar to prior global-pressure analyses~\citep{Arbogast1992,Amaziane2010,CaoPop2016},
-    we utilize the Kirchoff map
+    we utilize the Kirchhoff map
     \[
         \Phi\left(s\right)
         \coloneqq
@@ -692,7 +691,7 @@
     $V_\Pi \coloneqq V_{\Pi,y}$,
     and $K\coloneqq K_{yy}$.
 
-    We consider an unstructured mesh $\mathcal{L}_h$ of $2N$ line segments in $\left[0, 1\right]$,
+    We consider a graded one-dimensional mesh $\mathcal{L}_h$ of $2N$ line segments in $\left[0, 1\right]$,
     and assume that $0 < \varphi < 1/2$.
     We choose the length $\ell_i$ of each line segment so that
     \begin{subequations}

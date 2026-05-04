@@ -39,7 +39,9 @@ Common Commands
 1D Numerical Manuscript Artifacts
 ---------------------------------
 
-The current 1D manuscript lives at `papers/flow-cell-1d/latex/flow-cell-1D.tex`.
+The current 1D manuscript lives at `papers/flow-cell-1d/latex/manuscript_tipm.tex`.
+The detailed numerical diagnostics and proof material live in
+`papers/flow-cell-1d/latex/supplementary_information.tex`.
 The manuscript-facing numerical workflow is:
 
 ```bash
@@ -50,12 +52,13 @@ make latex
 ```
 
 `run_flow_cell_1d_manuscript_artifacts.sh` regenerates the rational
-gas-mobility convergence ladders and Figures 2--9, the sigma-min summary and
-trace CSVs used by Table 2, the staged VGM-tail diagnostic used by Appendix A,
-the rational gas-mobility profile and parameter-identification artifacts, and
-the compiled PDF. For faster audits, `make verify-artifacts` is non-solving: it
-checks that the current TeX, CSVs, generated figures, inline numerical values,
-and PDF agree with the artifact contracts.
+gas-mobility convergence ladders and supplementary convergence figures, the
+sigma-min summary and trace CSVs used by the SI table, the staged VGM-tail
+diagnostic used by the SI, the rational gas-mobility profile and
+parameter-identification artifacts, and the compiled PDFs. For faster audits,
+`make verify-artifacts` is non-solving: it checks that the current TeX, CSVs,
+generated figures, inline numerical values, and PDFs agree with the artifact
+contracts.
 
 Artifact Policy
 ---------------
@@ -65,7 +68,7 @@ Generated exploratory outputs stay ignored by default. Canonical paper outputs t
 Paper Workflows
 ---------------
 
-- 1D paper: `papers/flow-cell-1d/latex/flow-cell-1D.tex`
+- 1D paper: `papers/flow-cell-1d/latex/manuscript_tipm.tex`
 - 1D package: `flowcell_1d`
 - 1D suite: `papers/flow-cell-1d/scripts/run_flow_cell_1d_suite.sh`
 - 2D/memo paper: `papers/flow-cell-2d/latex/flow-cell.tex`

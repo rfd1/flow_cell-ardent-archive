@@ -526,7 +526,7 @@
         \end{equation}
         for all $\left(X, Y\right) \in \mathcal{Q}_i\times(0, 1)$.
         Since $\mathcal{Q}$ is dense in $\left[0,\beta\right]$
-        by Lemma~\ref{lem:dyadic-density},
+        (see Supplementary Section S3 for the elementary proof),
         the same identity holds for all $\left(X, Y\right)\in\Omega$.
     \end{lemma}
     \begin{proof}
@@ -861,7 +861,7 @@ $b$. This mismatch comes from the nonlinear outlet condition~\eqref{eq:23b}.
 For the computations, the useful question is therefore finite-dimensional:
 when is the assembled linear system for a Picard or Newton step nonsingular?
 The discrete kernel and inf-sup ingredients are recorded in
-Appendix~\ref{app:well-posedness}.
+Supplementary Section S3.
 
 Fix a reference state
 $\bar q_h=(\bar P_h,\bar\Pi_h,\bar V_{P,h},\bar V_{\Pi,h},\bar\Theta_h)\in Q_h$
@@ -1065,9 +1065,10 @@ convergence study.
     \label{sec:numerical}
     Before using the reduced model for calibration, we check whether the
     quantities that enter the outlet-flow objective behave consistently under
-    mesh refinement. The numerical experiments below therefore focus on
-    adjacent-level self-convergence, outlet-flux diagnostics, and the assembled
-    Newton linearizations used in the solves.
+    mesh refinement. The main text records the numerical setup and the
+    calibration-relevant conclusions; the full convergence ladders, outlet-flux
+    diagnostics, and assembled linearization checks are provided in the
+    Supplementary Information.
     The computations were performed
     using the parameters listed in Table~\ref{tbl:1}.
     Here $K_{yy}$ is the one-dimensional coefficient denoted $K$ in
@@ -1135,7 +1136,7 @@ convergence study.
     computations. Thus \eqref{eq:73} is used as an empirical,
     endpoint-preserving gas closure, selected by outlet-flow profile fitting
     subject to monotonicity and convergence checks; the diagnostic comparison is
-    reported in Appendix~\ref{app:gas-mobility-selection}.
+    reported in Supplementary Section S2.
     The liquid-mobility and capillary-diffusion continuations use the
     high-saturation cutoff $s_\text{L}^\star=0.995$.
     In the numerical implementation, the inverse Kirchhoff map $\Psi$ is not
@@ -1172,410 +1173,27 @@ convergence study.
         }.
     \]
 
-    To assess mesh sensitivity of the numerical solution,
-    we performed a mesh-refinement analysis.
-    The refinement ladders were chosen by varying the base mesh count $N_0$
-    and the lower and upper refinement levels so that all quantities retain a
-    reportable slope estimate.
-    The solved ladders use $(N_0,r)=(8,3,\ldots,10)$ for $d=1$,
-    $(8,1,\ldots,8)$ for $d=2$, $(2,2,\ldots,8)$ for $d=3$,
-    and $(8,0,\ldots,5)$ for $d=4$.
-    Each mesh was generated with the standard refinement; i.e.,
-    by bisecting each line segment in half.
-    The parameter values for the
-    numerical experiments are listed in Table~\ref{tbl:1}.
-    % The first quantities we investigated were
-    % \[
-    %     \|S_r - S_8\|_{L^2\left(\Omega\right)},
-    %     \qquad
-    %     \|P_r - P_8\|_{L^2\left(\Omega\right)},
-    % \]
-    % as a function of number of refinements $r=1, 2, \ldots, 8$,
-    % where $S_r$ and $P_r$ are the numerical solutions
-    % obtained on the mesh refined $r$
-    % times, and $S_8$ and $P_8$ are the numerical solutions
-    % obtained on the mesh refined 8 times.
-    To investigate the dependence of the numerical solution on the
-    amount of refinement, we estimated the adjacent-level difference in
-    the $L^2$ norm between successive levels in each refinement ladder,
-    via
-    \[
-        \|X_r - X_{r+1}\|_{L^2\left(0, 1\right)},
-    \]
-    for each $X \in \{P, \Pi, V_P, V_\Pi, N^\mathrm{W}, N^\mathrm{N}, \left(N^\mathrm{W}\right)^\prime, \left(N^\mathrm{N}\right)^\prime\}$,
-    where $X_r$ is the numerical solution
-    obtained on the mesh refined $r$
-    times, and $X_{r+1}$ is the numerical solution
-    obtained on the next refinement level.
+    Mesh sensitivity was assessed with adjacent-level self-convergence studies
+    on refinement ladders for finite element degrees $d=1,2,3$, and 4. The
+    detailed ladders, including pressure, transformed-potential, flux, and
+    flux-derivative diagnostics, are reported in Supplementary Section S1 and
+    Supplementary Figs. S1--S8. The calibration-relevant conclusion is that the
+    outlet quantities $N^\mathrm{N}(1)$ and $N^\mathrm{W}(1)$ show stable
+    low-order self-convergence in the reported regime, while derivative
+    diagnostics not used in the fit are less robust.
 
-    The nonlinear systems in the refinement and parameter-identification
-    computations are solved with the full Newton linearization described in
-    Theorem~\ref{thm:discrete-newton-linearization}, together with an admissibility
-    line search that keeps iterates in the two-phase range. In diagnostic runs we also assembled frozen
-    Picard and partial-Jacobian ablation matrices. Those ablations are not used
-    as solvers for the reported manuscript figures: the frozen Picard iteration
-    is useful as a structural solvability result, but it was not a reliable
-    nonlinear fixed-point iteration in this parameter regime. The ablation
-    tests instead serve to identify which Newton coefficient sensitivities are
-    numerically active.
-
-    For each dense diagnostic Newton linearization we record
-    $\sigma_{\min}(A_{1,h}^k)$, the smallest singular value of the assembled
-    Newton matrix at iteration $k$. This value is the discrete counterpart of
-    the nonsingularity certificate in Theorem~\ref{thm:discrete-newton-linearization}; a
-    positive value certifies that the computed linearized system is nonsingular.
-    We use this assembled singular-value check because it measures the actual
-    discrete operator used by the solver.
-
-
-    \begin{figure}[h!]
-        \centering
-        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=1-all-lambda-g-b=0.25.png}
-        \caption{
-            Adjacent-level $L^2$ differences for pressure variables, flux
-            variables, and flux derivatives as a function of standard
-            refinements for finite element degree $d=1$ and
-            $\lambda_{\text{G},b}=0.25$. Slope annotations give the
-            least-squares rate estimate; for $d=1$ and $d=2$ the annotations
-            also show $R^2$ except for $\left(N^\mathrm{W}\right)^\prime$.
-            The number of vertices doubles with each refinement.
-        }
-        \label{fig:d1}
-    \end{figure}
-
-    \begin{figure}[h!]
-        \centering
-        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=2-all-rmin=1-rmax=8-lambda-g-b=0.25.png}
-        \caption{
-            Adjacent-level self-convergence diagnostic from
-            Fig.~\ref{fig:d1} for finite element degree $d=2$.
-        }
-        \label{fig:d2}
-    \end{figure}
-
-
-    \begin{figure}[h!]
-        \centering
-        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=3-all-N=2-rmin=2-rmax=8-lambda-g-b=0.25.png}
-        \caption{
-            Adjacent-level self-convergence diagnostic from
-            Fig.~\ref{fig:d1} for finite element degree $d=3$.
-        }
-        \label{fig:d3}
-    \end{figure}
-
-
-    \begin{figure}[h!]
-        \centering
-        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=4-all-rmin=0-rmax=5-lambda-g-b=0.25.png}
-        \caption{
-            Adjacent-level self-convergence diagnostic from
-            Fig.~\ref{fig:d1} for finite element degree $d=4$.
-        }
-        \label{fig:d4}
-    \end{figure}
-
-
-
-    The results for finite element degrees $d=1$, 2, 3, and 4
-    are shown in Figures~\ref{fig:d1}--\ref{fig:d4}.
-    For each plotted quantity we report the least-squares slope estimate in
-    the model
-    \[
-        \log_2\left(E_2\right) \approx -sr + b,
-    \]
-    with fit-quality diagnostics recorded in the accompanying computational
-    artifacts.
-    The $R^2$ values are shown directly in the $d=1$ and $d=2$ figures for
-    all quantities except $\left(N^\mathrm{W}\right)^\prime$.
-    Since the number of vertices $N_v = N_0 2^{r+1} + 1$,
-    it follows that
-    \[
-        E_2 \approx C h^{s},
-    \]
-    where $h\coloneqq 1/(N_v - 1)$ is average length of
-    the line segments, and $C = 2^{b+1} N_0^s$
-    is independent of $N_v$.
-
-    In interpreting the results in the figures,
-    it is useful to compare them with the best-approximation
-    orders suggested by the discrete spaces
-    $Q_h = \mathcal{X}_{d-1}^2 \times \mathcal{X}_d^2 \times \mathbb{R}$
-    and $W_h = \mathcal{H}_d^2$.
-    Let $\mathcal{P}_d: L^2\left(0, 1\right) \to \mathcal{X}_d$ be the
-    $L^2$-orthogonal projection,
-    \[
-        \int_0^1 \left(v - \mathcal{P}_d v\right) \widehat{v}_h \, dy = 0,
-        \quad \forall \widehat{v}_h \in \mathcal{X}_d,
-    \]
-    for any $v\in L^2\left(0, 1\right)$.
-    Standard approximation theory yields
-    \begin{equation}
-        \label{eq:75}
-        \|v - \mathcal{P}_d v\|_{L^2}
-        \le C h^{d+1} \|v\|_{H^{d+1}},
-    \end{equation}
-    for some constant $C$ independent of $h$ and $v$.
-
-    Thus, if $P^k, \Pi^k \in H^{d}\left(0, 1\right)$
-    and $V_P^k, V_\Pi^k \in H^{d+1}\left(0, 1\right)$,
-    then
-    \[
-        \inf_{\hat{q}_h^\star \in Q_h} \|q^k - \hat{q}_h^\star\|_Q
-        \le \|P^k - \mathcal{P}_{d-1} P^k\|_{L^2}
-        + \|\Pi^k - \mathcal{P}_{d-1} \Pi^k\|_{L^2}
-        + \|V_P^k - \mathcal{P}_d V_P^k\|_{L^2}
-        + \|V_\Pi^k - \mathcal{P}_d V_\Pi^k\|_{L^2},
-    \]
-    and therefore
-    \[
-        \inf_{\hat{q}_h^\star \in Q_h} \|q^k - \hat{q}_h^\star\|_Q
-        \le C_1^k h^{d} \left(
-            \|P^k\|_{H^{d}} + \|\Pi^k\|_{H^{d}}
-        \right)
-        + C_2^k h^{d+1}\left(
-            \|V_P^k\|_{H^{d+1}} + \|V_\Pi^k\|_{H^{d+1}}
-        \right),
-    \]
-    where the term $\|\Theta^k - \Theta_h^k\|$ is omitted since $\Theta^k \in \mathbb{R}$.
-
-    Next, let $I_d: H^{d+1}\left(0, 1\right) \to \mathcal{H}_d$
-    be the standard nodal interpolation operator.
-    Standard interpolation theory yields
-    \begin{equation}
-        \label{eq:78}
-        \|v - I_d v\|_{H^1}
-        \le C h^{d} \|v\|_{H^{d+1}},
-    \end{equation}
-    for any $v\in H^{d+1}\left(0, 1\right)$,
-    with a constant $C$ independent of $h$ and $v$.
-    Hence, if $\left(N^\mathrm{N}\right)^k, \left(N^\mathrm{W}\right)^k \in H^{d+1}\left(0, 1\right)$,
-    \begin{equation}
-        \label{eq:79}
-        \inf_{\hat{w}_h^\star \in W_h}
-        \|w^k - \hat{w}_h^\star\|_{H^1(0,1)^2}
-        \le C_3^k h^d\left(
-            \|\left(N^\mathrm{N}\right)^k\|_{H^{d+1}} + \|\left(N^\mathrm{W}\right)^k\|_{H^{d+1}}
-        \right).
-    \end{equation}
-    The one-dimensional trace inequality also gives
-    \begin{equation}
-        \label{eq:80}
-        \left|\left(N^\mathrm{N}\right)^{k}\left(1\right) - N_h^{\mathrm{N},k}\left(1\right)\right|,
-        \left|\left(N^\mathrm{W}\right)^{k}\left(1\right) - N_h^{\mathrm{W},k}\left(1\right)\right|
-        = O\left(h^d\right).
-    \end{equation}
-    These endpoint quantities determine the outlet flow rates through
-    \eqref{eq:70}--\eqref{eq:71}.
-    Consequently, once the linearized discrete solve is stable on a given Newton step,
-    the natural target rate for the primary variables and outlet traces is $O\left(h^d\right)$.
-
-    If the adjacent-level differences are already measuring the asymptotic
-    discretization error, the analysis above indicates that
-    the estimated rate at which $E_2$
-    goes to zero, $s$, should be comparable to $d$.
-
-    Fig.~\ref{fig:d1} shows a stable first-order regime for $d=1$ under the
-    rational gas mobility with $\lambda_{\text{G},b}=0.25$.
-    The reported slopes are approximately $1.00$ for $P$ and $\Pi$, $0.99$
-    for $V_\Pi$, and $1.00$ for $\left(N^\mathrm{N}\right)^\prime$.
-    The gas and liquid unknowns $N^\mathrm{N}$ and $N^\mathrm{W}$ have global
-    displayed slopes about $0.94$ and $0.94$, respectively.
-    The inlet nitrogen-flux error decays at about $0.93$ globally.
-    The slower primary-field rate is $V_P$, about $0.61$ on this ladder.
-    The liquid-gradient difference $\left(N^\mathrm{W}\right)^\prime$ has a
-    negative fitted slope, about $-1.25$, so it does not provide a convergent
-    adjacent-level signal even though the estimate is reported.
-
-    For $d=2$, the reported slopes are low-order but consistently positive on
-    all plotted fields except $\left(N^\mathrm{W}\right)^\prime$.
-    In particular, $P$ and $\Pi$ decay at about $1.48$ and $1.49$, $V_P$ and
-    $V_\Pi$ at about $1.39$ and $1.29$, $N^\mathrm{N}$ at about $1.91$,
-    $N^\mathrm{W}$ at about $1.10$, and the inlet nitrogen-flux error at
-    about $1.92$.
-    The liquid-gradient estimate is again negative, about $-0.99$.
-
-    For $d=3$ and $d=4$, all slopes are also reported, but the fit diagnostics
-    show that several estimates have low $R^2$, wide confidence intervals, or
-    unstable adjacent-step rates.
-    The selected $d=3$ ladder uses $N_0=2$ and $r=2,\ldots,8$; it gives
-    slopes about $1.09$ for $P$, $1.08$ for $\Pi$, $1.13$ for $V_P$,
-    $1.03$ for $V_\Pi$, $2.46$ for $N^\mathrm{N}$, $1.20$ for
-    $N^\mathrm{W}$, $1.18$ for $\left(N^\mathrm{N}\right)^\prime$,
-    $-1.04$ for $\left(N^\mathrm{W}\right)^\prime$, and $2.70$ for
-    $N^\mathrm{N}(0)$.
-    The selected $d=4$ ladder uses $N_0=8$ and $r=0,\ldots,5$; the
-    corresponding slopes are about $1.12$, $1.11$, $1.40$, $1.30$, $1.78$,
-    $1.11$, $1.29$, $-1.02$, and $1.97$ for those same quantities.
-    These high-degree numbers should be read together with the displayed and
-    recorded fit-quality diagnostics rather than as clean asymptotic-rate
-    measurements.
-
-    Overall, the outlet-relevant variables show stable low-order
-    self-convergence in the calibration regime. Derivative diagnostics not used
-    directly in the parameter fit are less robust and are reported separately.
-    The nonconvergent liquid-gradient difference therefore limits derivative
-    interpretation, but it does not by itself invalidate the outlet-flow
-    calibration, whose objective depends on the outlet values of
-    $N^\mathrm{N}$ and $N^\mathrm{W}$ through
-    \eqref{eq:70}--\eqref{eq:71}. The rational law used here is monotone and
-    nonnegative, and it yields defensible pressure, mobility, and outlet-flow
-    convergence signals in the reported regime.
-
-    To characterize the empirical conditioning of the Newton linearization
-    across the convergence study, we recorded
-    $\sigma_{\min}(A_{1,h}^k)$ at every Newton iterate of every solve, where
-    $A_{1,h}^k$ is the assembled discrete Newton operator at iterate $k$.
-    Two summary statistics are reported in Table~\ref{tab:sigma-min}:
-    $\sigma_{\min}^\star \coloneqq \sigma_{\min}(A_{1,h}^\star)$ at the
-    converged iterate, and $\min_k \sigma_{\min}(A_{1,h}^k)$, the worst case
-    across the iteration.
-    The former characterizes the conditioning of the linearization at the
-    discrete solution; the latter checks that the discrete injectivity
-    condition of Theorem~\ref{thm:discrete-newton-linearization} held, within
-    the assembled floating-point diagnostics, at every iterate the line search
-    visited.
-
-    \begin{table}[p]
-    \centering
-    \scriptsize
-    \begin{tabular}{cccccc}
-        \hline
-        $d$ & $N_0$ & $r$ & Newton iterations &
-        $\sigma_{\min}(A_{1,h}^\star)$ &
-        $\min_k \sigma_{\min}(A_{1,h}^k)$ \\
-        \hline
-        1 & 8 & 3 & 19 & $1.61\times 10^{-7}$ & $1.00\times 10^{-7}$ \\
-        1 & 8 & 4 & 2 & $4.94\times 10^{-8}$ & $4.47\times 10^{-8}$ \\
-        1 & 8 & 5 & 2 & $1.41\times 10^{-8}$ & $1.27\times 10^{-8}$ \\
-        1 & 8 & 6 & 2 & $3.79\times 10^{-9}$ & $3.39\times 10^{-9}$ \\
-        1 & 8 & 7 & 2 & $9.83\times 10^{-10}$ & $8.78\times 10^{-10}$ \\
-        1 & 8 & 8 & 1 & $2.23\times 10^{-10}$ & $2.23\times 10^{-10}$ \\
-        1 & 8 & 9 & 1 & $5.37\times 10^{-11}$ & $5.37\times 10^{-11}$ \\
-        2 & 8 & 1 & 16 & $1.51\times 10^{-7}$ & $1.25\times 10^{-7}$ \\
-        2 & 8 & 2 & 2 & $4.55\times 10^{-8}$ & $4.55\times 10^{-8}$ \\
-        2 & 8 & 3 & 2 & $1.35\times 10^{-8}$ & $1.35\times 10^{-8}$ \\
-        2 & 8 & 4 & 1 & $3.92\times 10^{-9}$ & $3.92\times 10^{-9}$ \\
-        2 & 8 & 5 & 1 & $1.08\times 10^{-9}$ & $1.08\times 10^{-9}$ \\
-        2 & 8 & 6 & 1 & $2.87\times 10^{-10}$ & $2.87\times 10^{-10}$ \\
-        2 & 8 & 7 & 1 & $7.45\times 10^{-11}$ & $7.45\times 10^{-11}$ \\
-        3 & 2 & 2 & 14 & $3.76\times 10^{-7}$ & $3.69\times 10^{-7}$ \\
-        3 & 2 & 3 & 2 & $1.29\times 10^{-7}$ & $1.29\times 10^{-7}$ \\
-        3 & 2 & 4 & 2 & $4.33\times 10^{-8}$ & $4.33\times 10^{-8}$ \\
-        3 & 2 & 5 & 1 & $1.41\times 10^{-8}$ & $1.41\times 10^{-8}$ \\
-        3 & 2 & 6 & 1 & $4.36\times 10^{-9}$ & $4.36\times 10^{-9}$ \\
-        3 & 2 & 7 & 1 & $1.27\times 10^{-9}$ & $1.27\times 10^{-9}$ \\
-        4 & 8 & 0 & 15 & $1.49\times 10^{-7}$ & $1.46\times 10^{-7}$ \\
-        4 & 8 & 1 & 2 & $4.95\times 10^{-8}$ & $4.95\times 10^{-8}$ \\
-        4 & 8 & 2 & 2 & $1.54\times 10^{-8}$ & $1.54\times 10^{-8}$ \\
-        4 & 8 & 3 & 1 & $4.48\times 10^{-9}$ & $4.48\times 10^{-9}$ \\
-        4 & 8 & 4 & 1 & $1.24\times 10^{-9}$ & $1.24\times 10^{-9}$ \\
-        \hline
-    \end{tabular}
-    \caption{
-        Smallest singular value of the assembled Newton linearization across
-        the convergence study.
-        The worst case across all Newton iterates ($\min_k$) checks
-        discrete invertibility at every recorded assembled iterate per
-        Theorem~\ref{thm:discrete-newton-linearization}; the value at the converged
-        iterate ($\sigma_{\min}^\star$) characterizes the conditioning of the
-        linearization at the solution.
-        All 25 configurations exhibit $\sigma_{\min}^\star > 0$, empirically
-        supporting the finite-dimensional nonsingularity condition of
-        Theorem~\ref{thm:discrete-newton-linearization} for the assembled matrices
-        and floating-point threshold examined.
-    }
-    \label{tab:sigma-min}
-    \end{table}
-
-    Across all 25 configurations, $\sigma_{\min}^\star$ remains strictly
-    positive and decreases under refinement at an empirically observed rate
-    $\sigma_{\min}^\star \sim h^{p_d}$ with $p_1 = 1.93$, $p_2 = 1.83$,
-    $p_3 = 1.64$, and $p_4 = 1.73$.
-    These fitted exponents summarize the observed scaling within the refinement
-    windows shown in Figures~\ref{fig:d1}--\ref{fig:d4}; we do not characterize
-    the asymptotic rate further.
-    The Newton-iterate ratio $\min_k \sigma_{\min}^k / \sigma_{\min}^\star$
-    has median $1.00$ and minimum $0.622$ across the 25 configurations.
-    The smallest ratio occurs on the coarsest $d=1$ solve, while every recorded
-    iterate remains above the floating-point threshold used in the computation.
-    Together these observations empirically support the finite-dimensional
-    nonsingularity condition of Theorem~\ref{thm:discrete-newton-linearization}
-    at every recorded Newton iterate of every solve in the convergence study,
-    relative to the stated floating-point threshold, with
-    $\sigma_{\min}^\star$ exceeding the floating-point floor by more than five
-    orders of magnitude in the worst case at $(d,N_0,r) = (1,8,9)$.
-
-    \begin{figure}[h]
-        \centering
-        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=1-unstructured-lambda-g-b=0.25-velocity-bottom.png}
-        \caption{
-            Inlet nitrogen-flux diagnostic $N_h^\mathrm{N}(0)$ for finite
-            element degree $d=1$. Decay toward zero indicates recovery of the
-            physical no-nitrogen-inlet condition despite weak enforcement of
-            the transformed inlet constraints.
-        }
-        \label{fig:d1-velocity}
-    \end{figure}
-
-    \begin{figure}[h]
-        \centering
-        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=2-unstructured-rmin=1-rmax=8-lambda-g-b=0.25-velocity-bottom.png}
-        \caption{
-            Inlet nitrogen-flux diagnostic from
-            Fig.~\ref{fig:d1-velocity} for finite element degree $d=2$.
-        }
-        \label{fig:d2-velocity}
-    \end{figure}
-
-    \begin{figure}[h]
-        \centering
-        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=3-unstructured-N=2-rmin=2-rmax=8-lambda-g-b=0.25-velocity-bottom.png}
-        \caption{
-            Inlet nitrogen-flux diagnostic from
-            Fig.~\ref{fig:d1-velocity} for finite element degree $d=3$.
-        }
-        \label{fig:d3-velocity}
-    \end{figure}
-
-    \begin{figure}[h]
-        \centering
-        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=4-unstructured-rmin=0-rmax=5-lambda-g-b=0.25-velocity-bottom.png}
-        \caption{
-            Inlet nitrogen-flux diagnostic from
-            Fig.~\ref{fig:d1-velocity} for finite element degree $d=4$.
-        }
-        \label{fig:d4-velocity}
-    \end{figure}
-
-    Another important aspect of the numerical
-    simulations is the ability of the numerical 
-    solution to conserve mass.
-    Since $N_h^\mathrm{N}, N_h^\mathrm{W} \in \mathcal{H}_d$,
-    normal flux continuity is built into the approximation, and the balance
-    equations enforce conservation in the discrete weak sense.
-    However, $N^\mathrm{N}\left(0\right)$ is not necessarily
-    zero in the numerical solution
-    since the transformed inlet conditions $P=P_\text{in}$ and $\Pi=P_\text{in}$
-    are only weakly enforced.
-    As a result, the numerical approximation
-    may lead to additional nitrogen entering
-    the flow cell at $Y=0$.
-    To investigate this, we also examined
-    how $N^\mathrm{N}\left(0\right)$ changes with
-    increasing refinement in
-    Fig.~\ref{fig:d1-velocity} for $d=1$.
-    The figure illustrates that $N_h^\mathrm{N}\left(0\right)$ decays at an
-    observed rate of about $0.93$ for $d=1$, and
-    Fig.~\ref{fig:d2-velocity} gives an observed rate about $1.92$ for $d=2$.
-    Figs.~\ref{fig:d3-velocity} and~\ref{fig:d4-velocity} report the
-    corresponding high-degree slope estimates together with the diagnostics
-    described above.
+    We also recorded the smallest singular value of each assembled Newton
+    linearization along the refinement ladders. Supplementary Table S1 reports
+    the full sigma-min table. Across all recorded configurations, the assembled
+    matrices remained nonsingular in floating-point arithmetic, supporting the
+    finite-dimensional nondegeneracy check used for the Newton solves. The
+    gas-mobility model-selection diagnostics are collected in Supplementary
+    Section S2.
 
     \section{Parameter Identification}
-    The convergence study supports the outlet quantities used in the fit, so
-    we now combine the numerical model with experimental data and an
-    optimization algorithm to identify effective parameters in the model.
+    With the outlet quantities supported by the convergence diagnostics, we now
+    combine the numerical model with experimental data and an optimization
+    algorithm to identify effective parameters in the model.
     Parameter identification is particularly important
     for models describing two-phase flow
     through porous media,
@@ -1605,8 +1223,8 @@ convergence study.
     \citet{Gostick2006b} and keep the liquid continuation threshold in
     \eqref{eqs:72} fixed. The rational gas-mobility parameter
     $\lambda_{\text{G},b}$ is profiled over the prescribed grid reported in
-    Appendix~\ref{app:gas-mobility-selection}; for each candidate value we fit
-    only $K$ and the membrane flow scale $\mathcal{Q}_\pi$ in \eqref{eq:81}.
+    Supplementary Section S2; for each candidate value we fit only $K$ and the
+    membrane flow scale $\mathcal{Q}_\pi$ in \eqref{eq:81}.
 
     The raw data file contains three replicate measurements at each of
     $P_w=63.5$, $42$, and $21.75$~psig with $P_\mathrm{F}=147$~psig.
@@ -1614,13 +1232,11 @@ convergence study.
     $i=1,2,3$ below denotes an averaged operating condition rather than an
     individual replicate. A fourth single measurement at $P_w=6$~psig is not
     used in this calibration. Gas and water molar flow rates are computed from
-    recorded collection volumes and elapsed times; the gas conversion in the
-    repository uses the ideal-gas molar density at 298~K and atmospheric
-    pressure, and the water conversion uses $18.02$~g/mol and a density of
-    $1$~g/mL. \textbf{[Author query: add flow-rate instrumentation and
-    accuracy, pressure instrumentation and accuracy, run temperature, whether
-    the gas flow is reported on a dry or humid basis, and whether water
-    evaporation was corrected.]}
+    recorded collection volumes and elapsed times at room temperature; the gas
+    conversion in the repository uses the ideal-gas molar density at 298~K and
+    atmospheric pressure, and the water conversion uses $18.02$~g/mol and a
+    density of $1$~g/mL. Gas flow rates are reported on a humid basis, and no
+    correction is applied for water evaporation.
 
     In terms of dimensionless parameters, the unknowns
     $h$, $k_{yy}$, and $\pi$
@@ -1771,9 +1387,10 @@ convergence study.
     quantities are primary unknowns. Second, the nonlinear outlet relation is
     enforced through a trace variable, which exposes the discrete system as a
     state-dependent saddle-point problem. The assembled singular-value
-    diagnostics support nonsingularity of the Newton linearizations encountered
-    in the reported convergence regime, and the outlet-relevant variables show
-    stable low-order self-convergence.
+    diagnostics, reported in detail in the Supplementary Information, support
+    nonsingularity of the Newton linearizations encountered in the reported
+    convergence regime, and the outlet-relevant variables show stable low-order
+    self-convergence.
 
     The fitted parameters should be interpreted as effective transport
     parameters for this apparatus and data set. The fitted $K$ combines spacer
@@ -1817,326 +1434,17 @@ convergence study.
     \textbf{Code availability:} [To be completed by the authors; identify the
     code archive, release, or repository associated with the submission.]
 
+    \textbf{Use of artificial intelligence tools:} During preparation of this
+    manuscript, the authors used OpenAI ChatGPT/GPT-5.5 Pro and OpenAI Codex
+    to assist with manuscript organization, language editing, formatting checks,
+    and review of mathematical and numerical presentation. The authors reviewed,
+    edited, and verified all AI-assisted output and take full responsibility
+    for the accuracy, originality, and integrity of the final manuscript. No AI
+    tool was listed as an author.
+
     \textbf{Ethics approval:} [Not applicable; authors to confirm.]
 
     \bibliographystyle{plainnat}
     \bibliography{references}
-
-    \appendix
-    \section{Gas-Mobility Model Selection Diagnostics}
-    \label{app:gas-mobility-selection}
-
-    This appendix records the model-selection diagnostics used for the gas
-    mobility in the one-dimensional flow-cell computations. The VGM liquid
-    mobility and capillary pressure in \eqref{eqs:72} are retained because they
-    describe the measured saturation and capillary response of the porous
-    spacer. For the gas endpoint, however, a direct VGM gas mobility requires a
-    high-saturation continuation. We therefore compared a physically meaningful
-    VGM-tail diagnostic against the rational law \eqref{eq:73}.
-
-    The diagnostic VGM gas law uses the raw VGM gas mobility up to
-    $s_\text{G}^\star=0.995$ and a quadratic tail to the endpoint,
-    \[
-        \lambda_\text{G}(s)
-        =
-        \begin{cases}
-        \lambda_\text{G}^\mathrm{VGM}(s),
-            & s \le s_\text{G}^\star,\\[3pt]
-        \lambda_\text{G}^\mathrm{VGM}(s_\text{G}^\star)
-        \left(
-            \dfrac{1-s}{1-s_\text{G}^\star}
-        \right)^2,
-            & s > s_\text{G}^\star.
-        \end{cases}
-    \]
-    This continuation is continuous, nonnegative, monotone decreasing, satisfies
-    $\lambda_\text{G}(1)=0$, and places the cutoff close to the endpoint. We do
-    not use the historical quartic gas cutoff $s_\text{G}^\star=0.3$ as evidence:
-    computed saturations in the reported flow-cell cases often exceed $0.3$, so
-    that cutoff replaces the raw VGM law through much of the operating range
-    rather than acting as a harmless endpoint regularization.
-
-    Table~\ref{tab:gas-profile} gives the rational-law profile. For each
-    $\lambda_{\text{G},b}$, $K$ and $\mathcal{Q}_\pi$ were refit using \eqref{eq:81}; the
-    staged convergence gate used $N_0=8$, $d=1$, $\varphi=0.10$, and
-    $r=3,\ldots,5$. The selected value is $\lambda_{\text{G},b}=0.25$, which
-    has the lowest objective among the passing candidates. The expanded
-    upper-edge candidates also pass the staged convergence gate, but their
-    objectives are higher than the selected value.
-
-    \begin{table}[h]
-    \centering
-    \scriptsize
-    \begin{tabular}{rrrrrrc}
-        \hline
-        $\lambda_{\text{G},b}$ & $K^\star$ & $\mathcal{Q}_\pi^\star$ &
-        gas term & water term & objective & gate \\
-        \hline
-        -0.5 & 0.8721 & 0.7166 & 0.0652 & 0.2231 & 0.8753 & fail \\
-        -0.25 & 0.8549 & 0.7143 & 0.0669 & 0.0864 & 0.7552 & pass \\
-        -0.1 & 0.8211 & 0.7139 & 0.0669 & 0.0704 & 0.7398 & pass \\
-        0 & 0.8036 & 0.7138 & 0.0669 & 0.0606 & 0.7298 & pass \\
-        0.25 & 0.7681 & 0.7134 & 0.0669 & 0.0477 & 0.7169 & pass \\
-        0.5 & 0.7530 & 0.7131 & 0.0669 & 0.0559 & 0.7250 & pass \\
-        0.75 & 0.7387 & 0.7129 & 0.0669 & 0.0577 & 0.7267 & pass \\
-        1 & 0.7317 & 0.7127 & 0.0669 & 0.0665 & 0.7355 & pass \\
-        \hline
-    \end{tabular}
-    \caption{
-        Rational gas-mobility profile for the relative-w10 outlet-flow fit.
-        The gate requires monotone nonnegative mobility, key staged rates at
-        least $0.9$ for $P$, $\Pi$, $N^\mathrm{N}$, $N^\mathrm{W}$, and
-        $N^\mathrm{N}(0)$, saturation in $[0,1]$, and same-sign outlet flows.
-    }
-    \label{tab:gas-profile}
-    \end{table}
-
-    On the same staged convergence window, the VGM-tail diagnostic gave the
-    rates in Table~\ref{tab:vgm-tail-diagnostic}. The pressure variables remain
-    near first order, but the gas and outlet channels degrade: $V_P$,
-    $N^\mathrm{N}$, $\left(N^\mathrm{W}\right)^\prime$, and
-    $N^\mathrm{N}(0)$ have negative fitted slopes, and $N^\mathrm{W}$ has only a
-    small positive slope. This is the reason the reported one-dimensional
-    computations use the rational gas closure rather than the VGM gas mobility.
-
-    \begin{table}[h]
-    \centering
-    \scriptsize
-    \begin{tabular}{rrrrrrrrr}
-        \hline
-        $P$ & $\Pi$ & $V_P$ & $V_\Pi$ & $N^\mathrm{N}$ &
-        $\left(N^\mathrm{N}\right)^\prime$ & $N^\mathrm{W}$ &
-        $\left(N^\mathrm{W}\right)^\prime$ & $N^\mathrm{N}(0)$ \\
-        \hline
-        0.993 & 0.993 & -0.208 & 0.966 & -0.240 & 0.994 & 0.165 & -0.932 & -0.016 \\
-        \hline
-    \end{tabular}
-    \caption{
-        Staged adjacent-level rates for the monotone nonnegative VGM-tail gas
-        diagnostic with $s_\text{G}^\star=0.995$ and quadratic tail.
-    }
-    \label{tab:vgm-tail-diagnostic}
-    \end{table}
-
-    \section{Proofs and Auxiliary Results}
-    \label{app:well-posedness}
-
-    \begin{lemma}[Density of the dyadic set]
-        \label{lem:dyadic-density}
-        $\mathcal{Q}$ is a dense subset of $\left[0, \beta\right]$.
-    \end{lemma}
-    \begin{proof}
-        Pick any $X_0 \in \left[0, \beta\right]$.
-        For any $\epsilon > 0$, choose $i \in \mathbb{N}_0$ so that
-        $\beta/2^{i+1}<\epsilon$, and set
-        \[
-            j = \left\lfloor \frac{2^{i+1}X_0}{\beta} \right\rfloor.
-        \]
-        Then
-        \[
-            \frac{\beta j}{2^{i+1}} \le X_0
-            \le \frac{\beta(j+1)}{2^{i+1}},
-        \]
-        so $\beta j/2^{i+1}\in\mathcal{Q}$ lies within $\epsilon$ of $X_0$.
-    \end{proof}
-
-    \begin{lemma}[Discrete coupling inf-sup]
-        \label{lem:discrete-b-infsup}
-        For every $c\in\mathbb{R}$, the forms $b$ and $b_c$ satisfy
-        \[
-            \inf_{\substack{w_h\in W_h\\w_h\ne0}}
-            \sup_{\substack{q_h\in Q_h\\q_h\ne0}}
-            \frac{b(q_h,w_h)}{\|q_h\|_{Q_h}\|w_h\|_{W_h}}\ge 1,
-            \qquad
-            \inf_{\substack{w_h\in W_h\\w_h\ne0}}
-            \sup_{\substack{\widehat q_h\in Q_h\\\widehat q_h\ne0}}
-            \frac{b_c(w_h,\widehat q_h)}
-            {\|\widehat q_h\|_{Q_h}\|w_h\|_{W_h}}\ge 1 .
-        \]
-    \end{lemma}
-    \begin{proof}
-        For $w_h=(N_h^\mathrm{N},N_h^\mathrm{W})\in W_h$, choose
-        \[
-            q_h(w_h)=\left(
-                (N_h^\mathrm{N})^\prime,
-                (N_h^\mathrm{W})^\prime,
-                -N_h^\mathrm{N},-N_h^\mathrm{W},
-                -N_h^\mathrm{W}(1)
-            \right).
-        \]
-        Since derivatives of functions in $\mathcal{H}_d$ lie in
-        $\mathcal{X}_{d-1}$, this is an admissible element of $Q_h$.
-        Substitution gives
-        \[
-            b(q_h(w_h),w_h)
-            = \|w_h\|_{W_h}^2+|N_h^\mathrm{W}(1)|^2
-            = \|q_h(w_h)\|_{Q_h}^2,
-        \]
-        which yields the first bound.
-
-        For $b_c$, choose
-        \[
-            \widehat q_{c,h}(w_h)=\left(
-                (N_h^\mathrm{N})^\prime,
-                (N_h^\mathrm{W})^\prime,
-                -N_h^\mathrm{N},-N_h^\mathrm{W},
-                cN_h^\mathrm{N}(1)-N_h^\mathrm{W}(1)
-            \right).
-        \]
-        Then
-        \[
-            b_c(w_h,\widehat q_{c,h}(w_h))
-            = \|w_h\|_{W_h}^2
-            +\left(cN_h^\mathrm{N}(1)-N_h^\mathrm{W}(1)\right)^2
-            = \|\widehat q_{c,h}(w_h)\|_{Q_h}^2,
-        \]
-        and the second bound follows.
-    \end{proof}
-
-    \begin{lemma}[Discrete kernel coercivity]
-        \label{lem:discrete-kernel-coercivity}
-        Let
-        \[
-            \mathcal{K}_h
-            \coloneqq \left\{q_h\in Q_h:
-            b(q_h,\widehat w_h)=0\quad\forall\,\widehat w_h\in W_h\right\}.
-        \]
-        For $c\in\mathbb{R}$, also let
-        \[
-            \mathcal{K}_{c,h}
-            \coloneqq \left\{\widehat q_h\in Q_h:
-            b_c(w_h,\widehat q_h)=0\quad\forall\,w_h\in W_h\right\}.
-        \]
-        If the frozen mobilities in~\eqref{eq:discrete-a0} are bounded below by
-        a positive constant, then $a_{0,h}$ is positive definite on
-        $\mathcal{K}_h$ and on $\mathcal{K}_{c,h}$.
-    \end{lemma}
-    \begin{proof}
-        The form $a_{0,h}$ is nonnegative on $\mathcal{K}_h$.
-        If $q_h=(P_h,\Pi_h,V_{P,h},V_{\Pi,h},\Theta_h)\in\mathcal{K}_h$
-        and $a_{0,h}(q_h,q_h)=0$, then $V_{P,h}=V_{\Pi,h}=0$ and
-        $P_h=0$ on $(0,\varphi)$.
-
-        With $V_{P,h}=0$, the gas constraint gives
-        $(P_h,(\widehat N_h^\mathrm{N})^\prime)=0$ for every
-        $\widehat N_h^\mathrm{N}\in\mathcal{H}_d$. Since every element of
-        $\mathcal{X}_{d-1}$ is the derivative of some function in
-        $\mathcal{H}_d$, choosing $(\widehat N_h^\mathrm{N})^\prime=P_h$
-        yields $P_h=0$ on $(0,1)$.
-
-        With $V_{\Pi,h}=0$, the water constraint gives
-        $(\Pi_h,(\widehat N_h^\mathrm{W})^\prime)
-        -\Theta_h\widehat N_h^\mathrm{W}(1)=0$ for every
-        $\widehat N_h^\mathrm{W}\in\mathcal{H}_d$. Testing with constants gives
-        $\Theta_h=0$, and then choosing
-        $(\widehat N_h^\mathrm{W})^\prime=\Pi_h$ gives $\Pi_h=0$.
-        Hence $q_h=0$.
-
-        The same argument applies to $\mathcal{K}_{c,h}$. The only extra term is
-        $c\widehat\Theta_h N_h^\mathrm{N}(1)$ in $b_c$, and the water equation
-        tested with constants still gives $\widehat\Theta_h=0$. The gas and
-        water tests then reduce to the same derivative identities as above.
-        Since both spaces are finite dimensional, nonnegativity plus these
-        nullspace properties gives positive definiteness.
-    \end{proof}
-
-    \begin{proof}[Proof of Theorem~\ref{thm:discrete-frozen-linearization}]
-        The two-phase bound, $K>0$, and the lower bound on
-        $\bar P_h-P_\text{G}^\text{w}$ imply that the frozen coefficient fields
-        in $a_{0,h}$ are bounded and bounded below by positive constants.
-        Hence the forms are continuous and the weighted velocity terms in
-        $a_{0,h}$ are positive definite.
-
-        Consider the homogeneous version of~\eqref{eqs:discrete-linearized}.
-        The second equation gives $q_h\in\mathcal{K}_h$. Write
-        \[
-            q_h=(P_h,\Pi_h,V_{P,h},V_{\Pi,h},\Theta_h).
-        \]
-        The gas component
-        \[
-            \widehat q_h^P
-            \coloneqq (P_h,0,V_{P,h},0,0)
-        \]
-        belongs to $\mathcal{K}_{\rho_0,h}$, because $q_h\in\mathcal{K}_h$
-        gives the gas constraint and all water and trace terms vanish.
-        Testing the first homogeneous equation with $\widehat q_h^P$ gives
-        \[
-            \int_0^\varphi P_h^2\,dy
-            + \left(K\Lambda_\text{G}^\mathrm{N}(\bar P_h,\bar\Pi_h)
-            V_{P,h},V_{P,h}\right)=0 .
-        \]
-        Positivity of the frozen gas weight gives $V_{P,h}=0$ and
-        $P_h=0$ on $(0,\varphi)$. Since $q_h\in\mathcal{K}_h$, the gas
-        constraint then yields $P_h=0$ on $(0,1)$ as in the proof of
-        Lemma~\ref{lem:discrete-kernel-coercivity}.
-
-        It remains to eliminate the water block. Because
-        $\mathcal{H}_d\subset\mathcal{X}_d$ and the $L^2$ inner product is
-        nondegenerate on $\mathcal{H}_d$, there exists
-        $G_{\Theta,h}\in\mathcal{H}_d\subset\mathcal{X}_d$ such that
-        \[
-            (G_{\Theta,h},N_h^\mathrm{N})
-            =\rho_0\Theta_hN_h^\mathrm{N}(1)
-            \qquad\forall\,N_h^\mathrm{N}\in\mathcal{H}_d .
-        \]
-        Hence
-        \[
-            \widehat q_h^W
-            \coloneqq (0,\Pi_h,G_{\Theta,h},V_{\Pi,h},\Theta_h)
-        \]
-        lies in $\mathcal{K}_{\rho_0,h}$: the chosen lift cancels the
-        asymmetric gas trace term, while the water constraint is the one
-        already satisfied by $q_h\in\mathcal{K}_h$. Testing with
-        $\widehat q_h^W$ gives
-        \[
-            \left(K\Lambda^\mathrm{W}(\bar P_h,\bar\Pi_h)
-            V_{\Pi,h},V_{\Pi,h}\right)=0 .
-        \]
-        Positivity of the frozen water weight gives $V_{\Pi,h}=0$. The water
-        constraint for $q_h\in\mathcal{K}_h$ then gives $\Theta_h=0$ by
-        testing with constants, and then $\Pi_h=0$ by testing with
-        $(\widehat N_h^\mathrm{W})^\prime=\Pi_h$. Thus $q_h=0$.
-
-        The first equation now reduces to
-        $b_{\rho_0}(w_h,\widehat q_h)=0$ for all
-        $\widehat q_h\in Q_h$, and the $b_{\rho_0}$ inf-sup condition from
-        Lemma~\ref{lem:discrete-b-infsup} gives $w_h=0$.
-
-        The frozen block operator is a square linear map between
-        $Q_h\times W_h$ and its dual. Since its homogeneous kernel is trivial,
-        finite-dimensional linear algebra gives bijectivity for every
-        $(L_h,R_h)$. The inverse is bounded in the chosen finite-dimensional
-        norms, yielding~\eqref{eq:discrete-linearized-stability}.
-    \end{proof}
-
-    \begin{proof}[Proof of Theorem~\ref{thm:discrete-newton-linearization}]
-        The Newton step is a square finite-dimensional linear system. Such a
-        system is uniquely solvable for every residual if and only if its
-        homogeneous system has only the zero solution. This is equivalent to all
-        singular values of the assembled matrix being positive, and therefore
-        to~\eqref{eq:discrete-newton-certificate}. The reciprocal of the
-        smallest singular value gives the standard finite-dimensional inverse
-        bound in the assembled norm.
-    \end{proof}
-
-    \begin{proof}[Proof of Corollary~\ref{cor:discrete-newton-local-convergence}]
-        Theorem~\ref{thm:discrete-newton-linearization} gives an invertible
-        derivative at the discrete solution. On the admissible neighborhood,
-        the assumed $C^2$ residual has locally Lipschitz derivative. The
-        finite-dimensional Newton--Kantorovich theorem therefore gives a
-        smaller neighborhood of the solution on which Newton's method is well
-        defined for every initial guess in that neighborhood and converges
-        quadratically.
-    \end{proof}
-
-    \subsection{Continuous analogue}
-    One can also formulate a frozen continuous generalized saddle-point problem
-    in natural $L^2$ and $H^1$ spaces and prove an analogous Picard
-    linearization result under sufficient trace, Poincar\'e, boundedness, and
-    positive-mobility assumptions, using the same generalized saddle-point
-    framework~\citep{Nicolaides1982,BernardiCanutoMaday1988,BoffiBrezziFortin2013}.
-    That continuous statement is not used as the numerical nondegeneracy
-    certificate here; the computations are certified by the assembled discrete
-    singular-value check in Theorem~\ref{thm:discrete-newton-linearization}.
 
 \end{document}

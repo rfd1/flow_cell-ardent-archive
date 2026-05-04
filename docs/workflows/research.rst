@@ -39,7 +39,7 @@ Experiments
       * - ``run.py``
         - 2D/memo simulation driver for the compare-to-flow-cell study.
       * - ``run_legacy_1d.py``
-        - Legacy-1D simulation driver used by ``flow-cell-1D.tex``.
+        - Legacy-1D simulation driver used by ``manuscript_tipm.tex``.
       * - ``plot_liquid_results.py``
         - Regenerates water-flow comparison figures from the tracked data.
       * - ``fit_two_phase_results.py``
@@ -49,11 +49,11 @@ Experiments
           ``run_legacy_1d.py``.
       * - ``compare_legacy_1d.py``
         - Regenerates the legacy-1D parameter-identification figure for
-          ``flow-cell-1D.tex``.
+          ``manuscript_tipm.tex``.
       * - ``papers/flow-cell-1d/scripts/run_flow_cell_1d_diagnostics.py``
         - Regenerates the legacy-1D nonlinear diagnostic logs behind
           ``test-results-k*.txt`` and the line-search figure in
-          ``flow-cell-1D.tex``.
+          ``manuscript_tipm.tex``.
       * - ``get_gas_results.py``
         - Legacy gas-flow calibration helper retained for archived comparison
           work; the active memo path is ``run.py`` plus

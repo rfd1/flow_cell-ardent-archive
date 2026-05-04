@@ -1,4 +1,4 @@
-"""Build the active 1D convergence figures for flow-cell-1D.tex."""
+"""Build the active 1D convergence figures for the Supplementary Information."""
 
 from __future__ import annotations
 

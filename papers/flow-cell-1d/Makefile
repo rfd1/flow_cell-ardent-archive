@@ -1,4 +1,4 @@
-DOC ?= flow-cell-1D.tex
+DOC ?= manuscript_tipm.tex
 LATEX_OUT_DIR ?= $(CURDIR)/artifacts/papers
 SIGMA_LABEL ?= manuscript-kirchhoff-rational-phi010
 

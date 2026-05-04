@@ -4,7 +4,7 @@ set -eu
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 PROJECT_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 OUT_DIR=${LATEX_OUT_DIR:-"$PROJECT_ROOT/artifacts/papers"}
-DOC=${1:-flow-cell-1D.tex}
+DOC=${1:-manuscript_tipm.tex}
 LATEXDIFF_BASE=${LATEXDIFF_BASE:-HEAD}
 LATEXDIFF_OPTIONS=${LATEXDIFF_OPTIONS:-"--math-markup=off --disable-citation-markup --graphics-markup=none --type=CFONT --subtype=SAFE --floattype=FLOATSAFE"}
 

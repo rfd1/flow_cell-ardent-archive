@@ -1,9 +1,10 @@
-"""Verify flow-cell-1D manuscript figures and inline data.
+"""Verify manuscript_tipm figures, SI figures, and inline data.
 
 This script is intentionally non-solving.  It checks the artifacts used by
-``latex/flow-cell-1D.tex`` against the current plot/code contracts and, when
-source CSVs are available, regenerates the plot-only figures into a temporary
-directory and compares the rendered pixels against the manuscript figures.
+``latex/manuscript_tipm.tex`` and ``latex/supplementary_information.tex``
+against the current plot/code contracts and, when source CSVs are available,
+regenerates the plot-only figures into a temporary directory and compares the
+rendered pixels against the manuscript and SI figures.
 
 Typical usage after a full manuscript run:
 
@@ -471,7 +472,7 @@ def _check_pdf_mtime(pdf: Path, tex_path: Path, included_paths: Iterable[Path]) 
     return CheckResult("PASS", "PDF freshness", f"{pdf} is newer than TeX and included graphics")
 
 
-def _check_graphics(tex: str, tex_path: Path, figure_dir: Path) -> tuple[list[CheckResult], list[Path], set[str]]:
+def _check_graphics(tex: str, tex_path: Path) -> tuple[list[CheckResult], list[Path], set[str]]:
     tex_dir = tex_path.parent
     search_paths = _parse_graphicspath(tex, tex_dir)
     includes = _parse_includegraphics(tex)
@@ -487,6 +488,11 @@ def _check_graphics(tex: str, tex_path: Path, figure_dir: Path) -> tuple[list[Ch
             resolved.append(path)
             results.append(CheckResult("PASS", f"graphic line {line}", f"{name} -> {path}"))
 
+    return results, resolved, include_names
+
+
+def _check_generated_figure_contract(include_names: set[str], figure_dir: Path) -> list[CheckResult]:
+    results: list[CheckResult] = []
     expected_generated = _expected_generated_pngs()
     generated_includes = {name for name in include_names if name not in STATIC_GRAPHICS}
     missing_generated = sorted(expected_generated - generated_includes)
@@ -505,7 +511,7 @@ def _check_graphics(tex: str, tex_path: Path, figure_dir: Path) -> tuple[list[Ch
         else:
             results.append(CheckResult("FAIL", f"tracked generated figure {name}", f"missing {path}"))
 
-    return results, resolved, include_names
+    return results
 
 
 def _regenerate_convergence_figures(simulation_dir: Path, output_dir: Path) -> list[CheckResult]:
@@ -865,18 +871,38 @@ def _check_convergence_smoke(simulation_dir: Path, sigma_label: str) -> list[Che
 def _run_checks(args: argparse.Namespace) -> list[CheckResult]:
     tex_path = args.tex.resolve()
     tex = tex_path.read_text(encoding="utf-8")
+    supplement_tex_path = args.supplement_tex.resolve()
+    supplement_tex = supplement_tex_path.read_text(encoding="utf-8") if supplement_tex_path.exists() else ""
     figure_dir = args.figure_dir.resolve()
     simulation_dir = args.simulation_dir.resolve()
     pdf = args.pdf.resolve()
+    supplement_pdf = args.supplement_pdf.resolve()
 
     results: list[CheckResult] = []
-    graphics_results, included_paths, _include_names = _check_graphics(tex, tex_path, figure_dir)
+    combined_tex = tex + "\n" + supplement_tex
+    all_include_names: set[str] = set()
+
+    graphics_results, included_paths, include_names = _check_graphics(tex, tex_path)
     results.extend(graphics_results)
+    all_include_names.update(include_names)
+
+    supplement_included_paths: list[Path] = []
+    if supplement_tex:
+        supplement_graphics_results, supplement_included_paths, supplement_include_names = _check_graphics(
+            supplement_tex,
+            supplement_tex_path,
+        )
+        results.extend(supplement_graphics_results)
+        all_include_names.update(supplement_include_names)
+    else:
+        results.append(CheckResult("FAIL", "supplement TeX", f"missing {supplement_tex_path}"))
+
+    results.extend(_check_generated_figure_contract(all_include_names, figure_dir))
     results.extend(_check_parameter_table(tex))
-    results.extend(_check_sigma_table(tex, simulation_dir, args.sigma_label))
+    results.extend(_check_sigma_table(combined_tex, simulation_dir, args.sigma_label))
     results.extend(_check_parameter_fit_sources(tex, simulation_dir))
-    results.extend(_check_gas_profile_table(tex, simulation_dir))
-    results.extend(_check_vgm_tail_table(tex, simulation_dir))
+    results.extend(_check_gas_profile_table(combined_tex, simulation_dir))
+    results.extend(_check_vgm_tail_table(combined_tex, simulation_dir))
     results.extend(_check_convergence_smoke(simulation_dir, args.sigma_label))
 
     if args.skip_regeneration:
@@ -900,15 +926,23 @@ def _run_checks(args: argparse.Namespace) -> list[CheckResult]:
                 results.append(CheckResult("PASS", "kept regenerated figures", str(args.keep_generated)))
 
     results.append(_check_pdf_mtime(pdf, tex_path, included_paths))
+    if supplement_tex:
+        results.append(_check_pdf_mtime(supplement_pdf, supplement_tex_path, supplement_included_paths))
     return results
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--tex", type=Path, default=PROJECT_ROOT / "latex/flow-cell-1D.tex")
+    parser.add_argument("--tex", type=Path, default=PROJECT_ROOT / "latex/manuscript_tipm.tex")
+    parser.add_argument("--supplement-tex", type=Path, default=PROJECT_ROOT / "latex/supplementary_information.tex")
     parser.add_argument("--figure-dir", type=Path, default=PROJECT_ROOT / "artifacts/figures/flow-cell-1d")
     parser.add_argument("--simulation-dir", type=Path, default=PROJECT_ROOT / "artifacts/simulations/flow-cell-1d")
-    parser.add_argument("--pdf", type=Path, default=PROJECT_ROOT / "artifacts/papers/flow-cell-1D.pdf")
+    parser.add_argument("--pdf", type=Path, default=PROJECT_ROOT / "artifacts/papers/manuscript_tipm.pdf")
+    parser.add_argument(
+        "--supplement-pdf",
+        type=Path,
+        default=PROJECT_ROOT / "artifacts/papers/supplementary_information.pdf",
+    )
     parser.add_argument(
         "--sigma-label",
         default="",

@@ -1,4 +1,4 @@
-"""Run the active 1D flow-cell convergence study used by flow-cell-1D.tex."""
+"""Run the active 1D flow-cell convergence study used by the SI."""
 
 from __future__ import annotations
 

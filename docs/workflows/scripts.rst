@@ -33,7 +33,7 @@ Convergence and Solver Runs
      - Role
      - Output
    * - ``papers/flow-cell-1d/scripts/run_flow_cell_1d_suite.sh``
-     - Source-of-truth reproduction suite for ``flow-cell-1D.tex``.
+     - Source-of-truth reproduction suite for ``manuscript_tipm.tex``.
      - ``papers/flow-cell-1d/artifacts``
    * - ``papers/flow-cell-2d/scripts/run_flow_cell_2d_suite.sh``
      - Source-of-truth reproduction suite for ``flow-cell.tex``.

@@ -4,7 +4,7 @@ set -eu
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 PROJECT_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 OUT_DIR=${LATEX_OUT_DIR:-"$PROJECT_ROOT/artifacts/papers"}
-DOC=${1:-flow-cell-1D.tex}
+DOC=${1:-manuscript_tipm.tex}
 
 choose_build_locale() {
   if ! command -v locale >/dev/null 2>&1; then

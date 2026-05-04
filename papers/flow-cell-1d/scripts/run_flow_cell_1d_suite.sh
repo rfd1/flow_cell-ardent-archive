@@ -30,7 +30,7 @@ run_python() {
     python3 -u "$script_path" "$@"
 }
 
-printf '%s\n' "[flow-cell-1d-suite] Starting active flow-cell-1D.tex workflow"
+printf '%s\n' "[flow-cell-1d-suite] Starting active manuscript_tipm.tex workflow"
 
 run_python "$SCRIPT_DIR/run_flow_cell_1d_diagnostics.py" --ks "$KS"
 run_python "$SCRIPT_DIR/plot_test_results_1d.py" --ks "$KS"
@@ -42,4 +42,4 @@ run_python "$COMPARE_DIR/fit_legacy_1d_results.py"
 run_python "$COMPARE_DIR/run_legacy_1d.py"
 run_python "$COMPARE_DIR/compare_legacy_1d.py"
 
-printf '%s\n' "[flow-cell-1d-suite] Completed active flow-cell-1D.tex workflow"
+printf '%s\n' "[flow-cell-1d-suite] Completed active manuscript_tipm.tex workflow"

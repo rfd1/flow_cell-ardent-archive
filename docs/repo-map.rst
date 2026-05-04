@@ -60,7 +60,7 @@ Primary Entry Points
 The repo is designed around a few stable commands:
 
 ``make latex``
-   Build ``papers/flow-cell-1d/latex/flow-cell-1D.tex`` into
+   Build ``papers/flow-cell-1d/latex/manuscript_tipm.tex`` into
    ``papers/flow-cell-1d/artifacts/papers``.
 
 ``make latex-flow-cell-2d``

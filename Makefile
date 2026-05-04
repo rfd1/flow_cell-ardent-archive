@@ -1,4 +1,4 @@
-DOC ?= flow-cell-1D.tex
+DOC ?= manuscript_tipm.tex
 LATEXDIFF_BASE ?= HEAD
 LATEXDIFF_OPTIONS ?= --math-markup=off --disable-citation-markup --graphics-markup=none --type=CFONT --subtype=SAFE --floattype=FLOATSAFE
 DOCS_BUILD_DIR ?= artifacts/docs

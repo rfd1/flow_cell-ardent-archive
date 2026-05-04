@@ -75,20 +75,20 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
     obtained on the next refinement level.
 
     The nonlinear systems in the refinement and parameter-identification
-    computations are solved with the full Newton linearization described in the
-    main manuscript, together with an admissibility
-    line search that keeps iterates in the two-phase range. In diagnostic runs we also assembled frozen
-    Picard and partial-Jacobian ablation matrices. Those ablations are not used
-    as solvers for the reported manuscript figures: the frozen Picard iteration
-    is useful as a structural solvability result, but it was not a reliable
-    nonlinear fixed-point iteration in this parameter regime. The ablation
-    tests instead serve to identify which Newton coefficient sensitivities are
-    numerically active.
+    computations are solved with the full Newton linearization of the discrete
+    residual, together with an admissibility
+    line search that keeps iterates in the two-phase range. In diagnostic runs,
+    we also assembled frozen Picard and partial-Jacobian ablation matrices.
+    Those ablations are not used as solvers for the reported manuscript figures:
+    the frozen Picard iteration is useful as a structural solvability result,
+    but it was not a reliable nonlinear fixed-point iteration in this parameter
+    regime. The ablation tests instead serve to identify which Newton
+    coefficient sensitivities are numerically active.
 
     For each dense diagnostic Newton linearization we record
     $\sigma_{\min}(A_{1,h}^k)$, the smallest singular value of the assembled
     Newton matrix at iteration $k$. This value is the discrete counterpart of
-    the nonsingularity certificate in the main manuscript; a
+    the assembled singular-value diagnostic used in the main manuscript; a
     positive value certifies that the computed linearized system is nonsingular.
     We use this assembled singular-value check because it measures the actual
     discrete operator used by the solver.
@@ -295,10 +295,9 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
     converged iterate, and $\min_k \sigma_{\min}(A_{1,h}^k)$, the worst case
     across the iteration.
     The former characterizes the conditioning of the linearization at the
-    discrete solution; the latter checks that the discrete injectivity
-    condition of the discrete Newton linearization theorem held, within
-    the assembled floating-point diagnostics, at every iterate the line search
-    visited.
+    discrete solution; the latter checks, within the assembled floating-point
+    diagnostics, that every Newton system visited by the line search was
+    nonsingular.
 
     \begin{table}[p]
     \centering
@@ -340,13 +339,12 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
         Smallest singular value of the assembled Newton linearization across
         the convergence study.
         The worst case across all Newton iterates ($\min_k$) checks
-        discrete invertibility at every recorded assembled iterate for the discrete Newton linearization theorem in the main manuscript; the value at the converged
-        iterate ($\sigma_{\min}^\star$) characterizes the conditioning of the
-        linearization at the solution.
+        discrete invertibility at every recorded assembled iterate; the value at
+        the converged iterate ($\sigma_{\min}^\star$) characterizes the
+        conditioning of the linearization at the solution.
         All 25 configurations exhibit $\sigma_{\min}^\star > 0$, empirically
-        supporting the finite-dimensional nonsingularity condition of
-        the discrete Newton linearization theorem for the assembled matrices
-        and floating-point threshold examined.
+        supporting finite-dimensional nonsingularity of the assembled Newton
+        matrices for the floating-point threshold examined.
     }
     \label{tab:sigma-min}
     \end{table}
@@ -362,10 +360,9 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
     has median $1.00$ and minimum $0.622$ across the 25 configurations.
     The smallest ratio occurs on the coarsest $d=1$ solve, while every recorded
     iterate remains above the floating-point threshold used in the computation.
-    Together these observations empirically support the finite-dimensional
-    nonsingularity condition of the discrete Newton linearization theorem
-    at every recorded Newton iterate of every solve in the convergence study,
-    relative to the stated floating-point threshold, with
+    Together these observations empirically support finite-dimensional
+    nonsingularity at every recorded Newton iterate of every solve in the
+    convergence study, relative to the stated floating-point threshold, with
     $\sigma_{\min}^\star$ exceeding the floating-point floor by more than five
     orders of magnitude in the worst case at $(d,N_0,r) = (1,8,9)$.
 
@@ -726,25 +723,23 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
         norms, yielding the stated frozen linearized stability estimate.
     \end{proof}
 
-    \begin{proof}[Proof details for the discrete Newton linearization theorem]
-        The Newton step is a square finite-dimensional linear system. Such a
-        system is uniquely solvable for every residual if and only if its
-        homogeneous system has only the zero solution. This is equivalent to all
-        singular values of the assembled matrix being positive, and therefore
-        to the singular-value certificate. The reciprocal of the
-        smallest singular value gives the standard finite-dimensional inverse
-        bound in the assembled norm.
-    \end{proof}
+    \paragraph{Assembled Newton singular-value diagnostic.}
+        At any Newton iterate, the assembled Newton step is a square
+        finite-dimensional linear system. Such a system is uniquely solvable for
+        every residual if and only if its homogeneous system has only the zero
+        solution. This is equivalent to all singular values of the assembled
+        matrix being positive. Hence $\sigma_{\min}(A_{1,h}^k)>0$ certifies
+        invertibility of the computed Newton system at iterate $k$, and the
+        reciprocal of the smallest singular value gives the standard
+        finite-dimensional inverse bound in the assembled norm.
 
-    \begin{proof}[Proof details for the discrete local Newton convergence corollary]
-        The discrete Newton linearization theorem gives an invertible
-        derivative at the discrete solution. On the admissible neighborhood,
-        the assumed $C^2$ residual has locally Lipschitz derivative. The
-        finite-dimensional Newton--Kantorovich theorem therefore gives a
-        smaller neighborhood of the solution on which Newton's method is well
-        defined for every initial guess in that neighborhood and converges
-        quadratically.
-    \end{proof}
+        If the converged discrete solution is interior to the admissible
+        two-phase regime and the finite-dimensional residual is twice
+        continuously differentiable in a neighborhood of that solution, then a
+        positive smallest singular value at the solution gives an invertible
+        derivative. The standard finite-dimensional Newton--Kantorovich theorem
+        then gives a smaller neighborhood on which Newton's method is well
+        defined and converges quadratically.
 
     \subsection{Continuous analogue}
     One can also formulate a frozen continuous generalized saddle-point problem
@@ -752,9 +747,9 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
     linearization result under sufficient trace, Poincar\'e, boundedness, and
     positive-mobility assumptions, using the same generalized saddle-point
     framework~\citep{Nicolaides1982,BernardiCanutoMaday1988,BoffiBrezziFortin2013}.
-    That continuous statement is not used as the numerical nondegeneracy
-    certificate here; the computations are certified by the assembled discrete
-    singular-value check in the discrete Newton linearization theorem in the main manuscript.
+    That continuous statement is not used as the numerical diagnostic here; the
+    computations are checked by the assembled discrete singular values of the
+    Newton systems actually solved.
 
 
 

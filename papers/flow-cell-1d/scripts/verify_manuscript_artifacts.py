@@ -161,7 +161,6 @@ def _current_parameter_values() -> dict[str, float]:
             "P_gw": float(params.P_gw),
             "R": float(params.R),
             "m": float(params.m),
-            "v": float(params.v),
         }
     except ModuleNotFoundError:
         defaults = _parameter_defaults_from_ast()
@@ -182,7 +181,6 @@ def _current_parameter_values() -> dict[str, float]:
             "P_gw": _get_p_wg(T) / p_f,
             "R": bar_to_Pa(float(defaults["r_bar"])) / p_f,
             "m": float(defaults["m"]),
-            "v": (1.81e-5 / d_f) / (1.0e-3 / 55300.0),
         }
         del d_f
 
@@ -191,6 +189,21 @@ def _current_parameter_values() -> dict[str, float]:
     values["s_star"] = float(vgm_defaults["sc"])
     values["lambda_g_b"] = float(MANUSCRIPT_LAMBDA_G_B)
     return values
+
+
+def _current_nu_value() -> float:
+    try:
+        from flowcell_1d.flow_cell import Parameters  # type: ignore
+
+        params = Parameters()
+        params.scale()
+        return float(params.v)
+    except ModuleNotFoundError:
+        defaults = _parameter_defaults_from_ast()
+        p_f = psig_to_Pa(float(defaults["p_f__psig"]))
+        T = celcius_to_kelvin(20.0)
+        d_f = p_f / (R_SI_UNITS * T)
+        return (1.81e-5 / d_f) / (1.0e-3 / 55300.0)
 
 
 def _check_kirchhoff_endpoint_certificate() -> list[CheckResult]:
@@ -202,7 +215,7 @@ def _check_kirchhoff_endpoint_certificate() -> list[CheckResult]:
             m=values["m"],
             R=values["R"],
             p_gw=values["P_gw"],
-            nu=values["v"],
+            nu=_current_nu_value(),
             saturation_floor=MANUSCRIPT_SATURATION_FLOOR,
             gas_mobility=PARAMETER_MODEL,
             corey_b=MANUSCRIPT_LAMBDA_G_B,

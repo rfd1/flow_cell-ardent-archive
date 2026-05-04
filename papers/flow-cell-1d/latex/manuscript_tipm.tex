@@ -60,8 +60,9 @@
     and phase flow rates directly, while enforcing the nonlinear outlet
     condition with an auxiliary trace variable. The resulting discrete system is
     written as a nonlinear generalized saddle-point problem with a
-    state-dependent coupling. For the assembled finite-dimensional Newton
-    systems, the smallest singular value provides a direct nonsingularity
+    state-dependent coupling, and its frozen linearization gives a
+    finite-dimensional solvability result. For the Newton systems used in the
+    computations, the smallest singular value provides a direct nonsingularity
     diagnostic. In the calibration regime, outlet-relevant variables show
     stable low-order self-convergence.
     Fitting the dimensionless permeability through the spacer and the permeance
@@ -116,13 +117,14 @@
     pressure, a Kirchhoff-transformed water potential, and the phase flow rates
     are all primary discrete variables. The nonlinear outlet condition is
     represented with an auxiliary trace variable, leading to a nonlinear
-    generalized saddle-point problem with state-dependent coupling. We monitor
-    the assembled finite-dimensional Newton linearizations with their smallest
-    singular values and report self-convergence rates for the outlet-relevant
-    variables. Finally, we compare simulated outlet gas and
-    water flow rates with averaged experimental outlet measurements to identify the
-    dimensionless permeability through the spacer and the permeance through the
-    membrane. The comparison is a
+    generalized saddle-point problem with state-dependent coupling. We prove a
+    finite-dimensional solvability result for the frozen, Picard-type
+    linearization, then monitor the Newton linearizations used in the numerical
+    experiments with their smallest singular values and report self-convergence
+    rates for the outlet-relevant variables. Finally, we compare simulated
+    outlet gas and water flow rates with averaged experimental outlet
+    measurements to identify the dimensionless permeability through the spacer
+    and the permeance through the membrane. The comparison is a
     calibration against the available operating conditions rather than a
     held-out validation experiment.
 
@@ -859,7 +861,7 @@
 
 
 
-\subsection{Discrete Linearized Solvability}
+\subsection{Frozen Linearized Solvability}
 \label{sec:linearized}
 
 The nonlinear system~\eqref{eqs:standard-form} has the algebraic structure of
@@ -867,8 +869,8 @@ an asymmetric discrete generalized saddle-point problem~\citep{Nicolaides1982,Bo
 the first equation contains the state-dependent coupling
 $b_{\rho(\Theta)}$, while the constraint equation contains the original form
 $b$. This mismatch comes from the nonlinear outlet condition~\eqref{eq:23b}.
-For the computations, the useful question is therefore finite-dimensional:
-when is the assembled linear system for a Picard or Newton step nonsingular?
+The first structural question is therefore finite-dimensional: when is the
+assembled frozen-coefficient, or Picard, linearized system nonsingular?
 The discrete kernel and inf-sup ingredients are recorded in
 Supplementary Section S3.
 
@@ -925,120 +927,16 @@ $L_h$ on $Q_h$ and $R_h$ on $W_h$, find $(q_h,w_h)\in Q_h\times W_h$ such that
 \end{theorem}
 
 Theorem~\ref{thm:discrete-frozen-linearization} is a structural result for the
-assembled mixed system; it is not a claim that Picard iteration is an efficient
-nonlinear solver. The nonlinear solves reported below use the full Newton
-linearization. For a reference pair
-$(\bar q_h,\bar w_h)\in Q_h\times W_h$ and
-$\delta q_h=(\delta P_h,\delta\Pi_h,\delta V_{P,h},\delta V_{\Pi,h},\delta\Theta_h)$, define
-\[
-    D\Lambda_\text{G}^{\mathrm{N},0}[\delta q_h]
-    \coloneqq
-    D\Lambda_\text{G}^{\mathrm{N}}(\bar P_h,\bar\Pi_h)[\delta P_h,\delta\Pi_h],
-    \qquad
-    D\Lambda^{\mathrm{W},0}[\delta q_h]
-    \coloneqq
-    D\Lambda^{\mathrm{W}}(\bar P_h,\bar\Pi_h)[\delta P_h,\delta\Pi_h],
-\]
-where $D$ denotes the derivative of the composed coefficient maps
-$(P,\Pi)\mapsto\Lambda_\text{G}^{\mathrm{N}}(P,\Pi)$ and
-$(P,\Pi)\mapsto\Lambda^\mathrm{W}(P,\Pi)$,
-and set
-\begin{equation}
-    \label{eq:discrete-newton-coefficient-form}
-    \mathcal{K}_{\bar q_h,\bar w_h}\left(\delta q_h,\widehat q_h\right)
-    \coloneqq
-    \left(KD\Lambda_\text{G}^{\mathrm{N},0}[\delta q_h]\,\bar V_{P,h},\widehat V_{P,h}\right)
-    + \left(KD\Lambda^{\mathrm{W},0}[\delta q_h]\,\bar V_{\Pi,h},\widehat V_{\Pi,h}\right)
-    + \rho^\prime(\bar\Theta_h)\bar N_h^\mathrm{N}(1)\,\delta\Theta_h\,\widehat\Theta_h .
-\end{equation}
-The Newton leading form is
-\[
-    a_{1,h}^{\bar q_h,\bar w_h}\left(\delta q_h,\widehat q_h\right)
-    \coloneqq a_{0,h}\left(\delta q_h,\widehat q_h\right)
-    + \mathcal{K}_{\bar q_h,\bar w_h}\left(\delta q_h,\widehat q_h\right).
-\]
-At the same reference pair, the derivative of the first equation with respect
-to the flux variable is the frozen coupling
-$b_{\rho_0}(\delta w_h,\widehat q_h)
-=b_{\rho(\bar\Theta_h)}(\delta w_h,\widehat q_h)$. Hence, for residual
-functionals $\mathcal R_Q\in Q_h^\prime$ and
-$\mathcal R_W\in W_h^\prime$, the Newton correction has the block form
-\begin{subequations}
-    \label{eqs:discrete-newton-step}
-    \begin{align}
-        a_{1,h}^{\bar q_h,\bar w_h}(\delta q_h,\widehat q_h)
-        + b_{\rho_0}(\delta w_h,\widehat q_h)
-        =& \mathcal R_Q(\widehat q_h),
-        &\forall\,\widehat q_h\in Q_h,
-        \label{eq:discrete-newton-step-a}\\
-        b(\delta q_h,\widehat w_h)
-        =& \mathcal R_W(\widehat w_h),
-        &\forall\,\widehat w_h\in W_h.
-        \label{eq:discrete-newton-step-b}
-    \end{align}
-\end{subequations}
-Equivalently, after bases are chosen, the assembled Newton matrix has the
-block structure
-\begin{equation}
-    \label{eq:discrete-newton-block-matrix}
-    A_{1,h}(\bar q_h,\bar w_h)
-    =
-    \begin{pmatrix}
-        A_{QQ}^{\bar q_h,\bar w_h} & B_{\rho_0}\\
-        B & 0
-    \end{pmatrix},
-\end{equation}
-where
-\[
-    \begin{aligned}
-        \langle A_{QQ}^{\bar q_h,\bar w_h}\delta q_h,\widehat q_h\rangle
-        &= a_{1,h}^{\bar q_h,\bar w_h}(\delta q_h,\widehat q_h),\\
-        \langle B_{\rho_0}\delta w_h,\widehat q_h\rangle
-        &= b_{\rho_0}(\delta w_h,\widehat q_h),\\
-        \langle B\delta q_h,\widehat w_h\rangle
-        &= b(\delta q_h,\widehat w_h).
-    \end{aligned}
-\]
+assembled mixed system. It explains why freezing the transformed coefficients
+leads to a well-defined linear saddle-point solve, and therefore why the
+Kirchhoff-transformed formulation is a useful starting point. It is not,
+however, a convergence theorem for Picard iteration. The nonlinear solves
+reported below use the full Newton linearization with an admissibility line
+search, and the actual assembled Newton matrices are checked directly in
+Section~\ref{sec:numerical}.
 
-\begin{theorem}[Discrete Newton linearization]
-    \label{thm:discrete-newton-linearization}
-    Let $A_{1,h}(\bar q_h,\bar w_h)$ denote the assembled matrix
-    in~\eqref{eq:discrete-newton-block-matrix} for the Newton linearization
-    of~\eqref{eqs:standard-form} at $(\bar q_h,\bar w_h)$. The Newton step
-    is uniquely solvable if and only if the homogeneous assembled system has
-    only the zero solution, equivalently
-    \begin{equation}
-        \label{eq:discrete-newton-certificate}
-        \sigma_{\min}\left(A_{1,h}(\bar q_h,\bar w_h)\right) > 0 .
-    \end{equation}
-    In that case the solution depends continuously on the residual, with
-    stability constant bounded by the reciprocal of the smallest singular
-    value in the assembled norm.
-\end{theorem}
-
-The certificate~\eqref{eq:discrete-newton-certificate} is the main
-nondegeneracy check used in this paper. It may fail at turning points or
-bifurcations of the nonlinear discrete problem~\eqref{eqs:standard-form}, so
-we report $\sigma_{\min}(A_{1,h}^k)$ along the Newton iterates in the
-convergence study.
-
-\begin{corollary}[Discrete local Newton convergence]
-    \label{cor:discrete-newton-local-convergence}
-    Let $(q_h^\star,w_h^\star)$ be an interior admissible discrete solution in
-    the two-phase regime, including an admissible outlet trace for $\rho$.
-    If
-    $\sigma_{\min}\left(A_{1,h}(q_h^\star,w_h^\star)\right)>0$
-    and the finite-dimensional nonlinear residual assembled for Newton's
-    method is twice continuously differentiable in an admissible neighborhood
-    of $(q_h^\star,w_h^\star)$, then there is a smaller neighborhood of
-    $(q_h^\star,w_h^\star)$ such that Newton iterates starting in that
-    neighborhood are well defined, remain in the admissible neighborhood, and
-    converge quadratically to $(q_h^\star,w_h^\star)$. For tabulated
-    constitutive surrogates, this statement applies on neighborhoods that do
-    not cross clipping breakpoints or other nonsmooth surrogate endpoints.
-\end{corollary}
-
-    Using the converged numerical solution
+    Once the nonlinear solve has converged, the outlet quantities are evaluated
+    from the numerical solution
     $\left(q_h^\star, w_h^\star\right) \in Q_h \times W_h$,
     with
     \[
@@ -1075,7 +973,6 @@ convergence study.
 
     \section{Numerical Experiments}
 
-    \textbf{TODO: Stopped editing here}
     \label{sec:numerical}
     Before using the reduced model for calibration, we check whether the
     quantities that enter the outlet-flow objective behave consistently under
@@ -1202,6 +1099,18 @@ convergence study.
         }.
     \]
 
+    The frozen problem in Section~\ref{sec:linearized} also defines a natural
+    Picard fixed-point step. In diagnostic runs, however, the frozen-coefficient
+    Picard iteration was not reliable as a nonlinear fixed-point solver in the
+    reported parameter regime. The refinement and parameter-identification
+    computations therefore use a damped full Newton method with an admissibility
+    line search that keeps iterates in the two-phase range. For a Newton iterate
+    $k$, let $A_{1,h}^k$ denote the assembled Jacobian of
+    \eqref{eqs:standard-form}. Because this full Jacobian includes coefficient
+    sensitivities beyond the frozen problem, we use
+    $\sigma_{\min}(A_{1,h}^k)$ as the practical finite-dimensional
+    nonsingularity diagnostic for the linear systems actually solved.
+
     Mesh sensitivity was assessed with adjacent-level self-convergence studies
     on refinement ladders for finite element degrees $d=1,2,3$, and 4. The
     detailed ladders, including pressure, transformed-potential, flux, and
@@ -1211,13 +1120,12 @@ convergence study.
     low-order self-convergence in the reported regime, while derivative
     diagnostics not used in the fit are less robust.
 
-    We also recorded the smallest singular value of each assembled Newton
+    We recorded the smallest singular value of each assembled Newton
     linearization along the refinement ladders. Supplementary Table S1 reports
     the full sigma-min table. Across all recorded configurations, the assembled
     matrices remained nonsingular in floating-point arithmetic, supporting the
-    finite-dimensional nondegeneracy check used for the Newton solves. The
-    gas-mobility model-selection diagnostics are collected in Supplementary
-    Section S2.
+    finite-dimensional diagnostic used for the Newton solves. The gas-mobility
+    model-selection diagnostics are collected in Supplementary Section S2.
 
     \section{Parameter Identification}
     \label{sec:parameter-identification}

@@ -20,11 +20,11 @@ Files visible in `git status` but not changed by Agent 2 include `papers/flow-ce
 
 ## Major Prose Edits
 - Shortened the title to focus on two-phase flow, reduction, mixed finite elements, and calibration.
-- Rewrote the abstract to 217 words, within the 150--250 word target.
+- Rewrote the abstract to 222 words after the Agent 3/4 merge, within the 150--250 word target.
 - Made the abstract quantitative:
-  - `K=46.0884`
-  - `\mathcal{Q}_0=1.9434\times10^{-3}` mol/s
-  - maximum relative residuals of `6.69%` for gas and `4.75%` for water.
+  - `K=48.1251`
+  - `\mathcal{Q}_\pi=2.0332\times10^{-3}` mol/s
+  - maximum relative residuals of `6.63%` for gas and `4.75%` for water.
 - Reframed the introduction around one story:
   - liquid-swept membrane motivation;
   - two-dimensional porous-medium model;
@@ -94,6 +94,15 @@ Files visible in `git status` but not changed by Agent 2 include `papers/flow-ce
 ## AI/Tool-Use Disclosure Note
 - Agent 2 used AI-assisted prose editing and a read-only subagent pass to identify narrative risks. The human authors should decide whether Springer Nature or the target journal requires disclosure of AI-assisted manuscript preparation.
 
+## 2026-05-04 Revisit After Agent 3/4 Merge
+- Scope was narrowed by the user to `papers/flow-cell-1d/latex/flow-cell-1D.tex`; `papers/flow-cell-1d/latex/manuscript_tipm.tex` was intentionally not edited.
+- I checked the main manuscript after Agent 3/4 commits landed on `main`. The Agent 2 narrative changes are already present in `flow-cell-1D.tex`.
+- No replay source edit was needed in the main TeX file. The active manuscript already uses the updated Agent 3/4 calibration notation and values:
+  - `K=48.1251`
+  - `\mathcal{Q}_\pi=2.0332\times10^{-3}` mol/s
+  - maximum relative residuals of `6.63%` for gas and `4.75%` for water.
+- The stale values in this report were updated from the earlier Agent 2 branch values.
+
 ## Commands Run
 - `git status` - succeeded. Initial branch was `agent/numerics-repro`; showed modified `tasks/lessons.md` and many untracked numerical artifacts.
 - `ls` - succeeded.
@@ -153,6 +162,26 @@ Files visible in `git status` but not changed by Agent 2 include `papers/flow-ce
 - `git diff --stat` - succeeded.
 - `git status` - succeeded; showed workspace had returned to `agent/numerics-repro` in the shared checkout.
 - `git switch agent/narrative-prose` - succeeded; restored Agent 2 branch before final handoff.
+- `git status --short --branch` - succeeded; current branch is `main`, ahead of `origin/main` by 14 commits.
+- `ls tasks` - succeeded.
+- `rg -n -i "depicte|To develop a quantitative understanding|parameters depicted|as figure|This thickness|providing validity|reasonable rates|Simulations performed|flowrates|flow-rates|validation|verify|verifying|Figure~\\ref\\{fig:comparison" papers/flow-cell-1d/latex/flow-cell-1D.tex` - succeeded; only cautious validation wording and the correct word "depicted" remained.
+- `sed -n '1,220p' tasks/todo-merge-agent2-narrative-main.md` - succeeded.
+- `sed -n '1,260p' reports/agent2_report.md` - succeeded.
+- `sed -n '1,220p' tasks/lessons.md` - succeeded.
+- `awk '/\\begin\\{abstract\\}/{flag=1; next} /\\end\\{abstract\\}/{flag=0} flag {gsub(/\\[a-zA-Z]+(\\[[^]]*\\])?(\\{[^}]*\\})?/," "); gsub(/[^A-Za-z0-9 -]/," "); n+=split($0,a,/ +/)} END{print n}' papers/flow-cell-1d/latex/flow-cell-1D.tex` - succeeded but was not applicable because the main manuscript uses `\section{Abstract}`, not an abstract environment.
+- `sed -n '55,170p' papers/flow-cell-1d/latex/flow-cell-1D.tex` - succeeded.
+- `sed -n '1560,1810p' papers/flow-cell-1d/latex/flow-cell-1D.tex` - succeeded.
+- `awk '/\\section\\{Abstract\\}/{flag=1; next} /\\section\\{Introduction\\}/{flag=0} flag {gsub(/\\[a-zA-Z]+(\\[[^]]*\\])?(\\{[^}]*\\})?/," "); gsub(/[^A-Za-z0-9 -]/," "); n+=split($0,a,/ +/)} END{print n}' papers/flow-cell-1d/latex/flow-cell-1D.tex` - succeeded; a rough count reported 258 words, but this over-counted TeX/math tokens.
+- `git diff --stat agent/narrative-prose..main -- papers/flow-cell-1d/latex/flow-cell-1D.tex` - succeeded; confirmed the main file differs from the old Agent 2 branch because the Agent 3/4 numerical updates are now integrated.
+- `awk '/\\section\\{Abstract\\}/{flag=1; next} /\\section\\{Introduction\\}/{flag=0} flag {print}' papers/flow-cell-1d/latex/flow-cell-1D.tex | sed 's/\\[a-zA-Z]*//g; s/[{}$~^_%]//g' | wc -w` - succeeded; reported 222 words.
+- `rg -n "[stale numeric and prose patterns with a negative look-ahead]" papers/flow-cell-1d/latex/flow-cell-1D.tex` - failed because ripgrep's default regex engine does not support look-around.
+- `rg -n "[old and current calibration-value patterns]" reports/agent2_report.md tasks/todo-merge-agent2-narrative-main.md` - succeeded; found stale report values.
+- `git diff --check` - succeeded with no whitespace errors.
+- `rg -n -i "[stale numeric and prose patterns]" papers/flow-cell-1d/latex/flow-cell-1D.tex` - succeeded; no stale values or overclaims were found, only benign "depicted" and "invalidate" hits.
+- `tail -80 reports/agent2_report.md` - succeeded.
+- `tail -40 tasks/todo-merge-agent2-narrative-main.md` - succeeded.
+- `make -C papers/flow-cell-1d latex` - succeeded; regenerated `papers/flow-cell-1d/artifacts/papers/flow-cell-1D.pdf`.
+- `make -C papers/flow-cell-1d verify-artifacts` - succeeded; 46 non-failing checks and 0 failing checks.
 
 ## Build Status
 - Manuscript build: passed.

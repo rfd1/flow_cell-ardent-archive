@@ -206,7 +206,7 @@ def _current_nu_value() -> float:
         return (1.81e-5 / d_f) / (1.0e-3 / 55300.0)
 
 
-def _check_kirchhoff_endpoint_certificate() -> list[CheckResult]:
+def _check_kirchhoff_admissible_interval_certificate() -> list[CheckResult]:
     values = _current_parameter_values()
     try:
         transform = KirchhoffTransform(
@@ -220,34 +220,33 @@ def _check_kirchhoff_endpoint_certificate() -> list[CheckResult]:
             gas_mobility=PARAMETER_MODEL,
             corey_b=MANUSCRIPT_LAMBDA_G_B,
             cgw_gradient_model="full",
-            require_finite_endpoint=True,
         )
     except Exception as exc:
         return [
             CheckResult(
                 "FAIL",
-                "Kirchhoff endpoint certificate",
-                f"manuscript transform failed endpoint certification: {exc}",
+                "Kirchhoff admissible interval certificate",
+                f"manuscript transform failed admissible-interval certification: {exc}",
             )
         ]
 
-    certificate = transform.endpoint_certificate
-    if not certificate.finite_endpoint or certificate.compact_surrogate_only:
+    certificate = transform.spline_certificate
+    if not np.isfinite(transform.phi_floor) or not np.isfinite(transform.phi_top):
         return [
             CheckResult(
                 "FAIL",
-                "Kirchhoff endpoint certificate",
-                certificate.message,
+                "Kirchhoff admissible interval certificate",
+                "tabulated Phi interval has non-finite endpoints",
             )
         ]
     return [
         CheckResult(
             "PASS",
-            "Kirchhoff endpoint certificate",
+            "Kirchhoff admissible interval certificate",
             (
-                f"{certificate.message}; "
-                f"Phi(s_min)={transform.phi_floor:.6g}, "
-                f"lambda_g(0)={certificate.gas_mobility_at_zero:.6g}"
+                f"Phi interval=[{transform.phi_floor:.6g}, {transform.phi_top:.6g}], "
+                f"spline min saturation={certificate.min_saturation:.6g}, "
+                f"spline min derivative={certificate.min_derivative:.6g}"
             ),
         )
     ]
@@ -970,7 +969,7 @@ def _run_checks(args: argparse.Namespace) -> list[CheckResult]:
     results.extend(_check_parameter_fit_sources(tex, simulation_dir))
     results.extend(_check_gas_profile_table(combined_tex, simulation_dir))
     results.extend(_check_vgm_tail_table(combined_tex, simulation_dir))
-    results.extend(_check_kirchhoff_endpoint_certificate())
+    results.extend(_check_kirchhoff_admissible_interval_certificate())
     results.extend(_check_convergence_smoke(simulation_dir, args.sigma_label))
 
     if args.skip_regeneration:

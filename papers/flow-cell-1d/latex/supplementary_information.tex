@@ -45,7 +45,7 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
     The refinement ladders were chosen by varying the base mesh count $N_0$
     and the lower and upper refinement levels so that all quantities retain a
     reportable slope estimate.
-    The solved ladders use $(N_0,r)=(8,3,\ldots,10)$ for $d=1$,
+    The solved ladders use $(N_0,j)=(8,3,\ldots,10)$ for $d=1$,
     $(8,1,\ldots,8)$ for $d=2$, $(2,2,\ldots,8)$ for $d=3$,
     and $(8,0,\ldots,5)$ for $d=4$.
     Each mesh was generated with the standard refinement; i.e.,
@@ -53,13 +53,13 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
     The parameter values for the numerical experiments are listed in the main manuscript.
     % The first quantities we investigated were
     % \[
-    %     \|S_r - S_8\|_{L^2\left(\Omega\right)},
+    %     \|S_j - S_8\|_{L^2\left(\Omega\right)},
     %     \qquad
-    %     \|P_r - P_8\|_{L^2\left(\Omega\right)},
+    %     \|P_j - P_8\|_{L^2\left(\Omega\right)},
     % \]
-    % as a function of number of refinements $r=1, 2, \ldots, 8$,
-    % where $S_r$ and $P_r$ are the numerical solutions
-    % obtained on the mesh refined $r$
+    % as a function of number of refinements $j=1, 2, \ldots, 8$,
+    % where $S_j$ and $P_j$ are the numerical solutions
+    % obtained on the mesh refined $j$
     % times, and $S_8$ and $P_8$ are the numerical solutions
     % obtained on the mesh refined 8 times.
     To investigate the dependence of the numerical solution on the
@@ -67,12 +67,12 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
     the $L^2$ norm between successive levels in each refinement ladder,
     via
     \[
-        \|X_r - X_{r+1}\|_{L^2\left(0, 1\right)},
+        \|X_j - X_{j+1}\|_{L^2\left(0, 1\right)},
     \]
     for each $X \in \{P, \Pi, V_P, V_\Pi, N^\mathrm{W}, N^\mathrm{N}, \left(N^\mathrm{W}\right)^\prime, \left(N^\mathrm{N}\right)^\prime\}$,
-    where $X_r$ is the numerical solution
-    obtained on the mesh refined $r$
-    times, and $X_{r+1}$ is the numerical solution
+    where $X_j$ is the numerical solution
+    obtained on the mesh refined $j$
+    times, and $X_{j+1}$ is the numerical solution
     obtained on the next refinement level.
 
     The nonlinear systems in the refinement and parameter-identification
@@ -150,13 +150,13 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
     For each plotted quantity we report the least-squares slope estimate in
     the model
     \[
-        \log_2\left(E_2\right) \approx -sr + b,
+        \log_2\left(E_2\right) \approx -sj + b,
     \]
     with fit-quality diagnostics recorded in the accompanying computational
     artifacts.
     The $R^2$ values are shown directly in the $d=1$ and $d=2$ figures for
     all quantities except $\left(N^\mathrm{W}\right)^\prime$.
-    Since the number of vertices $N_v = N_0 2^{r+1} + 1$,
+    Since the number of vertices $N_v = N_0 2^{j+1} + 1$,
     it follows that
     \[
         E_2 \approx C h^{s},
@@ -169,7 +169,7 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
     it is useful to compare them with the best-approximation
     orders suggested by the discrete spaces
     $Q_h = \mathcal{X}_{d-1}^2 \times \mathcal{X}_d^2 \times \mathbb{R}$
-    and $W_h = \mathcal{H}_d^2$.
+    and $W_h = (S_h^d)^2$.
     Let $\mathcal{P}_d: L^2\left(0, 1\right) \to \mathcal{X}_d$ be the
     $L^2$-orthogonal projection,
     \[
@@ -207,7 +207,7 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
     \]
     where the term $\|\Theta^k - \Theta_h^k\|$ is omitted since $\Theta^k \in \mathbb{R}$.
 
-    Next, let $I_d: H^{d+1}\left(0, 1\right) \to \mathcal{H}_d$
+    Next, let $I_d: H^{d+1}\left(0, 1\right) \to S_h^d$
     be the standard nodal interpolation operator.
     Standard interpolation theory yields
     \begin{equation}
@@ -265,13 +265,13 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
     For $d=3$ and $d=4$, all slopes are also reported, but the fit diagnostics
     show that several estimates have low $R^2$, wide confidence intervals, or
     unstable adjacent-step rates.
-    The selected $d=3$ ladder uses $N_0=2$ and $r=2,\ldots,8$; it gives
+    The selected $d=3$ ladder uses $N_0=2$ and $j=2,\ldots,8$; it gives
     slopes about $1.09$ for $P$, $1.08$ for $\Pi$, $1.13$ for $V_P$,
     $1.03$ for $V_\Pi$, $2.46$ for $N^\mathrm{N}$, $1.20$ for
     $N^\mathrm{W}$, $1.18$ for $\left(N^\mathrm{N}\right)^\prime$,
     $-1.04$ for $\left(N^\mathrm{W}\right)^\prime$, and $2.70$ for
     $N^\mathrm{N}(0)$.
-    The selected $d=4$ ladder uses $N_0=8$ and $r=0,\ldots,5$; the
+    The selected $d=4$ ladder uses $N_0=8$ and $j=0,\ldots,5$; the
     corresponding slopes are about $1.12$, $1.11$, $1.40$, $1.30$, $1.78$,
     $1.11$, $1.29$, $-1.02$, and $1.97$ for those same quantities.
     These high-degree numbers should be read together with the displayed and
@@ -306,7 +306,7 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
     \scriptsize
     \begin{tabular}{cccccc}
         \hline
-        $d$ & $N_0$ & $r$ & Newton iterations &
+        $d$ & $N_0$ & $j$ & Newton iterations &
         $\sigma_{\min}(A_{1,h}^\star)$ &
         $\min_k \sigma_{\min}(A_{1,h}^k)$ \\
         \hline
@@ -366,7 +366,7 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
     nonsingularity at every recorded Newton iterate of every solve in the
     convergence study, relative to the stated floating-point threshold, with
     $\sigma_{\min}^\star$ exceeding the floating-point floor by more than five
-    orders of magnitude in the worst case at $(d,N_0,r) = (1,8,9)$.
+    orders of magnitude in the worst case at $(d,N_0,j) = (1,8,9)$.
 
     \begin{figure}[h]
         \centering
@@ -413,7 +413,7 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
     Another important aspect of the numerical
     simulations is the ability of the numerical 
     solution to conserve mass.
-    Since $N_h^\mathrm{N}, N_h^\mathrm{W} \in \mathcal{H}_d$,
+    Since $N_h^\mathrm{N}, N_h^\mathrm{W} \in S_h^d$,
     normal flux continuity is built into the approximation, and the balance
     equations enforce conservation in the discrete weak sense.
     However, $N^\mathrm{N}\left(0\right)$ is not necessarily
@@ -472,7 +472,7 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
     profile used only to select $\lambda_{\text{G},b}$. For each candidate,
     $K$ and $\mathcal{Q}_\pi$ were refit using the main calibration objective;
     the staged convergence gate used $N_0=8$, $d=1$, $\varphi=0.10$, and
-    $r=3,\ldots,5$. The selected value is $\lambda_{\text{G},b}=0.25$, which
+    $j=3,\ldots,5$. The selected value is $\lambda_{\text{G},b}=0.25$, which
     has the lowest objective among the passing candidates. After this selection,
     the final calibration reported in the main text was recomputed on the
     production setup, giving the refined fitted values and objective reported
@@ -539,7 +539,11 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
 
     \begin{lemma}[Density of the dyadic set]
         \label{lem:dyadic-density}
-        $\mathcal{Q}$ is a dense subset of $\left[0, \beta\right]$.
+        Let
+        $\mathcal{D} \coloneqq
+        \bigcup_{i=0}^\infty
+        \left\{\beta j/2^i: j=0,1,\ldots,2^i\right\}$.
+        Then $\mathcal{D}$ is a dense subset of $\left[0, \beta\right]$.
     \end{lemma}
     \begin{proof}
         Pick any $X_0 \in \left[0, \beta\right]$.
@@ -553,7 +557,7 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
             \frac{\beta j}{2^{i+1}} \le X_0
             \le \frac{\beta(j+1)}{2^{i+1}},
         \]
-        so $\beta j/2^{i+1}\in\mathcal{Q}$ lies within $\epsilon$ of $X_0$.
+        so $\beta j/2^{i+1}\in\mathcal{D}$ lies within $\epsilon$ of $X_0$.
     \end{proof}
 
     \begin{lemma}[Discrete coupling inf-sup]
@@ -580,7 +584,7 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
                 -N_h^\mathrm{W}(1)
             \right).
         \]
-        Since derivatives of functions in $\mathcal{H}_d$ lie in
+        Since derivatives of functions in $S_h^d$ lie in
         $\mathcal{X}_{d-1}$, this is an admissible element of $Q_h$.
         Substitution gives
         \[
@@ -635,15 +639,15 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
 
         With $V_{P,h}=0$, the gas constraint gives
         $(P_h,(\widehat N_h^\mathrm{N})^\prime)=0$ for every
-        $\widehat N_h^\mathrm{N}\in\mathcal{H}_d$. Since every element of
+        $\widehat N_h^\mathrm{N}\in S_h^d$. Since every element of
         $\mathcal{X}_{d-1}$ is the derivative of some function in
-        $\mathcal{H}_d$, choosing $(\widehat N_h^\mathrm{N})^\prime=P_h$
+        $S_h^d$, choosing $(\widehat N_h^\mathrm{N})^\prime=P_h$
         yields $P_h=0$ on $(0,1)$.
 
         With $V_{\Pi,h}=0$, the water constraint gives
         $(\Pi_h,(\widehat N_h^\mathrm{W})^\prime)
         -\Theta_h\widehat N_h^\mathrm{W}(1)=0$ for every
-        $\widehat N_h^\mathrm{W}\in\mathcal{H}_d$. Testing with constants gives
+        $\widehat N_h^\mathrm{W}\in S_h^d$. Testing with constants gives
         $\Theta_h=0$, and then choosing
         $(\widehat N_h^\mathrm{W})^\prime=\Pi_h$ gives $\Pi_h=0$.
         Hence $q_h=0$.
@@ -687,13 +691,13 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
         Lemma~\ref{lem:discrete-kernel-coercivity}.
 
         It remains to eliminate the water block. Because
-        $\mathcal{H}_d\subset\mathcal{X}_d$ and the $L^2$ inner product is
-        nondegenerate on $\mathcal{H}_d$, there exists
-        $G_{\Theta,h}\in\mathcal{H}_d\subset\mathcal{X}_d$ such that
+        $S_h^d\subset\mathcal{X}_d$ and the $L^2$ inner product is
+        nondegenerate on $S_h^d$, there exists
+        $G_{\Theta,h}\in S_h^d\subset\mathcal{X}_d$ such that
         \[
             (G_{\Theta,h},N_h^\mathrm{N})
             =\rho_0\Theta_hN_h^\mathrm{N}(1)
-            \qquad\forall\,N_h^\mathrm{N}\in\mathcal{H}_d .
+            \qquad\forall\,N_h^\mathrm{N}\in S_h^d .
         \]
         Hence
         \[

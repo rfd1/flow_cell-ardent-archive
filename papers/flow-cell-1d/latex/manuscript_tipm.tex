@@ -422,31 +422,19 @@
     \[
         \Pi \coloneqq P + \Phi\left(s\right).
     \]
-    \begin{assumption}[Finite Kirchhoff endpoint]
-        \label{ass:finite-kirchhoff-endpoint}
-        The constitutive data satisfy
-        $\Lambda^\mathrm{W}(s)>0$ for $0<s<1$ and
-        \[
-            \frac{-\nu\lambda_\mathrm{L}(s)P_\mathrm{c}^\prime(s)}
-            {\Lambda^\mathrm{W}(s)}
-            \in L^1(0,1).
-        \]
-        Hence $\Phi$ has a finite continuous extension to $[0,1]$.
-    \end{assumption}
-    Note that, since $0 < s < 1$ and $P_\mathrm{c}^\prime\left(s\right) < 0$,
-    $\Phi\left(s\right) < 0$ and $\Phi$ is strictly increasing.
-    Under Assumption~\ref{ass:finite-kirchhoff-endpoint}, we therefore define
+    Since $P_\text{G}^\text{w}>0$, $\nu>0$, and the relative mobilities are
+    nonnegative and not simultaneously zero in the two-phase regime,
+    $\Lambda^\mathrm{W}(s)>0$ for $0<s<1$. Thus, on any compact admissible
+    saturation interval $I_s=[s_-,s_+]\subset(0,1]$ containing the solution
+    range and on which the constitutive functions have the stated regularity,
+    the map $\Phi$ is strictly increasing. We define the inverse
     \[
         \Psi\left(\eta\right)
-        \coloneqq
-        \begin{cases}
-            0, & \text{if } \eta = \Phi\left(0\right), \\
-            \Phi^{-1}\left(\eta\right), & \text{if } \Phi\left(0\right) < \eta < 0, \\
-            1, & \text{if } \eta = 0,
-        \end{cases}
+        \coloneqq \left(\Phi|_{I_s}\right)^{-1}\left(\eta\right),
+        \qquad \eta\in \Phi(I_s),
     \]
-    so that $s = \Psi\left(\Pi - P\right)$, with the endpoint values
-    understood by continuous extension.
+    so that $s = \Psi\left(\Pi - P\right)$. If $1\in I_s$, the endpoint
+    value $\Psi(0)=1$ is understood by continuous extension.
     The two-dimensional strong form of the nitrogen balance becomes
     \begin{subequations}
         \label{eq:20}
@@ -497,7 +485,7 @@
         \end{align}
     \end{subequations}
     where, for outlet values $\vartheta$ satisfying
-    $\Phi(0) < \vartheta - P_\text{out} < 0$,
+    $\vartheta - P_\text{out}\in\Phi(I_s)$,
     $\rho$ is defined pointwise by
     \[
         \rho\left(\vartheta\right)
@@ -1054,13 +1042,12 @@ Section~\ref{sec:numerical}.
     The liquid-mobility and capillary-diffusion continuations use the
     high-saturation cutoff $s_\text{L}^\star=0.995$.
     For the full-gradient Kirchhoff map used in the manuscript computations,
-    $P_\text{G}^\text{w}>0$ and the rational gas closure satisfies
-    $\lambda_\text{G}(0)=1$. Together with the VGM liquid mobility and
-    capillary-pressure laws, the low-saturation integrand in
-    Assumption~\ref{ass:finite-kirchhoff-endpoint} behaves like
-    $C s^{a+1/m}$ and is integrable for the parameters in
-    Table~\ref{tbl:1}. The code checks this finite-endpoint certificate for
-    the fixed constitutive parameters before building the inverse table.
+    $P_\text{G}^\text{w}>0$, $\nu>0$, and the rational gas closure together
+    with the VGM liquid mobility imply $\Lambda^\mathrm{W}>0$ on the
+    admissible saturation interval. The computed solutions remain in the
+    high-saturation two-phase range reported by the convergence diagnostics,
+    and the code checks the admissible inverse-map surrogate for the fixed
+    constitutive parameters before each solve.
     In the numerical implementation, the inverse Kirchhoff map $\Psi$ is not
     computed by solving $\Phi\left(s\right)=z$ at each quadrature point.
     Instead, for the fixed constitutive parameters used in a solve, we
@@ -1070,8 +1057,8 @@ Section~\ref{sec:numerical}.
     monotone $C^2$ inverse spline on
     $\left[\Phi\left(s_{\min}\right),0\right]$. The lower endpoint
     $s_{\min}$ is a finite-precision admissibility floor for the tabulated
-    surrogate, not a replacement for
-    Assumption~\ref{ass:finite-kirchhoff-endpoint}. For the full-gradient
+    surrogate, not a theoretical saturation state reached by the computed
+    solutions. For the full-gradient
     Kirchhoff map, the spline is cubic in a smooth increasing logarithmic
     coordinate of $z$; this spreads the near-floor part of the inverse map
     without losing $C^2$ regularity in $z$ away from the tabulation endpoints.

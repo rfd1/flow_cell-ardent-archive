@@ -135,10 +135,8 @@ class KirchhoffTransform:
         self.log_coordinate_split = float(log_coordinate_split)
         self.log_coordinate_low_fraction = float(log_coordinate_low_fraction)
         self.spline_certificate_tolerance = float(spline_certificate_tolerance)
-        self.require_finite_endpoint = (
-            self.cgw_gradient_model == "full"
-            if require_finite_endpoint is None
-            else bool(require_finite_endpoint)
+        self.require_finite_endpoint = False if require_finite_endpoint is None else bool(
+            require_finite_endpoint
         )
         self.endpoint_certificate = self._certify_endpoint(
             require_finite_endpoint=self.require_finite_endpoint,

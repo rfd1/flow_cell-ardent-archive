@@ -32,6 +32,24 @@ def test_expected_generated_names_match_current_manuscript_contract() -> None:
     assert len(names) == 9
 
 
+def test_parameter_table_parser_accepts_clear_pressure_and_capillary_labels() -> None:
+    module = _load_module()
+    tex = r"""
+        $K_{yy}$ & 60.0175 \\
+        $P_\text{in}$ & 0.3536 \\
+        $P_\text{atm}$ & 0.0950 \\
+        $P_\text{G}^\text{w}$ & 0.0033 \\
+        $r/p_\mathrm{F}$ & 0.0093 \\
+        $m$ & 0.59 \\
+    """
+
+    values = module._extract_parameter_table(tex)
+
+    assert values["P_w"] == (0.3536, "0.3536")
+    assert values["P_atm"] == (0.095, "0.0950")
+    assert values["R"] == (0.0093, "0.0093")
+
+
 def test_sigma_table_parser_reads_scientific_notation() -> None:
     module = _load_module()
     tex = r"""

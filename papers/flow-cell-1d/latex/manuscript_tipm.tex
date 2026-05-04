@@ -24,7 +24,7 @@
 \newtheorem{corollary}{Corollary}
 
 \title{
-    Two-Phase Flow in a Liquid-Swept Membrane Flow Cell:
+    Two-Phase Flow in a Membrane-Fed Spacer Channel:
     Reduction, Mixed Finite Elements, and Calibration
 }
 \author{
@@ -45,11 +45,12 @@
     \maketitle 
 
     \begin{abstract}
-    Liquid sweeps on the permeate side of gas-separation membranes can improve
-    module performance, but they create partially miscible gas-liquid flow in a
-    spacer-filled porous channel. Gas enters through the membrane, the gas
-    fraction increases downstream, and gas compressibility couples local flow
-    rates to pressure. We develop a quantitative flow-cell model that connects
+    Permeate-side liquid flow with gas-separation membranes can improve
+    module performance, but it creates partially miscible gas-liquid flow in a
+    spacer-filled permeate channel. Gas enters the channel through the membrane
+    while liquid water flows along the permeate side, the gas fraction increases
+    downstream, and gas compressibility couples local flow rates to pressure.
+    We develop a quantitative channel model that connects
     these effects to outlet gas and water measurements. The formulation begins
     with a two-dimensional porous-medium model and uses reflection symmetry to
     reduce it to one dimension when the solution is unique and sufficiently
@@ -68,18 +69,18 @@
     of $6.63\%$ for gas and $4.75\%$ for water. These results demonstrate
     calibrated reproduction of measured outlet responses, not independent
     validation, and provide a basis for parameter identification in
-    liquid-swept membrane experiments.
+    membrane experiments with permeate-side liquid flow.
     \end{abstract}
 
     \noindent\textbf{Keywords:} two-phase flow; porous media; membrane gas
-    separation; liquid sweep; mixed finite elements; parameter identification
+    separation; permeate-side liquid flow; mixed finite elements; parameter identification
 
     \medskip
     \noindent\textbf{Article Highlights}
     \begin{itemize}
-        \item Symmetry reduces the flow-cell model from two dimensions to one.
+        \item Symmetry reduces the channel model from two dimensions to one.
         \item Mixed finite elements compute pressure, saturation, and phase flow rates.
-        \item Flow-cell data calibrate spacer and membrane transport parameters.
+        \item Experimental outlet data calibrate spacer and membrane transport parameters.
     \end{itemize}
 
 
@@ -93,14 +94,15 @@
     this operating mode requires gas and liquid to share a spacer-filled
     permeate channel. The resulting flow is a porous-media problem with gas
     compressibility, membrane injection, phase exchange through water vapor, and
-    outlet quantities that are measured only after the phases leave the cell.
+    outlet quantities that are measured only after the phases leave the spacer
+    channel.
 
     This paper develops and calibrates a quantitative model for that setting.
-    The central idea is to keep the physical flow cell in the model long enough
-    to expose its geometry and boundary conditions, and then reduce the
+    The central idea is to keep the experimental apparatus in the model long
+    enough to expose its geometry and boundary conditions, and then reduce the
     computational problem only after the symmetry assumptions are explicit.
     We first formulate a two-dimensional pressure-saturation model for a
-    liquid-swept membrane flow cell. Compared with standard incompressible
+    membrane-fed spacer channel. Compared with standard incompressible
     two-phase flow models, the formulation includes gas-density changes with
     pressure, a membrane source term coupled to the gas pressure in the domain,
     and partial miscibility in which water is present in both phases while
@@ -116,15 +118,15 @@
     represented with an auxiliary trace variable, leading to a perturbed
     saddle-point system whose Newton linearization can be checked directly by
     assembled singular values. Finally, we compare simulated outlet gas and
-    water flow rates with averaged flow-cell measurements to identify an
+    water flow rates with averaged experimental outlet measurements to identify an
     effective spacer conductance and membrane flow scale. The comparison is a
     calibration against the available operating conditions rather than a
     held-out validation experiment.
 
-    \section{Flow Cell Design and Mathematical Model}
+    \section{Experimental Apparatus and Mathematical Model}
     \label{sec:model}
     The experiments provide the outlet gas and water flow rates used later for
-    calibration. This section describes the flow-cell geometry and then states
+    calibration. This section describes the apparatus geometry and then states
     the two-dimensional porous-medium model from which the reduced numerical
     problem is derived.
 
@@ -132,7 +134,7 @@
         \centering
         \includegraphics[width=0.5\textwidth]{flow-cell-sketch.png}
         \caption{
-            Sketch of the flow cell used in the experiments.
+            Sketch of the experimental apparatus.
             The spacer, shown by the recessed central channel, sits between the
             bottom plate and the membrane. Gas permeates through the active
             membrane region, while the coated membrane region is impermeable;
@@ -165,7 +167,7 @@
     To make a portion of the membrane impermeable,
     polyurethane (Varathane Clear Satin Oil-Based, Home Depot)
     is subsequently painted on top.
-    After the top portion of the cell is placed on the
+    After the top portion of the apparatus is placed on the
     membrane layer, the bolts are tightened to seal the compartments above and
     below the membrane.
 
@@ -173,7 +175,7 @@
     domain $\widetilde{\Omega} = \left[0, \ell_x\right]\times \left[0, \ell_y\right]$,
     where $\ell_y > \ell_x$ is the primary direction
     through which water flows.
-    Since all gas fed to the cell permeates through the membrane,
+    Since all gas fed to the apparatus permeates through the membrane,
     it is reasonable to assume that the pressure 
     in the gas phase above the membrane, $p_\mathrm{F}$ is constant.
     We also view the
@@ -213,7 +215,7 @@
     $\lambda_\text{G}\left(1\right) = \lambda_\text{L}\left(0\right) = 0.$
     We will assume that $0 < s < 1$,
     consistent with the fact that all of our measurements involve
-    two-phases exiting the cell.
+    two phases exiting the spacer channel.
     The analytical expressions
     used for $\lambda_\alpha$, $\alpha = \text{G, L}$,
     are presented in Section~\ref{sec:numerical}.
@@ -368,10 +370,10 @@
     % DIMENSIONLESS MODEL
     \section{Scaling and Simplification}
     \label{sec:scaling}
-    The dimensional model retains the full two-dimensional flow-cell geometry.
+    The dimensional model retains the full two-dimensional apparatus geometry.
     For repeated numerical solves and parameter identification, the next step is
     to expose the nondimensional groups and then use the transverse symmetry of
-    the cell to reduce the problem.
+    the channel to reduce the problem.
     We define the dimensionless domain
     $\Omega = \left(0, \beta\right)\times \left(0, 1\right)$,
     where $\beta = \ell_x/\ell_y$ is the aspect ratio,
@@ -1051,7 +1053,11 @@ convergence study.
         = \frac{P_\text{out}}{P_\text{out} - P_\text{G}^\text{w}}
         N_h^{\mathrm{N},\star}\left(1\right),
     \end{equation}
-    and
+    where $\mathcal{V}_\text{G}$ is the total humid gas outlet flow; the factor
+    $P_\text{out}/(P_\text{out}-P_\text{G}^\text{w})$ converts the dry nitrogen
+    flux $N_h^{\mathrm{N},\star}(1)$ to the corresponding humid gas flux by
+    including the water-vapor contribution. The corresponding normalized
+    liquid outlet flow is
     \begin{equation}
         \label{eq:71}
         \frac{\mathcal{V}_\text{L}}{\pi p_\mathrm{F}\ell_x\ell_y}
@@ -1059,7 +1065,6 @@ convergence study.
         - \frac{P_\text{G}^\text{w}}{P_\text{out} - P_\text{G}^\text{w}}
         N_h^{\mathrm{N},\star}\left(1\right),
     \end{equation}
-    respectively.
 
     \section{Numerical Experiments}
     \label{sec:numerical}
@@ -1073,18 +1078,22 @@ convergence study.
     using the parameters listed in Table~\ref{tbl:1}.
     Here $K_{yy}$ is the one-dimensional coefficient denoted $K$ in
     Section~\ref{sec:variational-form}.
+    These are baseline numerical-experiment values used for the mesh and
+    linearization diagnostics; the calibration in
+    Section~\ref{sec:parameter-identification} applies a fitted scale factor to
+    the pressure-specific baseline value of $K_{yy}$.
 
     \begin{table}
         \centering
-        \caption{Values of parameters used in the numerical experiments.}
+        \caption{Baseline parameter values used in the numerical experiments.}
         \begin{tabular}{c|c}
             Parameter & Value \\
             \hline
             $K_{yy}$ & 60.0175 \\
-            $\mathsf{P_w}$ & 0.3536 \\
-            $\mathsf{P_{atm}}$ & 0.0950 \\
+            $P_\text{in}$ & 0.3536 \\
+            $P_\text{atm}$ & 0.0950 \\
             $P_\text{G}^\text{w}$ & 0.0033 \\
-            $R$ & 0.0093 \\
+            $r/p_\mathrm{F}$ & 0.0093 \\
             $m$ & 0.59 \\
             $\lambda_{\text{G},b}$ & 0.25 \\
             $\varphi$ & 0.1 \\
@@ -1132,7 +1141,7 @@ convergence study.
     encode the measured porous-medium saturation and capillary response for the
     spacer material. The gas mobility is treated separately: physically
     meaningful VGM gas endpoint continuations tested here degraded the
-    convergence of gas and outlet observables in the one-dimensional flow-cell
+    convergence of gas and outlet observables in the one-dimensional channel
     computations. Thus \eqref{eq:73} is used as an empirical,
     endpoint-preserving gas closure, selected by outlet-flow profile fitting
     subject to monotonicity and convergence checks; the diagnostic comparison is
@@ -1191,6 +1200,7 @@ convergence study.
     Section S2.
 
     \section{Parameter Identification}
+    \label{sec:parameter-identification}
     With the outlet quantities supported by the convergence diagnostics, we now
     combine the numerical model with experimental data and an optimization
     algorithm to identify effective parameters in the model.
@@ -1226,17 +1236,21 @@ convergence study.
     Supplementary Section S2; for each candidate value we fit only $K$ and the
     membrane flow scale $\mathcal{Q}_\pi$ in \eqref{eq:81}.
 
-    The raw data file contains three replicate measurements at each of
-    $P_w=63.5$, $42$, and $21.75$~psig with $P_\mathrm{F}=147$~psig.
+    All model pressures are absolute; experimental gauge pressures reported in
+    psig were converted to absolute pressure by adding atmospheric pressure
+    before nondimensionalization. The raw data file contains three replicate
+    measurements at water inlet gauge pressures of $63.5$, $42$, and
+    $21.75$~psig with feed gauge pressure $P_\mathrm{F}=147$~psig.
     The calibration uses the average of each triplicate group, so the index
     $i=1,2,3$ below denotes an averaged operating condition rather than an
-    individual replicate. A fourth single measurement at $P_w=6$~psig is not
-    used in this calibration. Gas and water molar flow rates are computed from
-    recorded collection volumes and elapsed times at room temperature; the gas
-    conversion in the repository uses the ideal-gas molar density at 298~K and
-    atmospheric pressure, and the water conversion uses $18.02$~g/mol and a
-    density of $1$~g/mL. Gas flow rates are reported on a humid basis, and no
-    correction is applied for water evaporation.
+    individual replicate. A fourth single measurement at water inlet gauge
+    pressure $6$~psig is excluded because no triplicate replicate group was
+    available and it lies outside the three-condition calibration set. Gas and
+    water molar flow rates are computed from recorded collection volumes and
+    elapsed times at room temperature; the gas conversion uses the ideal-gas
+    molar density at 298~K and atmospheric pressure, and the water conversion
+    uses $18.02$~g/mol and a density of $1$~g/mL. Gas flow rates are treated as
+    total humid gas flows, and no correction is applied for water evaporation.
 
     In terms of dimensionless parameters, the unknowns
     $h$, $k_{yy}$, and $\pi$
@@ -1259,7 +1273,8 @@ convergence study.
         \frac{P_\text{out}}{P_\text{out} - P_\text{G}^\text{w}}
         N^\mathrm{N}\left(1\right)\left(K, i\right),
     \]
-    and
+    which is the modeled total humid gas outlet flow; without the prefactor,
+    $N^\mathrm{N}(1)$ is the dry nitrogen flux. The liquid output is
     \[
         Q_\mathrm{L}^\mathrm{mod}\left(K, i\right)
         \coloneqq
@@ -1302,7 +1317,7 @@ convergence study.
     This dimensional relative-error objective uses the maximum relative error
     rather than a least-squares residual so that no single operating condition
     dominates the calibration. The factor 10 is a user-selected weighting that
-    emphasizes matching the $\mathrm{N}_2$ outlet flow; the unweighted maximum
+    emphasizes matching the gas outlet flow; the unweighted maximum
     relative residuals are reported below so that the weighting is explicit.
 
     \begin{figure}[h]
@@ -1312,13 +1327,13 @@ convergence study.
             Experimental replicate measurements (gray open circles),
             triplicate means $\pm$ one sample standard deviation (black circles),
             and fitted-model outlet flow rates (open diamonds connected by a
-            dashed line). The top panel shows $\mathrm{N}_2$ outlet flow in
+            dashed line). The top panel shows total humid gas outlet flow in
             units of $10^{-4}$~mol/s, and the bottom panel shows water outlet
-            flow in mol/s, each as a function of the water inlet pressure
-            $P_w$. The fitted model uses the selected
+            flow in mol/s, each as a function of the water inlet gauge
+            pressure. The fitted model uses the selected
             $\lambda_{\text{G},b}=0.25$ rational gas mobility and the fitted
-            values in \eqref{eq:81}. The single $P_w=6$~psig measurement in
-            the raw data file is not used in this calibration.
+            values in \eqref{eq:81}. The single $6$~psig measurement in the
+            raw data file is excluded and is not plotted.
         }
         \label{fig:parameter-identification}
     \end{figure}
@@ -1332,6 +1347,10 @@ convergence study.
     At the experimental feed pressure $P_\mathrm{F}=147$~psig, these correspond
     to $K=48.1251$ and
     $\mathcal{Q}_\pi=2.0332\times 10^{-3}$~mol/s.
+    This $K$ value is not obtained from the baseline $K_{yy}=60.0175$ in
+    Table~\ref{tbl:1}; it is the fitted scale factor applied to the
+    pressure-specific baseline value $K_{yy}=62.7332$ for
+    $P_\mathrm{F}=147$~psig.
     The bounded scalar search used $K^\star\in[0.4,0.9]$ and
     $\mathcal{Q}_\pi^\star\in[0.7,1.5]$.
     The fitted $\mathcal{Q}_\pi^\star$ is near the lower end of this interval
@@ -1350,27 +1369,23 @@ convergence study.
     one-sided gas over-prediction.
     The corresponding signed water residuals are $-4.75\%$, $+4.75\%$, and
     $-4.59\%$.
-    At the same fitted point, changing only the gas-residual weight in
-    \eqref{eq:81} from 1 to 5 to 10 gives objective values
-    $0.113782346139$, $0.378788671159$, and $0.710046577434$,
-    respectively; no confidence interval is inferred from this fixed-fit
-    sensitivity.
     The simulated outlet gas flow rates decrease somewhat linearly with
-    increased water inlet pressure.
+    increased water inlet gauge pressure.
     The decrease is consistent with an increase in the permeate-side
     pressure, which causes less gas to go through
     the membrane via the term $\pi \left(p_\mathrm{F} - p_\text{G}\right)$.
     At low water inlet pressures, the simulated gas flow rates are nearly
-    independent of $P_w$.
+    independent of the water inlet gauge pressure.
 
     \section{Discussion and Conclusions}
-    This work connects a laboratory flow cell, a reduced porous-media model,
-    mixed finite-element simulation, and parameter identification in one
-    reviewer-facing workflow. The experiments supply outlet gas and water flow
-    rates for a liquid-swept membrane channel. The model represents membrane gas
-    injection, gas compressibility, partial miscibility through water vapor, and
-    an outlet condition that couples the phase fluxes. The calibrated two-parameter
-    fit reproduces the three averaged outlet responses with maximum relative
+    This work connects a laboratory experiment on a membrane-fed spacer channel,
+    a reduced porous-media model, mixed finite-element simulation, and parameter
+    identification in one reviewer-facing workflow. The experiments supply
+    outlet gas and water flow rates for permeate-side liquid flow in a
+    membrane-fed spacer channel. The model represents membrane gas injection,
+    gas compressibility, partial miscibility through water vapor, and an outlet
+    condition that couples the phase fluxes. The calibrated two-parameter fit
+    reproduces the three averaged outlet responses with maximum relative
     residuals of $6.63\%$ for gas and $4.75\%$ for water.
 
     The symmetry-based reduction is important because it preserves the
@@ -1378,7 +1393,7 @@ convergence study.
     practical. Under the stated uniqueness and regularity assumptions, the
     solution is independent of the transverse coordinate and the parameter fit
     depends on the through-channel conductance rather than on the transverse
-    permeability. This gives a clear route from a physical flow-cell design to a
+    permeability. This gives a clear route from a physical apparatus design to a
     one-dimensional computational problem without assuming one-dimensional flow
     at the outset.
 
@@ -1433,6 +1448,13 @@ convergence study.
 
     \textbf{Code availability:} [To be completed by the authors; identify the
     code archive, release, or repository associated with the submission.]
+
+    \textbf{Commercial products disclaimer:} Certain commercial equipment,
+    instruments, materials, or software are identified in this manuscript to
+    specify the experimental or computational procedure adequately. Such
+    identification does not imply recommendation or endorsement by the National
+    Institute of Standards and Technology, nor does it imply that the materials
+    or equipment identified are necessarily the best available for the purpose.
 
     \textbf{Use of artificial intelligence tools:} During preparation of this
     manuscript, the authors used OpenAI ChatGPT/GPT-5.5 Pro and OpenAI Codex

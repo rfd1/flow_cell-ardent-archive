@@ -469,13 +469,16 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
     that cutoff replaces the raw VGM law through much of the operating range
     rather than acting as a harmless endpoint regularization.
 
-    Table~\ref{tab:gas-profile} gives the rational-law profile. For each
-    $\lambda_{\text{G},b}$, $K$ and $\mathcal{Q}_\pi$ were refit using the main calibration objective; the
-    staged convergence gate used $N_0=8$, $d=1$, $\varphi=0.10$, and
+    Table~\ref{tab:gas-profile} gives the coarse staged rational-law screening
+    profile used only to select $\lambda_{\text{G},b}$. For each candidate,
+    $K$ and $\mathcal{Q}_\pi$ were refit using the main calibration objective;
+    the staged convergence gate used $N_0=8$, $d=1$, $\varphi=0.10$, and
     $r=3,\ldots,5$. The selected value is $\lambda_{\text{G},b}=0.25$, which
-    has the lowest objective among the passing candidates. The expanded
-    upper-edge candidates also pass the staged convergence gate, but their
-    objectives are higher than the selected value.
+    has the lowest objective among the passing candidates. After this selection,
+    the final calibration reported in the main text was recomputed on the
+    production setup, giving the refined fitted values and objective reported
+    there. The expanded upper-edge candidates also pass the staged convergence
+    gate, but their objectives are higher than the selected value.
 
     \begin{table}[h]
     \centering
@@ -496,7 +499,8 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
         \hline
     \end{tabular}
     \caption{
-        Rational gas-mobility profile for the relative-w10 outlet-flow fit.
+        Coarse staged rational gas-mobility profile for the relative-w10
+        outlet-flow fit used to select $\lambda_{\text{G},b}$.
         The gate requires monotone nonnegative mobility, key staged rates at
         least $0.9$ for $P$, $\Pi$, $N^\mathrm{N}$, $N^\mathrm{W}$, and
         $N^\mathrm{N}(0)$, saturation in $[0,1]$, and same-sign outlet flows.

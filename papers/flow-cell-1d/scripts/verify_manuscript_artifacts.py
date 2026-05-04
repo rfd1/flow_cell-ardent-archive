@@ -293,9 +293,12 @@ def _extract_parameter_table(tex: str) -> dict[str, tuple[float, str]]:
     labels = {
         r"$K_{yy}$": "K_yy",
         r"$\mathsf{P_w}$": "P_w",
+        r"$P_\text{in}$": "P_w",
         r"$\mathsf{P_{atm}}$": "P_atm",
+        r"$P_\text{atm}$": "P_atm",
         r"$P_\text{G}^\text{w}$": "P_gw",
         r"$R$": "R",
+        r"$r/p_\mathrm{F}$": "R",
         r"$m$": "m",
         r"$\lambda_{\text{G},b}$": "lambda_g_b",
         r"$\varphi$": "varphi",

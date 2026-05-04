@@ -26,6 +26,9 @@ from flowcell_1d.units import psig_to_Pa
 
 FIGURE_DIR = ensure_dir(FIGURE_ARTIFACTS_DIR / "flow-cell-1d")
 SIMULATION_DIR = ensure_dir(SIMULATION_ARTIFACTS_DIR / "flow-cell-1d" / "compare_to_flow_cell")
+CALIBRATION_PRESSURES_PSIG = (63.5, 42.0, 21.75)
+GAS_AXIS_LABEL = r"Total humid gas outlet flow ($10^{-4}$ mol s$^{-1}$)"
+PRESSURE_AXIS_LABEL = "Water inlet gauge pressure (psig)"
 
 
 def _calibration_groups(
@@ -36,11 +39,16 @@ def _calibration_groups(
     """Return the triplicate groups used by the fit and their mean/sd rows."""
     replicate_rows = []
     summary_rows = []
-    for group_index in range(3):
-        rows = slice(group_index * 3, (group_index + 1) * 3)
-        pressures = df["Pw (psig)"].iloc[rows].to_numpy(dtype=float)
-        gas = gas_flow_mol_s.iloc[rows].to_numpy(dtype=float)
-        water = water_flow_mol_s.iloc[rows].to_numpy(dtype=float)
+    for group_index, target_pressure in enumerate(CALIBRATION_PRESSURES_PSIG):
+        mask = np.isclose(df["Pw (psig)"].to_numpy(dtype=float), target_pressure)
+        pressures = df.loc[mask, "Pw (psig)"].to_numpy(dtype=float)
+        gas = gas_flow_mol_s.loc[mask].to_numpy(dtype=float)
+        water = water_flow_mol_s.loc[mask].to_numpy(dtype=float)
+        if len(pressures) != 3:
+            raise ValueError(
+                f"Expected three calibration replicates at {target_pressure:g} psig, "
+                f"found {len(pressures)}"
+            )
         for pressure, gas_value, water_value in zip(pressures, gas, water):
             replicate_rows.append(
                 {
@@ -136,8 +144,8 @@ def main(results_file: Path) -> None:
     )
     ax[1].plot(df_sim["Pw (psig)"], df_sim["Vl out mixed"], **model_style)
 
-    ax[1].set_xlabel("Water inlet pressure, $P_w$ (psig)")
-    ax[0].set_ylabel(r"$N_2$ outlet flow ($10^{-4}$ mol s$^{-1}$)")
+    ax[1].set_xlabel(PRESSURE_AXIS_LABEL)
+    ax[0].set_ylabel(GAS_AXIS_LABEL)
     ax[1].set_ylabel(r"Water outlet flow (mol s$^{-1}$)")
     for axis in ax:
         axis.grid(color="0.85", linewidth=0.6)

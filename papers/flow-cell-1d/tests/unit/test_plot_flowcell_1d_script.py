@@ -196,6 +196,29 @@ def test_build_manuscript_plots_rejects_incomplete_ladder(monkeypatch, tmp_path)
         module.build_manuscript_plots(ks=(1,), N=8, refinement_min=3, refinement_max=10)
 
 
+def test_parameter_identification_plot_uses_humid_gas_label_and_excludes_singleton() -> None:
+    module = _load_module(
+        "test_compare_legacy_1d_groups",
+        "experiments/compare_to_flow_cell/compare_legacy_1d.py",
+    )
+    df = pd.DataFrame(
+        {
+            "Pw (psig)": [6.0, 63.5, 63.5, 63.5, 42.0, 42.0, 42.0, 21.75, 21.75, 21.75],
+        }
+    )
+    gas = pd.Series(np.arange(len(df), dtype=float), index=df.index)
+    water = pd.Series(np.arange(len(df), dtype=float) + 100.0, index=df.index)
+
+    replicates, summary = module._calibration_groups(df, gas, water)
+
+    assert module.GAS_AXIS_LABEL.startswith("Total humid gas")
+    assert module.PRESSURE_AXIS_LABEL == "Water inlet gauge pressure (psig)"
+    assert len(replicates) == 9
+    assert len(summary) == 3
+    assert 6.0 not in set(replicates["Pw_psig"])
+    assert summary["Pw_psig"].tolist() == [63.5, 42.0, 21.75]
+
+
 def test_build_manuscript_plots_marks_precision_limited_series(monkeypatch, tmp_path) -> None:
     module = _load_module("test_plot_flowcell_1d_plateau", "scripts/plot_flowcell_1d.py")
     simulation_dir = tmp_path / "sim"

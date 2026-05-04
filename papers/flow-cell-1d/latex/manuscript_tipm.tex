@@ -24,8 +24,8 @@
 \newtheorem{corollary}{Corollary}
 
 \title{
-    A Reduced Mixed-Finite-Element Model for Two-Phase Flow in
-    Liquid-Swept Membrane Permeate Channels
+    Two-Phase Flow in a Liquid-Swept Membrane Flow Cell:
+    Reduction, Mixed Finite Elements, and Calibration
 }
 \author{
     Robert DeJaco\textsuperscript{1},
@@ -36,7 +36,7 @@
     \textsuperscript{1}Ardent Process Technologies, New Castle, DE \\
     \textsuperscript{2}National Institute of Standards and Technology, \\
     Gaithersburg, MD \\
-    Corresponding author email: \texttt{[to be supplied]} \\
+    Corresponding author email: \texttt{rdejaco@ardenttechnologies.com} \\
     ORCID iDs: \texttt{[to be supplied by authors]}
 }
 \date{}
@@ -45,29 +45,30 @@
     \maketitle 
 
     \begin{abstract}
-    Liquid sweep on the permeate side of spiral-wound gas-separation membranes
-    can improve separation performance, but it also creates partially miscible
-    gas-liquid flow through fibrous porous media. As gas permeates through the
-    membrane, gas fraction increases from a liquid-only inlet and gas
-    compressibility makes the flow difficult to quantify. We combine
-    experiments, mathematical modeling, and mixed finite-element simulation to
-    build a quantitative reduced model for a spacer-filled flow cell. A
-    two-dimensional model and reflection argument show that, under uniqueness
-    and regularity assumptions, the problem reduces to one spatial dimension.
-    The reduced problem is solved with an expanded mixed finite-element
-    formulation that directly approximates pressure, a Kirchhoff-transformed
-    water potential, and phase flow rates while enforcing the nonlinear outlet
-    condition through an auxiliary trace variable. The discrete system is cast
-    as a generalized saddle-point problem with a state-dependent coupling,
-    yielding a practical nonsingularity certificate for Newton linearizations.
-    Mesh-refinement studies in an experimentally relevant parameter regime show
-    stable low-order self-convergence despite nonlinearities and near-degeneracy
-    at the pure-liquid boundary. Experimental flow-cell data are then used to
-    calibrate an effective spacer conductance and membrane flow scale by
-    minimizing a dimensional relative-error objective. The calibrated model
-    reproduces the three averaged experimental conditions with single-digit
-    relative errors, supporting its use for simulating liquid-swept membrane
-    operation and extracting transport parameters from laboratory experiments.
+    Liquid sweeps on the permeate side of gas-separation membranes can improve
+    module performance, but they create partially miscible gas-liquid flow in a
+    spacer-filled porous channel. Gas enters through the membrane, the gas
+    fraction increases downstream, and gas compressibility couples local flow
+    rates to pressure. We develop a quantitative flow-cell model that connects
+    these effects to outlet gas and water measurements. The formulation begins
+    with a two-dimensional porous-medium model and uses reflection symmetry to
+    reduce it to one dimension when the solution is unique and sufficiently
+    regular. The reduced problem is solved with an expanded mixed finite-element
+    method that approximates pressure, a Kirchhoff-transformed water potential,
+    and phase flow rates directly, while enforcing the nonlinear outlet
+    condition with an auxiliary trace variable. The resulting discrete system is
+    written as a nonlinear saddle-point problem with a state-dependent coupling,
+    giving a practical singular-value check for Newton linearizations. In the
+    calibration regime, outlet-relevant variables show stable low-order
+    self-convergence, while derivative diagnostics not used in the fit are less
+    robust. Fitting an effective channel conductance and membrane flow scale to
+    three averaged operating conditions gives $K=48.1251$ and
+    $\mathcal{Q}_\pi=2.0332\times10^{-3}$~mol/s at the experimental feed
+    pressure, with maximum relative residuals
+    of $6.63\%$ for gas and $4.75\%$ for water. These results demonstrate
+    calibrated reproduction of measured outlet responses, not independent
+    validation, and provide a basis for parameter identification in
+    liquid-swept membrane experiments.
     \end{abstract}
 
     \noindent\textbf{Keywords:} two-phase flow; porous media; membrane gas
@@ -83,95 +84,72 @@
 
 
     \section{Introduction}
-    Gas mixtures can be separated with
-    high-throughput and purity by using
-    a nonporous membrane that provides
-    a high diffusive flux for one portion of the mixture
-    and a low diffusive flux for the other portion~\citep{Bernardo2009MembraneGasSeparationReview}.
-    In recent years, adding liquid water to membranes
-    has been identified as a promising approach to
-    improve performance~\citep{Lopez2026WaterMembrane,Loprete2021HumidifyingFTM,Majumdar2022HumidificationSelectivePermeation}.
-    In large-scale operation, such as within
-    a spiral-wound membrane module~\citep{DaConceicao2023GasSeparationMembraneModuleModeling}, this requires
-    two-phase flow through a channel filled with a fibrous-porous spacer.
+    Gas mixtures can be separated at high throughput and purity with
+    nonporous membranes that preferentially transport one component of a
+    mixture~\citep{Bernardo2009MembraneGasSeparationReview}. Recent work has
+    identified liquid water on the permeate side as a promising route for
+    improving membrane performance~\citep{Lopez2026WaterMembrane,Loprete2021HumidifyingFTM,Majumdar2022HumidificationSelectivePermeation}.
+    In spiral-wound modules~\citep{DaConceicao2023GasSeparationMembraneModuleModeling},
+    this operating mode requires gas and liquid to share a spacer-filled
+    permeate channel. The resulting flow is a porous-media problem with gas
+    compressibility, membrane injection, phase exchange through water vapor, and
+    outlet quantities that are measured only after the phases leave the cell.
 
-    The goal of this work is to 
-    develop and calibrate
-    a quantitative description of two-phase flow
-    through porous media in the permeate
-    channel of such a device.
-    We do this with a tightly-coupled
-    approach involving modeling, mixed finite-element
-    simulations, and experiments.
-    First, we present an experimental design
-    to characterize the essential elements of such
-    flows and an accompanying mathematical
-    model of the system in two dimensions.
-    As compared to other models
-    for two-phase flow in pressure-saturation form,
-    the model developed here accounts for the change in density
-    of the gas-phase due to changes in pressure,
-    has a source term that is coupled
-    to the solution inside the domain,
-    and is partially miscible (e.g., water
-    is present in both phases but not nitrogen).
-    We then transform the system and use a reflection argument to
-    show that, if the solution is unique
-    and the relevant transverse derivatives
-    and fluxes are continuous,
-    the problem reduces to a
-    one-dimensional flow.
-    We then utilize an expanded-mixed finite
-    element discretization of the reduced problem.
-    We recast the resulting perturbed nonlinear saddle-point
-    problem in a form that exposes a state-dependent bilinear coupling
-    and state finite-dimensional solvability criteria for the frozen
-    and Newton linearizations used in the computations.
-    To assess the accuracy
-    of the discrete approximations, we perform
-    a mesh-refinement analysis and observe stable low-order
-    self-convergence.
-    We then use the experiments
-    to fit an effective spacer conductance
-    and gas-transfer scale for the membrane.
-    Simulations performed with the fitted
-    parameter values show good agreement
-    with the averaged experimental data, supporting
-    comparison and calibration of this two-phase flow model.
-    We conclude with a discussion of the implications of this work
-    and future directions.
+    This paper develops and calibrates a quantitative model for that setting.
+    The central idea is to keep the physical flow cell in the model long enough
+    to expose its geometry and boundary conditions, and then reduce the
+    computational problem only after the symmetry assumptions are explicit.
+    We first formulate a two-dimensional pressure-saturation model for a
+    liquid-swept membrane flow cell. Compared with standard incompressible
+    two-phase flow models, the formulation includes gas-density changes with
+    pressure, a membrane source term coupled to the gas pressure in the domain,
+    and partial miscibility in which water is present in both phases while
+    nitrogen is not.
+
+    The next steps connect the model to computation and experiment. A
+    reflection argument shows that, under uniqueness and regularity
+    assumptions, the two-dimensional problem reduces to a one-dimensional
+    channel problem independent of the transverse permeability. We then solve
+    the reduced system with an expanded mixed finite-element formulation so that
+    pressure, a Kirchhoff-transformed water potential, and the phase flow rates
+    are all primary discrete variables. The nonlinear outlet condition is
+    represented with an auxiliary trace variable, leading to a perturbed
+    saddle-point system whose Newton linearization can be checked directly by
+    assembled singular values. Finally, we compare simulated outlet gas and
+    water flow rates with averaged flow-cell measurements to identify an
+    effective spacer conductance and membrane flow scale. The comparison is a
+    calibration against the available operating conditions rather than a
+    held-out validation experiment.
 
     \section{Flow Cell Design and Mathematical Model}
     \label{sec:model}
+    The experiments provide the outlet gas and water flow rates used later for
+    calibration. This section describes the flow-cell geometry and then states
+    the two-dimensional porous-medium model from which the reduced numerical
+    problem is derived.
 
     \begin{figure}[h]
         \centering
         \includegraphics[width=0.5\textwidth]{flow-cell-sketch.png}
         \caption{
             Sketch of the flow cell used in the experiments.
-            The spacer (purple) sits in the recession
-            of the bottom plate,
-            while the membrane 
-            possesses an active region (yellow)
-            through which gas permeates and
-            an impermeable region (blue) through.
+            The spacer, shown by the recessed central channel, sits between the
+            bottom plate and the membrane. Gas permeates through the active
+            membrane region, while the coated membrane region is impermeable;
+            water enters upstream and the two phases leave through the outlet.
         }
         \label{fig:flow-cell}
     \end{figure}
-    To develop a quantitative understanding of two-phase flow
-    through a permeate channel
-    filled with a fibrous-porous spacer below
-    a gas-separation membrane.
-    We designed the apparatus depicte
-    in Figure~\ref{fig:flow-cell}
-    to compare experimental
-    measurements to numerical simulations.
-    Experimentally, the bottom and top plate are both made with aluminum.
-    The bottom plate has a recession of 
+    The apparatus depicted in Fig.~\ref{fig:flow-cell}
+    was designed to isolate two-phase flow through a permeate channel
+    filled with a fibrous-porous spacer below a gas-separation membrane.
+    It provides a controlled setting in which experimental measurements can be
+    compared with numerical simulations.
+    The bottom and top plates are both made of aluminum.
+    The bottom plate has a recess of
     depth $h$ equal to
     the thickness of the spacer,
-    and possesses ports allowing for inlet of water,
-    exit of water, and a pressure gauge.
+    with ports for water inlet, water outlet, and a pressure gauge.
     The top plate contains a groove for placement of an O-ring,
     ports for pressure measurement and introduction
     of $\mathrm{N}_2$ gas, and holes on its bottom
@@ -187,9 +165,9 @@
     To make a portion of the membrane impermeable,
     polyurethane (Varathane Clear Satin Oil-Based, Home Depot)
     is subsequently painted on top.
-    After placing the top portion of the cell on the 
-    membrane layer, the bolts are tightened to ensure
-    a seal of each compartment on top and bottom of the membrane.
+    After the top portion of the cell is placed on the
+    membrane layer, the bolts are tightened to seal the compartments above and
+    below the membrane.
 
     We model the flow of gas and liquid through the recession with
     domain $\widetilde{\Omega} = \left[0, \ell_x\right]\times \left[0, \ell_y\right]$,
@@ -204,7 +182,7 @@
     aligned with the coordinate axes, so that $\mat{k}$ is
     taken diagonal.
 
-    The velocity of the gas and liquid
+    The velocities of the gas and liquid
     are expressed in terms of the gas pressure,
     $p_\text{G} = p_\text{G}\left(x, y\right)$,
     and the effective liquid saturation,
@@ -369,7 +347,7 @@
     traces of the phase fluxes.
 
     The experimental quantities that can be measured
-    are the outlet flow-rates of gas and liquid.
+    are the outlet flow rates of gas and liquid.
     Using the mathematical model above,
     these quantities can be expressed as
     \begin{equation}
@@ -390,8 +368,10 @@
     % DIMENSIONLESS MODEL
     \section{Scaling and Simplification}
     \label{sec:scaling}
-    In this section, we transform the mathematical model
-    and present a useful simplification of the problem.
+    The dimensional model retains the full two-dimensional flow-cell geometry.
+    For repeated numerical solves and parameter identification, the next step is
+    to expose the nondimensional groups and then use the transverse symmetry of
+    the cell to reduce the problem.
     We define the dimensionless domain
     $\Omega = \left(0, \beta\right)\times \left(0, 1\right)$,
     where $\beta = \ell_x/\ell_y$ is the aspect ratio,
@@ -665,7 +645,7 @@
     are introduced to facilitate nonlinear solution as a part
     of the mixed expanded finite element method discussed below.
     Using $P\left(1\right)=P_\text{out}$, the corresponding dimensionless
-    outlet flow-rates, obtained by normalizing
+    outlet flow rates, obtained by normalizing
     $\mathcal{V}_\text{G}$ and $\mathcal{V}_\text{L}$ by
     $\pi p_\mathrm{F}\ell_x\ell_y$, can be expressed
     in terms of $N_y^\mathrm{N}$ and $N_y^\mathrm{W}$ as
@@ -684,7 +664,10 @@
 
 \section{Expanded Mixed Finite Element Method}
     \label{sec:variational-form}
-    We now rewrite the one-dimensional problem
+    The outlet flow rates used for calibration depend directly on the phase
+    fluxes. We therefore use a mixed formulation in which those fluxes are
+    primary unknowns rather than post-processed gradients. We rewrite the
+    one-dimensional problem
     \eqref{eqs:33}--\eqref{eqs:34} with~\eqref{eq:22} and~\eqref{eqs:23}
     in mixed-expanded form~\citep{chen1998expanded,chen1998expandedII,BoffiBrezziFortin2013}.
     For ease in notation, we drop the subscript $y$;
@@ -1061,7 +1044,7 @@ convergence study.
             N_h^{\mathrm{N},\star}, N_h^{\mathrm{W},\star}
         \right),
     \]
-    the normalized outlet flow-rates follow from~\eqref{eq:35}:
+    the normalized outlet flow rates follow from~\eqref{eq:35}:
     \begin{equation}
         \label{eq:70}
         \frac{\mathcal{V}_\text{G}}{\pi p_\mathrm{F}\ell_x\ell_y}
@@ -1080,12 +1063,13 @@ convergence study.
 
     \section{Numerical Experiments}
     \label{sec:numerical}
-    A variety of numerical experiments
-    were performed to assess the accuracy
-    and convergence of the mixed finite element method
-    described above.
-    The numerical experiments were performed
-    using the parameters depicted in the table below.
+    Before using the reduced model for calibration, we check whether the
+    quantities that enter the outlet-flow objective behave consistently under
+    mesh refinement. The numerical experiments below therefore focus on
+    adjacent-level self-convergence, outlet-flux diagnostics, and the assembled
+    Newton linearizations used in the solves.
+    The computations were performed
+    using the parameters listed in Table~\ref{tbl:1}.
     Here $K_{yy}$ is the one-dimensional coefficient denoted $K$ in
     Section~\ref{sec:variational-form}.
 
@@ -1188,10 +1172,8 @@ convergence study.
         }.
     \]
 
-    To assess the accuracy of the numerical solution,
-    we performed a mesh-refinement analysis
-    and investigated the dependence of the numerical solution
-    on the amount of mesh refinement.
+    To assess mesh sensitivity of the numerical solution,
+    we performed a mesh-refinement analysis.
     The refinement ladders were chosen by varying the base mesh count $N_0$
     and the lower and upper refinement levels so that all quantities retain a
     reportable slope estimate.
@@ -1200,8 +1182,8 @@ convergence study.
     and $(8,0,\ldots,5)$ for $d=4$.
     Each mesh was generated with the standard refinement; i.e.,
     by bisecting each line segment in half.
-    The values of parameters chosen for the
-    numerical experiments are depicted in Table~\ref{tbl:1}.
+    The parameter values for the
+    numerical experiments are listed in Table~\ref{tbl:1}.
     % The first quantities we investigated were
     % \[
     %     \|S_r - S_8\|_{L^2\left(\Omega\right)},
@@ -1250,13 +1232,13 @@ convergence study.
         \centering
         \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=1-all-lambda-g-b=0.25.png}
         \caption{
-            Estimated adjacent-level $L^2$ difference as a function of number of standard refinements
-            for finite element degree $d=1$.
-            Slope annotations give the least-squares rate estimate; for
-            $d=1$ and $d=2$ the annotations also show $R^2$ except for
-            $\left(N^\mathrm{W}\right)^\prime$.
-            Note that the number of vertexes of line segments doubles
-            each refinement.
+            Adjacent-level $L^2$ differences for pressure variables, flux
+            variables, and flux derivatives as a function of standard
+            refinements for finite element degree $d=1$ and
+            $\lambda_{\text{G},b}=0.25$. Slope annotations give the
+            least-squares rate estimate; for $d=1$ and $d=2$ the annotations
+            also show $R^2$ except for $\left(N^\mathrm{W}\right)^\prime$.
+            The number of vertices doubles with each refinement.
         }
         \label{fig:d1}
     \end{figure}
@@ -1265,7 +1247,8 @@ convergence study.
         \centering
         \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=2-all-rmin=1-rmax=8-lambda-g-b=0.25.png}
         \caption{
-            As Figure~\ref{fig:d1} for finite element degree $d=2$.
+            Adjacent-level self-convergence diagnostic from
+            Fig.~\ref{fig:d1} for finite element degree $d=2$.
         }
         \label{fig:d2}
     \end{figure}
@@ -1275,7 +1258,8 @@ convergence study.
         \centering
         \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=3-all-N=2-rmin=2-rmax=8-lambda-g-b=0.25.png}
         \caption{
-            As Figure~\ref{fig:d1} for finite element degree $d=3$.
+            Adjacent-level self-convergence diagnostic from
+            Fig.~\ref{fig:d1} for finite element degree $d=3$.
         }
         \label{fig:d3}
     \end{figure}
@@ -1285,7 +1269,8 @@ convergence study.
         \centering
         \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=4-all-rmin=0-rmax=5-lambda-g-b=0.25.png}
         \caption{
-            As Figure~\ref{fig:d1} for finite element degree $d=4$.
+            Adjacent-level self-convergence diagnostic from
+            Fig.~\ref{fig:d1} for finite element degree $d=4$.
         }
         \label{fig:d4}
     \end{figure}
@@ -1380,7 +1365,7 @@ convergence study.
         \left|\left(N^\mathrm{W}\right)^{k}\left(1\right) - N_h^{\mathrm{W},k}\left(1\right)\right|
         = O\left(h^d\right).
     \end{equation}
-    These endpoint quantities determine the outlet flow-rates through
+    These endpoint quantities determine the outlet flow rates through
     \eqref{eq:70}--\eqref{eq:71}.
     Consequently, once the linearized discrete solve is stable on a given Newton step,
     the natural target rate for the primary variables and outlet traces is $O\left(h^d\right)$.
@@ -1390,7 +1375,7 @@ convergence study.
     the estimated rate at which $E_2$
     goes to zero, $s$, should be comparable to $d$.
 
-    Figure~\ref{fig:d1} shows a stable first-order regime for $d=1$ under the
+    Fig.~\ref{fig:d1} shows a stable first-order regime for $d=1$ under the
     rational gas mobility with $\lambda_{\text{G},b}=0.25$.
     The reported slopes are approximately $1.00$ for $P$ and $\Pi$, $0.99$
     for $V_\Pi$, and $1.00$ for $\left(N^\mathrm{N}\right)^\prime$.
@@ -1426,13 +1411,16 @@ convergence study.
     recorded fit-quality diagnostics rather than as clean asymptotic-rate
     measurements.
 
-    Overall, the adjacent-level plots show stable first-order behavior for
-    $d=1$, credible low-order decay for $d=2$, and transition behavior for
-    $d=3$ and $d=4$.
-    The rational law used here is physically monotone and nonnegative, and it
-    yields defensible pressure, mobility, and outlet-flow convergence signals;
-    the liquid-gradient difference remains a nonconvergent diagnostic in this
-    adjacent-level study.
+    Overall, the outlet-relevant variables show stable low-order
+    self-convergence in the calibration regime. Derivative diagnostics not used
+    directly in the parameter fit are less robust and are reported separately.
+    The nonconvergent liquid-gradient difference therefore limits derivative
+    interpretation, but it does not by itself invalidate the outlet-flow
+    calibration, whose objective depends on the outlet values of
+    $N^\mathrm{N}$ and $N^\mathrm{W}$ through
+    \eqref{eq:70}--\eqref{eq:71}. The rational law used here is monotone and
+    nonnegative, and it yields defensible pressure, mobility, and outlet-flow
+    convergence signals in the reported regime.
 
     To characterize the empirical conditioning of the Newton linearization
     across the convergence study, we recorded
@@ -1493,7 +1481,7 @@ convergence study.
         iterate ($\sigma_{\min}^\star$) characterizes the conditioning of the
         linearization at the solution.
         All 25 configurations exhibit $\sigma_{\min}^\star > 0$, empirically
-        verifying the finite-dimensional nonsingularity condition of
+        supporting the finite-dimensional nonsingularity condition of
         Theorem~\ref{thm:discrete-newton-linearization} for the assembled matrices
         and floating-point threshold examined.
     }
@@ -1511,7 +1499,7 @@ convergence study.
     has median $1.00$ and minimum $0.622$ across the 25 configurations.
     The smallest ratio occurs on the coarsest $d=1$ solve, while every recorded
     iterate remains above the floating-point threshold used in the computation.
-    Together these observations empirically verify the finite-dimensional
+    Together these observations empirically support the finite-dimensional
     nonsingularity condition of Theorem~\ref{thm:discrete-newton-linearization}
     at every recorded Newton iterate of every solve in the convergence study,
     relative to the stated floating-point threshold, with
@@ -1522,8 +1510,10 @@ convergence study.
         \centering
         \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=1-unstructured-lambda-g-b=0.25-velocity-bottom.png}
         \caption{
-            Nitrogen flux at $Y=0$ as a function of number of standard refinements
-            for finite element degree $d=1$.
+            Inlet nitrogen-flux diagnostic $N_h^\mathrm{N}(0)$ for finite
+            element degree $d=1$. Decay toward zero indicates recovery of the
+            physical no-nitrogen-inlet condition despite weak enforcement of
+            the transformed inlet constraints.
         }
         \label{fig:d1-velocity}
     \end{figure}
@@ -1532,7 +1522,8 @@ convergence study.
         \centering
         \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=2-unstructured-rmin=1-rmax=8-lambda-g-b=0.25-velocity-bottom.png}
         \caption{
-            As Figure~\ref{fig:d1-velocity} for finite element degree $d=2$.
+            Inlet nitrogen-flux diagnostic from
+            Fig.~\ref{fig:d1-velocity} for finite element degree $d=2$.
         }
         \label{fig:d2-velocity}
     \end{figure}
@@ -1541,7 +1532,8 @@ convergence study.
         \centering
         \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=3-unstructured-N=2-rmin=2-rmax=8-lambda-g-b=0.25-velocity-bottom.png}
         \caption{
-            As Figure~\ref{fig:d1-velocity} for finite element degree $d=3$.
+            Inlet nitrogen-flux diagnostic from
+            Fig.~\ref{fig:d1-velocity} for finite element degree $d=3$.
         }
         \label{fig:d3-velocity}
     \end{figure}
@@ -1550,7 +1542,8 @@ convergence study.
         \centering
         \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=4-unstructured-rmin=0-rmax=5-lambda-g-b=0.25-velocity-bottom.png}
         \caption{
-            As Figure~\ref{fig:d1-velocity} for finite element degree $d=4$.
+            Inlet nitrogen-flux diagnostic from
+            Fig.~\ref{fig:d1-velocity} for finite element degree $d=4$.
         }
         \label{fig:d4-velocity}
     \end{figure}
@@ -1571,21 +1564,18 @@ convergence study.
     To investigate this, we also examined
     how $N^\mathrm{N}\left(0\right)$ changes with
     increasing refinement in
-    Figure~\ref{fig:d1-velocity} for $d=1$.
+    Fig.~\ref{fig:d1-velocity} for $d=1$.
     The figure illustrates that $N_h^\mathrm{N}\left(0\right)$ decays at an
     observed rate of about $0.93$ for $d=1$, and
-    Figure~\ref{fig:d2-velocity} gives an observed rate about $1.92$ for $d=2$.
-    Figures~\ref{fig:d3-velocity} and~\ref{fig:d4-velocity} report the
+    Fig.~\ref{fig:d2-velocity} gives an observed rate about $1.92$ for $d=2$.
+    Figs.~\ref{fig:d3-velocity} and~\ref{fig:d4-velocity} report the
     corresponding high-degree slope estimates together with the diagnostics
     described above.
 
     \section{Parameter Identification}
-    Having observed numerical errors tending
-    to zero at reasonable rates,
-    we now use the numerical method
-    in combination with experimental data
-    and an optimization algorithm
-    to identify parameters in the model.
+    The convergence study supports the outlet quantities used in the fit, so
+    we now combine the numerical model with experimental data and an
+    optimization algorithm to identify effective parameters in the model.
     Parameter identification is particularly important
     for models describing two-phase flow
     through porous media,
@@ -1595,7 +1585,7 @@ convergence study.
     orders of magnitude.
 
     The dimensional unknowns are $h$,
-    the thickness of the channel;
+    the channel thickness;
     $k_{yy}$, the $yy$-component of the permeability tensor;
     and $\pi$, the permeance of $\mathrm{N}_2$ through the membrane.
     The thickness $h$ is not known exactly
@@ -1703,44 +1693,114 @@ convergence study.
         \centering
         \includegraphics{parameter-identification-results-rational-relative-w10-final.png}
         \caption{
-            Experimental (open blue circles)
-            and simulated (orange diamonds connected
-            with dashed lines) outlet flow-rates
-            in moles per second for gas (top)
-            and water (bottom) as a function
-            of pressure drop.
+            Experimental replicate measurements (gray open circles),
+            triplicate means $\pm$ one sample standard deviation (black circles),
+            and fitted-model outlet flow rates (open diamonds connected by a
+            dashed line). The top panel shows $\mathrm{N}_2$ outlet flow in
+            units of $10^{-4}$~mol/s, and the bottom panel shows water outlet
+            flow in mol/s, each as a function of the water inlet pressure
+            $P_w$. The fitted model uses the selected
+            $\lambda_{\text{G},b}=0.25$ rational gas mobility and the fitted
+            values in \eqref{eq:81}. The single $P_w=6$~psig measurement in
+            the raw data file is not used in this calibration.
         }
         \label{fig:parameter-identification}
     \end{figure}
 
-    The experimental outlet flowrates are compared to the simulated
-    outlet flow rates at the fitted point $\left(K, \mathcal{Q}_0\right)$
-    in Figure~\ref{fig:parameter-identification}.
-    Relative to the baseline parameter values in Table~\ref{tbl:1}, the fitted
-    scale factors at the selected $\lambda_{\text{G},b}=0.25$ are
-    $K^\star=0.767916693882$ and $\mathcal{Q}_0^\star=0.713415360447$,
-    giving $K=46.0884$ and
-    $\mathcal{Q}_0=1.9434\times 10^{-3}$~mol/s.
-    The fitted $\mathcal{Q}_0^\star$ is close to the lower end of the bounded search
-    interval, so this calibration should be interpreted as a bounded-search
-    fitted point rather than as evidence of an interior optimum.
+    The experimental outlet flow rates are compared to the simulated
+    outlet flow rates at the fitted point $\left(K, \mathcal{Q}_\pi\right)$
+    in Fig.~\ref{fig:parameter-identification}.
+    The fitted scale factors at the selected $\lambda_{\text{G},b}=0.25$ are
+    $K^\star=0.767138834278$ and
+    $\mathcal{Q}_\pi^\star=0.714073844015$.
+    At the experimental feed pressure $P_\mathrm{F}=147$~psig, these correspond
+    to $K=48.1251$ and
+    $\mathcal{Q}_\pi=2.0332\times 10^{-3}$~mol/s.
+    The bounded scalar search used $K^\star\in[0.4,0.9]$ and
+    $\mathcal{Q}_\pi^\star\in[0.7,1.5]$.
+    The fitted $\mathcal{Q}_\pi^\star$ is near the lower end of this interval
+    but is not bound-active. A check with the lower bound widened to 0.6 gave
+    $K^\star=0.767136268062$,
+    $\mathcal{Q}_\pi^\star=0.714073856419$, and objective value
+    $0.710050011598$, so the fitted point did not move toward the widened
+    lower bound.
     At this point, the gas term in \eqref{eq:81} is
-    $0.066915356420$, the water term is $0.047451873366$, and the weighted
-    objective value is $0.716605437568$.
-    Thus, the maximum relative mismatch is about $6.69\%$ for gas and
+    $0.066251581255$, the water term is $0.047530764884$, and the weighted
+    objective value is $0.710046577434$.
+    Thus, the maximum relative mismatch is about $6.63\%$ for gas and
     $4.75\%$ for water across the three averaged experiments.
-    The signed gas residuals are $-6.69\%$, $+6.69\%$, and $+1.01\%$
-    as the pressure drop decreases, so the fitted model does not show a
+    The signed gas residuals are $-6.63\%$, $+6.63\%$, and $+1.61\%$
+    as the water inlet pressure decreases, so the fitted model does not show a
     one-sided gas over-prediction.
-    The corresponding signed water residuals are $-4.74\%$, $+4.75\%$, and
-    $-4.35\%$.
-    The simulated outlet gas flow-rates decrease somewhat linearly with
-    increased pressure drop.
-    The decrease is likely due to an increase in the permeate-side
+    The corresponding signed water residuals are $-4.75\%$, $+4.75\%$, and
+    $-4.59\%$.
+    At the same fitted point, changing only the gas-residual weight in
+    \eqref{eq:81} from 1 to 5 to 10 gives objective values
+    $0.113782346139$, $0.378788671159$, and $0.710046577434$,
+    respectively; no confidence interval is inferred from this fixed-fit
+    sensitivity.
+    The simulated outlet gas flow rates decrease somewhat linearly with
+    increased water inlet pressure.
+    The decrease is consistent with an increase in the permeate-side
     pressure, which causes less gas to go through
     the membrane via the term $\pi \left(p_\mathrm{F} - p_\text{G}\right)$.
-    At low pressure drops, the simulated gas flow-rates are nearly independent
-    of pressure drop.
+    At low water inlet pressures, the simulated gas flow rates are nearly
+    independent of $P_w$.
+
+    \section{Discussion and Conclusions}
+    This work connects a laboratory flow cell, a reduced porous-media model,
+    mixed finite-element simulation, and parameter identification in one
+    reviewer-facing workflow. The experiments supply outlet gas and water flow
+    rates for a liquid-swept membrane channel. The model represents membrane gas
+    injection, gas compressibility, partial miscibility through water vapor, and
+    an outlet condition that couples the phase fluxes. The calibrated two-parameter
+    fit reproduces the three averaged outlet responses with maximum relative
+    residuals of $6.63\%$ for gas and $4.75\%$ for water.
+
+    The symmetry-based reduction is important because it preserves the
+    two-dimensional origin of the model while making repeated calibration solves
+    practical. Under the stated uniqueness and regularity assumptions, the
+    solution is independent of the transverse coordinate and the parameter fit
+    depends on the through-channel conductance rather than on the transverse
+    permeability. This gives a clear route from a physical flow-cell design to a
+    one-dimensional computational problem without assuming one-dimensional flow
+    at the outset.
+
+    The expanded mixed finite-element formulation contributes two practical
+    features. First, the phase flow rates that determine the measured outlet
+    quantities are primary unknowns. Second, the nonlinear outlet relation is
+    enforced through a trace variable, which exposes the discrete system as a
+    state-dependent saddle-point problem. The assembled singular-value
+    diagnostics support nonsingularity of the Newton linearizations encountered
+    in the reported convergence regime, and the outlet-relevant variables show
+    stable low-order self-convergence.
+
+    The fitted parameters should be interpreted as effective transport
+    parameters for this apparatus and data set. The fitted $K$ combines spacer
+    permeability, channel thickness, membrane permeance, and operating scales,
+    so it is not an independent measurement of spacer permeability alone. The
+    fitted membrane flow scale $\mathcal{Q}_\pi$ converts dimensionless outlet
+    predictions to molar flow rates. The fitted scale lies near the lower end
+    of the original bounded search interval, although a widened lower-bound
+    check did not move the optimum toward the boundary. Thus the fit identifies
+    a calibrated point for this bounded objective, not a statistically
+    quantified confidence region.
+
+    Several limitations remain. The reduction relies on uniqueness, regularity,
+    diagonal permeability, and transverse symmetry; full two- or three-dimensional
+    modeling will be needed when spacer geometry, compression, wetting, or inlet
+    conditions break that symmetry. The gas mobility is an empirical monotone
+    closure selected for this one-dimensional calibration regime. Only three
+    averaged operating conditions are used in the objective, and no independent
+    validation set is included here. If the compressed channel thickness is
+    uncertain, effective permeability-thickness identifiability remains limited.
+
+    Future work should therefore include independent validation experiments,
+    broader pressure and flow-rate regimes, direct measurements of spacer
+    compression and channel thickness during operation, and uncertainty
+    quantification for the fitted parameters. The same framework can also be
+    extended to full two- and three-dimensional simulations when transverse
+    symmetry no longer holds.
 
 
     \section*{Statements and Declarations}
@@ -1797,7 +1857,7 @@ convergence study.
     rather than acting as a harmless endpoint regularization.
 
     Table~\ref{tab:gas-profile} gives the rational-law profile. For each
-    $\lambda_{\text{G},b}$, $K$ and $\mathcal{Q}_0$ were refit using \eqref{eq:81}; the
+    $\lambda_{\text{G},b}$, $K$ and $\mathcal{Q}_\pi$ were refit using \eqref{eq:81}; the
     staged convergence gate used $N_0=8$, $d=1$, $\varphi=0.10$, and
     $r=3,\ldots,5$. The selected value is $\lambda_{\text{G},b}=0.25$, which
     has the lowest objective among the passing candidates. The expanded
@@ -1809,7 +1869,7 @@ convergence study.
     \scriptsize
     \begin{tabular}{rrrrrrc}
         \hline
-        $\lambda_{\text{G},b}$ & $K^\star$ & $\mathcal{Q}_0^\star$ &
+        $\lambda_{\text{G},b}$ & $K^\star$ & $\mathcal{Q}_\pi^\star$ &
         gas term & water term & objective & gate \\
         \hline
         -0.5 & 0.8721 & 0.7166 & 0.0652 & 0.2231 & 0.8753 & fail \\

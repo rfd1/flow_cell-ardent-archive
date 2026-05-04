@@ -54,6 +54,10 @@ did not stash, force, or revert that unrelated file.
 - Result: success.
 - Output PDF:
   `papers/flow-cell-1d/artifacts/papers/manuscript_tipm.pdf`
+- Post-merge refresh on `main`: after Agents 2--4 were merged, the submission
+  source was refreshed from the stabilized `flow-cell-1D.tex`, the submission
+  wrapper was reapplied, and the PDF was rebuilt successfully on May 4, 2026.
+  The refreshed abstract is 221 words.
 - Final log scan found no unresolved citations, no unresolved references, and
   no fatal LaTeX errors.
 - Remaining log warnings are float-placement changes (`h`/`!h` to `ht`) and

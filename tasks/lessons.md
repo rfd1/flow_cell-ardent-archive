@@ -24,3 +24,4 @@
 - When a manuscript's significance is computational certification, keep continuous well-posedness as optional background and put the practical discrete solvability/nonsingularity result in the main text.
 - When changing a constitutive regularization default, treat visibly worse convergence artifacts as a blocking regression before accepting cleaner analytic assumptions; compare against the previous artifacts and run the promised parameter alternatives before updating the manuscript story.
 - When the user explicitly waives a verification step midstream, stop chasing that verification path and close around the requested source change, documenting only what has already been run.
+- When working across parallel agent branches, confirm the final active branch before telling the user where a deliverable lives; if the user needs the file on another branch, restore or copy that specific deliverable explicitly.

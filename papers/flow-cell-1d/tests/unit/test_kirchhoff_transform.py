@@ -21,6 +21,66 @@ def _transform(cgw_gradient_model: str = "full") -> KirchhoffTransform:
     )
 
 
+@pytest.mark.parametrize("gas_mobility", ["rational", "vgm", "vgm-tail"])
+def test_full_gradient_endpoint_certificate_is_finite(gas_mobility: str) -> None:
+    transform = KirchhoffTransform(
+        a=0.5,
+        b=0.5,
+        m=0.59,
+        R=0.0089,
+        p_gw=0.0033,
+        nu=1.0,
+        saturation_floor=1.0e-8,
+        gas_mobility=gas_mobility,
+        cgw_gradient_model="full",
+    )
+    certificate = transform.endpoint_certificate
+
+    assert transform.require_finite_endpoint
+    assert certificate.finite_endpoint_required
+    assert certificate.finite_endpoint
+    assert not certificate.compact_surrogate_only
+    assert certificate.low_saturation_exponent > -1.0
+    assert certificate.gas_mobility_at_zero == pytest.approx(1.0)
+
+
+def test_neglected_cgw_endpoint_is_compact_surrogate_only() -> None:
+    transform = _transform("neglected")
+    certificate = transform.endpoint_certificate
+
+    assert not transform.require_finite_endpoint
+    assert not certificate.finite_endpoint_required
+    assert not certificate.finite_endpoint
+    assert certificate.compact_surrogate_only
+
+    with pytest.raises(ValueError, match="compact-surrogate"):
+        KirchhoffTransform(
+            a=0.5,
+            b=-0.1,
+            m=0.59,
+            R=0.0089,
+            p_gw=0.0033,
+            nu=1.0,
+            saturation_floor=1.0e-8,
+            cgw_gradient_model="neglected",
+            require_finite_endpoint=True,
+        )
+
+
+def test_full_gradient_requires_positive_gas_water_pressure() -> None:
+    with pytest.raises(ValueError, match="P_gw"):
+        KirchhoffTransform(
+            a=0.5,
+            b=-0.1,
+            m=0.59,
+            R=0.0089,
+            p_gw=0.0,
+            nu=1.0,
+            saturation_floor=1.0e-8,
+            cgw_gradient_model="full",
+        )
+
+
 def test_phi_is_strictly_increasing_on_dense_grid() -> None:
     transform = _transform()
     phi = transform.table.phi_grid

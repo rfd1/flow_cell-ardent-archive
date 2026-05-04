@@ -53,6 +53,18 @@ class KirchhoffSplineCertificate:
     max_second_derivative_jump: float
 
 
+@dataclass(frozen=True)
+class KirchhoffEndpointCertificate:
+    """Low-saturation endpoint certificate for the exact Kirchhoff map."""
+
+    finite_endpoint_required: bool
+    finite_endpoint: bool
+    compact_surrogate_only: bool
+    low_saturation_exponent: float
+    gas_mobility_at_zero: float
+    message: str
+
+
 class KirchhoffTransform:
     """Build and certify a monotone C2 UFL surrogate for ``Psi``."""
 
@@ -76,11 +88,14 @@ class KirchhoffTransform:
         log_coordinate_split: float = 0.3,
         log_coordinate_low_fraction: float = 0.75,
         spline_certificate_tolerance: float = 1.0e-10,
+        require_finite_endpoint: bool | None = None,
     ) -> None:
         if table_size < 257:
             raise ValueError("table_size must be at least 257")
         if ufl_knot_count < 5:
             raise ValueError("ufl_knot_count must be at least 5")
+        if not 0.0 < saturation_floor < 1.0:
+            raise ValueError("saturation_floor must lie in (0, 1)")
         gas_mobility = normalize_gas_mobility(gas_mobility)
         if gas_mobility not in ("rational", "vgm", "vgm-tail"):
             raise ValueError(
@@ -120,6 +135,14 @@ class KirchhoffTransform:
         self.log_coordinate_split = float(log_coordinate_split)
         self.log_coordinate_low_fraction = float(log_coordinate_low_fraction)
         self.spline_certificate_tolerance = float(spline_certificate_tolerance)
+        self.require_finite_endpoint = (
+            self.cgw_gradient_model == "full"
+            if require_finite_endpoint is None
+            else bool(require_finite_endpoint)
+        )
+        self.endpoint_certificate = self._certify_endpoint(
+            require_finite_endpoint=self.require_finite_endpoint,
+        )
 
         self.table = self._build_inverse_table()
         self.spline_certificate = self._certify_inverse_spline(
@@ -132,6 +155,79 @@ class KirchhoffTransform:
         self.phi_floor = float(self.table.phi_grid[0])
         self.phi_top = 0.0
         self.phi_upper = float(self.phi_numeric(1.0 - self.saturation_floor))
+
+    def _certify_endpoint(
+        self,
+        *,
+        require_finite_endpoint: bool,
+    ) -> KirchhoffEndpointCertificate:
+        if self.cgw_gradient_model != "full":
+            certificate = KirchhoffEndpointCertificate(
+                finite_endpoint_required=require_finite_endpoint,
+                finite_endpoint=False,
+                compact_surrogate_only=True,
+                low_saturation_exponent=float("nan"),
+                gas_mobility_at_zero=float("nan"),
+                message=(
+                    "finite endpoint not certified for the compact "
+                    f"{self.cgw_gradient_model!r} Kirchhoff surrogate"
+                ),
+            )
+            if require_finite_endpoint:
+                raise ValueError(
+                    "Kirchhoff endpoint finiteness is required, but "
+                    f"cgw_gradient_model={self.cgw_gradient_model!r} is a "
+                    "compact-surrogate branch."
+                )
+            return certificate
+
+        try:
+            gas_mobility_at_zero = float(
+                np.asarray(self.lambda_g_numeric(0.0), dtype=float).reshape(()).item()
+            )
+        except Exception:
+            gas_mobility_at_zero = float("nan")
+        low_saturation_exponent = (
+            self.a + 1.0 / self.m
+            if self.m != 0.0
+            else float("nan")
+        )
+
+        failures: list[str] = []
+        if not np.isfinite(self.p_gw) or self.p_gw <= 0.0:
+            failures.append("P_gw must be positive")
+        if not np.isfinite(self.nu) or self.nu <= 0.0:
+            failures.append("nu must be positive")
+        if not np.isfinite(self.R) or self.R <= 0.0:
+            failures.append("R must be positive")
+        if not np.isfinite(gas_mobility_at_zero) or gas_mobility_at_zero <= 0.0:
+            failures.append("lambda_g(0) must be finite and positive")
+        if (
+            not np.isfinite(low_saturation_exponent)
+            or low_saturation_exponent <= -1.0
+        ):
+            failures.append("low-saturation exponent a + 1/m must exceed -1")
+
+        finite_endpoint = not failures
+        message = (
+            "finite full-gradient Kirchhoff endpoint certified"
+            if finite_endpoint
+            else "; ".join(failures)
+        )
+        certificate = KirchhoffEndpointCertificate(
+            finite_endpoint_required=require_finite_endpoint,
+            finite_endpoint=finite_endpoint,
+            compact_surrogate_only=False,
+            low_saturation_exponent=float(low_saturation_exponent),
+            gas_mobility_at_zero=float(gas_mobility_at_zero),
+            message=message,
+        )
+        if require_finite_endpoint and not finite_endpoint:
+            raise ValueError(
+                "Kirchhoff endpoint finiteness assumption failed: "
+                f"{certificate.message}"
+            )
+        return certificate
 
     def lambda_l_numeric(self, saturation: np.ndarray | float) -> np.ndarray:
         values = np.asarray(saturation, dtype=float)
@@ -319,6 +415,15 @@ class KirchhoffTransform:
         unique_phi: np.ndarray,
         unique_s: np.ndarray,
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        if len(unique_phi) < 2:
+            raise ValueError("Kirchhoff inverse table must contain at least two phi values")
+        if not np.all(np.isfinite(unique_phi)):
+            raise ValueError("Kirchhoff inverse table phi values must be finite")
+        if not np.all(np.isfinite(unique_s)):
+            raise ValueError("Kirchhoff inverse table saturation values must be finite")
+        if np.any(np.diff(unique_phi) <= 0.0):
+            raise ValueError("Kirchhoff inverse table phi values must be strictly increasing")
+
         if self._uses_log_coordinate():
             if self.log_coordinate_epsilon <= 0.0:
                 raise ValueError("log_coordinate_epsilon must be positive")
@@ -364,6 +469,14 @@ class KirchhoffTransform:
         )
         phi_knots = phi_knots[unique_index]
         s_knots = s_knots[unique_index]
+        if len(coordinate_knots) < 2:
+            raise ValueError("Kirchhoff inverse spline needs at least two coordinate knots")
+        if not np.all(np.isfinite(phi_knots)):
+            raise ValueError("Kirchhoff inverse spline phi knots must be finite")
+        if not np.all(np.isfinite(coordinate_knots)):
+            raise ValueError("Kirchhoff inverse spline coordinate knots must be finite")
+        if not np.all(np.isfinite(s_knots)):
+            raise ValueError("Kirchhoff inverse spline saturation knots must be finite")
         return phi_knots, coordinate_knots, s_knots
 
     def _build_c2_inverse_spline(
@@ -371,8 +484,19 @@ class KirchhoffTransform:
         coordinate_knots: np.ndarray,
         s_knots: np.ndarray,
     ) -> np.ndarray:
+        if len(coordinate_knots) < 2:
+            raise ValueError("Kirchhoff inverse spline needs at least two coordinate knots")
+        if not np.all(np.isfinite(coordinate_knots)):
+            raise ValueError("Kirchhoff inverse spline coordinate knots must be finite")
+        if not np.all(np.isfinite(s_knots)):
+            raise ValueError("Kirchhoff inverse spline saturation knots must be finite")
+        if np.any(np.diff(coordinate_knots) <= 0.0):
+            raise ValueError("Kirchhoff inverse spline coordinate knots must be strictly increasing")
         spline = CubicSpline(coordinate_knots, s_knots, bc_type="not-a-knot")
-        return np.asarray(spline.c, dtype=float)
+        coefficients = np.asarray(spline.c, dtype=float)
+        if not np.all(np.isfinite(coefficients)):
+            raise ValueError("Kirchhoff inverse spline coefficients must be finite")
+        return coefficients
 
     @staticmethod
     def _evaluate_interval_polynomial(
@@ -408,6 +532,12 @@ class KirchhoffTransform:
         max_first_derivative_jump = 0.0
         max_second_derivative_jump = 0.0
 
+        if not np.all(np.isfinite(phi_knots)):
+            raise ValueError("Kirchhoff inverse spline phi knots must be finite")
+        if not np.all(np.isfinite(coordinate_knots)):
+            raise ValueError("Kirchhoff inverse spline coordinate knots must be finite")
+        if not np.all(np.isfinite(coefficients)):
+            raise ValueError("Kirchhoff inverse spline coefficients must be finite")
         if len(phi_knots) != len(coordinate_knots):
             raise ValueError(
                 "Kirchhoff inverse spline coordinate and phi knots must match"
@@ -539,8 +669,14 @@ class KirchhoffTransform:
     def _build_inverse_table(self) -> KirchhoffInverseTable:
         saturation_grid = self._dense_saturation_grid()
         phi_prime = self.phi_derivative_numeric(saturation_grid)
+        if not np.all(np.isfinite(phi_prime)):
+            raise ValueError("Kirchhoff phi derivative table must be finite")
         phi_grid = _cumulative_trapezoid(phi_prime, saturation_grid)
+        if not np.all(np.isfinite(phi_grid)):
+            raise ValueError("Kirchhoff phi table must be finite before normalization")
         phi_grid -= phi_grid[-1]
+        if not np.all(np.isfinite(phi_grid)):
+            raise ValueError("Kirchhoff phi table must be finite")
 
         unique_phi, index = np.unique(phi_grid, return_index=True)
         unique_s = saturation_grid[index]

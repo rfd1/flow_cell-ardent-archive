@@ -51,6 +51,7 @@ from flowcell_1d.legacy_1d_artifacts import (  # noqa: E402
     convergence_fit_diagnostics_name,
     convergence_plot_name,
 )
+from flowcell_1d.kirchhoff_transform import KirchhoffTransform  # noqa: E402
 from flowcell_1d.units import (  # noqa: E402
     GPU_to_SI,
     R_SI_UNITS,
@@ -85,6 +86,7 @@ CONVERGENCE_CASES = (
 )
 
 MANUSCRIPT_LAMBDA_G_B = 0.25
+MANUSCRIPT_SATURATION_FLOOR = 1.0e-8
 PARAMETER_MODEL = "rational"
 PARAMETER_RESULTS_CSV = Path("compare_to_flow_cell/results-rational-relative-w10-final.csv")
 PARAMETER_FIT_BASENAMES = (
@@ -159,6 +161,7 @@ def _current_parameter_values() -> dict[str, float]:
             "P_gw": float(params.P_gw),
             "R": float(params.R),
             "m": float(params.m),
+            "v": float(params.v),
         }
     except ModuleNotFoundError:
         defaults = _parameter_defaults_from_ast()
@@ -179,6 +182,7 @@ def _current_parameter_values() -> dict[str, float]:
             "P_gw": _get_p_wg(T) / p_f,
             "R": bar_to_Pa(float(defaults["r_bar"])) / p_f,
             "m": float(defaults["m"]),
+            "v": (1.81e-5 / d_f) / (1.0e-3 / 55300.0),
         }
         del d_f
 
@@ -187,6 +191,53 @@ def _current_parameter_values() -> dict[str, float]:
     values["s_star"] = float(vgm_defaults["sc"])
     values["lambda_g_b"] = float(MANUSCRIPT_LAMBDA_G_B)
     return values
+
+
+def _check_kirchhoff_endpoint_certificate() -> list[CheckResult]:
+    values = _current_parameter_values()
+    try:
+        transform = KirchhoffTransform(
+            a=0.5,
+            b=0.5,
+            m=values["m"],
+            R=values["R"],
+            p_gw=values["P_gw"],
+            nu=values["v"],
+            saturation_floor=MANUSCRIPT_SATURATION_FLOOR,
+            gas_mobility=PARAMETER_MODEL,
+            corey_b=MANUSCRIPT_LAMBDA_G_B,
+            cgw_gradient_model="full",
+            require_finite_endpoint=True,
+        )
+    except Exception as exc:
+        return [
+            CheckResult(
+                "FAIL",
+                "Kirchhoff endpoint certificate",
+                f"manuscript transform failed endpoint certification: {exc}",
+            )
+        ]
+
+    certificate = transform.endpoint_certificate
+    if not certificate.finite_endpoint or certificate.compact_surrogate_only:
+        return [
+            CheckResult(
+                "FAIL",
+                "Kirchhoff endpoint certificate",
+                certificate.message,
+            )
+        ]
+    return [
+        CheckResult(
+            "PASS",
+            "Kirchhoff endpoint certificate",
+            (
+                f"{certificate.message}; "
+                f"Phi(s_min)={transform.phi_floor:.6g}, "
+                f"lambda_g(0)={certificate.gas_mobility_at_zero:.6g}"
+            ),
+        )
+    ]
 
 
 def _parse_graphicspath(tex: str, tex_dir: Path) -> list[Path]:
@@ -906,6 +957,7 @@ def _run_checks(args: argparse.Namespace) -> list[CheckResult]:
     results.extend(_check_parameter_fit_sources(tex, simulation_dir))
     results.extend(_check_gas_profile_table(combined_tex, simulation_dir))
     results.extend(_check_vgm_tail_table(combined_tex, simulation_dir))
+    results.extend(_check_kirchhoff_endpoint_certificate())
     results.extend(_check_convergence_smoke(simulation_dir, args.sigma_label))
 
     if args.skip_regeneration:

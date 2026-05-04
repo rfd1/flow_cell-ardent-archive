@@ -47,10 +47,11 @@
     \begin{abstract}
     Permeate-side liquid flow with gas-separation membranes can improve
     module performance, but it creates partially miscible gas-liquid flow in a
-    spacer-filled permeate channel. Gas enters the channel through the membrane
-    while liquid water flows along the permeate side, the gas fraction increases
-    downstream, and gas compressibility couples local flow rates to pressure.
-    We develop a quantitative channel model that connects
+    permeate channel filled with a fibrous porous spacer.
+    Gas enters through the membrane while liquid water flows along the permeate
+    channel, causing the gas fraction to increase downstream and coupling local
+    flow rates to pressure through gas compressibility.
+    We develop a quantitative model that connects
     these effects to outlet gas and water measurements. The formulation begins
     with a two-dimensional porous-medium model and uses reflection symmetry to
     reduce it to one dimension when the solution is unique and sufficiently
@@ -58,17 +59,18 @@
     method that approximates pressure, a Kirchhoff-transformed water potential,
     and phase flow rates directly, while enforcing the nonlinear outlet
     condition with an auxiliary trace variable. The resulting discrete system is
-    written as a nonlinear saddle-point problem with a state-dependent coupling,
-    giving a practical singular-value check for Newton linearizations. In the
-    calibration regime, outlet-relevant variables show stable low-order
-    self-convergence, while derivative diagnostics not used in the fit are less
-    robust. Fitting an effective channel conductance and membrane flow scale to
-    three averaged operating conditions gives $K=48.1251$ and
-    $\mathcal{Q}_\pi=2.0332\times10^{-3}$~mol/s at the experimental feed
-    pressure, with maximum relative residuals
-    of $6.63\%$ for gas and $4.75\%$ for water. These results demonstrate
-    calibrated reproduction of measured outlet responses, not independent
-    validation, and provide a basis for parameter identification in
+    written as a nonlinear generalized saddle-point problem with a
+    state-dependent coupling. For the assembled finite-dimensional Newton
+    systems, the smallest singular value provides a direct nonsingularity
+    diagnostic. In the calibration regime, outlet-relevant variables show
+    stable low-order self-convergence.
+    Fitting the dimensionless permeability through the spacer and the permeance
+    through the membrane to three averaged experimental operating conditions
+    gives maximum relative residuals
+    of $6.63\%$ for gas and $4.75\%$ for water.
+    These results demonstrate
+    calibrated reproduction of measured outlet responses
+    and provide a basis for parameter identification in
     membrane experiments with permeate-side liquid flow.
     \end{abstract}
 
@@ -79,7 +81,7 @@
     \noindent\textbf{Article Highlights}
     \begin{itemize}
         \item Symmetry reduces the channel model from two dimensions to one.
-        \item Mixed finite elements compute pressure, saturation, and phase flow rates.
+        \item Mixed finite elements compute gas pressure, complementary pressure, and phase flow rates.
         \item Experimental outlet data calibrate spacer and membrane transport parameters.
     \end{itemize}
 
@@ -88,21 +90,19 @@
     Gas mixtures can be separated at high throughput and purity with
     nonporous membranes that preferentially transport one component of a
     mixture~\citep{Bernardo2009MembraneGasSeparationReview}. Recent work has
-    identified liquid water on the permeate side as a promising route for
-    improving membrane performance~\citep{Lopez2026WaterMembrane,Loprete2021HumidifyingFTM,Majumdar2022HumidificationSelectivePermeation}.
-    In spiral-wound modules~\citep{DaConceicao2023GasSeparationMembraneModuleModeling},
-    this operating mode requires gas and liquid to share a spacer-filled
-    permeate channel. The resulting flow is a porous-media problem with gas
-    compressibility, membrane injection, phase exchange through water vapor, and
-    outlet quantities that are measured only after the phases leave the spacer
-    channel.
+    shown that permeate-side liquid-water humidification can improve the
+    performance of selected membranes for specific separations~\citep{Lopez2026WaterMembrane,Loprete2021HumidifyingFTM,Majumdar2022HumidificationSelectivePermeation}.
+    When applied in spiral-wound modules~\citep{DaConceicao2023GasSeparationMembraneModuleModeling},
+    this operating mode requires liquid flow through the spacer-filled permeate
+    channel alongside the permeate gas. The resulting flow is a porous-media
+    problem with gas compressibility, gas permeation through a membrane, phase exchange through
+    water vapor, and outlet quantities that are measured only after the phases
+    leave the spacer channel.
 
     This paper develops and calibrates a quantitative model for that setting.
-    The central idea is to keep the experimental apparatus in the model long
-    enough to expose its geometry and boundary conditions, and then reduce the
-    computational problem only after the symmetry assumptions are explicit.
-    We first formulate a two-dimensional pressure-saturation model for a
-    membrane-fed spacer channel. Compared with standard incompressible
+    We begin with a two-dimensional pressure-saturation model
+    for flow through the permeate channel of the experimental apparatus.
+    Compared with standard incompressible
     two-phase flow models, the formulation includes gas-density changes with
     pressure, a membrane source term coupled to the gas pressure in the domain,
     and partial miscibility in which water is present in both phases while
@@ -115,11 +115,14 @@
     the reduced system with an expanded mixed finite-element formulation so that
     pressure, a Kirchhoff-transformed water potential, and the phase flow rates
     are all primary discrete variables. The nonlinear outlet condition is
-    represented with an auxiliary trace variable, leading to a perturbed
-    saddle-point system whose Newton linearization can be checked directly by
-    assembled singular values. Finally, we compare simulated outlet gas and
-    water flow rates with averaged experimental outlet measurements to identify an
-    effective spacer conductance and membrane flow scale. The comparison is a
+    represented with an auxiliary trace variable, leading to a nonlinear
+    generalized saddle-point problem with state-dependent coupling. We monitor
+    the assembled finite-dimensional Newton linearizations with their smallest
+    singular values and report self-convergence rates for the outlet-relevant
+    variables. Finally, we compare simulated outlet gas and
+    water flow rates with averaged experimental outlet measurements to identify the
+    dimensionless permeability through the spacer and the permeance through the
+    membrane. The comparison is a
     calibration against the available operating conditions rather than a
     held-out validation experiment.
 
@@ -177,7 +180,7 @@
     through which water flows.
     Since all gas fed to the apparatus permeates through the membrane,
     it is reasonable to assume that the pressure 
-    in the gas phase above the membrane, $p_\mathrm{F}$ is constant.
+    in the gas phase above the membrane, $p_\mathrm{F}$, is constant.
     We also view the
     spacer-filled channel as an effective homogeneous
     anisotropic porous medium with principal directions
@@ -208,7 +211,7 @@
     of the gas and liquid, respectively,
     at effective liquid saturation $s$.
     The functions $\lambda_\text{G}$ and $\lambda_\text{L}$
-    belong to $C^2\left(0, 1\right)$ and
+    are assumed to belong to $C^2\left(0, 1\right)$ and
     are strictly decreasing and increasing, respectively,
     and are normalized so that
     $\lambda_\text{G}\left(0\right) = \lambda_\text{L}\left(1\right) = 1,$
@@ -370,9 +373,9 @@
     % DIMENSIONLESS MODEL
     \section{Scaling and Simplification}
     \label{sec:scaling}
-    The dimensional model retains the full two-dimensional apparatus geometry.
-    For repeated numerical solves and parameter identification, the next step is
-    to expose the nondimensional groups and then use the transverse symmetry of
+    In this section, we expose the nondimensional groups
+    in the model presented in the previous section,
+    and use the transverse symmetry of
     the channel to reduce the problem.
     We define the dimensionless domain
     $\Omega = \left(0, \beta\right)\times \left(0, 1\right)$,
@@ -413,27 +416,36 @@
         \, d\sigma,  \quad 0 < s < 1,
     \]
     where $\Lambda^\mathrm{W}\left(s\right) \coloneqq P_\text{G}^\text{w}\lambda_\mathrm{G}\left(s\right) + \nu \lambda_\mathrm{L}\left(s\right)$,
-    to formulate 
+    to formulate
     the problem in terms of a complementary pressure
     \[
         \Pi \coloneqq P + \Phi\left(s\right).
     \]
+    \begin{assumption}[Finite Kirchhoff endpoint]
+        \label{ass:finite-kirchhoff-endpoint}
+        The constitutive data satisfy
+        $\Lambda^\mathrm{W}(s)>0$ for $0<s<1$ and
+        \[
+            \frac{-\nu\lambda_\mathrm{L}(s)P_\mathrm{c}^\prime(s)}
+            {\Lambda^\mathrm{W}(s)}
+            \in L^1(0,1).
+        \]
+        Hence $\Phi$ has a finite continuous extension to $[0,1]$.
+    \end{assumption}
     Note that, since $0 < s < 1$ and $P_\mathrm{c}^\prime\left(s\right) < 0$,
     $\Phi\left(s\right) < 0$ and $\Phi$ is strictly increasing.
-    We therefore define
+    Under Assumption~\ref{ass:finite-kirchhoff-endpoint}, we therefore define
     \[
         \Psi\left(\eta\right)
         \coloneqq
         \begin{cases}
-            \Phi^{-1}\left(\eta\right), & \text{if } \Phi\left(0\right) < \eta < \Phi\left(1\right), \\
+            0, & \text{if } \eta = \Phi\left(0\right), \\
+            \Phi^{-1}\left(\eta\right), & \text{if } \Phi\left(0\right) < \eta < 0, \\
             1, & \text{if } \eta = 0,
         \end{cases}
     \]
-    so that $s = \Psi\left(\Pi - P\right)$.
-    If the endpoint limit $\Phi(0)$ is not finite for a particular
-    constitutive choice, this inverse statement is understood on a compact
-    admissible saturation interval, as in the clipped numerical surrogate used
-    in Section~\ref{sec:numerical}.
+    so that $s = \Psi\left(\Pi - P\right)$, with the endpoint values
+    understood by continuous extension.
     The two-dimensional strong form of the nitrogen balance becomes
     \begin{subequations}
         \label{eq:20}
@@ -483,7 +495,9 @@
             \rho\left(\Pi\left(X,1\right)\right)\vect{N}^\mathrm{N}\cdot\vect{n},&\text{on }&\Gamma_\mathrm{out},\label{eq:23b}
         \end{align}
     \end{subequations}
-    where $\rho$ is defined pointwise on admissible outlet traces by
+    where, for outlet values $\vartheta$ satisfying
+    $\Phi(0) < \vartheta - P_\text{out} < 0$,
+    $\rho$ is defined pointwise by
     \[
         \rho\left(\vartheta\right)
         =
@@ -541,9 +555,8 @@
             a_{i,j}=\frac{\beta j}{2^i},
             \qquad
             b_{i,j}=\frac{\beta\left(j+1\right)}{2^i},
-            \qquad
-            \Omega_{i,j}=\left(a_{i,j},b_{i,j}\right)\times(0,1).
         \]
+        and define the slab $\Omega_{i,j}=\left(a_{i,j},b_{i,j}\right)\times(0,1).$
         By the induction hypothesis, the restriction of the solution
         to $\Omega_{i,j}$ satisfies homogeneous normal-flux conditions
         on both vertical sides of the slab.
@@ -604,9 +617,6 @@
         The continuity of the fluxes and the density of
         $\mathcal{Q}$ in $[0,\beta]$ then give the conclusion
         throughout $\Omega$.
-        This argument reflects one slab at a time and never glues
-        reflected fields across internal cuts, so no additional
-        scalar-trace or tangential-flux matching is required.
     \end{proof}
 
     Consequently, under the assumptions of Lemma~\ref{lem:symmetry},
@@ -783,9 +793,6 @@
     \]
     and the scalar trace variable $\Theta$ represents the outlet value of
     $\Pi$ in weak form.
-    Indeed, when the strong trace exists, the integration-by-parts identity in
-    the water constraint and arbitrary endpoint test values give
-    $\Theta=\Pi(1)$.
     The balance and constitutive equations become
     \begin{subequations}
         \label{eqs:36}
@@ -830,7 +837,6 @@
         \end{align}
     \end{subequations}
     where
-
     \begin{equation}
         \label{eq:a-form}
         a\left(q; \widehat{q}\right)
@@ -839,7 +845,7 @@
         + \left(K\Lambda_\text{G}^\mathrm{N}\left(P,\Pi\right)V_P, \widehat{V}_P\right)
         + \left(K\Lambda^\mathrm{W}\left(P,\Pi\right)V_\Pi, \widehat{V}_\Pi\right),
     \end{equation}
-    which is linear in $\widehat{q}$ but nonlinear in $q$, and the family of
+    which is linear in $\widehat{q}$ but nonlinear in $q$; and the family of
     bilinear forms
     \begin{equation}
         \label{eq:bc-form}
@@ -856,8 +862,9 @@
 \subsection{Discrete Linearized Solvability}
 \label{sec:linearized}
 
-The nonlinear system~\eqref{eqs:standard-form} is an asymmetric discrete
-saddle-point problem: the first equation contains the state-dependent coupling
+The nonlinear system~\eqref{eqs:standard-form} has the algebraic structure of
+an asymmetric discrete generalized saddle-point problem~\citep{Nicolaides1982,BoffiBrezziFortin2013}:
+the first equation contains the state-dependent coupling
 $b_{\rho(\Theta)}$, while the constraint equation contains the original form
 $b$. This mismatch comes from the nonlinear outlet condition~\eqref{eq:23b}.
 For the computations, the useful question is therefore finite-dimensional:
@@ -1067,6 +1074,8 @@ convergence study.
     \end{equation}
 
     \section{Numerical Experiments}
+
+    \textbf{TODO: Stopped editing here}
     \label{sec:numerical}
     Before using the reduced model for calibration, we check whether the
     quantities that enter the outlet-flow objective behave consistently under
@@ -1148,17 +1157,28 @@ convergence study.
     reported in Supplementary Section S2.
     The liquid-mobility and capillary-diffusion continuations use the
     high-saturation cutoff $s_\text{L}^\star=0.995$.
+    For the full-gradient Kirchhoff map used in the manuscript computations,
+    $P_\text{G}^\text{w}>0$ and the rational gas closure satisfies
+    $\lambda_\text{G}(0)=1$. Together with the VGM liquid mobility and
+    capillary-pressure laws, the low-saturation integrand in
+    Assumption~\ref{ass:finite-kirchhoff-endpoint} behaves like
+    $C s^{a+1/m}$ and is integrable for the parameters in
+    Table~\ref{tbl:1}. The code checks this finite-endpoint certificate for
+    the fixed constitutive parameters before building the inverse table.
     In the numerical implementation, the inverse Kirchhoff map $\Psi$ is not
     computed by solving $\Phi\left(s\right)=z$ at each quadrature point.
     Instead, for the fixed constitutive parameters used in a solve, we
     precompute the strictly increasing map $\Phi$ on a dense saturation grid
-    $s\in\left[s_{\min},1\right]$, store the tabulated pairs
+    $s\in\left[s_{\min},1\right]$ with $s_{\min}=10^{-8}$, store the tabulated pairs
     $\left(\Phi\left(s_j\right), s_j\right)$, and construct a certified
     monotone $C^2$ inverse spline on
-    $\left[\Phi\left(s_{\min}\right),0\right]$. For the full-gradient
+    $\left[\Phi\left(s_{\min}\right),0\right]$. The lower endpoint
+    $s_{\min}$ is a finite-precision admissibility floor for the tabulated
+    surrogate, not a replacement for
+    Assumption~\ref{ass:finite-kirchhoff-endpoint}. For the full-gradient
     Kirchhoff map, the spline is cubic in a smooth increasing logarithmic
     coordinate of $z$; this spreads the near-floor part of the inverse map
-    without losing $C^2$ regularity in $z$ away from the clipping endpoints.
+    without losing $C^2$ regularity in $z$ away from the tabulation endpoints.
     Before any nonlinear solve is launched, the code checks this spline on
     every interval: the coordinate derivative must be nonnegative, the
     recovered saturation must stay in $\left[s_{\min},1\right]$, and the value,
@@ -1226,15 +1246,17 @@ convergence study.
     is challenging to measure independently because liquid water is flowing
     through the permeate side of the membrane.
     Since $K$ depends on the combination $h k_{yy}/\pi$, the fit below should
-    be interpreted as identifying an effective through-channel conductance
-    relative to the membrane permeance, not as an independent measurement of
+    be interpreted as identifying a dimensionless permeability parameter that
+    couples the permeability through the spacer, channel thickness, and
+    permeance through the membrane, not as an independent measurement of
     $k_{yy}$ alone. With only three fitted operating conditions, we keep the
     van Genuchten--Mualem parameters $m$ and $r$ from
     \citet{Gostick2006b} and keep the liquid continuation threshold in
     \eqref{eqs:72} fixed. The rational gas-mobility parameter
     $\lambda_{\text{G},b}$ is profiled over the prescribed grid reported in
-    Supplementary Section S2; for each candidate value we fit only $K$ and the
-    membrane flow scale $\mathcal{Q}_\pi$ in \eqref{eq:81}.
+    Supplementary Section S2; for each candidate value we fit only the
+    dimensionless permeability $K$ and $\mathcal{Q}_\pi$, the dimensional scale
+    set by the permeance through the membrane, in \eqref{eq:81}.
 
     All model pressures are absolute; experimental gauge pressures reported in
     psig were converted to absolute pressure by adding atmospheric pressure
@@ -1258,12 +1280,12 @@ convergence study.
     To convert the outlet flow rates measured experimentally
     in units of mol/s, $\widetilde{Q}_\alpha$ for each phase
     $\alpha=\mathrm{G},\mathrm{L}$,
-    to dimensionless units, they must be divided by the dimensional membrane
-    flow scale
+    to dimensionless units, they must be divided by the dimensional scale set by
+    the permeance through the membrane,
     \[
         \mathcal{Q}_\pi \coloneqq \pi p_\mathrm{F}\ell_\mathrm{x}\ell_\mathrm{y}.
     \]
-    This scale represents the flow of $\mathrm{N}_2$ in mol/s that would go
+    This scale represents the $\mathrm{N}_2$ molar rate in mol/s that would pass
     through the membrane if the permeate pressure was 0 and $\varphi = 1$.
     For each averaged condition $i$, the corresponding dimensionless model
     outputs are
@@ -1392,8 +1414,9 @@ convergence study.
     two-dimensional origin of the model while making repeated calibration solves
     practical. Under the stated uniqueness and regularity assumptions, the
     solution is independent of the transverse coordinate and the parameter fit
-    depends on the through-channel conductance rather than on the transverse
-    permeability. This gives a clear route from a physical apparatus design to a
+    depends on the dimensionless permeability through the spacer rather than on
+    the transverse permeability. This gives a clear route from a physical
+    apparatus design to a
     one-dimensional computational problem without assuming one-dimensional flow
     at the outset.
 
@@ -1401,7 +1424,7 @@ convergence study.
     features. First, the phase flow rates that determine the measured outlet
     quantities are primary unknowns. Second, the nonlinear outlet relation is
     enforced through a trace variable, which exposes the discrete system as a
-    state-dependent saddle-point problem. The assembled singular-value
+    state-dependent generalized saddle-point problem. The assembled singular-value
     diagnostics, reported in detail in the Supplementary Information, support
     nonsingularity of the Newton linearizations encountered in the reported
     convergence regime, and the outlet-relevant variables show stable low-order
@@ -1411,8 +1434,9 @@ convergence study.
     parameters for this apparatus and data set. The fitted $K$ combines spacer
     permeability, channel thickness, membrane permeance, and operating scales,
     so it is not an independent measurement of spacer permeability alone. The
-    fitted membrane flow scale $\mathcal{Q}_\pi$ converts dimensionless outlet
-    predictions to molar flow rates. The fitted scale lies near the lower end
+    fitted scale $\mathcal{Q}_\pi$, set by the permeance through the membrane,
+    converts dimensionless outlet predictions to molar flow rates. The fitted
+    scale lies near the lower end
     of the original bounded search interval, although a widened lower-bound
     check did not move the optimum toward the boundary. Thus the fit identifies
     a calibrated point for this bounded objective, not a statistically

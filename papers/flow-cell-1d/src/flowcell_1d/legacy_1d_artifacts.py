@@ -15,12 +15,36 @@ CONVERGENCE_ERROR_MODES = ("adjacent-level", "fixed-reference")
 CONVERGENCE_DEFAULT_FORMULATION = "kirchhoff"
 CONVERGENCE_FORMULATIONS = ("kirchhoff", "pressure-saturation")
 CONVERGENCE_FORMULATION_TOKEN = {"kirchhoff": "k", "pressure-saturation": "ps"}
+CONVERGENCE_DEFAULT_KIRCHHOFF_INVERSE_SURROGATE = "legacy-linear"
+CONVERGENCE_KIRCHHOFF_INVERSE_SURROGATES = ("legacy-linear", "c2-spline")
 CONVERGENCE_DEFAULT_GAS_MOBILITY = "rational"
-CONVERGENCE_GAS_MOBILITIES = ("rational", "corey", "vgm", "vgm-tail")
-RATIONAL_GAS_MOBILITY_ALIASES = {"corey": "rational"}
+CONVERGENCE_GAS_MOBILITIES = (
+    "rational",
+    "corey",
+    "vgm",
+    "vgm-tail",
+    "vgm-endpoint-tail",
+    "vgm-alpha",
+    "vgm-chi",
+    "vgm-m",
+    "vgm-m-linear",
+)
+RATIONAL_GAS_MOBILITY_ALIASES = {
+    "corey": "rational",
+    "vgm_alpha": "vgm-alpha",
+    "vgm_chi": "vgm-chi",
+}
 CONVERGENCE_DEFAULT_LAMBDA_G_B = -0.1
+CONVERGENCE_DEFAULT_GAS_M = 0.59
 CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL = "full"
 CONVERGENCE_CGW_GRADIENT_MODELS = ("full", "neglected")
+CONVERGENCE_DEFAULT_CAPILLARY_MODEL = "vgm"
+CONVERGENCE_CAPILLARY_MODELS = (
+    "vgm",
+    "leverett-j",
+    "shifted-brooks-corey",
+)
+CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA = 0.0
 
 DIAGNOSTIC_DEFAULT_N = 10
 DIAGNOSTIC_DEFAULT_REFINEMENT = 0
@@ -60,8 +84,12 @@ def convergence_suffix(
     refinement_max: int,
     error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
+    kirchhoff_inverse_surrogate: str = CONVERGENCE_DEFAULT_KIRCHHOFF_INVERSE_SURROGATE,
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
     lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
+    gas_m: float = CONVERGENCE_DEFAULT_GAS_M,
+    capillary_model: str = CONVERGENCE_DEFAULT_CAPILLARY_MODEL,
+    capillary_bc_beta: float = CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA,
     cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
 ) -> str:
     parts: list[str] = []
@@ -76,10 +104,18 @@ def convergence_suffix(
         parts.append(f"mode={_safe_token(error_mode)}")
     if formulation != CONVERGENCE_DEFAULT_FORMULATION:
         parts.append(f"formulation={CONVERGENCE_FORMULATION_TOKEN[formulation]}")
+    if kirchhoff_inverse_surrogate != CONVERGENCE_DEFAULT_KIRCHHOFF_INVERSE_SURROGATE:
+        parts.append(f"psi={_safe_token(kirchhoff_inverse_surrogate)}")
     if gas_mobility != CONVERGENCE_DEFAULT_GAS_MOBILITY:
         parts.append(f"gas={_safe_token(gas_mobility)}")
     if gas_mobility == "rational" and not _is_default_lambda_g_b(lambda_g_b):
         parts.append(f"lambda-g-b={lambda_g_b:g}")
+    if gas_mobility in {"vgm-m", "vgm-m-linear"} and abs(float(gas_m) - CONVERGENCE_DEFAULT_GAS_M) > 1.0e-15:
+        parts.append(f"mG={float(gas_m):g}")
+    if capillary_model != CONVERGENCE_DEFAULT_CAPILLARY_MODEL:
+        parts.append(f"pc={_safe_token(capillary_model)}")
+    if capillary_model == "shifted-brooks-corey" and abs(float(capillary_bc_beta) - CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA) > 1.0e-15:
+        parts.append(f"pc-beta={float(capillary_bc_beta):g}")
     if cgw_gradient_model != CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL:
         parts.append(f"cgw={_safe_token(cgw_gradient_model)}")
     return "" if not parts else "-" + "-".join(parts)
@@ -105,8 +141,12 @@ def convergence_csv_name(
     refinement_max: int,
     error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
+    kirchhoff_inverse_surrogate: str = CONVERGENCE_DEFAULT_KIRCHHOFF_INVERSE_SURROGATE,
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
     lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
+    gas_m: float = CONVERGENCE_DEFAULT_GAS_M,
+    capillary_model: str = CONVERGENCE_DEFAULT_CAPILLARY_MODEL,
+    capillary_bc_beta: float = CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA,
     cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
     mesh_kind: str | None = None,
 ) -> str:
@@ -116,8 +156,12 @@ def convergence_csv_name(
         refinement_max=refinement_max,
         error_mode=error_mode,
         formulation=formulation,
+        kirchhoff_inverse_surrogate=kirchhoff_inverse_surrogate,
         gas_mobility=gas_mobility,
         lambda_g_b=lambda_g_b,
+        gas_m=gas_m,
+        capillary_model=capillary_model,
+        capillary_bc_beta=capillary_bc_beta,
         cgw_gradient_model=cgw_gradient_model,
     )
     kind = mesh_kind_for_varphi(varphi) if mesh_kind is None else mesh_kind
@@ -133,8 +177,12 @@ def convergence_plot_name(
     refinement_max: int,
     error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
+    kirchhoff_inverse_surrogate: str = CONVERGENCE_DEFAULT_KIRCHHOFF_INVERSE_SURROGATE,
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
     lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
+    gas_m: float = CONVERGENCE_DEFAULT_GAS_M,
+    capillary_model: str = CONVERGENCE_DEFAULT_CAPILLARY_MODEL,
+    capillary_bc_beta: float = CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA,
     cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
     mesh_kind: str | None = None,
 ) -> str:
@@ -144,8 +192,12 @@ def convergence_plot_name(
         refinement_max=refinement_max,
         error_mode=error_mode,
         formulation=formulation,
+        kirchhoff_inverse_surrogate=kirchhoff_inverse_surrogate,
         gas_mobility=gas_mobility,
         lambda_g_b=lambda_g_b,
+        gas_m=gas_m,
+        capillary_model=capillary_model,
+        capillary_bc_beta=capillary_bc_beta,
         cgw_gradient_model=cgw_gradient_model,
     )
     kind = mesh_kind_for_varphi(varphi) if mesh_kind is None else mesh_kind
@@ -162,8 +214,12 @@ def convergence_bottom_velocity_name(
     refinement_max: int,
     error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
+    kirchhoff_inverse_surrogate: str = CONVERGENCE_DEFAULT_KIRCHHOFF_INVERSE_SURROGATE,
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
     lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
+    gas_m: float = CONVERGENCE_DEFAULT_GAS_M,
+    capillary_model: str = CONVERGENCE_DEFAULT_CAPILLARY_MODEL,
+    capillary_bc_beta: float = CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA,
     cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
     mesh_kind: str | None = None,
 ) -> str:
@@ -173,8 +229,12 @@ def convergence_bottom_velocity_name(
         refinement_max=refinement_max,
         error_mode=error_mode,
         formulation=formulation,
+        kirchhoff_inverse_surrogate=kirchhoff_inverse_surrogate,
         gas_mobility=gas_mobility,
         lambda_g_b=lambda_g_b,
+        gas_m=gas_m,
+        capillary_model=capillary_model,
+        capillary_bc_beta=capillary_bc_beta,
         cgw_gradient_model=cgw_gradient_model,
     )
     kind = mesh_kind_for_varphi(varphi) if mesh_kind is None else mesh_kind
@@ -190,8 +250,12 @@ def convergence_fit_diagnostics_name(
     refinement_max: int,
     error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
+    kirchhoff_inverse_surrogate: str = CONVERGENCE_DEFAULT_KIRCHHOFF_INVERSE_SURROGATE,
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
     lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
+    gas_m: float = CONVERGENCE_DEFAULT_GAS_M,
+    capillary_model: str = CONVERGENCE_DEFAULT_CAPILLARY_MODEL,
+    capillary_bc_beta: float = CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA,
     cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
     mesh_kind: str | None = None,
 ) -> str:
@@ -201,8 +265,12 @@ def convergence_fit_diagnostics_name(
         refinement_max=refinement_max,
         error_mode=error_mode,
         formulation=formulation,
+        kirchhoff_inverse_surrogate=kirchhoff_inverse_surrogate,
         gas_mobility=gas_mobility,
         lambda_g_b=lambda_g_b,
+        gas_m=gas_m,
+        capillary_model=capillary_model,
+        capillary_bc_beta=capillary_bc_beta,
         cgw_gradient_model=cgw_gradient_model,
     )
     kind = mesh_kind_for_varphi(varphi) if mesh_kind is None else mesh_kind

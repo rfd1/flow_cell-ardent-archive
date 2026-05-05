@@ -22,7 +22,7 @@ def _transform(cgw_gradient_model: str = "full") -> KirchhoffTransform:
 
 
 @pytest.mark.parametrize("gas_mobility", ["rational", "vgm", "vgm-tail"])
-def test_full_gradient_endpoint_certificate_is_finite(gas_mobility: str) -> None:
+def test_full_gradient_endpoint_certificate_is_optional_and_finite(gas_mobility: str) -> None:
     transform = KirchhoffTransform(
         a=0.5,
         b=0.5,
@@ -67,7 +67,7 @@ def test_neglected_cgw_endpoint_is_compact_surrogate_only() -> None:
         )
 
 
-def test_full_gradient_requires_positive_gas_water_pressure() -> None:
+def test_finite_endpoint_gate_rejects_nonfinite_global_endpoint_when_requested() -> None:
     with pytest.raises(ValueError, match="P_gw"):
         KirchhoffTransform(
             a=0.5,
@@ -90,6 +90,40 @@ def test_phi_is_strictly_increasing_on_dense_grid() -> None:
     assert phi[-1] == 0.0
 
 
+def test_legacy_linear_inverse_uses_si_compatible_piecewise_convention() -> None:
+    transform = KirchhoffTransform(
+        a=0.5,
+        b=-0.1,
+        m=0.59,
+        R=0.0089,
+        p_gw=0.0033,
+        nu=1.0,
+        saturation_floor=1.0e-8,
+        cgw_gradient_model="full",
+        inverse_surrogate="legacy-linear",
+    )
+    z = np.linspace(transform.phi_floor, transform.phi_top, 200)
+    expected = np.interp(z, transform.table.phi_grid, transform.table.saturation_grid)
+
+    assert transform.ufl_knot_count == 97
+    assert not transform._uses_log_coordinate()
+    np.testing.assert_allclose(transform.psi_numeric(z), expected)
+
+
+def test_invalid_kirchhoff_inverse_surrogate_is_rejected() -> None:
+    with pytest.raises(ValueError, match="inverse_surrogate"):
+        KirchhoffTransform(
+            a=0.5,
+            b=-0.1,
+            m=0.59,
+            R=0.0089,
+            p_gw=0.0033,
+            nu=1.0,
+            saturation_floor=1.0e-8,
+            inverse_surrogate="bogus",
+        )
+
+
 def test_psi_is_monotone_on_tabulated_interval() -> None:
     transform = _transform()
     z = np.linspace(transform.phi_floor, transform.phi_top, 2000)
@@ -105,6 +139,28 @@ def test_psi_inverts_phi_to_table_accuracy() -> None:
     phi = transform.phi_numeric(saturation)
     recovered = transform.psi_numeric(phi)
     np.testing.assert_allclose(recovered, saturation, atol=8.0e-4, rtol=0.0)
+
+
+@pytest.mark.parametrize("capillary_model", ["leverett-j", "shifted-brooks-corey"])
+def test_kirchhoff_transform_accepts_finite_slope_capillary_variants(capillary_model: str) -> None:
+    transform = KirchhoffTransform(
+        a=0.5,
+        b=0.5,
+        m=0.59,
+        m_g=0.25,
+        R=0.0089,
+        p_gw=0.0033,
+        nu=1.0,
+        saturation_floor=1.0e-8,
+        gas_mobility="vgm-m-linear",
+        capillary_model=capillary_model,
+        capillary_bc_beta=0.5,
+    )
+
+    assert np.all(np.diff(transform.table.phi_grid) > 0.0)
+    assert transform.spline_certificate.min_derivative >= -transform.spline_certificate_tolerance
+    saturation = np.linspace(0.05, 0.99, 50)
+    assert float(np.min(transform.diffusion_numeric(saturation))) > 0.0
 
 
 def test_psi_spline_certificate_is_checked_at_construction() -> None:

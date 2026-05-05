@@ -61,6 +61,22 @@ def test_fixed_reference_convergence_names_are_suffixed() -> None:
     ) == "output-flowcell-phi=0.10-k=3-unstructured-mode=fixed-reference-fit-diagnostics.csv"
 
 
+def test_c2_kirchhoff_inverse_artifact_names_are_suffixed() -> None:
+    assert convergence_csv_name(
+        varphi=0.10,
+        k=1,
+        N=8,
+        refinement_min=3,
+        refinement_max=6,
+        kirchhoff_inverse_surrogate="c2-spline",
+        gas_mobility="rational",
+        lambda_g_b=0.25,
+    ) == (
+        "output-flowcell-phi=0.10-k=1-unstructured-rmax=6-"
+        "psi=c2-spline-lambda-g-b=0.25.csv"
+    )
+
+
 def test_cgw_gradient_model_names_are_suffixed() -> None:
     assert convergence_csv_name(
         varphi=0.10,
@@ -131,3 +147,31 @@ def test_vgm_tail_artifact_names_are_suffixed() -> None:
         refinement_max=6,
         gas_mobility="vgm-tail",
     ) == "output-flowcell-phi=0.10-k=1-unstructured-rmax=6-gas=vgm-tail.csv"
+
+
+def test_constitutive_search_artifact_names_include_new_parameters() -> None:
+    assert convergence_csv_name(
+        varphi=0.10,
+        k=1,
+        N=8,
+        refinement_min=3,
+        refinement_max=6,
+        gas_mobility="vgm-m-linear",
+        gas_m=0.25,
+        capillary_model="leverett-j",
+    ) == (
+        "output-flowcell-phi=0.10-k=1-unstructured-rmax=6-"
+        "gas=vgm-m-linear-mG=0.25-pc=leverett-j.csv"
+    )
+    assert convergence_csv_name(
+        varphi=0.10,
+        k=1,
+        N=8,
+        refinement_min=3,
+        refinement_max=6,
+        capillary_model="shifted-brooks-corey",
+        capillary_bc_beta=0.5,
+    ) == (
+        "output-flowcell-phi=0.10-k=1-unstructured-rmax=6-"
+        "pc=shifted-brooks-corey-pc-beta=0.5.csv"
+    )

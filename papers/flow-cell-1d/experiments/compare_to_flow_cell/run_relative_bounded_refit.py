@@ -31,11 +31,16 @@ if str(SRC_DIR) not in sys.path:
 import fit_legacy_1d_results as fit_driver
 from flowcell_1d.flow_cell import FlowCell, Parameters
 from flowcell_1d.legacy_1d_artifacts import (
+    CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA,
+    CONVERGENCE_DEFAULT_CAPILLARY_MODEL,
+    CONVERGENCE_DEFAULT_GAS_M,
     CONVERGENCE_DEFAULT_LAMBDA_G_B,
     normalize_gas_mobility,
 )
 from flowcell_1d.paths import FIGURE_ARTIFACTS_DIR, SIMULATION_ARTIFACTS_DIR, ensure_dir
 from flowcell_1d.units import psig_to_Pa
+from flowcell_1d.vgm_gas_tail import VGMGasTailSpec
+from flowcell_1d.vgm_gas_regularization import DEFAULT_ALPHA, DEFAULT_CHI
 
 
 SIM_DIR = ensure_dir(SIMULATION_ARTIFACTS_DIR / "flow-cell-1d" / "compare_to_flow_cell")
@@ -133,6 +138,12 @@ def _solve_outlet(
     pi_scale: float,
     gas_mobility: str,
     lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
+    gas_tail_spec: VGMGasTailSpec | None = None,
+    gas_alpha: float = DEFAULT_ALPHA,
+    gas_chi: float = DEFAULT_CHI,
+    gas_m: float = CONVERGENCE_DEFAULT_GAS_M,
+    capillary_model: str = CONVERGENCE_DEFAULT_CAPILLARY_MODEL,
+    capillary_bc_beta: float = CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA,
 ) -> dict[str, float]:
     params = Parameters(p_f__psig=p_fin, p_w__psig=float(p_w))
     params.scale()
@@ -151,6 +162,12 @@ def _solve_outlet(
             nu_fixed=DEFAULT_OUTLET_REGULARIZATION,
             gas_mobility=gas_mobility,
             lambda_g_b=lambda_g_b,
+            gas_tail_spec=gas_tail_spec,
+            gas_alpha=gas_alpha,
+            gas_chi=gas_chi,
+            gas_m=gas_m,
+            capillary_model=capillary_model,
+            capillary_bc_beta=capillary_bc_beta,
             **params.make_kwargs(),
         )
         solver.assemble()
@@ -185,11 +202,24 @@ class RelativeObjectiveEvaluator:
         k: int,
         varphi: float,
         num_refinements: int,
-        coefficient_cache: dict[tuple[str, float, float], tuple[np.ndarray, np.ndarray]],
+        coefficient_cache: dict[tuple[object, ...], tuple[np.ndarray, np.ndarray]],
         lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
+        gas_tail_spec: VGMGasTailSpec | None = None,
+        gas_alpha: float = DEFAULT_ALPHA,
+        gas_chi: float = DEFAULT_CHI,
+        gas_m: float = CONVERGENCE_DEFAULT_GAS_M,
+        capillary_model: str = CONVERGENCE_DEFAULT_CAPILLARY_MODEL,
+        capillary_bc_beta: float = CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA,
     ) -> None:
         self.model = normalize_gas_mobility(model)
         self.lambda_g_b = float(lambda_g_b)
+        self.gas_tail_spec = gas_tail_spec
+        self.gas_tail_label = "" if gas_tail_spec is None else str(gas_tail_spec.label)
+        self.gas_alpha = float(gas_alpha)
+        self.gas_chi = float(gas_chi)
+        self.gas_m = float(gas_m)
+        self.capillary_model = str(capillary_model)
+        self.capillary_bc_beta = float(capillary_bc_beta)
         self.p_fin = p_fin
         self.averaged = averaged
         self.k = k
@@ -200,7 +230,17 @@ class RelativeObjectiveEvaluator:
         self.solver_k_evaluations = 0
 
     def _coefficients(self, k_yy_scale: float) -> tuple[np.ndarray, np.ndarray]:
-        key = (self.model, float(self.lambda_g_b), float(k_yy_scale))
+        key = (
+            self.model,
+            float(self.lambda_g_b),
+            self.gas_tail_label,
+            float(self.gas_alpha),
+            float(self.gas_chi),
+            float(self.gas_m),
+            self.capillary_model,
+            float(self.capillary_bc_beta),
+            float(k_yy_scale),
+        )
         if key not in self.coefficient_cache:
             gas_coefficients = []
             water_coefficients = []
@@ -215,6 +255,12 @@ class RelativeObjectiveEvaluator:
                     pi_scale=1.0,
                     gas_mobility=self.model,
                     lambda_g_b=self.lambda_g_b,
+                    gas_tail_spec=self.gas_tail_spec,
+                    gas_alpha=self.gas_alpha,
+                    gas_chi=self.gas_chi,
+                    gas_m=self.gas_m,
+                    capillary_model=self.capillary_model,
+                    capillary_bc_beta=self.capillary_bc_beta,
                 )
                 gas_coefficients.append(float(outlet["Vgas_model"]))
                 water_coefficients.append(float(outlet["Vwater_model"]))
@@ -281,6 +327,12 @@ def _evaluate_fit_residuals(
     varphi: float,
     num_refinements: int,
     lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
+    gas_tail_spec: VGMGasTailSpec | None = None,
+    gas_alpha: float = DEFAULT_ALPHA,
+    gas_chi: float = DEFAULT_CHI,
+    gas_m: float = CONVERGENCE_DEFAULT_GAS_M,
+    capillary_model: str = CONVERGENCE_DEFAULT_CAPILLARY_MODEL,
+    capillary_bc_beta: float = CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA,
 ) -> tuple[dict[str, float], list[dict[str, object]]]:
     residual_rows: list[dict[str, object]] = []
     gas_abs_values = []
@@ -296,6 +348,12 @@ def _evaluate_fit_residuals(
             pi_scale=pi_scale,
             gas_mobility=model,
             lambda_g_b=lambda_g_b,
+            gas_tail_spec=gas_tail_spec,
+            gas_alpha=gas_alpha,
+            gas_chi=gas_chi,
+            gas_m=gas_m,
+            capillary_model=capillary_model,
+            capillary_bc_beta=capillary_bc_beta,
         )
         gas_exp = float(entry["Vgas_exp"])
         water_exp = float(entry["Vwater_exp"])
@@ -311,6 +369,12 @@ def _evaluate_fit_residuals(
             {
                 "model": model,
                 "lambda_g_b": float(lambda_g_b),
+                "gas_alpha": float(gas_alpha),
+                "gas_chi": float(gas_chi),
+                "gas_m": float(gas_m),
+                "capillary_model": str(capillary_model),
+                "capillary_bc_beta": float(capillary_bc_beta),
+                "gas_tail_label": "" if gas_tail_spec is None else str(gas_tail_spec.label),
                 "experiment_index": int(entry["experiment_index"]),
                 "Pw_psig_avg": float(entry["Pw_psig_avg"]),
                 "Q_g_exp": gas_exp,
@@ -402,12 +466,18 @@ def _run_reduced_scalar(
     varphi: float,
     num_refinements: int,
     lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
+    gas_tail_spec: VGMGasTailSpec | None = None,
+    gas_alpha: float = DEFAULT_ALPHA,
+    gas_chi: float = DEFAULT_CHI,
+    gas_m: float = CONVERGENCE_DEFAULT_GAS_M,
+    capillary_model: str = CONVERGENCE_DEFAULT_CAPILLARY_MODEL,
+    capillary_bc_beta: float = CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA,
 ) -> tuple[list[dict[str, object]], dict[str, object], list[dict[str, object]]]:
     _check_starts_in_bounds(
         model=model, starts=starts, k_bounds=k_bounds, pi_bounds=pi_bounds
     )
     model = normalize_gas_mobility(model)
-    coefficient_cache: dict[tuple[str, float, float], tuple[np.ndarray, np.ndarray]] = {}
+    coefficient_cache: dict[tuple[object, ...], tuple[np.ndarray, np.ndarray]] = {}
     evaluator = RelativeObjectiveEvaluator(
         model=model,
         p_fin=p_fin,
@@ -417,6 +487,12 @@ def _run_reduced_scalar(
         num_refinements=num_refinements,
         coefficient_cache=coefficient_cache,
         lambda_g_b=lambda_g_b,
+        gas_tail_spec=gas_tail_spec,
+        gas_alpha=gas_alpha,
+        gas_chi=gas_chi,
+        gas_m=gas_m,
+        capillary_model=capillary_model,
+        capillary_bc_beta=capillary_bc_beta,
     )
     pi_x_tolerance = float(optimizer_options.get("pi_xatol", 1.0e-8))
     best_by_k: dict[float, tuple[float, dict[str, float], object]] = {}
@@ -463,6 +539,12 @@ def _run_reduced_scalar(
         varphi=varphi,
         num_refinements=num_refinements,
         lambda_g_b=lambda_g_b,
+        gas_tail_spec=gas_tail_spec,
+        gas_alpha=gas_alpha,
+        gas_chi=gas_chi,
+        gas_m=gas_m,
+        capillary_model=capillary_model,
+        capillary_bc_beta=capillary_bc_beta,
     )
     if abs(float(validation_terms["objective"]) - float(terms["objective"])) > 1.0e-8:
         raise RuntimeError(
@@ -487,6 +569,13 @@ def _run_reduced_scalar(
         row = {
             "model": model,
             "lambda_g_b": float(lambda_g_b),
+            "gas_alpha": float(gas_alpha),
+            "gas_chi": float(gas_chi),
+            "gas_m": float(gas_m),
+            "capillary_model": str(capillary_model),
+            "capillary_bc_beta": float(capillary_bc_beta),
+            "gas_tail_label": "" if gas_tail_spec is None else str(gas_tail_spec.label),
+            "gas_tail_spec": "" if gas_tail_spec is None else json.dumps(gas_tail_spec.to_dict(), sort_keys=True),
             "start_index": start_index,
             "start_k_yy_scale": float(start[0]),
             "start_pi_scale": float(start[1]),
@@ -538,6 +627,12 @@ def _run_multistart(
     varphi: float,
     num_refinements: int,
     lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
+    gas_tail_spec: VGMGasTailSpec | None = None,
+    gas_alpha: float = DEFAULT_ALPHA,
+    gas_chi: float = DEFAULT_CHI,
+    gas_m: float = CONVERGENCE_DEFAULT_GAS_M,
+    capillary_model: str = CONVERGENCE_DEFAULT_CAPILLARY_MODEL,
+    capillary_bc_beta: float = CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA,
 ) -> tuple[list[dict[str, object]], dict[str, object], list[dict[str, object]]]:
     model = normalize_gas_mobility(model)
     if optimizer_method == "ReducedScalar":
@@ -553,6 +648,12 @@ def _run_multistart(
             varphi=varphi,
             num_refinements=num_refinements,
             lambda_g_b=lambda_g_b,
+            gas_tail_spec=gas_tail_spec,
+            gas_alpha=gas_alpha,
+            gas_chi=gas_chi,
+            gas_m=gas_m,
+            capillary_model=capillary_model,
+            capillary_bc_beta=capillary_bc_beta,
         )
     _check_starts_in_bounds(
         model=model, starts=starts, k_bounds=k_bounds, pi_bounds=pi_bounds
@@ -560,7 +661,7 @@ def _run_multistart(
     rows: list[dict[str, object]] = []
     best_row: dict[str, object] | None = None
     best_residuals: list[dict[str, object]] = []
-    coefficient_cache: dict[tuple[str, float, float], tuple[np.ndarray, np.ndarray]] = {}
+    coefficient_cache: dict[tuple[object, ...], tuple[np.ndarray, np.ndarray]] = {}
     for start_index, start in enumerate(starts, start=1):
         evaluator = RelativeObjectiveEvaluator(
             model=model,
@@ -571,6 +672,12 @@ def _run_multistart(
             num_refinements=num_refinements,
             coefficient_cache=coefficient_cache,
             lambda_g_b=lambda_g_b,
+            gas_tail_spec=gas_tail_spec,
+            gas_alpha=gas_alpha,
+            gas_chi=gas_chi,
+            gas_m=gas_m,
+            capillary_model=capillary_model,
+            capillary_bc_beta=capillary_bc_beta,
         )
         result = minimize(
             evaluator.objective,
@@ -590,6 +697,12 @@ def _run_multistart(
             varphi=varphi,
             num_refinements=num_refinements,
             lambda_g_b=lambda_g_b,
+            gas_tail_spec=gas_tail_spec,
+            gas_alpha=gas_alpha,
+            gas_chi=gas_chi,
+            gas_m=gas_m,
+            capillary_model=capillary_model,
+            capillary_bc_beta=capillary_bc_beta,
         )
         if abs(float(validation_terms["objective"]) - float(terms["objective"])) > 1.0e-8:
             raise RuntimeError(
@@ -606,6 +719,13 @@ def _run_multistart(
         row = {
             "model": model,
             "lambda_g_b": float(lambda_g_b),
+            "gas_alpha": float(gas_alpha),
+            "gas_chi": float(gas_chi),
+            "gas_m": float(gas_m),
+            "capillary_model": str(capillary_model),
+            "capillary_bc_beta": float(capillary_bc_beta),
+            "gas_tail_label": "" if gas_tail_spec is None else str(gas_tail_spec.label),
+            "gas_tail_spec": "" if gas_tail_spec is None else json.dumps(gas_tail_spec.to_dict(), sort_keys=True),
             "start_index": start_index,
             "start_k_yy_scale": float(start[0]),
             "start_pi_scale": float(start[1]),
@@ -669,6 +789,7 @@ def _fit_payload(
     k: int,
     varphi: float,
     num_refinements: int,
+    gas_tail_spec: VGMGasTailSpec | None = None,
 ) -> dict[str, object]:
     return {
         "k_yy_scale": float(selected["final_k_yy_scale"]),
@@ -682,6 +803,15 @@ def _fit_payload(
         "num_refinements": int(num_refinements),
         "gas_mobility": str(selected["model"]),
         "lambda_g_b": float(selected.get("lambda_g_b", CONVERGENCE_DEFAULT_LAMBDA_G_B)),
+        "gas_alpha": float(selected.get("gas_alpha", DEFAULT_ALPHA)),
+        "gas_chi": float(selected.get("gas_chi", DEFAULT_CHI)),
+        "gas_m": float(selected.get("gas_m", CONVERGENCE_DEFAULT_GAS_M)),
+        "capillary_model": str(selected.get("capillary_model", CONVERGENCE_DEFAULT_CAPILLARY_MODEL)),
+        "capillary_bc_beta": float(
+            selected.get("capillary_bc_beta", CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA)
+        ),
+        "gas_tail_label": "" if gas_tail_spec is None else str(gas_tail_spec.label),
+        "gas_tail_spec": None if gas_tail_spec is None else gas_tail_spec.to_dict(),
         "norm": "max",
         "objective_formulation": "relative",
         "gas_weight": GAS_WEIGHT,
@@ -729,6 +859,7 @@ def _smooth_sweep(
     p_fin: float,
     fit: dict[str, object],
     gas_mobility: str,
+    gas_tail_spec: VGMGasTailSpec | None = None,
     num_points: int = 10,
 ) -> pd.DataFrame:
     df_exp = pd.read_csv(DATA_DIR / "sept3.csv")
@@ -747,6 +878,14 @@ def _smooth_sweep(
                 pi_scale=float(fit["pi_scale"]),
                 gas_mobility=gas_mobility,
                 lambda_g_b=float(fit.get("lambda_g_b", CONVERGENCE_DEFAULT_LAMBDA_G_B)),
+                gas_tail_spec=gas_tail_spec,
+                gas_alpha=float(fit.get("gas_alpha", DEFAULT_ALPHA)),
+                gas_chi=float(fit.get("gas_chi", DEFAULT_CHI)),
+                gas_m=float(fit.get("gas_m", CONVERGENCE_DEFAULT_GAS_M)),
+                capillary_model=str(fit.get("capillary_model", CONVERGENCE_DEFAULT_CAPILLARY_MODEL)),
+                capillary_bc_beta=float(
+                    fit.get("capillary_bc_beta", CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA)
+                ),
             )
             rows.append(
                 {

@@ -31,3 +31,4 @@
 - When a Kirchhoff transform argument is only needed on the computed high-saturation range, avoid imposing a global finite endpoint at $s=0$; state and verify invertibility on a compact admissible interval containing the solution range.
 - When asked whether previous code changes remain, distinguish uncommitted worktree diffs from changes already committed in recent `HEAD` commits; audit both before saying there is nothing to revert.
 - When another agent may be editing concurrently, re-check the exact behavioral contract and tests after long waits; do not assume previously written diagnostics still point at the intended active quantity.
+- When a concurrent agent owns a diagnostic semantic change, keep reconciliation tests scoped to the declared gate fields and add separate same-code-path non-perturbation checks for the moving diagnostic columns.

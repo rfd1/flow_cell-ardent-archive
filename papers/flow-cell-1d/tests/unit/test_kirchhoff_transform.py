@@ -36,8 +36,8 @@ def test_full_gradient_endpoint_certificate_is_finite(gas_mobility: str) -> None
     )
     certificate = transform.endpoint_certificate
 
-    assert transform.require_finite_endpoint
-    assert certificate.finite_endpoint_required
+    assert not transform.require_finite_endpoint
+    assert not certificate.finite_endpoint_required
     assert certificate.finite_endpoint
     assert not certificate.compact_surrogate_only
     assert certificate.low_saturation_exponent > -1.0
@@ -78,6 +78,7 @@ def test_full_gradient_requires_positive_gas_water_pressure() -> None:
             nu=1.0,
             saturation_floor=1.0e-8,
             cgw_gradient_model="full",
+            require_finite_endpoint=True,
         )
 
 

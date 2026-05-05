@@ -1,0 +1,597 @@
+\documentclass[11pt]{article}
+
+\usepackage{amsmath,amsfonts,amssymb,mathtools}
+\usepackage[margin=1in]{geometry}
+\usepackage[authoryear,round]{natbib}
+\usepackage[hidelinks]{hyperref}
+\urlstyle{same}
+
+\newcommand{\lamG}{\lambda_\mathrm{G}}
+\newcommand{\lamL}{\lambda_\mathrm{L}}
+\newcommand{\pc}{p_\mathrm{c}}
+\newcommand{\Pe}{p_\mathrm{e}}
+\newcommand{\dd}{\,\mathrm{d}}
+
+\title{Constitutive Choices for the One-Dimensional Flow-Cell Model}
+\author{Internal theory note}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Purpose}
+
+This note spells out why the one-dimensional flow-cell manuscript should not
+present the raw van Genuchten--Mualem expression as the theoretically preferred
+gas relative mobility.  The main point is simple: the van
+Genuchten--Mualem construction is well motivated for the wetting-phase
+conductivity and capillary-pressure relation when retention data are available,
+but nonwetting gas mobility is controlled by gas connectivity, trapping, and
+emergence of a continuous gas phase.  Those features are not determined by the
+liquid-retention curve alone.
+
+The conclusion is that the manuscript's current structure is defensible:
+retain the VGM wetting mobility and capillary pressure, use an explicit
+high-saturation continuation where the raw coefficients become singular, and
+treat the gas mobility as an empirical finite-slope effective law selected by
+calibration and convergence diagnostics.
+
+\section{Notation and structural requirements}
+
+Let
+\[
+    s \in [0,1],
+    \qquad
+    \theta = 1-s,
+\]
+where \(s\) is the effective liquid saturation and \(\theta\) is the effective
+gas saturation.  The model uses phase mobilities in Darcy--Muskat form,
+\[
+    \mathbf{u}_\mathrm{G}
+    = - \frac{\lamG(s)}{\mu_\mathrm{G}} \mathbf{k}\nabla p_\mathrm{G},
+    \qquad
+    \mathbf{u}_\mathrm{L}
+    = - \frac{\lamL(s)}{\mu_\mathrm{L}} \mathbf{k}
+        \left(\nabla p_\mathrm{G} - \pc'(s)\nabla s\right).
+\]
+At minimum, the effective closures should satisfy
+\[
+    \lamG(0)=1,\quad \lamG(1)=0,\quad \lamG'(s)\le 0,
+    \qquad
+    \lamL(0)=0,\quad \lamL(1)=1,\quad \lamL'(s)\ge 0,
+\]
+and
+\[
+    \pc'(s) < 0,\qquad \pc(1)=0.
+\]
+These endpoint and monotonicity conditions are necessary, but they are not
+sufficient for the numerical method.  The endpoint asymptotics matter because
+the flow-cell solutions lie in a high-liquid-saturation regime, so the
+coefficients are repeatedly evaluated near \(\theta=0\).
+
+\section{What the VGM formulas imply near full liquid saturation}
+
+The manuscript uses the wetting-phase van Genuchten--Mualem formulas
+\citep{vanGenuchten1980,Mualem1976}
+\begin{align}
+    \lamL(s)
+    &=
+    s^a\left[1-\left(1-s^{1/m}\right)^m\right]^2,
+    \label{eq:vgm-liquid}\\
+    \pc(s)
+    &=
+    \Pe\left(s^{-1/m}-1\right)^{1-m},
+    \label{eq:vgm-capillary}
+\end{align}
+with \(0<m<1\).  The code and manuscript use \(a=1/2\) and \(m=0.59\).
+
+Write
+\[
+    A(s) = 1-s^{1/m}.
+\]
+Since \(s=1-\theta\),
+\[
+    s^{1/m}
+    =
+    (1-\theta)^{1/m}
+    =
+    1-\frac{\theta}{m}
+    + \frac{(1/m)(1/m-1)}{2}\theta^2
+    + O(\theta^3),
+\]
+and hence
+\[
+    A(s)
+    =
+    \frac{\theta}{m}+O(\theta^2).
+    \label{eq:A-asymptotic}
+\]
+Therefore
+\begin{align}
+    \lamL(s)
+    &=
+    1 - 2m^{-m}\theta^m + O(\theta),
+    \label{eq:lambda-l-asymptotic}\\
+    \lamL'(s)
+    &\sim
+    2m^{1-m}\theta^{m-1}.
+    \label{eq:lambda-l-prime-asymptotic}
+\end{align}
+Thus \(\lamL\) is continuous at \(s=1\), but its derivative is singular when
+\(m<1\).
+
+For capillary pressure,
+\[
+    s^{-1/m}-1 = \frac{\theta}{m}+O(\theta^2),
+\]
+so
+\begin{align}
+    \pc(s)
+    &=
+    \Pe m^{-(1-m)}\theta^{1-m}\left(1+O(\theta)\right),
+    \label{eq:pc-asymptotic}\\
+    \pc'(s)
+    &=
+    -\Pe(1-m)m^{-(1-m)}\theta^{-m}\left(1+O(\theta)\right).
+    \label{eq:pc-prime-asymptotic}
+\end{align}
+Consequently the raw capillary diffusion factor
+\[
+    D(s) = -\lamL(s)\pc'(s)
+\]
+has
+\[
+    D(s)
+    \sim
+    \Pe(1-m)m^{-(1-m)}\theta^{-m}.
+    \label{eq:diffusion-asymptotic}
+\]
+The singularity is integrable because \(m<1\), but it is still a poor
+coefficient for a high-order Newton/discrete-coefficient calculation at
+\(\theta=0\).  This is why the implementation uses an explicit
+high-saturation continuation for the liquid mobility and capillary-diffusion
+factor.
+
+\section{Raw VGM gas mobility is a different issue}
+
+A natural-looking nonwetting VGM-style gas mobility is
+\[
+    \lamG^\mathrm{VGM}(s)
+    =
+    (1-s)^b\left(1-s^{1/m}\right)^{2m}
+    =
+    \theta^b A(s)^{2m}.
+    \label{eq:raw-vgm-gas}
+\]
+Using~\eqref{eq:A-asymptotic},
+\[
+    \lamG^\mathrm{VGM}(s)
+    =
+    m^{-2m}\theta^{b+2m}\left(1+O(\theta)\right).
+    \label{eq:raw-vgm-gas-asymptotic}
+\]
+Let
+\[
+    q_\mathrm{G}=b+2m.
+\]
+Then
+\begin{align}
+    \frac{\dd}{\dd s}\lamG^\mathrm{VGM}(s)
+    &\sim
+    -m^{-2m}q_\mathrm{G}\theta^{q_\mathrm{G}-1},
+    \label{eq:raw-vgm-gas-prime}\\
+    \frac{\dd^2}{\dd s^2}\lamG^\mathrm{VGM}(s)
+    &\sim
+    m^{-2m}q_\mathrm{G}(q_\mathrm{G}-1)\theta^{q_\mathrm{G}-2}.
+    \label{eq:raw-vgm-gas-second}
+\end{align}
+For the manuscript parameters \(b=1/2\), \(m=0.59\),
+\[
+    q_\mathrm{G}=0.5+2(0.59)=1.68.
+\]
+Thus the raw VGM gas mobility has zero endpoint slope,
+\[
+    \left(\lamG^\mathrm{VGM}\right)'(s)\to 0
+    \qquad \text{as } s\to 1^-,
+\]
+but a singular second derivative,
+\[
+    \left(\lamG^\mathrm{VGM}\right)''(s)
+    =
+    O(\theta^{-0.32}).
+\]
+This is the awkward combination seen in computation: the gas mobility is more
+degenerate than a linear endpoint law, while its curvature is still singular.
+Endpoint tails can repair the literal value at \(s=1\), but unless they replace
+the raw law over enough of the active high-saturation region, they do not remove
+the practical stiffness produced by~\eqref{eq:raw-vgm-gas-asymptotic}.
+
+\section{The rational gas law as a finite-slope effective closure}
+
+The manuscript gas law is
+\[
+    \lamG^\mathrm{rat}(s)
+    =
+    \frac{(1+B)(1-s)}{1+B(1-s)}
+    =
+    \frac{(1+B)\theta}{1+B\theta},
+    \qquad B=\lambda_{\mathrm{G},b}.
+    \label{eq:rational-gas}
+\]
+For \(B>-1\), this law is nonnegative and monotone decreasing on \(0\le s\le 1\).
+It has the required endpoints
+\[
+    \lamG^\mathrm{rat}(0)=1,
+    \qquad
+    \lamG^\mathrm{rat}(1)=0,
+\]
+and its derivatives are explicit:
+\begin{align}
+    \left(\lamG^\mathrm{rat}\right)'(s)
+    &=
+    -\frac{1+B}{(1+B\theta)^2},
+    \label{eq:rat-prime}\\
+    \left(\lamG^\mathrm{rat}\right)''(s)
+    &=
+    -\frac{2B(1+B)}{(1+B\theta)^3}.
+    \label{eq:rat-second}
+\end{align}
+Therefore
+\[
+    \lamG^\mathrm{rat}(s)
+    =
+    (1+B)\theta - B(1+B)\theta^2 + O(\theta^3),
+    \label{eq:rat-asymptotic}
+\]
+with a finite nonzero endpoint slope
+\[
+    \left(\lamG^\mathrm{rat}\right)'(1)=-(1+B).
+\]
+
+This makes \(\lamG^\mathrm{rat}\) a one-parameter Padé-style deformation of a
+linear Corey law.  The special case \(B=0\) is simply
+\[
+    \lamG(s)=1-s=\theta.
+\]
+The fitted value \(B=0.25\) retains the same endpoint order while allowing mild
+curvature.  In other words, it is not a material law derived from VGM retention
+data; it is an effective gas-connectivity closure with better endpoint
+regularity than raw VGM gas mobility.
+
+\section{Effect on the Kirchhoff coefficient}
+
+The full-gradient Kirchhoff map in the manuscript has derivative of the form
+\[
+    \Phi'(s)
+    =
+    \frac{\nu D(s)}
+    {P_\mathrm{G}^\mathrm{w}\lamG(s)+\nu\lamL(s)},
+    \qquad
+    D(s)=-\lamL(s)\pc'(s).
+    \label{eq:kirchhoff-derivative}
+\]
+Near \(s=1\), \(\lamL(s)\to 1\) and \(\lamG(s)\to 0\), so the denominator is
+protected by the liquid contribution:
+\[
+    P_\mathrm{G}^\mathrm{w}\lamG(s)+\nu\lamL(s) \to \nu.
+\]
+The main singularity in \(\Phi'\) comes from \(D(s)\), which is why the liquid
+mobility/capillary-diffusion continuation is mathematically important.
+
+The gas mobility still matters directly in the gas flux relation and in the
+Newton coefficient derivatives.  A raw VGM gas mobility introduces the
+high-saturation behavior
+\[
+    \lamG(s)=O(\theta^{1.68}),
+    \qquad
+    \lamG''(s)=O(\theta^{-0.32}),
+\]
+whereas the rational gas law gives
+\[
+    \lamG(s)=O(\theta),
+    \qquad
+    \lamG'(1) \text{ finite and nonzero},
+    \qquad
+    \lamG''(1) \text{ finite}.
+\]
+For the one-dimensional mixed formulation, the latter is the cleaner effective
+coefficient class.
+
+\subsection*{Do we only need \(\Phi'\)?}
+
+For the capillary-gradient part of the Kirchhoff formulation, yes: the
+transformed problem does not need \(\lamL\) and \(\pc'\) separately.  It needs
+the positive function
+\[
+    G(s) \coloneqq \Phi'(s)
+    =
+    \frac{\nu D(s)}{\Lambda^\mathrm{W}(s)}
+    =
+    \frac{-\nu\lamL(s)\pc'(s)}
+    {P_\mathrm{G}^\mathrm{w}\lamG(s)+\nu\lamL(s)}.
+    \label{eq:G-definition}
+\]
+Once \(G\) is chosen, the Kirchhoff map can be defined by
+\[
+    \Phi(s)
+    =
+    -\int_s^1 G(\sigma)\dd \sigma,
+    \qquad
+    \Phi(1)=0,
+    \label{eq:direct-phi}
+\]
+and the inverse map \(s=\Psi(\Pi-P)\) follows from monotonicity of \(\Phi\).
+Thus, for numerical purposes, one can approximate \(G=\Phi'\) directly and then
+integrate it, instead of first approximating \(\lamL\), \(\pc'\), and their
+product.
+
+However, this does not remove every separate constitutive coefficient from the
+one-dimensional mixed formulation.  The water-flux equation still contains
+\[
+    \mathbf{N}^{\mathrm{W}}
+    =
+    -\Lambda^\mathrm{W}\!\left(\Psi(\Pi-P)\right)\mathbf{K}\nabla\Pi,
+    \qquad
+    \Lambda^\mathrm{W}(s)
+    =
+    P_\mathrm{G}^\mathrm{w}\lamG(s)+\nu\lamL(s),
+    \label{eq:water-coefficient}
+\]
+and the gas-flux equation contains
+\[
+    \Lambda_\mathrm{G}^{\mathrm{N}}(P,\Pi)
+    =
+    \left(P-P_\mathrm{G}^\mathrm{w}\right)
+    \lamG\!\left(\Psi(\Pi-P)\right).
+    \label{eq:gas-coefficient}
+\]
+Therefore the transformed solver still needs \(\lamG\) and
+\(\Lambda^\mathrm{W}\).  If \(\Lambda^\mathrm{W}\) is built from
+\(\lamG\) and \(\lamL\), then a liquid mobility closure remains part of the
+model even if \(\pc'\) is never evaluated separately.
+
+A practical Kirchhoff-first regularization would therefore choose
+\[
+    \lambda_{\mathrm{G},h}(s),\qquad
+    \lambda_{\mathrm{L},h}(s),\qquad
+    G_h(s)>0,
+\]
+with the desired smoothness on the computed saturation interval, then define
+\[
+    \Phi_h(s)=-\int_s^1 G_h(\sigma)\dd\sigma,
+    \qquad
+    \Psi_h=\Phi_h^{-1},
+    \qquad
+    \Lambda_h^\mathrm{W}(s)
+    =
+    P_\mathrm{G}^\mathrm{w}\lambda_{\mathrm{G},h}(s)
+    +\nu\lambda_{\mathrm{L},h}(s).
+    \label{eq:kirchhoff-first-closure}
+\]
+If one later wants to interpret this as a capillary-pressure derivative, the
+corresponding diffusion and capillary factors are
+\[
+    D_h(s)
+    =
+    \frac{G_h(s)\Lambda_h^\mathrm{W}(s)}{\nu},
+    \qquad
+    p_{\mathrm{c},h}'(s)
+    =
+    -\frac{D_h(s)}{\lambda_{\mathrm{L},h}(s)}.
+    \label{eq:recover-pc-prime}
+\]
+This is often the cleanest numerical viewpoint: approximate the coefficient
+that the transformed equation actually differentiates, \(G=\Phi'\), while
+retaining only those separate mobility factors that appear explicitly in the
+gas and water flux laws.  For the present manuscript, the existing
+high-saturation continuation for \(D=-\lamL\pc'\) is one way to achieve a
+regular \(G\).  A direct \(G_h\) continuation would be an equally defensible,
+and arguably simpler, implementation if it is certified positive, smooth, and
+monotone enough to give a stable inverse map.
+
+\section{What is theoretically best?}
+
+There are three levels of answer.
+
+\paragraph{Best if the data exist.}
+The best physical model would use measured capillary pressure and measured
+gas/liquid relative-permeability curves for the actual compressed spacer,
+under the same wetting history and operating regime.  This would avoid asking a
+retention model to determine a gas-connectivity law that it does not really
+determine.
+
+\paragraph{Best theory without gas-permeability data.}
+The strongest theoretical choice is a finite-slope effective gas mobility with
+the correct endpoints and monotonicity, calibrated to the flow-cell outlet data
+and screened by convergence diagnostics.  The rational law
+\eqref{eq:rational-gas} is exactly such a closure.  It is closely related to a
+linear Corey-type endpoint law, but with one bounded curvature parameter.
+
+\paragraph{Why raw VGM gas is not preferred.}
+Mathematically, the raw VGM gas law makes two extra assumptions beyond the
+wetting retention model.  First, it assumes that total gas saturation
+\(\theta=1-s\) is the conducting gas saturation.  Second, it imposes the
+endpoint power
+\[
+    \lamG^\mathrm{VGM}(s)
+    \sim
+    m^{-2m}\theta^{q_\mathrm{G}},
+    \qquad
+    q_\mathrm{G}=b+2m.
+\]
+For the manuscript values \(b=1/2\) and \(m=0.59\),
+\[
+    q_\mathrm{G}=1.68.
+\]
+Compare this with any finite-slope effective gas law, including the rational
+law, whose endpoint behavior is
+\[
+    \lamG^\mathrm{eff}(s)
+    \sim C_\mathrm{eff}\theta,
+    \qquad C_\mathrm{eff}>0.
+\]
+The ratio is
+\[
+    \frac{\lamG^\mathrm{VGM}(s)}{\lamG^\mathrm{eff}(s)}
+    \sim
+    \frac{m^{-2m}}{C_\mathrm{eff}}\theta^{q_\mathrm{G}-1}
+    =
+    \frac{m^{-2m}}{C_\mathrm{eff}}\theta^{0.68}
+    \longrightarrow 0
+    \qquad \text{as }\theta\to 0.
+    \label{eq:vgm-vs-linear-ratio}
+\]
+Thus raw VGM gas mobility suppresses gas conductance more strongly than a
+finite-slope mobile-gas law in the high-liquid-saturation limit.  For example,
+relative to a linear law with \(C_\mathrm{eff}=1\), the leading-order ratio is
+about \(1.7\times 10^{-2}\) at \(\theta=10^{-3}\) and about
+\(3.5\times 10^{-3}\) at \(\theta=10^{-4}\).
+
+The derivative structure is also unattractive for the Newton/mixed formulation:
+\[
+    \left(\lamG^\mathrm{VGM}\right)'(s)
+    =
+    O(\theta^{0.68})
+    \to 0,
+    \qquad
+    \left(\lamG^\mathrm{VGM}\right)''(s)
+    =
+    O(\theta^{-0.32})
+    \to \infty.
+    \label{eq:raw-vgm-bad-derivatives}
+\]
+So the coefficient loses first-order saturation sensitivity at the endpoint
+while its curvature becomes unbounded.  The rational law instead has
+\[
+    \left(\lamG^\mathrm{rat}\right)'(1)=-(1+B),
+    \qquad
+    \left(\lamG^\mathrm{rat}\right)''(1)=-2B(1+B),
+\]
+which is a bounded finite-slope coefficient class.
+
+Finally, if gas is not all mobile, the mathematically relevant saturation is
+not \(\theta\) but a mobile saturation \(\theta_\mathrm{m}\le \theta\).  A
+one-variable raw VGM law is the special assumption
+\(\theta_\mathrm{m}=\theta\) together with the exponent \(q_\mathrm{G}=1.68\).
+Neither assumption follows from the VGM liquid-retention fit.  Nonwetting-phase
+relative permeability models that account for discontinuous gas phases have
+therefore been studied explicitly, and comparisons show that gas permeability
+is often better described by models that distinguish mobile/continuous gas from
+total gas saturation \citep{Fischer1997,Dury1999}.
+
+\section{Mobile-gas and emergence-point models}
+
+A mobile-gas model separates total gas saturation from the gas saturation that
+actually conducts flow.  Let
+\[
+    \theta = 1-s
+\]
+be the total effective gas saturation.  A mobile-gas model introduces a
+continuous or mobile gas saturation \(\theta_\mathrm{m}\) satisfying
+\[
+    0 \le \theta_\mathrm{m} \le \theta.
+\]
+The gas mobility is then a function of mobile gas saturation, not total gas
+saturation:
+\[
+    \lamG(s)
+    =
+    k_\mathrm{rg}\!\left(\theta_\mathrm{m}^\ast\right),
+    \qquad
+    \theta_\mathrm{m}^\ast
+    =
+    \frac{\theta_\mathrm{m}}{\theta_{\mathrm{m},\max}},
+    \label{eq:mobile-gas-general}
+\]
+where \(k_\mathrm{rg}\) is a normalized nonwetting relative-permeability curve.
+The disconnected gas
+\[
+    \theta_\mathrm{d} = \theta-\theta_\mathrm{m}
+\]
+contributes to total saturation but not directly to Darcy gas flow.
+
+The simplest emergence-point model replaces the unknown function
+\(\theta_\mathrm{m}(\theta)\) by a threshold law.  Choose an emergence gas
+saturation \(\theta_\mathrm{e}\), or equivalently an emergence liquid saturation
+\[
+    s_\mathrm{e}=1-\theta_\mathrm{e}.
+\]
+For \(\theta\le\theta_\mathrm{e}\), the gas phase is present but not connected
+enough to conduct:
+\[
+    \theta_\mathrm{m}=0,
+    \qquad
+    \lamG=0.
+\]
+For \(\theta>\theta_\mathrm{e}\), define the normalized mobile gas saturation
+\[
+    S_\mathrm{G,m}
+    =
+    \frac{\theta-\theta_\mathrm{e}}{1-\theta_\mathrm{e}}
+    =
+    \frac{s_\mathrm{e}-s}{s_\mathrm{e}},
+    \qquad 0\le S_\mathrm{G,m}\le 1.
+    \label{eq:mobile-gas-normalized}
+\]
+A power-law emergence model is then
+\[
+    \lamG^\mathrm{EP}(s)
+    =
+    \begin{cases}
+    0,
+        & s\ge s_\mathrm{e},\\[4pt]
+    \left(\dfrac{s_\mathrm{e}-s}{s_\mathrm{e}}\right)^n,
+        & 0\le s<s_\mathrm{e},
+    \end{cases}
+    \qquad n>0.
+    \label{eq:emergence-power-law}
+\]
+More elaborate versions replace the power law in
+\eqref{eq:emergence-power-law} by a Brooks--Corey/Burdine or VGM-style
+nonwetting permeability evaluated at \(S_\mathrm{G,m}\)
+\citep{brookscorey1966,Fischer1997,Dury1999}.
+
+This model has a clear physical meaning: gas may occupy pores before it forms a
+sample-spanning conducting pathway.  The emergence point is the saturation at
+which the mobile gas network first appears.  During wetting, the corresponding
+loss of connectivity can occur at a different point, so a full mobile-gas model
+is often hysteretic rather than a single-valued function of \(s\).
+
+For the present flow-cell problem, the measured cases have both gas and liquid
+leaving the spacer while the computed liquid saturation is high.  Therefore an
+emergence model would need
+\[
+    \theta_\mathrm{e} < \min_{\mathrm{active}}\theta,
+    \qquad \text{equivalently}\qquad
+    s_\mathrm{e} > \max_{\mathrm{active}}s,
+\]
+or else it would predict zero gas mobility in part of the observed two-phase
+operating regime.  Taking \(s_\mathrm{e}\) extremely close to one reduces the
+model, over the active regime, to a standard endpoint law such as
+\(\lamG\propto (1-s)^n\).  The manuscript's rational law can be interpreted as
+the finite-slope \(n=1\) version of that idea, with an additional bounded
+curvature parameter.
+
+\section{Recommended manuscript framing}
+
+The clean framing is:
+\begin{enumerate}
+    \item Use VGM/Mualem for \(\lamL\) and \(\pc\) because those formulas are
+    anchored to capillary/retention measurements for a similar porous material
+    \citep{Gostick2006b}.
+    \item State explicitly that gas relative mobility is treated separately,
+    because nonwetting gas permeability depends on mobile gas connectivity and
+    is not fixed by the VGM retention parameters alone.
+    \item Present \(\lamG^\mathrm{rat}\) as a calibrated finite-slope effective
+    gas mobility satisfying endpoints, monotonicity, and endpoint regularity.
+    \item Keep the VGM-tail gas calculation as a diagnostic comparison, not as
+    the theoretically superior baseline.
+\end{enumerate}
+
+This is mathematically more honest than forcing the raw VGM gas formula into
+the model simply because the liquid/capillary side uses VGM.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

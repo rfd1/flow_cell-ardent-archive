@@ -32,3 +32,4 @@
 - When asked whether previous code changes remain, distinguish uncommitted worktree diffs from changes already committed in recent `HEAD` commits; audit both before saying there is nothing to revert.
 - When another agent may be editing concurrently, re-check the exact behavioral contract and tests after long waits; do not assume previously written diagnostics still point at the intended active quantity.
 - When a concurrent agent owns a diagnostic semantic change, keep reconciliation tests scoped to the declared gate fields and add separate same-code-path non-perturbation checks for the moving diagnostic columns.
+- When saying a constitutive law is "not preferred," state the mathematical obstruction explicitly: compare endpoint orders, derivative regularity, and the exact coefficients used by the transformed formulation instead of relying on qualitative physical language.

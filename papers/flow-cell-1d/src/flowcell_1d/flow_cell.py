@@ -32,10 +32,35 @@ from flowcell_1d.van_genuchten_m import (
     VGM_Expressions, VGM_TAIL_Q, VGM_TAIL_SC_G, lm_l_below_cut,
     lm_g_below_cut, lm_g_power_tail, lm_g_vgm_tail, p_c_prime_below_cut,
     lm_l_prime_below_cut, negative_lmlpcp_p_below_cut)
+from flowcell_1d.vgm_gas_tail import (
+    VGMGasTailSpec,
+    vgm_gas_tail_numeric,
+    vgm_gas_tail_ufl,
+)
+from flowcell_1d.vgm_gas_regularization import (
+    DEFAULT_ALPHA,
+    DEFAULT_CHI,
+    vgm_alpha_numeric,
+    vgm_alpha_ufl,
+    vgm_chi_numeric,
+    vgm_chi_ufl,
+)
 from flowcell_1d.kirchhoff_transform import KirchhoffTransform
 from flowcell_1d.legacy_1d_artifacts import normalize_gas_mobility
 from flowcell_1d.linear_algebra import SigmaMinResult, compute_sigma_min
 from flowcell_1d.solver_diagnostics import IterationControls, OutletObservables
+from flowcell_1d.constitutive_variants import (
+    CAPILLARY_MODELS,
+    DEFAULT_CAPILLARY_BC_BETA,
+    DEFAULT_GAS_M,
+    finite_slope_diffusion_numeric,
+    finite_slope_diffusion_ufl,
+    normalize_capillary_model,
+    capillary_shape_prime_ufl,
+    capillary_shape_second_ufl,
+    vgm_m_gas_numeric,
+    vgm_m_gas_ufl,
+)
 
 
 # better error handling
@@ -178,6 +203,13 @@ class FlowCell:
                  formulation: str = "kirchhoff",
                  gas_mobility: str = "rational",
                  lambda_g_b: float = -0.1,
+                 gas_tail_spec: VGMGasTailSpec | None = None,
+                 gas_alpha: float = DEFAULT_ALPHA,
+                 gas_chi: float = DEFAULT_CHI,
+                 gas_m: float | None = None,
+                 capillary_model: str = "vgm",
+                 capillary_bc_beta: float = DEFAULT_CAPILLARY_BC_BETA,
+                 kirchhoff_inverse_surrogate: str = "c2-spline",
                  cgw_gradient_model: str = "full",
                  mesh_output_dir=None):
 
@@ -282,13 +314,35 @@ class FlowCell:
                 f"formulation must be 'kirchhoff' or 'pressure-saturation', got {formulation!r}"
             )
         gas_mobility = normalize_gas_mobility(gas_mobility)
-        if gas_mobility not in ("rational", "vgm", "vgm-tail"):
+        if gas_mobility not in (
+            "rational",
+            "vgm",
+            "vgm-tail",
+            "vgm-endpoint-tail",
+            "vgm-alpha",
+            "vgm-chi",
+            "vgm-m",
+            "vgm-m-linear",
+        ):
             raise ValueError(
                 "gas_mobility must be 'rational', 'corey' (alias), "
-                f"'vgm', or 'vgm-tail', got {gas_mobility!r}"
+                "'vgm', 'vgm-tail', 'vgm-endpoint-tail', 'vgm-alpha', "
+                "'vgm-chi', 'vgm-m', or 'vgm-m-linear', "
+                f"got {gas_mobility!r}"
             )
+        if gas_mobility == "vgm-endpoint-tail" and gas_tail_spec is None:
+            raise ValueError("gas_tail_spec is required when gas_mobility='vgm-endpoint-tail'")
+        if gas_mobility != "vgm-endpoint-tail" and gas_tail_spec is not None:
+            raise ValueError("gas_tail_spec is only used with gas_mobility='vgm-endpoint-tail'")
         if lambda_g_b <= -1.0:
             raise ValueError("lambda_g_b must be greater than -1 so rational gas mobility stays finite")
+        capillary_model = normalize_capillary_model(capillary_model)
+        if capillary_model not in CAPILLARY_MODELS:
+            raise ValueError(
+                f"capillary_model must be one of {CAPILLARY_MODELS}, got {capillary_model!r}"
+            )
+        if capillary_model == "shifted-brooks-corey" and capillary_bc_beta <= -1.0:
+            raise ValueError("capillary_bc_beta must be greater than -1")
         if cgw_gradient_model not in ("full", "neglected"):
             raise ValueError(
                 "cgw_gradient_model must be 'full' or 'neglected', "
@@ -296,6 +350,13 @@ class FlowCell:
             )
         self.formulation = formulation
         self.gas_mobility = gas_mobility
+        self.gas_tail_spec = gas_tail_spec
+        self.gas_alpha = float(gas_alpha)
+        self.gas_chi = float(gas_chi)
+        self.gas_m = float(m if gas_m is None else gas_m)
+        self.capillary_model = capillary_model
+        self.capillary_bc_beta = float(capillary_bc_beta)
+        self.kirchhoff_inverse_surrogate = kirchhoff_inverse_surrogate
         self.cgw_gradient_model = cgw_gradient_model
         self.linearized_sigma_min_results: list[dict[str, object]] = []
         self.linearized_sigma_min_star_result: SigmaMinResult | None = None
@@ -314,12 +375,14 @@ class FlowCell:
             self.mesh,
             default_scalar_type(self.jacobian_mass_shift)
         )
+        self.vgm = VGM_Expressions(R=R, m=m, a=a, b=b)
         if self.gas_mobility == "vgm-tail":
-            self.vgm = VGM_Expressions(R=R, m=m, a=a, b=b, sc_g=VGM_TAIL_SC_G, q=VGM_TAIL_Q)
+            self.vgm_gas = VGM_Expressions(R=R, m=self.gas_m, a=a, b=b, sc_g=VGM_TAIL_SC_G, q=VGM_TAIL_Q)
         else:
-            self.vgm = VGM_Expressions(R=R, m=m, a=a, b=b)
+            self.vgm_gas = VGM_Expressions(R=R, m=self.gas_m, a=a, b=b)
         self.lambda_g_b = float(lambda_g_b)
         self.m = Constant(self.mesh, default_scalar_type(self.vgm.m))
+        self.m_g = Constant(self.mesh, default_scalar_type(self.gas_m))
         self.n = 1./(1. - self.m)
         self.ps = [
             Constant(self.mesh, default_scalar_type(p_))
@@ -331,10 +394,10 @@ class FlowCell:
         ]
         self.rs = [
             Constant(self.mesh, default_scalar_type(r_))
-            for r_ in self.vgm.get_coeffs_lmg()
+            for r_ in self.vgm_gas.get_coeffs_lmg()
         ]
         self.sc = Constant(self.mesh, default_scalar_type(self.vgm.sc))
-        self.sc_g = Constant(self.mesh, default_scalar_type(self.vgm.sc_g))
+        self.sc_g = Constant(self.mesh, default_scalar_type(self.vgm_gas.sc_g))
         assert np.isclose(self.vgm.a, 0.5), "a should be 0.5 for the VGM model, got a = {}".format(
                 self.vgm.a
             )
@@ -345,6 +408,7 @@ class FlowCell:
             a=float(self.vgm.a),
             b=float(self.vgm.b),
             m=float(self.vgm.m),
+            m_g=float(self.gas_m),
             R=float(R),
             p_gw=float(P_gw),
             nu=float(v),
@@ -352,6 +416,12 @@ class FlowCell:
             gas_mobility=self.gas_mobility,
             cgw_gradient_model=self.cgw_gradient_model,
             corey_b=float(self.lambda_g_b),
+            gas_tail_spec=self.gas_tail_spec,
+            gas_alpha=self.gas_alpha,
+            gas_chi=self.gas_chi,
+            capillary_model=self.capillary_model,
+            capillary_bc_beta=self.capillary_bc_beta,
+            inverse_surrogate=self.kirchhoff_inverse_surrogate,
         )
 
         self.V_P = functionspace(self.mesh, ("DG", k - 1))
@@ -384,6 +454,7 @@ class FlowCell:
         dofs_V_Theta = dolfinx.fem.locate_dofs_topological(
             self.V_Theta, self.mesh.topology.dim - 1,
             self.facets_top)
+        self.dofs_V_Theta = np.asarray(dofs_V_Theta, dtype=np.int32)
         block_sizes = [
             len(dofs_V_P),
             len(dofs_V_Vp),
@@ -444,6 +515,14 @@ class FlowCell:
         print(f"sigma_min_diagnostics = {self.sigma_min_diagnostics}")
         print(f"cgw_gradient_model = {self.cgw_gradient_model}")
         print(f"lambda_g_b = {self.lambda_g_b}")
+        print(f"gas_alpha = {self.gas_alpha}")
+        print(f"gas_chi = {self.gas_chi}")
+        print(f"gas_m = {self.gas_m}")
+        print(f"capillary_model = {self.capillary_model}")
+        print(f"capillary_bc_beta = {self.capillary_bc_beta}")
+        print(f"kirchhoff_inverse_surrogate = {self.kirchhoff_inverse_surrogate}")
+        if self.gas_tail_spec is not None:
+            print(f"gas_tail_spec = {self.gas_tail_spec.label}")
 
     def get_lmlbar_and_D(self, s, below_cut=False):
         coeffs = [self.one, s, s*s, s*s*s, s*s*s*s]
@@ -461,22 +540,53 @@ class FlowCell:
             -lm_l*p_c_prime_below_cut(s, self.R, self.m),
             sum(i*j for (i, j) in zip(coeffs[:-1], self.qs))
         )
+        if self.capillary_model != "vgm":
+            D = finite_slope_diffusion_ufl(
+                s,
+                lm_l__bar,
+                R=self.R,
+                capillary_model=self.capillary_model,
+                beta=self.capillary_bc_beta,
+            )
         return lm_l__bar, D
 
     def get_lmgbar(self, s, below_cut=False):
         if self.gas_mobility == "vgm":
-            lm_g = lm_g_below_cut(s, self.b, self.m)
+            lm_g = lm_g_below_cut(s, self.b, self.m_g)
             if below_cut:
                 return lm_g
             coeffs = [self.one, s, s*s, s*s*s, s*s*s*s]
             poly = sum(i*j for (i, j) in zip(coeffs, self.rs))
             return ufl.conditional(ufl.le(s, self.sc_g), lm_g, poly)
         if self.gas_mobility == "vgm-tail":
-            lm_g = lm_g_below_cut(s, self.b, self.m)
+            lm_g = lm_g_below_cut(s, self.b, self.m_g)
             if below_cut:
                 return lm_g
-            tail = lm_g_power_tail(s, self.b, self.m, sc_g=self.vgm.sc_g, q=self.vgm.q)
+            tail = lm_g_power_tail(s, self.b, self.m_g, sc_g=self.vgm_gas.sc_g, q=self.vgm_gas.q)
             return ufl.conditional(ufl.le(s, self.sc_g), lm_g, tail)
+        if self.gas_mobility == "vgm-endpoint-tail":
+            lm_g = lm_g_below_cut(s, self.b, self.m_g)
+            if below_cut:
+                return lm_g
+            return vgm_gas_tail_ufl(
+                s,
+                self.gas_tail_spec,
+                b=float(self.vgm.b),
+                m=float(self.gas_m),
+            )
+        if self.gas_mobility == "vgm-alpha":
+            return vgm_alpha_ufl(s, alpha=self.gas_alpha, m=float(self.gas_m))
+        if self.gas_mobility == "vgm-chi":
+            return vgm_chi_ufl(s, chi=self.gas_chi, m=float(self.gas_m))
+        if self.gas_mobility == "vgm-m":
+            return vgm_m_gas_ufl(s, m_g=float(self.gas_m), b=float(self.vgm.b))
+        if self.gas_mobility == "vgm-m-linear":
+            return vgm_m_gas_ufl(
+                s,
+                m_g=float(self.gas_m),
+                b=float(self.vgm.b),
+                linear_endpoint=True,
+            )
         oms = self.one - s
         b = self.lambda_g_b
         return (1. + b)*oms/(1. + b*oms)
@@ -499,6 +609,20 @@ class FlowCell:
             negative_lmlpcp_p,
             sum(i*j for (i, j) in zip(coeffs[:-1], self.qs))
         )
+        if self.capillary_model != "vgm":
+            theta = self.one - s
+            lm_l__bar, D = self.get_lmlbar_and_D(s, below_cut=below_cut)
+            dshape = capillary_shape_prime_ufl(
+                theta,
+                capillary_model=self.capillary_model,
+                beta=self.capillary_bc_beta,
+            )
+            d2shape = capillary_shape_second_ufl(
+                theta,
+                capillary_model=self.capillary_model,
+                beta=self.capillary_bc_beta,
+            )
+            D_prime = self.R * (lm_l__bar_prime * dshape - lm_l__bar * d2shape)
         return lm_l__bar_prime, D_prime
 
     def init_iterative(self):
@@ -515,10 +639,35 @@ class FlowCell:
     def _get_lmgbar_numeric(self, s_values):
         values = np.asarray(s_values, dtype=float)
         if self.gas_mobility == "vgm":
-            return np.asarray(self.vgm.lm_g(values), dtype=float)
+            return np.asarray(self.vgm_gas.lm_g(values), dtype=float)
         if self.gas_mobility == "vgm-tail":
             return np.asarray(
-                lm_g_vgm_tail(values, self.vgm.b, self.vgm.m, sc_g=self.vgm.sc_g, q=self.vgm.q),
+                lm_g_vgm_tail(values, self.vgm_gas.b, self.gas_m, sc_g=self.vgm_gas.sc_g, q=self.vgm_gas.q),
+                dtype=float,
+            )
+        if self.gas_mobility == "vgm-endpoint-tail":
+            return np.asarray(
+                vgm_gas_tail_numeric(values, self.gas_tail_spec, b=self.vgm.b, m=self.gas_m),
+                dtype=float,
+            )
+        if self.gas_mobility == "vgm-alpha":
+            return np.asarray(
+                vgm_alpha_numeric(values, alpha=self.gas_alpha, m=self.gas_m),
+                dtype=float,
+            )
+        if self.gas_mobility == "vgm-chi":
+            return np.asarray(
+                vgm_chi_numeric(values, chi=self.gas_chi, m=self.gas_m),
+                dtype=float,
+            )
+        if self.gas_mobility == "vgm-m":
+            return np.asarray(
+                vgm_m_gas_numeric(values, m_g=self.gas_m, b=self.vgm.b),
+                dtype=float,
+            )
+        if self.gas_mobility == "vgm-m-linear":
+            return np.asarray(
+                vgm_m_gas_numeric(values, m_g=self.gas_m, b=self.vgm.b, linear_endpoint=True),
                 dtype=float,
             )
         one_minus_s = 1.0 - values
@@ -536,6 +685,14 @@ class FlowCell:
             lm_l[below_cut] = lm_l_below
             D[below_cut] = -lm_l_below * p_c_prime_below_cut(
                 safe_values, self.vgm.R, self.vgm.m
+            )
+        if self.capillary_model != "vgm":
+            D = finite_slope_diffusion_numeric(
+                values,
+                lm_l,
+                R=self.vgm.R,
+                capillary_model=self.capillary_model,
+                beta=self.capillary_bc_beta,
             )
         return lm_l, D
 
@@ -556,6 +713,13 @@ class FlowCell:
         if self.formulation == "pressure-saturation":
             return np.asarray(theta_values, dtype=float)
         return self.kirchhoff.psi_numeric(np.asarray(theta_values, dtype=float) - self.P_atm.value)
+
+    def _active_trace_values(self, Theta):
+        theta_values = Theta.x.array if hasattr(Theta, "x") else Theta
+        return np.asarray(theta_values, dtype=float)[self.dofs_V_Theta]
+
+    def _active_trace_saturation_values(self, Theta):
+        return self._recover_trace_saturation_numeric(self._active_trace_values(Theta))
 
     def _recover_saturation_ufl(self, P, Pi):
         if self.formulation == "pressure-saturation":
@@ -1146,7 +1310,8 @@ class FlowCell:
 
     def _state_margins_from_fields(self, u):
         saturation = self._recover_saturation_numeric(u[0].x.array, u[3].x.array)
-        trace_saturation = self._recover_trace_saturation_numeric(u[6].x.array)
+        trace_values = self._active_trace_values(u[6])
+        trace_saturation = self._recover_trace_saturation_numeric(trace_values)
         margins = {
             "pressure_gap_min": float(np.min(u[0].x.array) - self.P_gw.value),
             "saturation_min": float(np.min(saturation)),
@@ -1154,13 +1319,13 @@ class FlowCell:
         if self.formulation == "pressure-saturation":
             # In (P, s) form the "transform gap" is just s - s_floor.
             margins["transform_gap_min"] = float(np.min(u[3].x.array) - self.saturation_floor)
-            margins["trace_transform_gap_min"] = float(np.min(u[6].x.array) - self.saturation_floor)
+            margins["trace_transform_gap_min"] = float(np.min(trace_values) - self.saturation_floor)
         else:
             margins["transform_gap_min"] = float(
                 np.min(u[3].x.array - u[0].x.array - self.kirchhoff.phi_floor)
             )
             margins["trace_transform_gap_min"] = float(
-                np.min(u[6].x.array - self.P_atm.value - self.kirchhoff.phi_floor)
+                np.min(trace_values - self.P_atm.value - self.kirchhoff.phi_floor)
             )
         margins["trace_min"] = float(np.min(trace_saturation))
         if self.enforce_saturation_upper_bound:
@@ -1177,11 +1342,11 @@ class FlowCell:
                 margins["trace_upper_margin"] = float(np.min((1.0 - self.saturation_floor) - trace_saturation))
                 if self.formulation == "pressure-saturation":
                     margins["trace_transform_upper_margin"] = float(
-                        np.min((1.0 - self.saturation_floor) - u[6].x.array)
+                        np.min((1.0 - self.saturation_floor) - trace_values)
                     )
                 else:
                     margins["trace_transform_upper_margin"] = float(
-                        np.min(self.kirchhoff.phi_upper - (u[6].x.array - self.P_atm.value))
+                        np.min(self.kirchhoff.phi_upper - (trace_values - self.P_atm.value))
                     )
         if self.enforce_cone_constraints:
             margins["vp_min"] = float(np.min(u[1].x.array))

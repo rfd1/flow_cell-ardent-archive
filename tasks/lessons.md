@@ -28,3 +28,6 @@
 - When working across parallel agent branches, confirm the final active branch before telling the user where a deliverable lives; if the user needs the file on another branch, restore or copy that specific deliverable explicitly.
 - When a user narrows a manuscript merge check to the canonical source file, do not also replay edits into a submission wrapper unless they explicitly include that wrapper in scope.
 - When moving large manuscript material into supplementary information, also revise the surrounding main-text prose and transitions in the same pass; do not stop at deleting blocks and fixing references.
+- When a Kirchhoff transform argument is only needed on the computed high-saturation range, avoid imposing a global finite endpoint at $s=0$; state and verify invertibility on a compact admissible interval containing the solution range.
+- When asked whether previous code changes remain, distinguish uncommitted worktree diffs from changes already committed in recent `HEAD` commits; audit both before saying there is nothing to revert.
+- When another agent may be editing concurrently, re-check the exact behavioral contract and tests after long waits; do not assume previously written diagnostics still point at the intended active quantity.

@@ -28,18 +28,26 @@ from flowcell_1d.error import error_H1_refined, error_L2_refined
 from flowcell_1d.flow_cell import FlowCell, Parameters
 from flowcell_1d.legacy_1d_artifacts import (
     CONVERGENCE_CGW_GRADIENT_MODELS,
+    CONVERGENCE_CAPILLARY_MODELS,
+    CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA,
+    CONVERGENCE_DEFAULT_CAPILLARY_MODEL,
     CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
     CONVERGENCE_DEFAULT_ERROR_MODE,
     CONVERGENCE_DEFAULT_FORMULATION,
+    CONVERGENCE_DEFAULT_GAS_M,
     CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    CONVERGENCE_DEFAULT_KIRCHHOFF_INVERSE_SURROGATE,
     CONVERGENCE_DEFAULT_LAMBDA_G_B,
     CONVERGENCE_ERROR_MODES,
     CONVERGENCE_FORMULATIONS,
     CONVERGENCE_GAS_MOBILITIES,
+    CONVERGENCE_KIRCHHOFF_INVERSE_SURROGATES,
     convergence_csv_name,
     normalize_gas_mobility,
 )
 from flowcell_1d.paths import FIGURE_ARTIFACTS_DIR, SIMULATION_ARTIFACTS_DIR, ensure_dir
+from flowcell_1d.vgm_gas_tail import VGMGasTailSpec
+from flowcell_1d.vgm_gas_regularization import DEFAULT_ALPHA, DEFAULT_CHI
 
 
 SIMULATION_DIR = ensure_dir(SIMULATION_ARTIFACTS_DIR / "flow-cell-1d")
@@ -91,12 +99,23 @@ def _build_solver(
     sigma_min_tol: float = 1.0e-10,
     sigma_min_max_it: int = 1000,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
+    kirchhoff_inverse_surrogate: str = CONVERGENCE_DEFAULT_KIRCHHOFF_INVERSE_SURROGATE,
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
     lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
+    gas_tail_spec: VGMGasTailSpec | None = None,
+    gas_alpha: float = DEFAULT_ALPHA,
+    gas_chi: float = DEFAULT_CHI,
+    gas_m: float = CONVERGENCE_DEFAULT_GAS_M,
+    capillary_model: str = CONVERGENCE_DEFAULT_CAPILLARY_MODEL,
+    capillary_bc_beta: float = CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA,
+    k_yy_scale: float = 1.0,
     cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
+    enforce_trace_bounds: bool = False,
 ) -> FlowCell:
     params = Parameters()
     params.scale()
+    if hasattr(params, "K_yy"):
+        params.K_yy *= float(k_yy_scale)
     kwargs = dict(
         k=k,
         varphi=varphi,
@@ -108,11 +127,20 @@ def _build_solver(
         sigma_min_tol=sigma_min_tol,
         sigma_min_max_it=sigma_min_max_it,
         formulation=formulation,
+        kirchhoff_inverse_surrogate=kirchhoff_inverse_surrogate,
         gas_mobility=gas_mobility,
         lambda_g_b=lambda_g_b,
+        gas_alpha=gas_alpha,
+        gas_chi=gas_chi,
+        gas_m=gas_m,
+        capillary_model=capillary_model,
+        capillary_bc_beta=capillary_bc_beta,
         cgw_gradient_model=cgw_gradient_model,
+        enforce_trace_bounds=enforce_trace_bounds,
         **params.make_kwargs(),
     )
+    if gas_tail_spec is not None:
+        kwargs["gas_tail_spec"] = gas_tail_spec
     if jacobian_mass_shift > 0.0:
         kwargs["jacobian_mass_shift"] = jacobian_mass_shift
     solver = FlowCell(N=N, num_refinements=refinement, **kwargs)
@@ -134,16 +162,32 @@ def _solve_level(
     sigma_min_tol: float = 1.0e-10,
     sigma_min_max_it: int = 1000,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
+    kirchhoff_inverse_surrogate: str = CONVERGENCE_DEFAULT_KIRCHHOFF_INVERSE_SURROGATE,
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
     lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
+    gas_tail_spec: VGMGasTailSpec | None = None,
+    gas_alpha: float = DEFAULT_ALPHA,
+    gas_chi: float = DEFAULT_CHI,
+    gas_m: float = CONVERGENCE_DEFAULT_GAS_M,
+    capillary_model: str = CONVERGENCE_DEFAULT_CAPILLARY_MODEL,
+    capillary_bc_beta: float = CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA,
+    k_yy_scale: float = 1.0,
     cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
+    enforce_trace_bounds: bool = False,
 ) -> tuple[FlowCell, tuple]:
+    gas_tail_label = "" if gas_tail_spec is None else str(gas_tail_spec.label)
     print(
         f"[convergence] solving k={k}, refinement={refinement}, "
         f"N={N}, varphi={varphi:0.2f}, "
-        f"formulation={formulation}, gas_mobility={gas_mobility}, "
+        f"formulation={formulation}, psi={kirchhoff_inverse_surrogate}, "
+        f"gas_mobility={gas_mobility}, "
         f"lambda_g_b={lambda_g_b:g}, "
+        f"gas_alpha={float(gas_alpha):g}, gas_chi={float(gas_chi):g}, "
+        f"gas_m={float(gas_m):g}, capillary_model={capillary_model}, "
+        f"capillary_bc_beta={float(capillary_bc_beta):g}, "
+        f"gas_tail_label={gas_tail_label}, K_scale={float(k_yy_scale):g}, "
         f"cgw_gradient_model={cgw_gradient_model}, "
+        f"enforce_trace_bounds={'yes' if enforce_trace_bounds else 'no'}, "
         f"warm_start={'yes' if initial_guess is not None else 'no'}",
         flush=True,
     )
@@ -159,9 +203,18 @@ def _solve_level(
         sigma_min_tol=sigma_min_tol,
         sigma_min_max_it=sigma_min_max_it,
         formulation=formulation,
+        kirchhoff_inverse_surrogate=kirchhoff_inverse_surrogate,
         gas_mobility=gas_mobility,
         lambda_g_b=lambda_g_b,
+        gas_tail_spec=gas_tail_spec,
+        gas_alpha=gas_alpha,
+        gas_chi=gas_chi,
+        gas_m=gas_m,
+        capillary_model=capillary_model,
+        capillary_bc_beta=capillary_bc_beta,
+        k_yy_scale=k_yy_scale,
         cgw_gradient_model=cgw_gradient_model,
+        enforce_trace_bounds=enforce_trace_bounds,
     )
     try:
         solution = solver.solve_iteratively(initial_guess=initial_guess)
@@ -186,9 +239,18 @@ def _solve_level(
             sigma_min_tol=sigma_min_tol,
             sigma_min_max_it=sigma_min_max_it,
             formulation=formulation,
+            kirchhoff_inverse_surrogate=kirchhoff_inverse_surrogate,
             gas_mobility=gas_mobility,
             lambda_g_b=lambda_g_b,
+            gas_tail_spec=gas_tail_spec,
+            gas_alpha=gas_alpha,
+            gas_chi=gas_chi,
+            gas_m=gas_m,
+            capillary_model=capillary_model,
+            capillary_bc_beta=capillary_bc_beta,
+            k_yy_scale=k_yy_scale,
             cgw_gradient_model=cgw_gradient_model,
+            enforce_trace_bounds=enforce_trace_bounds,
         )
         solution = solver.solve_iteratively(initial_guess=initial_guess)
     return solver, solution
@@ -227,6 +289,63 @@ def _finite_sigma_entries(solver: FlowCell) -> list[dict[str, object]]:
         if np.isfinite(sigma_value):
             entries.append(entry)
     return entries
+
+
+def _active_trace_values(solver: FlowCell, Theta) -> np.ndarray:
+    if hasattr(solver, "_active_trace_values"):
+        return np.asarray(solver._active_trace_values(Theta), dtype=float)
+    theta_values = Theta.x.array if hasattr(Theta, "x") else Theta
+    dofs = getattr(solver, "dofs_V_Theta", None)
+    if dofs is None:
+        return np.asarray(theta_values, dtype=float)
+    return np.asarray(theta_values, dtype=float)[np.asarray(dofs, dtype=np.int64)]
+
+
+def _active_trace_saturation_values(solver: FlowCell, Theta) -> np.ndarray:
+    if hasattr(solver, "_active_trace_saturation_values"):
+        return np.asarray(solver._active_trace_saturation_values(Theta), dtype=float)
+    return np.asarray(
+        solver._recover_trace_saturation_numeric(_active_trace_values(solver, Theta)),
+        dtype=float,
+    )
+
+
+def _recovery_clip_margins(
+    solver: FlowCell,
+    P,
+    Pi,
+    Theta,
+    saturation: np.ndarray,
+    trace_saturation: np.ndarray,
+) -> dict[str, float]:
+    trace_values = _active_trace_values(solver, Theta)
+    if getattr(solver, "formulation", None) == "pressure-saturation":
+        bulk_low = float(np.min(Pi.x.array))
+        bulk_high = float(np.min(1.0 - Pi.x.array))
+        trace_low = float(np.min(trace_values))
+        trace_high = float(np.min(1.0 - trace_values))
+    elif hasattr(solver, "kirchhoff") and hasattr(solver, "P_atm"):
+        transform_gap = Pi.x.array - P.x.array
+        trace_transform_gap = trace_values - solver.P_atm.value
+        phi_low = min(float(solver.kirchhoff.phi_floor), float(solver.kirchhoff.phi_top))
+        phi_high = max(float(solver.kirchhoff.phi_floor), float(solver.kirchhoff.phi_top))
+        bulk_low = float(np.min(transform_gap - phi_low))
+        bulk_high = float(np.min(phi_high - transform_gap))
+        trace_low = float(np.min(trace_transform_gap - phi_low))
+        trace_high = float(np.min(phi_high - trace_transform_gap))
+    else:
+        bulk_low = float(np.min(saturation))
+        bulk_high = float(np.min(1.0 - saturation))
+        trace_low = float(np.min(trace_saturation))
+        trace_high = float(np.min(1.0 - trace_saturation))
+    return {
+        "bulk_recovery_clip_low_margin": bulk_low,
+        "bulk_recovery_clip_high_margin": bulk_high,
+        "trace_recovery_clip_low_margin": trace_low,
+        "trace_recovery_clip_high_margin": trace_high,
+        "recovery_clip_low_margin": float(min(bulk_low, trace_low)),
+        "recovery_clip_high_margin": float(min(bulk_high, trace_high)),
+    }
 
 
 def _write_sigma_trace(
@@ -474,9 +593,18 @@ def build_convergence_rows(
     sigma_min_max_it: int = 1000,
     sigma_run_label: str = SIGMA_MIN_DEFAULT_LABEL,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
+    kirchhoff_inverse_surrogate: str = CONVERGENCE_DEFAULT_KIRCHHOFF_INVERSE_SURROGATE,
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
     lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
+    gas_tail_spec: VGMGasTailSpec | None = None,
+    gas_alpha: float = DEFAULT_ALPHA,
+    gas_chi: float = DEFAULT_CHI,
+    gas_m: float = CONVERGENCE_DEFAULT_GAS_M,
+    capillary_model: str = CONVERGENCE_DEFAULT_CAPILLARY_MODEL,
+    capillary_bc_beta: float = CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA,
+    k_yy_scale: float = 1.0,
     cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
+    enforce_trace_bounds: bool = False,
 ) -> tuple[list[dict[str, float | int | str]], list[dict[str, float | int | str | bool]]]:
     if error_mode not in CONVERGENCE_ERROR_MODES:
         raise ValueError(
@@ -504,9 +632,18 @@ def build_convergence_rows(
             sigma_min_tol=sigma_min_tol,
             sigma_min_max_it=sigma_min_max_it,
             formulation=formulation,
+            kirchhoff_inverse_surrogate=kirchhoff_inverse_surrogate,
             gas_mobility=gas_mobility,
             lambda_g_b=lambda_g_b,
+            gas_tail_spec=gas_tail_spec,
+            gas_alpha=gas_alpha,
+            gas_chi=gas_chi,
+            gas_m=gas_m,
+            capillary_model=capillary_model,
+            capillary_bc_beta=capillary_bc_beta,
+            k_yy_scale=k_yy_scale,
             cgw_gradient_model=cgw_gradient_model,
+            enforce_trace_bounds=enforce_trace_bounds,
         )
         if record_sigma:
             _write_sigma_trace(
@@ -542,8 +679,26 @@ def build_convergence_rows(
         P, Vp, Ug, Pi, Vpi, Ul, Theta = solution
 
         observables = solver.outlet_observables(solution)
+        if hasattr(solver, "solver_diagnostics"):
+            diagnostics = solver.solver_diagnostics(solution)
+        else:
+            diagnostics = {
+                "snes_reason": 1,
+                "final_residual": np.nan,
+                "iteration_count": len(getattr(solver, "iteration_history", [])),
+                "adaptive_iteration_count": len(getattr(solver, "adaptive_iteration_history", [])),
+            }
         saturation = solver._recover_saturation_numeric(P.x.array, Pi.x.array)
-        trace_saturation = solver._recover_trace_saturation_numeric(Theta.x.array)
+        trace_saturation_active = _active_trace_saturation_values(solver, Theta)
+        trace_saturation_full_legacy = solver._recover_trace_saturation_numeric(Theta.x.array)
+        clip_margins = _recovery_clip_margins(
+            solver,
+            P,
+            Pi,
+            Theta,
+            saturation,
+            trace_saturation_active,
+        )
 
         rows.append(
             {
@@ -551,7 +706,15 @@ def build_convergence_rows(
                 "comparison_refinement": comparison_refinement,
                 "error_mode": error_mode,
                 "gas_mobility": gas_mobility,
+                "kirchhoff_inverse_surrogate": kirchhoff_inverse_surrogate,
                 "lambda_g_b": float(lambda_g_b),
+                "gas_alpha": float(gas_alpha),
+                "gas_chi": float(gas_chi),
+                "gas_m": float(gas_m),
+                "capillary_model": capillary_model,
+                "capillary_bc_beta": float(capillary_bc_beta),
+                "gas_tail_label": "" if gas_tail_spec is None else str(gas_tail_spec.label),
+                "k_yy_scale": float(k_yy_scale),
                 "h-min": float(solver.h),
                 "P": float(error_L2_refined(P, P_ref)),
                 "Vp": float(error_L2_refined(Vp, Vp_ref)),
@@ -562,12 +725,22 @@ def build_convergence_rows(
                 "Ul": float(error_L2_refined(Ul, Ul_ref)),
                 "dUl": float(error_H1_refined(Ul, Ul_ref)),
                 "Nv": int(Ul.function_space.dofmap.index_map.size_global),
+                "newton_converged": bool(int(diagnostics.get("snes_reason") or 0) > 0),
+                "snes_reason": int(diagnostics.get("snes_reason") or 0),
+                "final_residual": float(diagnostics.get("final_residual") or np.nan),
+                "iteration_count": int(diagnostics.get("iteration_count") or 0),
+                "adaptive_iteration_count": int(diagnostics.get("adaptive_iteration_count") or 0),
                 "ug_out": float(observables.ug_out),
                 "ul_out": float(observables.ul_out),
                 "s_out": float(observables.s_out),
                 "s_min": float(np.min(saturation)),
                 "s_max": float(np.max(saturation)),
-                "s_trace": float(np.mean(trace_saturation)),
+                "s_trace": float(np.mean(trace_saturation_active)),
+                "s_trace_active_min": float(np.min(trace_saturation_active)),
+                "s_trace_active_max": float(np.max(trace_saturation_active)),
+                "s_trace_active_mean": float(np.mean(trace_saturation_active)),
+                "s_trace_full_mean_legacy": float(np.mean(trace_saturation_full_legacy)),
+                **clip_margins,
                 "E_MBG": float(observables.eg_mixed),
                 "E_MBL": float(observables.el_mixed),
                 "E_Ugbot": float(observables.eg_mixed_bot),
@@ -595,10 +768,19 @@ def write_convergence_csv(
     sigma_min_max_it: int = 1000,
     sigma_run_label: str = SIGMA_MIN_DEFAULT_LABEL,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
+    kirchhoff_inverse_surrogate: str = CONVERGENCE_DEFAULT_KIRCHHOFF_INVERSE_SURROGATE,
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
     lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
+    gas_tail_spec: VGMGasTailSpec | None = None,
+    gas_alpha: float = DEFAULT_ALPHA,
+    gas_chi: float = DEFAULT_CHI,
+    gas_m: float = CONVERGENCE_DEFAULT_GAS_M,
+    capillary_model: str = CONVERGENCE_DEFAULT_CAPILLARY_MODEL,
+    capillary_bc_beta: float = CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA,
+    k_yy_scale: float = 1.0,
     cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
-) -> Path:
+    enforce_trace_bounds: bool = False,
+) -> tuple[Path, list[dict[str, float | int | str | bool]]]:
     rows, sigma_summary_rows = build_convergence_rows(
         N=N,
         k=k,
@@ -615,9 +797,18 @@ def write_convergence_csv(
         sigma_min_max_it=sigma_min_max_it,
         sigma_run_label=sigma_run_label,
         formulation=formulation,
+        kirchhoff_inverse_surrogate=kirchhoff_inverse_surrogate,
         gas_mobility=gas_mobility,
         lambda_g_b=lambda_g_b,
+        gas_tail_spec=gas_tail_spec,
+        gas_alpha=gas_alpha,
+        gas_chi=gas_chi,
+        gas_m=gas_m,
+        capillary_model=capillary_model,
+        capillary_bc_beta=capillary_bc_beta,
+        k_yy_scale=k_yy_scale,
         cgw_gradient_model=cgw_gradient_model,
+        enforce_trace_bounds=enforce_trace_bounds,
     )
     output_path = SIMULATION_DIR / convergence_csv_name(
         varphi=varphi,
@@ -627,8 +818,12 @@ def write_convergence_csv(
         refinement_max=refinement_max,
         error_mode=error_mode,
         formulation=formulation,
+        kirchhoff_inverse_surrogate=kirchhoff_inverse_surrogate,
         gas_mobility=gas_mobility,
         lambda_g_b=lambda_g_b,
+        gas_m=gas_m,
+        capillary_model=capillary_model,
+        capillary_bc_beta=capillary_bc_beta,
         cgw_gradient_model=cgw_gradient_model,
     )
     fieldnames = [
@@ -636,7 +831,15 @@ def write_convergence_csv(
         "comparison_refinement",
         "error_mode",
         "gas_mobility",
+        "kirchhoff_inverse_surrogate",
         "lambda_g_b",
+        "gas_alpha",
+        "gas_chi",
+        "gas_m",
+        "capillary_model",
+        "capillary_bc_beta",
+        "gas_tail_label",
+        "k_yy_scale",
         "h-min",
         "P",
         "Vp",
@@ -647,12 +850,27 @@ def write_convergence_csv(
         "Ul",
         "dUl",
         "Nv",
+        "newton_converged",
+        "snes_reason",
+        "final_residual",
+        "iteration_count",
+        "adaptive_iteration_count",
         "ug_out",
         "ul_out",
         "s_out",
         "s_min",
         "s_max",
         "s_trace",
+        "s_trace_active_min",
+        "s_trace_active_max",
+        "s_trace_active_mean",
+        "s_trace_full_mean_legacy",
+        "bulk_recovery_clip_low_margin",
+        "bulk_recovery_clip_high_margin",
+        "trace_recovery_clip_low_margin",
+        "trace_recovery_clip_high_margin",
+        "recovery_clip_low_margin",
+        "recovery_clip_high_margin",
         "E_MBG",
         "E_MBL",
         "E_Ugbot",
@@ -728,6 +946,15 @@ def main() -> None:
         help="Variational formulation: kirchhoff (P,Pi) or pressure-saturation (P,s).",
     )
     parser.add_argument(
+        "--kirchhoff-inverse-surrogate",
+        default=CONVERGENCE_DEFAULT_KIRCHHOFF_INVERSE_SURROGATE,
+        choices=CONVERGENCE_KIRCHHOFF_INVERSE_SURROGATES,
+        help=(
+            "Kirchhoff inverse convention: legacy-linear for SI-compatible "
+            "1D artifacts, or c2-spline for the smooth surrogate diagnostic."
+        ),
+    )
+    parser.add_argument(
         "--gas-mobility",
         default=CONVERGENCE_DEFAULT_GAS_MOBILITY,
         choices=CONVERGENCE_GAS_MOBILITIES,
@@ -743,10 +970,45 @@ def main() -> None:
         help="Rational gas-mobility curvature parameter; used when --gas-mobility=rational.",
     )
     parser.add_argument(
+        "--gas-alpha",
+        type=float,
+        default=DEFAULT_ALPHA,
+        help="Alpha parameter for --gas-mobility=vgm-alpha.",
+    )
+    parser.add_argument(
+        "--gas-chi",
+        type=float,
+        default=DEFAULT_CHI,
+        help="Chi parameter for --gas-mobility=vgm-chi.",
+    )
+    parser.add_argument(
+        "--gas-m",
+        type=float,
+        default=CONVERGENCE_DEFAULT_GAS_M,
+        help="Separate gas-shape VGM m parameter for VGM-derived gas mobility variants.",
+    )
+    parser.add_argument(
+        "--capillary-model",
+        default=CONVERGENCE_DEFAULT_CAPILLARY_MODEL,
+        choices=CONVERGENCE_CAPILLARY_MODELS,
+        help="Capillary pressure model used to build D=-lambda_L p_c'.",
+    )
+    parser.add_argument(
+        "--capillary-bc-beta",
+        type=float,
+        default=CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA,
+        help="Curvature beta for --capillary-model=shifted-brooks-corey.",
+    )
+    parser.add_argument(
         "--cgw-gradient-model",
         default=CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
         choices=CONVERGENCE_CGW_GRADIENT_MODELS,
         help="Gas-water mole-fraction-gradient model: full or neglected.",
+    )
+    parser.add_argument(
+        "--enforce-trace-bounds",
+        action="store_true",
+        help="Apply fraction-to-boundary admissibility checks to the active top trace DOFs.",
     )
     args = parser.parse_args()
 
@@ -787,9 +1049,16 @@ def main() -> None:
             sigma_min_max_it=args.sigma_min_max_it,
             sigma_run_label=args.sigma_run_label,
             formulation=args.formulation,
+            kirchhoff_inverse_surrogate=args.kirchhoff_inverse_surrogate,
             gas_mobility=args.gas_mobility,
             lambda_g_b=args.lambda_g_b,
+            gas_alpha=args.gas_alpha,
+            gas_chi=args.gas_chi,
+            gas_m=args.gas_m,
+            capillary_model=args.capillary_model,
+            capillary_bc_beta=args.capillary_bc_beta,
             cgw_gradient_model=args.cgw_gradient_model,
+            enforce_trace_bounds=args.enforce_trace_bounds,
         )
         all_sigma_rows.extend(sigma_rows)
         print(f"[convergence] wrote {output_path}", flush=True)

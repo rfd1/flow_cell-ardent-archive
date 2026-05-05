@@ -135,6 +135,36 @@ def test_pressure_saturation_recover_helpers_are_identity() -> None:
     assert np.allclose(trace, [0.7])
 
 
+def test_trace_state_margins_ignore_inactive_theta_dofs() -> None:
+    import numpy as np
+    from types import SimpleNamespace
+
+    solver = object.__new__(FlowCell)
+    solver.formulation = "pressure-saturation"
+    solver.dofs_V_Theta = np.array([2], dtype=np.int32)
+    solver.P_gw = SimpleNamespace(value=0.0)
+    solver.saturation_floor = 1.0e-8
+    solver.enforce_saturation_upper_bound = False
+    solver.enforce_cone_constraints = False
+
+    def field(values):
+        return SimpleNamespace(x=SimpleNamespace(array=np.asarray(values, dtype=float)))
+
+    u = (
+        field([1.0]),
+        field([0.0]),
+        field([0.0]),
+        field([0.82]),
+        field([0.0]),
+        field([0.0]),
+        field([0.0, 0.0, 0.82]),
+    )
+    margins = FlowCell._state_margins_from_fields(solver, u)
+
+    assert margins["trace_min"] == pytest.approx(0.82)
+    assert margins["trace_transform_gap_min"] == pytest.approx(0.82 - solver.saturation_floor)
+
+
 def test_neglected_cgw_water_source_has_expected_sign() -> None:
     import numpy as np
 

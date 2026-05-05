@@ -64,6 +64,7 @@ def test_solve_level_forwards_initial_guess_to_solver(monkeypatch) -> None:
         initial_guess=initial_guess,
         lambda_g_b=-0.25,
         cgw_gradient_model="neglected",
+        enforce_trace_bounds=True,
     )
 
     assert solver.assembled is True
@@ -82,9 +83,16 @@ def test_solve_level_forwards_initial_guess_to_solver(monkeypatch) -> None:
         "sigma_min_tol": 1.0e-10,
         "sigma_min_max_it": 1000,
         "formulation": "kirchhoff",
+        "kirchhoff_inverse_surrogate": "legacy-linear",
         "gas_mobility": "rational",
         "lambda_g_b": -0.25,
+        "gas_alpha": 0.5,
+        "gas_chi": 0.0,
+        "gas_m": 0.59,
+        "capillary_model": "vgm",
+        "capillary_bc_beta": 0.0,
         "cgw_gradient_model": "neglected",
+        "enforce_trace_bounds": True,
         "dummy": 42,
     }
 
@@ -237,7 +245,8 @@ def test_build_convergence_rows_solves_coarse_to_fine_and_uses_adjacent_referenc
             self.label = label
             self.refinement = refinement
             self.function_space = DummyFunctionSpace(100 + refinement)
-            self.x = SimpleNamespace(array=np.array([float(refinement)], dtype=float))
+            values = [0.0, 0.0, float(refinement)] if label == "Theta" else [float(refinement)]
+            self.x = SimpleNamespace(array=np.array(values, dtype=float))
 
     class DummySolver:
         def __init__(self, refinement: int) -> None:
@@ -247,6 +256,7 @@ def test_build_convergence_rows_solves_coarse_to_fine_and_uses_adjacent_referenc
             self.Eg_mixed = np.nan
             self.El_mixed = np.nan
             self.Eg_mixed_bot = np.nan
+            self.dofs_V_Theta = np.array([2], dtype=np.int32)
 
         def get_mass_balance_error_mixed(self, Ul, Ug, P) -> None:
             del Ul, Ug, P
@@ -325,6 +335,7 @@ def test_build_convergence_rows_solves_coarse_to_fine_and_uses_adjacent_referenc
     assert rows[0]["error_mode"] == "adjacent-level"
     assert rows[1]["error_mode"] == "adjacent-level"
     assert rows[0]["gas_mobility"] == "rational"
+    assert rows[0]["kirchhoff_inverse_surrogate"] == "legacy-linear"
     assert rows[0]["P"] == pytest.approx(304.0)
     assert rows[1]["P"] == pytest.approx(405.0)
     assert rows[0]["dUg"] == pytest.approx(3004.0)
@@ -334,12 +345,25 @@ def test_build_convergence_rows_solves_coarse_to_fine_and_uses_adjacent_referenc
     assert rows[0]["Nv"] == 103
     assert rows[1]["Nv"] == 104
     assert rows[0]["lambda_g_b"] == pytest.approx(-0.1)
+    assert rows[0]["gas_m"] == pytest.approx(0.59)
+    assert rows[0]["capillary_model"] == "vgm"
+    assert rows[0]["capillary_bc_beta"] == pytest.approx(0.0)
     assert rows[1]["ug_out"] == pytest.approx(5.0)
     assert rows[1]["ul_out"] == pytest.approx(6.0)
     assert rows[1]["s_out"] == pytest.approx(0.74)
     assert rows[1]["s_min"] == pytest.approx(4.0)
     assert rows[1]["s_max"] == pytest.approx(4.0)
     assert rows[1]["s_trace"] == pytest.approx(4.0)
+    assert rows[1]["s_trace_active_min"] == pytest.approx(4.0)
+    assert rows[1]["s_trace_active_max"] == pytest.approx(4.0)
+    assert rows[1]["s_trace_active_mean"] == pytest.approx(4.0)
+    assert rows[1]["s_trace_full_mean_legacy"] == pytest.approx(4.0 / 3.0)
+    assert rows[1]["bulk_recovery_clip_low_margin"] == pytest.approx(4.0)
+    assert rows[1]["trace_recovery_clip_low_margin"] == pytest.approx(4.0)
+    assert rows[1]["recovery_clip_low_margin"] == pytest.approx(4.0)
+    assert rows[1]["bulk_recovery_clip_high_margin"] == pytest.approx(-3.0)
+    assert rows[1]["trace_recovery_clip_high_margin"] == pytest.approx(-3.0)
+    assert rows[1]["recovery_clip_high_margin"] == pytest.approx(-3.0)
     assert rows[0]["E_MBG"] == pytest.approx(13.0)
     assert rows[1]["E_MBL"] == pytest.approx(24.0)
     assert rows[1]["E_Ugbot"] == pytest.approx(34.0)

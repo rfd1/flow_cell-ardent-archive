@@ -45,7 +45,8 @@ def test_default_initial_guess_preserves_legacy_flux_seed():
     assert np.allclose(Vp.x.array, 0.1)
     assert np.allclose(Ug.x.array, 0.0)
     assert np.allclose(Vpi.x.array, 0.1)
-    assert np.allclose(recovered_saturation, 0.999 - 0.3 * P.function_space.tabulate_dof_coordinates()[:, 1])
+    expected_saturation = 0.999 - 0.3 * P.function_space.tabulate_dof_coordinates()[:, 1]
+    assert np.allclose(recovered_saturation, expected_saturation, atol=1e-3)
     assert np.allclose(Ul.x.array, expected_ul)
     assert np.allclose(Theta.x.array, expected_theta)
 

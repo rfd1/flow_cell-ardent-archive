@@ -24,11 +24,13 @@ RUN apt-get update && \
       texlive-pictures \
       xvfb curl && \
     rm -rf /var/lib/apt/lists/*
+ARG MULTIPHENICSX_REF=4dacb0432dc8b4620e6df858727617e9f1729981
 COPY tools/check_float64_runtime.py /tmp/check_float64_runtime.py
 RUN /dolfinx-env/bin/python /tmp/check_float64_runtime.py && \
     cd /home && \
     git clone https://github.com/multiphenics/multiphenicsx.git && \
     cd multiphenicsx && \
+    git checkout ${MULTIPHENICSX_REF} && \
     /dolfinx-env/bin/pip install --check-build-dependencies --no-build-isolation '.[tutorials]' && \
     /dolfinx-env/bin/python /tmp/check_float64_runtime.py --with-multiphenicsx
 

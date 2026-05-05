@@ -6,11 +6,11 @@ import warnings
 
 
 def warn_legacy_script(*, name: str, replacement: str, detail: str | None = None) -> None:
-    """Warn when a historical script is used instead of the active memo path."""
+    """Warn when a historical script is used instead of the active 1D workflow."""
 
     message = (
         f"{name} is a legacy workflow kept for historical reference. "
-        f"Prefer {replacement} for active memo-solver and manuscript-facing work."
+        f"Prefer {replacement} for active manuscript-facing work."
     )
     if detail:
         message += f" {detail}"

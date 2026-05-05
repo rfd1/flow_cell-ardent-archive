@@ -54,18 +54,14 @@ APT_PACKAGES=(
 )
 
 PIP_PACKAGES=(
-    "Cython>=3.0"
-    "ipykernel==7.2.0"
     "matplotlib>=3.8"
     "nanobind==2.9.2"
     "pandas==3.0.1"
-    "pyswarms==1.3.0"
     "pytest==9.0.0"
     "pyvista==0.47.1"
     "scikit-build-core==0.11.6"
     "scipy==1.16.3"
     "sympy==1.14.0"
-    "thermo==0.6.0"
 )
 
 log() {
@@ -649,7 +645,6 @@ verify_environment() {
     run_python_with_runtime "${PYTHON_BIN}" - <<'PY'
 import dolfinx
 import flowcell_1d
-import flowcell_2d
 import multiphenicsx
 import numpy as np
 from petsc4py import PETSc
@@ -657,7 +652,6 @@ from petsc4py import PETSc
 print("dolfinx", dolfinx.__version__)
 print("multiphenicsx", multiphenicsx.__file__)
 print("flowcell_1d", flowcell_1d.__file__)
-print("flowcell_2d", flowcell_2d.__file__)
 print("PETSc.ScalarType", np.dtype(PETSc.ScalarType).name)
 print("PETSc.RealType", np.dtype(PETSc.RealType).name)
 print("dolfinx.default_scalar_type", np.dtype(dolfinx.default_scalar_type).name)

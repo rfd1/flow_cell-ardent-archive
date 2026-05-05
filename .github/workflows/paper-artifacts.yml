@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build-paper:
-    name: Build ${{ matrix.project }} artifacts
+    name: Build flow-cell-1d artifacts
     runs-on: ubuntu-latest
     timeout-minutes: 360
     container:
@@ -21,13 +21,6 @@ jobs:
       credentials:
         username: ${{ secrets.DOCKERHUB_USERNAME }}
         password: ${{ secrets.DOCKERHUB_TOKEN }}
-    strategy:
-      fail-fast: false
-      matrix:
-        project:
-          - flow-cell-1d
-          - flow-cell-2d
-
     steps:
       - uses: actions/checkout@v4
 
@@ -37,20 +30,12 @@ jobs:
       - name: Run paper suite and build PDF
         run: |
           . ./.codex/op_highfidelity_env.sh
-          case "${{ matrix.project }}" in
-            flow-cell-1d)
-              make -C papers/flow-cell-1d suite
-              make -C papers/flow-cell-1d latex
-              ;;
-            flow-cell-2d)
-              make -C papers/flow-cell-2d suite
-              make -C papers/flow-cell-2d latex
-              ;;
-          esac
+          make -C papers/flow-cell-1d suite
+          make -C papers/flow-cell-1d latex
 
       - name: Upload regenerated artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: paper-artifacts-${{ matrix.project }}
-          path: papers/${{ matrix.project }}/artifacts
+          name: paper-artifacts-flow-cell-1d
+          path: papers/flow-cell-1d/artifacts
           if-no-files-found: error

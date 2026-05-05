@@ -1,9 +1,0 @@
-/* Light documentation tweaks to match the simple Alabaster-style setup. */
-
-div.body {
-    max-width: 980px;
-}
-
-code.literal {
-    font-size: 0.95em;
-}

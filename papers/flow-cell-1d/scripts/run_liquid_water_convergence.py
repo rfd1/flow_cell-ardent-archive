@@ -19,10 +19,7 @@ import os
 
 warn_legacy_script(
     name="scripts/run_liquid_water_convergence.py",
-    replacement=(
-        "scripts/run_memo_manufactured_convergence.py or "
-        "scripts/run_flow_cell_unstructured_convergence.py"
-    ),
+    replacement="scripts/run_flow_cell_1d_convergence.py",
     detail="This single-phase script still depends on the legacy flowcell_1d.flow_cell solver.",
 )
 

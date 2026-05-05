@@ -10,11 +10,10 @@ ENV CMAKE_PREFIX_PATH=/dolfinx-env:/usr/local/dolfinx-real/lib/cmake/dolfinx:/us
 ENV PYTHONNOUSERSITE=1
 
 USER root
-# Install plotting, test, and native-extension build dependencies used by the repo.
+# Install plotting and test dependencies used by the repo.
 # The base dolfinx image already provides the PETSc/SLEPc Python stack used by the solver.
-# Cython is required for the memo backend acceleration module in src/flowcell/_memo_kernels.pyx.
 RUN apt-get update && \
-    /dolfinx-env/bin/pip install pyvista sympy pytest scipy pandas matplotlib Cython && \
+    /dolfinx-env/bin/pip install pyvista sympy pytest scipy pandas matplotlib && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       latexdiff \
       latexmk \

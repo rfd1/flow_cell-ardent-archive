@@ -1,11 +1,11 @@
 [build-system]
-requires = ["setuptools>=69", "wheel", "Cython>=3.0", "numpy>=1.26"]
+requires = ["setuptools>=69", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "flowcell"
 version = "0.0.0"
-description = "Flow-cell simulation and analysis tools."
+description = "Flow-cell 1D paper simulation and analysis tools."
 readme = "README.md"
 requires-python = ">=3.10"
 # The finite-element solver stack is provided by the devcontainer image:
@@ -21,20 +21,14 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
-docs = [
-    "sphinx>=8,<9",
-    "sphinx-codeautolink>=0.17",
-]
 
 [tool.setuptools.packages.find]
-where = ["papers/flow-cell-1d/src", "papers/flow-cell-2d/src"]
+where = ["papers/flow-cell-1d/src"]
 
 [tool.pytest.ini_options]
 testpaths = [
     "papers/flow-cell-1d/tests/unit",
     "papers/flow-cell-1d/tests/integration",
-    "papers/flow-cell-2d/tests/unit",
-    "papers/flow-cell-2d/tests/integration",
 ]
 markers = [
     "slow: solver-heavy integration coverage",

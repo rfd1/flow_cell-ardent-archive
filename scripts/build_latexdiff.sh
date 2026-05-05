@@ -39,7 +39,7 @@ resolve_doc() {
       printf '%s\n' "$1"
       return
       ;;
-    papers/*|research/papers/*)
+    papers/flow-cell-1d/*)
       printf '%s\n' "$PROJECT_ROOT/$1"
       return
       ;;
@@ -50,11 +50,7 @@ resolve_doc() {
   esac
 
   for SEARCH_DIR in \
-    "$PROJECT_ROOT/papers/flow-cell-1d/latex" \
-    "$PROJECT_ROOT/papers/flow-cell-2d/latex" \
-    "$PROJECT_ROOT/papers/flow-cell-2d/latex/notes" \
-    "$PROJECT_ROOT/papers/archive/manuscripts" \
-    "$PROJECT_ROOT/papers/archive/slides"
+    "$PROJECT_ROOT/papers/flow-cell-1d/latex"
   do
     if [ -f "$SEARCH_DIR/$1" ]; then
       printf '%s\n' "$SEARCH_DIR/$1"

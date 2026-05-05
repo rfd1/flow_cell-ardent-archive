@@ -1,6 +1,6 @@
 """Legacy 1D PETSc solver retained for historical reference.
 
-Use ``flowcell_1d.memo_flow_cell`` for active workflows. This module remains only
+Use ``flowcell_1d.flow_cell`` for active workflows. This module remains only
 for older 1D comparison studies and archived scripts.
 """
 

@@ -1,4 +1,4 @@
-"""Build memo-solver convergence plots from the active CSV outputs."""
+"""Build legacy PETSc convergence plots from active CSV outputs."""
 
 from __future__ import annotations
 

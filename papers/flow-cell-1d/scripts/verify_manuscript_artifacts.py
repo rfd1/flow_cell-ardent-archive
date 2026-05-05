@@ -362,6 +362,7 @@ def _extract_parameter_table(tex: str) -> dict[str, tuple[float, str]]:
         r"$P_\text{G}^\text{w}$": "P_gw",
         r"$R$": "R",
         r"$r/p_\mathrm{F}$": "R",
+        r"$p_e/p_\mathrm{F}$": "R",
         r"$m$": "m",
         r"$\lambda_{\text{G},b}$": "lambda_g_b",
         r"$\varphi$": "varphi",

@@ -506,11 +506,11 @@
         \label{lem:symmetry}
         For each non-negative integer $i$, define
         \[
-            \mathcal{Q}_i
+            \mathcal{D}_i
             = \left\{\frac{\beta j}{2^{i}}\; :\; j = 0, 1, \ldots, 2^{i}\right\}
         \]
         (the set of $2^{i}+1$ equally-spaced points in $[0, \beta]$),
-        define $\mathcal{Q} \coloneqq \bigcup_{m=0}^\infty \mathcal{Q}_m$,
+        define $\mathcal{D} \coloneqq \bigcup_{m=0}^\infty \mathcal{D}_m$,
         and let $\vect{n}_X$ be the unit vector in the $X$-direction.
         Assume that, with $K_{yy}$ and all other data fixed, the
         mathematical problem defined by
@@ -529,8 +529,8 @@
             \vect{N}^\mathrm{N}\cdot \vect{n}_X
             = \vect{N}^\mathrm{W}\cdot\vect{n}_X = 0
         \end{equation}
-        for all $\left(X, Y\right) \in \mathcal{Q}_i\times(0, 1)$.
-        Since $\mathcal{Q}$ is dense in $\left[0,\beta\right]$
+        for all $\left(X, Y\right) \in \mathcal{D}_i\times(0, 1)$.
+        Since $\mathcal{D}$ is dense in $\left[0,\beta\right]$
         (see Supplementary Section S3 for the elementary proof),
         the same identity holds for all $\left(X, Y\right)\in\Omega$.
     \end{lemma}
@@ -538,7 +538,7 @@
         The case $i=0$ is exactly the wall condition
         \eqref{eq:22} on $X=0$ and $X=\beta$.
         Assume that~\eqref{eq:26} holds on
-        $\mathcal{Q}_i\times(0,1)$ for some non-negative integer $i$.
+        $\mathcal{D}_i\times(0,1)$ for some non-negative integer $i$.
         For $j=0,\ldots,2^i-1$, set
         \[
             a_{i,j}=\frac{\beta j}{2^i},
@@ -599,12 +599,12 @@
         =-\vect{N}^\alpha\left(m_{i,j},Y\right)\cdot\vect{n}_X$
         for $\alpha=\mathrm{N},\mathrm{W}$.
         Thus~\eqref{eq:26} holds at every new midpoint in
-        $\mathcal{Q}_{i+1}\setminus\mathcal{Q}_i$ and hence on all of
-        $\mathcal{Q}_{i+1}\times(0,1)$.
+        $\mathcal{D}_{i+1}\setminus\mathcal{D}_i$ and hence on all of
+        $\mathcal{D}_{i+1}\times(0,1)$.
         By induction,~\eqref{eq:26} holds on
-        $\mathcal{Q}\times(0,1)$.
+        $\mathcal{D}\times(0,1)$.
         The continuity of the fluxes and the density of
-        $\mathcal{Q}$ in $[0,\beta]$ then give the conclusion
+        $\mathcal{D}$ in $[0,\beta]$ then give the conclusion
         throughout $\Omega$.
     \end{proof}
 
@@ -677,36 +677,36 @@
     $N^\mathrm{W} \coloneqq N_y^\mathrm{W}$,
     $V_P \coloneqq V_{P,y}$,
     $V_\Pi \coloneqq V_{\Pi,y}$,
-    and $K\coloneqq K_{yy}$.
+    and the scalar one-dimensional coefficient $K\coloneqq K_{yy}$.
 
     We consider a graded one-dimensional mesh $\mathcal{L}_h$ of $2N$ line segments in $\left[0, 1\right]$,
     and assume that $0 < \varphi < 1/2$.
     We choose the length $\ell_i$ of each line segment so that
     \begin{subequations}
         \begin{align}
-            \ell_i =& \ell_{i-1}r, \quad i = 2, \ldots, 2N, \label{eq:65a}\\
+            \ell_i =& \ell_{i-1}\gamma, \quad i = 2, \ldots, 2N, \label{eq:65a}\\
             \sum_{i=1}^N \ell_i =& \varphi, \label{eq:65b} \\
             \sum_{i=1}^{2N} \ell_i =& 1, \label{eq:65c}
         \end{align}
     \end{subequations}
-    for some $r > 1$.
+    for some $\gamma > 1$.
     Substituting~\eqref{eq:65a} into~\eqref{eq:65b} and~\eqref{eq:65c}
     and simplifying the geometric series, it follows that
     \begin{subequations}
         \label{eqs:66}
         \begin{align}
-            \ell_1 =& \varphi \frac{r - 1}{r^N - 1}, \label{eq:66a} \\
-            \ell_1 =& \frac{r - 1}{r^{2N} - 1}, \label{eq:66b}
+            \ell_1 =& \varphi \frac{\gamma - 1}{\gamma^N - 1}, \label{eq:66a} \\
+            \ell_1 =& \frac{\gamma - 1}{\gamma^{2N} - 1}, \label{eq:66b}
         \end{align}
     \end{subequations}
-    Together,~\eqref{eqs:66} form a quadratic equation in $r^N$,
+    Together,~\eqref{eqs:66} form a quadratic equation in $\gamma^N$,
     whose solution implies that
     \begin{equation}
         \label{eq:67}
-        r = \left(\frac{1 - \varphi}{\varphi}\right)^{1/N}.
+        \gamma = \left(\frac{1 - \varphi}{\varphi}\right)^{1/N}.
     \end{equation}
     Given $0 < \varphi < 1/2$ and a positive $N$,
-    $r > 1$ is uniquely determined from~\eqref{eq:67},
+    $\gamma > 1$ is uniquely determined from~\eqref{eq:67},
     and $\ell_1$ is then found from~\eqref{eq:66a}.
     The mesh $\mathcal{L}_h$ is then constructed
     using~\eqref{eq:65a}.
@@ -716,7 +716,7 @@
     \[
     \left\{
         \begin{aligned}
-        \mathcal{H}_d =& \left\{
+        S_h^d =& \left\{
             v\in H^1\left(0, 1\right):
             \; v|_L \in \mathbb{P}_d, \;\forall L \in \mathcal{L}_h
         \right\}, \\
@@ -731,7 +731,7 @@
     of degree at most $d$.
     We define the product spaces
     \[
-        W_h = \mathcal{H}_d \times \mathcal{H}_d,
+        W_h = S_h^d \times S_h^d,
         \qquad
         Q_h = \mathcal{X}_{d-1}^2 \times \mathcal{X}_d^2 \times \mathbb{R},
     \]
@@ -986,7 +986,7 @@ Section~\ref{sec:numerical}.
             $P_\text{in}$ & 0.3536 \\
             $P_\text{atm}$ & 0.0950 \\
             $P_\text{G}^\text{w}$ & 0.0033 \\
-            $r/p_\mathrm{F}$ & 0.0093 \\
+            $p_e/p_\mathrm{F}$ & 0.0093 \\
             $m$ & 0.59 \\
             $\lambda_{\text{G},b}$ & 0.25 \\
             $\varphi$ & 0.1 \\
@@ -1004,12 +1004,12 @@ Section~\ref{sec:numerical}.
         \lambda_\text{L}\left(s\right) =& \sqrt{s}\left[
             1 - \left(1 - s^{1/m}\right)^m
         \right]^2, \label{eq:72a}\\
-        p_\text{c}\left(s\right) =& r\left(s^{-1/m} - 1\right)^{1-m}, \label{eq:72b}
+        p_\text{c}\left(s\right) =& p_e\left(s^{-1/m} - 1\right)^{1-m}, \label{eq:72b}
     \end{align}
     \end{subequations}
-    where $r>0$ is a constant parameter related to the air entry pressure
+    where $p_e>0$ is a constant parameter related to the air entry pressure
     and $1/2 < m < 1$ is a constant parameter related to the pore-size distribution.
-    We use parameters $m=0.59$ and $r=0.099$~bar
+    We use parameters $m=0.59$ and $p_e=0.099$~bar
     determined by \citet{Gostick2006b}
     for an E-TEK Cloth `A' material (E-TEK Inc., Somerset, NJ).
     This material is similar to the porous spacer employed in this work.
@@ -1144,7 +1144,7 @@ Section~\ref{sec:numerical}.
     couples the permeability through the spacer, channel thickness, and
     permeance through the membrane, not as an independent measurement of
     $k_{yy}$ alone. With only three fitted operating conditions, we keep the
-    van Genuchten--Mualem parameters $m$ and $r$ from
+    van Genuchten--Mualem parameters $m$ and $p_e$ from
     \citet{Gostick2006b} and keep the liquid continuation threshold in
     \eqref{eqs:72} fixed. The rational gas-mobility parameter
     $\lambda_{\text{G},b}$ is profiled over the prescribed grid reported in
@@ -1170,7 +1170,8 @@ Section~\ref{sec:numerical}.
 
     In terms of dimensionless parameters, the unknowns
     $h$, $k_{yy}$, and $\pi$
-    are encapsulated in $K_{yy}=: K$ through its definition.
+    are encapsulated in the scalar one-dimensional parameter
+    $K\coloneqq K_{yy}$ through its definition.
     To convert the outlet flow rates measured experimentally
     in units of mol/s, $\widetilde{Q}_\alpha$ for each phase
     $\alpha=\mathrm{G},\mathrm{L}$,

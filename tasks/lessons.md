@@ -24,6 +24,8 @@
 - When describing generated artifacts as stale, explicitly separate provenance from authenticity: "not reproduced from this clean commit" does not mean the file was fabricated.
 - When a manuscript's significance is computational certification, keep continuous well-posedness as optional background and put the practical discrete solvability/nonsingularity result in the main text.
 - When changing a constitutive regularization default, treat visibly worse convergence artifacts as a blocking regression before accepting cleaner analytic assumptions; compare against the previous artifacts and run the promised parameter alternatives before updating the manuscript story.
+- When a model-selection plan depends on physical defensibility, do the literature screen before freezing numerical gates or candidate rankings; citations should determine admissible candidates, not only justify a preselected closure after the fact.
+- When implementing a model-selection gate, do not stop after adding the runner/plumbing if the plan commits to staged and production ladders; run the ladders or explicitly get user approval to defer them.
 - When the user explicitly waives a verification step midstream, stop chasing that verification path and close around the requested source change, documenting only what has already been run.
 - When working across parallel agent branches, confirm the final active branch before telling the user where a deliverable lives; if the user needs the file on another branch, restore or copy that specific deliverable explicitly.
 - When a user narrows a manuscript merge check to the canonical source file, do not also replay edits into a submission wrapper unless they explicitly include that wrapper in scope.
@@ -33,3 +35,5 @@
 - When another agent may be editing concurrently, re-check the exact behavioral contract and tests after long waits; do not assume previously written diagnostics still point at the intended active quantity.
 - When a concurrent agent owns a diagnostic semantic change, keep reconciliation tests scoped to the declared gate fields and add separate same-code-path non-perturbation checks for the moving diagnostic columns.
 - When saying a constitutive law is "not preferred," state the mathematical obstruction explicitly: compare endpoint orders, derivative regularity, and the exact coefficients used by the transformed formulation instead of relying on qualitative physical language.
+- When sweeping raw VGM gas laws, keep the nonwetting connectivity exponent separate from the rational gas-law parameter; do not route raw-law diagnostics through `lambda_g_b`, endpoint tails, linearized VGM variants, or high-saturation continuations.
+- When interpreting constitutive-model gates, distinguish the binary gate result from the scientific convergence story; inspect per-degree rates before saying a candidate "didn't work," especially when only one degree or a clipping diagnostic drives the failure.

@@ -1,8 +1,8 @@
 """Endpoint-regularized VGM gas mobility helpers.
 
-The active manuscript path keeps the rational gas mobility as the default.
-This module adds a separate study path for VGM gas mobilities whose endpoint
-near ``s = 1`` is replaced by a finite-slope C2 tail.
+The active manuscript path now uses a dry-end capped raw-VGM gas mobility.
+This module preserves a separate historical study path for VGM gas mobilities
+whose endpoint near ``s = 1`` is replaced by a finite-slope C2 tail.
 """
 
 from __future__ import annotations

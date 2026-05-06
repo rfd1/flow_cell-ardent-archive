@@ -26,9 +26,15 @@ def test_expected_generated_names_match_current_manuscript_contract() -> None:
 
     names = module._expected_generated_pngs()
 
-    assert "parameter-identification-results-rational-relative-w10-final.png" in names
-    assert "convergence-flow-cell-varphi0.10-k=3-all-N=2-rmin=2-rmax=8-lambda-g-b=0.25.png" in names
-    assert "output-flowcell-phi=0.10-k=4-unstructured-rmin=0-rmax=5-lambda-g-b=0.25-velocity-bottom.png" in names
+    assert "parameter-identification-results-capped-vgm-bm0p18-sc0p15-relative-w10-final.png" in names
+    assert (
+        "convergence-flow-cell-varphi0.10-k=3-all-N=2-rmin=2-rmax=8-"
+        "gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15.png"
+    ) in names
+    assert (
+        "output-flowcell-phi=0.10-k=4-unstructured-rmin=0-rmax=5-"
+        "gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15-velocity-bottom.png"
+    ) in names
     assert len(names) == 9
 
 
@@ -41,6 +47,8 @@ def test_parameter_table_parser_accepts_clear_pressure_and_capillary_labels() ->
         $P_\text{G}^\text{w}$ & 0.0033 \\
         $r/p_\mathrm{F}$ & 0.0093 \\
         $m$ & 0.59 \\
+        $b_\text{G}$ & $-0.18$ \\
+        $s_\text{c}$ & 0.15 \\
     """
 
     values = module._extract_parameter_table(tex)
@@ -48,6 +56,8 @@ def test_parameter_table_parser_accepts_clear_pressure_and_capillary_labels() ->
     assert values["P_w"] == (0.3536, "0.3536")
     assert values["P_atm"] == (0.095, "0.0950")
     assert values["R"] == (0.0093, "0.0093")
+    assert values["raw_vgm_b"] == (-0.18, "$-0.18$")
+    assert values["raw_vgm_cap_s_c"] == (0.15, "0.15")
 
 
 def test_sigma_table_parser_reads_scientific_notation() -> None:
@@ -76,8 +86,22 @@ def test_convergence_regeneration_uses_scratch_simulation_dir(monkeypatch, tmp_p
         (source_dir / name).write_text("refinement,comparison_refinement,error_mode\n", encoding="utf-8")
 
     def fake_load_module(_module_name: str, _path: Path):
-        def build_manuscript_plots(*, ks, N, varphi, refinement_min, refinement_max, gas_mobility, lambda_g_b):
+        def build_manuscript_plots(
+            *,
+            ks,
+            N,
+            varphi,
+            refinement_min,
+            refinement_max,
+            gas_mobility,
+            lambda_g_b,
+            raw_vgm_b,
+            raw_vgm_cap_s_c,
+        ):
             assert fake_module.SIMULATION_DIR != source_dir
+            assert gas_mobility == "capped-raw-vgm"
+            assert raw_vgm_b == pytest.approx(-0.18)
+            assert raw_vgm_cap_s_c == pytest.approx(0.15)
             case = {
                 "varphi": varphi,
                 "k": ks[0],
@@ -86,6 +110,8 @@ def test_convergence_regeneration_uses_scratch_simulation_dir(monkeypatch, tmp_p
                 "refinement_max": refinement_max,
                 "gas_mobility": gas_mobility,
                 "lambda_g_b": lambda_g_b,
+                "raw_vgm_b": raw_vgm_b,
+                "raw_vgm_cap_s_c": raw_vgm_cap_s_c,
             }
             (fake_module.SIMULATION_DIR / module.convergence_fit_diagnostics_name(**case)).write_text(
                 "field,display_rate\n",
@@ -117,21 +143,21 @@ def test_parameter_fit_source_is_compared_to_inline_values(tmp_path) -> None:
     simulation_dir = tmp_path / "sim"
     compare_dir = simulation_dir / "compare_to_flow_cell"
     compare_dir.mkdir(parents=True)
-    (compare_dir / "fit-results-relative-w10-final.csv").write_text(
+    (compare_dir / "fit-results-capped-vgm-bm0p18-sc0p15-relative-w10-final.csv").write_text(
         "\n".join(
             [
                 "model,final_k_yy_scale,final_pi_scale,gas_term,water_term,objective",
-                "rational,0.767916693882,0.713415360447,0.066915356420,0.047451873366,0.716605437568",
+                "capped-raw-vgm,0.732947860062,0.713111062761,0.066715664927,0.059653970795,0.726810620062",
             ]
         )
         + "\n",
         encoding="utf-8",
     )
     tex = r"""
-    $K^\star=0.767916693882$ and $\mathcal{Q}_0^\star=0.713415360447$,
+    $K^\star=0.732947860062$ and $\mathcal{Q}_\pi^\star=0.713111062761$,
     At this point, the gas term in \eqref{eq:81} is
-    $0.066915356420$, the water term is $0.047451873366$, and the weighted
-    objective value is $0.716605437568$.
+    $0.066715664927$, the water term is $0.059653970795$, and the weighted
+    objective value is $0.726810620062$.
     """
 
     results = module._check_parameter_fit_sources(tex, simulation_dir)
@@ -142,54 +168,28 @@ def test_parameter_fit_source_is_compared_to_inline_values(tmp_path) -> None:
 def test_gas_profile_table_is_compared_to_profile_csv(tmp_path) -> None:
     module = _load_module()
     simulation_dir = tmp_path / "sim"
-    compare_dir = simulation_dir / "compare_to_flow_cell"
-    compare_dir.mkdir(parents=True)
-    (compare_dir / "fit-profile-rational-lambda-g-b-relative-w10-final.csv").write_text(
+    profile_dir = simulation_dir / "model-selection" / "capped-vgm-bm0p18-sc0p15"
+    profile_dir.mkdir(parents=True)
+    (profile_dir / "candidate_profile.csv").write_text(
         "\n".join(
             [
-                "lambda_g_b,final_k_yy_scale,final_pi_scale,gas_term,water_term,objective,convergence_gate_status",
-                "0.25,0.7680972652267805,0.713414920254786,0.0669153463759176,0.0477437089896635,0.7168971727488405,pass",
+                "candidate,K_star,Q_pi_star,weighted_objective,fit_objective_relative_to_baseline,production_gate_pass,production_advisory_d4_gate_pass",
+                "capped-vgm-bm0p18-sc0p15,0.7329478600621666,0.7131110627608628,0.7268106200619411,1.0235860830787757,True,False",
+                "baseline-rational-b0p25-vgm,0.7671489589352832,0.7140738089553609,0.710063014803617,1.0,False,True",
             ]
         )
         + "\n",
         encoding="utf-8",
     )
     tex = r"""
-    \begin{tabular}{rrrrrrc}
-    0.25 & 0.7681 & 0.7134 & 0.0669 & 0.0477 & 0.7169 & pass \\
+    \begin{tabular}{lrrrrcc}
+    capped VGM & 0.7329 & 0.7131 & 0.7268 & 1.0236 & pass & fail \\
+    rational baseline & 0.7671 & 0.7141 & 0.7101 & 1.0000 & baseline & baseline \\
     \end{tabular}
     \label{tab:gas-profile}
     """
 
     results = module._check_gas_profile_table(tex, simulation_dir)
-
-    assert [result.status for result in results] == ["PASS"]
-
-
-def test_vgm_tail_table_is_compared_to_staged_csv(tmp_path) -> None:
-    module = _load_module()
-    simulation_dir = tmp_path / "sim"
-    simulation_dir.mkdir()
-    (simulation_dir / "output-flowcell-phi=0.10-k=1-unstructured-rmax=6-gas=vgm-tail.csv").write_text(
-        "\n".join(
-            [
-                "refinement,P,Pi,Vp,Vpi,Ug,dUg,Ul,dUl,E_Ugbot",
-                "3,4,4,8,4,16,4,32,8,16",
-                "4,2,2,4,2,8,2,16,4,8",
-                "5,1,1,2,1,4,1,8,2,4",
-            ]
-        )
-        + "\n",
-        encoding="utf-8",
-    )
-    tex = r"""
-    \begin{tabular}{rrrrrrrrr}
-    1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
-    \end{tabular}
-    \label{tab:vgm-tail-diagnostic}
-    """
-
-    results = module._check_vgm_tail_table(tex, simulation_dir)
 
     assert [result.status for result in results] == ["PASS"]
 

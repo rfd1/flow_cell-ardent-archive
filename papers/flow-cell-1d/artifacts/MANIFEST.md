@@ -17,15 +17,14 @@ FORCE=1 ./scripts/run_flow_cell_1d_manuscript_artifacts.sh
 make verify-artifacts
 ```
 
-The script writes the exact rational gas-mobility convergence ladders and
+The script writes the selected C2 dry-end capped VGM convergence ladders and
 bottom-flux figures referenced by `latex/supplementary_information.tex`, the
-sigma-min summary CSVs, the final relative-w10 rational parameter-identification
-CSV/figure, the rational `lambda_g_b` profile diagnostic, the VGM-tail staged
-diagnostic, and the PDFs. It finishes by running
-`scripts/verify_manuscript_artifacts.py`.
+sigma-min summary CSVs, the final capped relative-w10
+parameter-identification CSV/figure, copied capped model-selection evidence,
+and the PDFs. It finishes by running `scripts/verify_manuscript_artifacts.py`.
 
-Use `RUN_VGM_TAIL=0` only when intentionally skipping the SI
-VGM-tail diagnostic during a partial rerun.
+Use `RUN_MODEL_SELECTION=0` only when intentionally skipping the copied
+model-selection evidence during a partial rerun.
 
 Exploratory runs, temporary solver output, LaTeX intermediates, and full
 regenerated bundles should stay untracked. The GitHub Actions paper-artifact

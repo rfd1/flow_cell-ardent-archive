@@ -1,0 +1,2 @@
+model,candidate,final_k_yy_scale,final_pi_scale,gas_term,water_term,objective,raw_vgm_b,raw_vgm_cap_s_c,lambda_g_b,baseline_objective,objective_ratio,fit_gate_pass,staged_gate_pass,production_gate_pass,production_advisory_d4_gate_pass
+capped-raw-vgm,capped-vgm-bm0p18-sc0p15,0.7329478600621666,0.7131110627608628,0.0667156649267196,0.059653970794745,0.7268106200619411,-0.18,0.15,-0.1,0.710063014803617,1.0235860830787755,True,True,True,False

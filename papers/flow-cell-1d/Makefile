@@ -1,6 +1,6 @@
 DOC ?= manuscript_tipm.tex
 LATEX_OUT_DIR ?= $(CURDIR)/artifacts/papers
-SIGMA_LABEL ?= manuscript-kirchhoff-rational-phi010
+SIGMA_LABEL ?= manuscript-kirchhoff-capped-vgm-bm0p18-sc0p15-phi010
 
 .PHONY: latex latex-force latexdiff suite suite-dry-run update-artifacts verify-artifacts tests
 

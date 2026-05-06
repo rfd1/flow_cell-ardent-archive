@@ -28,6 +28,8 @@ from flowcell_1d.legacy_1d_artifacts import (
     CONVERGENCE_DEFAULT_FORMULATION,
     CONVERGENCE_DEFAULT_GAS_MOBILITY,
     CONVERGENCE_DEFAULT_LAMBDA_G_B,
+    CONVERGENCE_DEFAULT_RAW_VGM_B,
+    CONVERGENCE_DEFAULT_RAW_VGM_CAP_S_C,
     CONVERGENCE_ERROR_MODES,
     CONVERGENCE_FORMULATIONS,
     CONVERGENCE_GAS_MOBILITIES,
@@ -498,6 +500,8 @@ def build_manuscript_plots(
     formulation: str = "kirchhoff",
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
     lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
+    raw_vgm_b: float = CONVERGENCE_DEFAULT_RAW_VGM_B,
+    raw_vgm_cap_s_c: float = CONVERGENCE_DEFAULT_RAW_VGM_CAP_S_C,
     cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
 ) -> None:
     for k in ks:
@@ -512,6 +516,8 @@ def build_manuscript_plots(
             formulation=formulation,
             gas_mobility=gas_mobility,
             lambda_g_b=lambda_g_b,
+            raw_vgm_b=raw_vgm_b,
+            raw_vgm_cap_s_c=raw_vgm_cap_s_c,
             cgw_gradient_model=cgw_gradient_model,
         )
         df = pd.read_csv(file)
@@ -595,6 +601,8 @@ def build_manuscript_plots(
             formulation=formulation,
             gas_mobility=gas_mobility,
             lambda_g_b=lambda_g_b,
+            raw_vgm_b=raw_vgm_b,
+            raw_vgm_cap_s_c=raw_vgm_cap_s_c,
             cgw_gradient_model=cgw_gradient_model,
         )
         fig.savefig(output, dpi=300, transparent=True)
@@ -614,6 +622,8 @@ def build_manuscript_plots(
                 formulation=formulation,
                 gas_mobility=gas_mobility,
                 lambda_g_b=lambda_g_b,
+                raw_vgm_b=raw_vgm_b,
+                raw_vgm_cap_s_c=raw_vgm_cap_s_c,
                 cgw_gradient_model=cgw_gradient_model,
             ),
         ))
@@ -627,6 +637,8 @@ def build_manuscript_plots(
             formulation=formulation,
             gas_mobility=gas_mobility,
             lambda_g_b=lambda_g_b,
+            raw_vgm_b=raw_vgm_b,
+            raw_vgm_cap_s_c=raw_vgm_cap_s_c,
             cgw_gradient_model=cgw_gradient_model,
         )
         pd.DataFrame(diagnostics).to_csv(diagnostics_path, index=False)
@@ -672,6 +684,12 @@ def main() -> None:
         choices=CONVERGENCE_GAS_MOBILITIES,
     )
     parser.add_argument("--lambda-g-b", type=float, default=CONVERGENCE_DEFAULT_LAMBDA_G_B)
+    parser.add_argument("--raw-vgm-b", type=float, default=CONVERGENCE_DEFAULT_RAW_VGM_B)
+    parser.add_argument(
+        "--raw-vgm-cap-s-c",
+        type=float,
+        default=CONVERGENCE_DEFAULT_RAW_VGM_CAP_S_C,
+    )
     parser.add_argument(
         "--cgw-gradient-model",
         default=CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
@@ -690,6 +708,8 @@ def main() -> None:
         formulation=args.formulation,
         gas_mobility=args.gas_mobility,
         lambda_g_b=args.lambda_g_b,
+        raw_vgm_b=args.raw_vgm_b,
+        raw_vgm_cap_s_c=args.raw_vgm_cap_s_c,
         cgw_gradient_model=args.cgw_gradient_model,
     )
 

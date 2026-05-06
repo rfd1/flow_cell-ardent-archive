@@ -30,11 +30,11 @@ but nonwetting gas mobility is controlled by gas connectivity, trapping, and
 emergence of a continuous gas phase.  Those features are not determined by the
 liquid-retention curve alone.
 
-The conclusion is that the manuscript's current structure is defensible:
-retain the VGM wetting mobility and capillary pressure, use an explicit
-high-saturation continuation where the raw coefficients become singular, and
-treat the gas mobility as an empirical finite-slope effective law selected by
-calibration and convergence diagnostics.
+The conclusion is that the manuscript's capped-VGM structure is defensible:
+retain the VGM wetting mobility and capillary pressure, choose the empirical
+nonwetting exponent \(b_\mathrm{G}=-0.18\) to obtain the wet-end order
+\(q_\mathrm{G}=1\), and add a local \(C^2\) dry-end cap to repair the raw
+VGM overshoot above one.
 
 \section{Notation and structural requirements}
 
@@ -206,9 +206,408 @@ Endpoint tails can repair the literal value at \(s=1\), but unless they replace
 the raw law over enough of the active high-saturation region, they do not remove
 the practical stiffness produced by~\eqref{eq:raw-vgm-gas-asymptotic}.
 
-\section{The rational gas law as a finite-slope effective closure}
+\section{How the VGM formulas are derived}
 
-The manuscript gas law is
+The VGM formulas combine two ingredients: a van Genuchten capillary-retention
+curve and Mualem's pore-size integral model for relative permeability
+\citep{vanGenuchten1980,Mualem1976}.  In this note the saturation variable
+\(s\) is already an effective liquid saturation.  If residual saturations were
+included, the same formulas would be applied to
+\[
+    s_\mathrm{e}
+    =
+    \frac{S_\mathrm{L}-S_{\mathrm{L},r}}
+    {1-S_{\mathrm{L},r}-S_{\mathrm{G},r}},
+\]
+but the manuscript uses the effective variable directly.
+
+The van Genuchten retention law can be written as
+\[
+    s
+    =
+    \left[1+\left(\alpha \pc\right)^n\right]^{-m},
+    \qquad
+    m=1-\frac{1}{n},
+    \qquad n>1.
+    \label{eq:vg-retention}
+\]
+Solving~\eqref{eq:vg-retention} for \(\pc\) gives
+\[
+    s^{-1/m}
+    =
+    1+\left(\alpha\pc\right)^n,
+    \qquad
+    \alpha\pc
+    =
+    \left(s^{-1/m}-1\right)^{1/n}.
+\]
+Since \(1/n=1-m\), and \(p_\mathrm{e}=1/\alpha\),
+\[
+    \pc(s)
+    =
+    p_\mathrm{e}\left(s^{-1/m}-1\right)^{1-m},
+\]
+which is exactly~\eqref{eq:vgm-capillary}.
+
+Mualem's wetting relative-permeability model has the normalized form
+\[
+    \lambda_\mathrm{L}^{\mathrm{Mualem}}(s)
+    =
+    s^a
+    \left[
+        \frac{\displaystyle\int_0^s \frac{1}{\pc(\xi)}\dd \xi}
+        {\displaystyle\int_0^1 \frac{1}{\pc(\xi)}\dd \xi}
+    \right]^2,
+    \label{eq:mualem-wetting}
+\]
+where \(a\) is a pore-connectivity or tortuosity exponent.  The capillary scale
+\(p_\mathrm{e}\) cancels in the ratio.  To evaluate the integral, use
+\[
+    \frac{1}{\pc(\xi)}
+    =
+    C\,\xi^{(1-m)/m}\left(1-\xi^{1/m}\right)^{m-1}
+\]
+for a constant \(C\).  With \(t=\xi^{1/m}\), so that
+\(\xi=t^m\) and \(\dd\xi=m t^{m-1}\dd t\),
+\[
+    \int_0^s \frac{1}{\pc(\xi)}\dd\xi
+    =
+    C m\int_0^{s^{1/m}} (1-t)^{m-1}\dd t
+    =
+    C\left[1-\left(1-s^{1/m}\right)^m\right].
+    \label{eq:mualem-integral}
+\]
+At \(s=1\), the bracket is one, so substituting
+\eqref{eq:mualem-integral} into~\eqref{eq:mualem-wetting} gives
+\[
+    \lambda_\mathrm{L}^{\mathrm{VGM}}(s)
+    =
+    s^a
+    \left[
+        1-\left(1-s^{1/m}\right)^m
+    \right]^2,
+\]
+which is~\eqref{eq:vgm-liquid}.
+
+The corresponding nonwetting Mualem construction replaces the wetting integral
+\(\int_0^s\) by the complementary pore-size integral \(\int_s^1\) and uses a
+nonwetting connectivity exponent \(b\):
+\[
+    \lambda_\mathrm{G}^{\mathrm{Mualem}}(s)
+    =
+    (1-s)^b
+    \left[
+        \frac{\displaystyle\int_s^1 \frac{1}{\pc(\xi)}\dd \xi}
+        {\displaystyle\int_0^1 \frac{1}{\pc(\xi)}\dd \xi}
+    \right]^2.
+    \label{eq:mualem-nonwetting}
+\]
+Because the normalized wetting integral is
+\[
+    1-\left(1-s^{1/m}\right)^m,
+\]
+the complementary normalized integral is
+\[
+    \left(1-s^{1/m}\right)^m.
+\]
+Therefore
+\[
+    \lambda_\mathrm{G}^{\mathrm{VGM}}(s)
+    =
+    (1-s)^b
+    \left(1-s^{1/m}\right)^{2m},
+\]
+which is the raw VGM gas mobility in~\eqref{eq:raw-vgm-gas}.
+
+This derivation explains both the appeal and the limitation of the raw gas law.
+It is not an independent gas-connectivity measurement.  It is the result of
+using the same capillary-retention curve inside Mualem's idealized pore-size
+integral model and treating the total gas saturation \(1-s\) as the conducting
+nonwetting saturation.  That last step is precisely the modeling assumption
+that becomes questionable in a high-liquid-saturation flow cell with gas
+injection, possible disconnected gas, and no direct gas relative-permeability
+measurement.
+
+\section{\texorpdfstring{What values of \(a\) and \(b\) are allowed?}
+{What values of a and b are allowed?}}
+
+There are two different meanings of ``allowed.''  The literature gives
+conventional and fitted values for the tortuosity/connectivity exponents, while
+the equations themselves impose mathematical admissibility conditions.  The
+symbols in this section are the VGM exponents in
+\eqref{eq:vgm-liquid} and~\eqref{eq:raw-vgm-gas}; they are not the rational
+gas-law parameter \(B=\lambda_{\mathrm{G},b}\) used later in
+\eqref{eq:rational-gas}.
+
+\paragraph{Literature convention.}
+In Mualem's wetting-phase conductivity model, \(a\) is the wetting-phase
+pore-connectivity or tortuosity exponent \citep{Mualem1976}.  The common VGM
+choice is
+\[
+    a=\frac12.
+\]
+This value should be read as an empirical average, not as a universal material
+constant.  \citet{Fischer1997}, summarizing the VGM wetting formula, state that
+\(a\) accounts for wetting-phase tortuosity/connectivity and that
+\citet{Mualem1976} found \(a=0.5\) to be a good average for many soils.
+When the Mualem--van Genuchten conductivity model is fit rather than used with
+this default exponent, negative connectivity/tortuosity exponents are common in
+the soil-hydraulic literature.  \citet{SchaapLeij2000} optimized the matching
+conductivity and exponent \(L\) for 235 soils and found \(L\) predominantly
+negative; the ROSETTA documentation likewise treats \(L\) as empirical and
+notes that predicted values are often negative \citep{RosettaHydraulicFunctions,
+Schaap2001Rosetta}.  A later review of connectivity-tortuosity coefficients
+also records broad fitted ranges containing negative values and states that
+Mualem's \(L\) may be positive or negative \citep{Rockhold2015PNNL}.
+
+For the nonwetting VGM-style formula, \(b\) plays the analogous role for the
+nonwetting phase:
+\[
+    \lambda_\mathrm{G}^{\mathrm{VGM}}(s)
+    =
+    (1-s)^b\left(1-s^{1/m}\right)^{2m}.
+\]
+The conventional VGM prediction uses
+\[
+    b=\frac12,
+\]
+whereas the Brooks--Corey/Burdine nonwetting model is commonly paired with
+\[
+    b=2.
+\]
+\citet{Fischer1997} used \(b=0.5\) for VGM predictions and \(b=2.0\) for
+Brooks--Corey/Burdine predictions.  They also tested fitted \(b\) values and
+concluded that \(b\) is generally a fitting parameter for nonwetting relative
+permeability.  \citet{Dury1999} reached the same practical conclusion in a
+broader comparison: once the tortuosity exponent was treated flexibly and fit
+to measured air-permeability data, the nonwetting models gave much better fits.
+
+Thus, if the manuscript wants a directly citable default, the literature
+default for the VGM pair is
+\[
+    (a,b)=\left(\frac12,\frac12\right).
+\]
+But the same literature does not say that \(b=1/2\) is physically determined
+by the water-retention fit.  It says \(b\) is an empirical nonwetting
+connectivity exponent, and that methods for predicting it without gas
+permeability information remain weak \citep{Fischer1997,Dury1999}.
+
+\paragraph{Mathematical admissibility.}
+For the liquid law, define
+\[
+    F(s)=1-\left(1-s^{1/m}\right)^m,
+    \qquad
+    \lambda_\mathrm{L}(s)=s^a F(s)^2.
+\]
+Near \(s=0\),
+\[
+    F(s)=m s^{1/m}+O(s^{2/m}),
+    \qquad
+    \lambda_\mathrm{L}(s)
+    =
+    m^2s^{a+2/m}\left(1+o(1)\right).
+\]
+Therefore the endpoint condition \(\lambda_\mathrm{L}(0)=0\) requires
+\[
+    a>-\frac{2}{m}.
+    \label{eq:a-endpoint-bound}
+\]
+This same lower bound is also the monotonicity threshold.  Indeed,
+\[
+    \frac{\dd}{\dd s}\log \lambda_\mathrm{L}
+    =
+    \frac{a}{s}
+    +
+    2\frac{F'(s)}{F(s)}
+    =
+    \frac{1}{s}
+    \left[
+        a+
+        \frac{2s^{1/m}(1-s^{1/m})^{m-1}}
+        {1-(1-s^{1/m})^m}
+    \right].
+\]
+Writing \(z=1-s^{1/m}\), the concavity of \(z^m\) for \(0<m<1\) gives
+\[
+    1-z^m
+    \le
+    m(1-z)z^{m-1},
+\]
+and hence the bracketed positive term is at least \(2/m\).  Thus
+\(\lambda_\mathrm{L}\) is monotone increasing whenever
+\eqref{eq:a-endpoint-bound} holds.  The literature value \(a=1/2\) is therefore
+comfortably admissible, but admissibility alone allows a much wider range.
+For \(m=0.59\), the mathematical endpoint bound is approximately
+\[
+    a>-3.39.
+\]
+
+For the raw gas law, the endpoint \(s=0\) is already normalized:
+\[
+    \lambda_\mathrm{G}(0)=1.
+\]
+Near full liquid saturation,
+\[
+    \lambda_\mathrm{G}(s)
+    =
+    m^{-2m}(1-s)^{b+2m}\left(1+o(1)\right).
+\]
+The weak endpoint condition \(\lambda_\mathrm{G}(1)=0\) only requires
+\[
+    b>-2m.
+    \label{eq:b-endpoint-only}
+\]
+However, this is not enough for a normalized relative mobility.  If \(b<0\),
+then near \(s=0\)
+\[
+    \frac{\dd}{\dd s}\log\lambda_\mathrm{G}
+    =
+    -\frac{b}{1-s}
+    -
+    \frac{2s^{1/m-1}}{1-s^{1/m}}
+    >0
+\]
+for sufficiently small \(s\), so \(\lambda_\mathrm{G}\) initially increases
+above one as \(s\) increases from zero.  To keep a monotone decreasing,
+no-overshoot gas mobility on the whole interval, the clean admissible range is
+\[
+    b\ge 0.
+    \label{eq:b-monotone-bound}
+\]
+The standard VGM value \(b=1/2\) and the Brooks--Corey/Burdine value \(b=2\)
+both satisfy this bound.
+
+The one-dimensional solver imposes a stronger practical regularity question.
+Let
+\[
+    q_\mathrm{G}=b+2m.
+\]
+Then, as \(s\to1^-\),
+\[
+    \lambda_\mathrm{G}(s)=O((1-s)^{q_\mathrm{G}}),\qquad
+    \lambda_\mathrm{G}'(s)=O((1-s)^{q_\mathrm{G}-1}),\qquad
+    \lambda_\mathrm{G}''(s)=O((1-s)^{q_\mathrm{G}-2}).
+\]
+Thus raw VGM gas is \(C^1\) at \(s=1\) only if
+\[
+    b+2m\ge 1,
+\]
+and has bounded second derivative only if
+\[
+    b+2m\ge 2.
+    \label{eq:b-c2-bound}
+\]
+For the manuscript value \(m=0.59\), bounded curvature requires
+\[
+    b\ge 2-2m = 0.82.
+\]
+The conventional VGM choice \(b=1/2\) gives
+\[
+    q_\mathrm{G}=1.68,
+\]
+so the gas mobility has a zero endpoint slope but a singular second derivative.
+This is admissible as a relative-permeability curve, but it is not the most
+regular endpoint class for the high-saturation mixed/Kirchhoff computation.
+
+For comparison, the rational parameter \(B\) in~\eqref{eq:rational-gas} has a
+different admissibility condition.  It is monotone, finite, and nonnegative on
+\([0,1]\) exactly when
+\[
+    B>-1,
+\]
+and the manuscript value \(B=0.25\) lies well inside that range.
+
+\paragraph{Which \(b\) helps the numerics?}
+Changing \(b\) can help one endpoint property only by hurting another.  The
+single exponent
+\[
+    q_\mathrm{G}=b+2m
+\]
+controls both the strength of the high-saturation gas mobility and the
+regularity of its derivatives.  Smaller \(b\) gives a less degenerate gas
+mobility, while larger \(b\) gives smoother endpoint derivatives:
+\[
+    \lambda_\mathrm{G}=O(\theta^{q_\mathrm{G}}),
+    \qquad
+    \lambda_\mathrm{G}''=O(\theta^{q_\mathrm{G}-2}).
+\]
+For \(m=0.59\), the key choices are:
+\[
+\begin{array}{c|c|l}
+    b & q_\mathrm{G}=b+2m & \text{endpoint consequence} \\
+    \hline
+    -0.18 & 1.00
+        & \text{finite nonzero endpoint slope, but not globally monotone} \\
+    0 & 1.18
+        & \text{least degenerate globally monotone VGM gas law} \\
+    0.50 & 1.68
+        & \text{standard VGM value; } \lambda_\mathrm{G}'' \text{ singular} \\
+    0.82 & 2.00
+        & \text{smallest monotone value with bounded } \lambda_\mathrm{G}'' \\
+    1.00 & 2.18
+        & \text{bounded } \lambda_\mathrm{G}''
+          \text{ with extra endpoint degeneracy} \\
+    2.00 & 3.18
+        & \text{Brooks--Corey/Burdine-style value; very degenerate near }
+          s=1 .
+\end{array}
+\]
+Thus, if the only reason for cutting off \(\lambda_\mathrm{G}\) is a singular
+second derivative, then a raw VGM gas law with
+\[
+    b\ge 2-2m
+\]
+removes that particular singularity.  With \(m=0.59\), this means
+\[
+    b\ge 0.82.
+\]
+The smallest such choice, \(b=0.82\), is the least degenerate option in the
+bounded-curvature VGM class.
+
+However, this does not make raw VGM gas a finite-slope mobile-gas law.  It
+makes the endpoint quadratic:
+\[
+    \lambda_\mathrm{G}(s)=O((1-s)^2).
+\]
+If the numerical problem is that gas conductance is too strongly suppressed
+near \(s=1\), then increasing \(b\) will make that problem worse.  The VGM
+choice that would produce a linear endpoint is instead
+\[
+    b=1-2m.
+\]
+For \(m=0.59\), this is \(b=-0.18\).  That value is attractive
+asymptotically.  Negative MVG connectivity exponents are not forbidden by the
+broader fitted-conductivity literature cited above, but they should be read as
+empirical shape parameters rather than literal geometric tortuosity constants.
+Here the remaining difficulty is not the sign of \(b\) by itself; it is global
+normalization.  Since \(b<0\), the curve initially increases above one near
+\(s=0\) and loses monotonicity on the full interval.  A local dry-end cap is
+therefore the natural repair: it preserves the high-saturation VGM endpoint
+structure while enforcing \(\lambda_\mathrm{G}(0)=1\), monotonicity, and
+boundedness on the full interval.
+
+The practical recommendation is therefore:
+\begin{itemize}
+    \item Choose \(b=0.82\), or slightly larger, if the goal is to avoid a
+    curvature cutoff while staying in a monotone raw-VGM family.
+    \item Choose \(b=0\) if the goal is to reduce high-saturation degeneracy
+    while accepting singular curvature.
+    \item Choose \(b=-0.18\) with a certified dry-end cap if the goal is a
+    VGM-derived finite-slope wet endpoint without the raw-law dry-end overshoot.
+\end{itemize}
+This is why a different \(b\) can sometimes eliminate a derivative cutoff, but
+cannot by itself supply a globally admissible normalized gas closure.  The
+literature supports treating \(b\) as an empirical
+nonwetting-connectivity parameter \citep{Fischer1997,Dury1999}, and the
+broader MVG conductivity literature admits negative fitted
+connectivity/tortuosity exponents \citep{SchaapLeij2000,
+Rockhold2015PNNL,RosettaHydraulicFunctions}; it does not provide a
+retention-derived reason to prefer \(b=0.82\) or \(b=-0.18\) for the present
+flow-cell material.
+
+\section{The rational gas law as a finite-slope comparison closure}
+
+The rational comparison gas law is
 \[
     \lamG^\mathrm{rat}(s)
     =
@@ -401,11 +800,13 @@ retention model to determine a gas-connectivity law that it does not really
 determine.
 
 \paragraph{Best theory without gas-permeability data.}
-The strongest theoretical choice is a finite-slope effective gas mobility with
-the correct endpoints and monotonicity, calibrated to the flow-cell outlet data
-and screened by convergence diagnostics.  The rational law
-\eqref{eq:rational-gas} is exactly such a closure.  It is closely related to a
-linear Corey-type endpoint law, but with one bounded curvature parameter.
+The strongest theoretical requirement is not a particular algebraic family; it
+is a gas mobility with correct endpoints, monotonicity, usable high-saturation
+conductance, calibration support, and convergence evidence. The capped VGM law
+meets that requirement while preserving the VGM wet-end structure through the
+empirical choice \(b_\mathrm{G}=-0.18\). The rational law
+\eqref{eq:rational-gas} remains a useful finite-slope comparison closure, but it
+is not the theoretical endpoint of the argument.
 
 \paragraph{Why raw VGM gas is not preferred.}
 Mathematically, the raw VGM gas law makes two extra assumptions beyond the
@@ -423,8 +824,8 @@ For the manuscript values \(b=1/2\) and \(m=0.59\),
 \[
     q_\mathrm{G}=1.68.
 \]
-Compare this with any finite-slope effective gas law, including the rational
-law, whose endpoint behavior is
+Compare this with any finite-slope effective gas law, including the capped VGM
+choice \(b_\mathrm{G}=-0.18\), whose endpoint behavior is
 \[
     \lamG^\mathrm{eff}(s)
     \sim C_\mathrm{eff}\theta,
@@ -460,14 +861,11 @@ The derivative structure is also unattractive for the Newton/mixed formulation:
     \to \infty.
     \label{eq:raw-vgm-bad-derivatives}
 \]
-So the coefficient loses first-order saturation sensitivity at the endpoint
-while its curvature becomes unbounded.  The rational law instead has
-\[
-    \left(\lamG^\mathrm{rat}\right)'(1)=-(1+B),
-    \qquad
-    \left(\lamG^\mathrm{rat}\right)''(1)=-2B(1+B),
-\]
-which is a bounded finite-slope coefficient class.
+So the conventional raw coefficient loses first-order saturation sensitivity at
+the endpoint while its curvature becomes unbounded. The capped manuscript law
+changes the empirical exponent to \(b_\mathrm{G}=-0.18\), giving
+\(q_\mathrm{G}=1\), and then uses only a dry-end cap to remove the resulting
+normalization overshoot near \(s=0\).
 
 Finally, if gas is not all mobile, the mathematically relevant saturation is
 not \(\theta\) but a mobile saturation \(\theta_\mathrm{m}\le \theta\).  A
@@ -568,9 +966,9 @@ emergence model would need
 or else it would predict zero gas mobility in part of the observed two-phase
 operating regime.  Taking \(s_\mathrm{e}\) extremely close to one reduces the
 model, over the active regime, to a standard endpoint law such as
-\(\lamG\propto (1-s)^n\).  The manuscript's rational law can be interpreted as
-the finite-slope \(n=1\) version of that idea, with an additional bounded
-curvature parameter.
+\(\lamG\propto (1-s)^n\).  The manuscript's capped VGM law can be interpreted as
+the finite-slope \(n=1\) version of that idea while retaining the VGM
+nonwetting factor away from the local dry-end cap.
 
 \section{Recommended manuscript framing}
 
@@ -582,10 +980,11 @@ The clean framing is:
     \item State explicitly that gas relative mobility is treated separately,
     because nonwetting gas permeability depends on mobile gas connectivity and
     is not fixed by the VGM retention parameters alone.
-    \item Present \(\lamG^\mathrm{rat}\) as a calibrated finite-slope effective
-    gas mobility satisfying endpoints, monotonicity, and endpoint regularity.
-    \item Keep the VGM-tail gas calculation as a diagnostic comparison, not as
-    the theoretically superior baseline.
+    \item Present the \(C^2\) dry-end capped VGM law as a VGM-derived empirical
+    gas mobility: \(b_\mathrm{G}=-0.18\) gives \(q_\mathrm{G}=1\) at the wet
+    endpoint, and the local cap fixes the dry-end overshoot.
+    \item Keep the rational law as an internal baseline comparison, not as the
+    selected manuscript closure.
 \end{enumerate}
 
 This is mathematically more honest than forcing the raw VGM gas formula into

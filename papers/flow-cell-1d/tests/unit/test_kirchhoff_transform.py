@@ -163,6 +163,30 @@ def test_kirchhoff_transform_accepts_finite_slope_capillary_variants(capillary_m
     assert float(np.min(transform.diffusion_numeric(saturation))) > 0.0
 
 
+def test_kirchhoff_transform_accepts_power_law_mobilities() -> None:
+    transform = KirchhoffTransform(
+        a=0.5,
+        b=0.5,
+        m=0.59,
+        R=0.0089,
+        p_gw=0.0033,
+        nu=1.0,
+        saturation_floor=1.0e-8,
+        gas_mobility="power-law",
+        liquid_mobility="power-law",
+        liquid_power=2.0,
+        gas_power=2.0,
+        capillary_model="leverett-j",
+    )
+
+    assert np.all(np.diff(transform.table.phi_grid) > 0.0)
+    assert transform.endpoint_certificate.low_saturation_exponent == pytest.approx(2.0)
+    saturation = np.linspace(0.05, 0.99, 50)
+    assert float(np.min(transform.lambda_l_numeric(saturation))) > 0.0
+    assert float(np.min(transform.lambda_g_numeric(saturation))) > 0.0
+    assert float(np.min(transform.diffusion_numeric(saturation))) > 0.0
+
+
 def test_psi_spline_certificate_is_checked_at_construction() -> None:
     transform = _transform()
     certificate = transform.spline_certificate
@@ -361,6 +385,30 @@ def test_vgm_tail_gas_mobility_is_monotone_nonnegative_and_endpoint_correct() ->
     )
     mobility = transform.lambda_g_numeric(saturation)
     assert np.min(mobility) >= -1.0e-14
+    assert mobility[0] == pytest.approx(1.0)
+    assert mobility[-1] == pytest.approx(0.0)
+    assert np.all(np.diff(mobility) <= 1.0e-12)
+
+
+def test_capped_raw_vgm_gas_mobility_is_monotone_and_endpoint_correct() -> None:
+    saturation = np.linspace(0.0, 1.0, 5001)
+    transform = KirchhoffTransform(
+        a=0.5,
+        b=0.5,
+        m=0.59,
+        R=0.0089,
+        p_gw=0.0033,
+        nu=1.0,
+        saturation_floor=1.0e-8,
+        gas_mobility="capped-raw-vgm",
+        raw_vgm_b=-0.18,
+        raw_vgm_cap_s_c=0.15,
+    )
+    mobility = transform.lambda_g_numeric(saturation)
+
+    assert transform.endpoint_certificate.gas_mobility_at_zero == pytest.approx(1.0)
+    assert np.min(mobility) >= -1.0e-14
+    assert np.max(mobility) <= 1.0 + 1.0e-14
     assert mobility[0] == pytest.approx(1.0)
     assert mobility[-1] == pytest.approx(0.0)
     assert np.all(np.diff(mobility) <= 1.0e-12)

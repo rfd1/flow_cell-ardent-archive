@@ -27,8 +27,20 @@ from flowcell_1d.vgm_gas_regularization import (
 from flowcell_1d.constitutive_variants import (
     CAPILLARY_MODELS,
     DEFAULT_CAPILLARY_BC_BETA,
+    DEFAULT_GAS_POWER,
+    DEFAULT_RAW_VGM_B,
+    DEFAULT_RAW_VGM_CAP_S_C,
+    DEFAULT_LIQUID_MOBILITY,
+    DEFAULT_LIQUID_POWER,
+    LIQUID_MOBILITY_MODELS,
+    capped_raw_vgm_gas_mobility_numeric,
     finite_slope_diffusion_numeric,
     normalize_capillary_model,
+    normalize_liquid_mobility,
+    power_law_gas_mobility_numeric,
+    power_law_liquid_mobility_numeric,
+    power_law_vgm_diffusion_numeric,
+    raw_vgm_gas_mobility_numeric,
     vgm_m_gas_numeric,
 )
 
@@ -96,6 +108,11 @@ class KirchhoffTransform:
         nu: float,
         saturation_floor: float,
         gas_mobility: str = "rational",
+        liquid_mobility: str = DEFAULT_LIQUID_MOBILITY,
+        liquid_power: float = DEFAULT_LIQUID_POWER,
+        gas_power: float = DEFAULT_GAS_POWER,
+        raw_vgm_b: float = DEFAULT_RAW_VGM_B,
+        raw_vgm_cap_s_c: float = DEFAULT_RAW_VGM_CAP_S_C,
         cgw_gradient_model: str = "full",
         corey_b: float = -0.1,
         gas_tail_spec: VGMGasTailSpec | None = None,
@@ -131,6 +148,8 @@ class KirchhoffTransform:
         gas_mobility = normalize_gas_mobility(gas_mobility)
         if gas_mobility not in (
             "rational",
+            "capped-raw-vgm",
+            "raw-vgm",
             "vgm",
             "vgm-tail",
             "vgm-endpoint-tail",
@@ -138,13 +157,25 @@ class KirchhoffTransform:
             "vgm-chi",
             "vgm-m",
             "vgm-m-linear",
+            "power-law",
         ):
             raise ValueError(
                 "gas_mobility must be 'rational', 'corey' (alias), "
-                "'vgm', 'vgm-tail', 'vgm-endpoint-tail', 'vgm-alpha', "
-                "'vgm-chi', 'vgm-m', or 'vgm-m-linear', "
+                "'capped-raw-vgm', 'raw-vgm', 'vgm', 'vgm-tail', "
+                "'vgm-endpoint-tail', 'vgm-alpha', 'vgm-chi', 'vgm-m', "
+                "'vgm-m-linear', or 'power-law', "
                 f"got {gas_mobility!r}"
             )
+        liquid_mobility = normalize_liquid_mobility(liquid_mobility)
+        if liquid_mobility not in LIQUID_MOBILITY_MODELS:
+            raise ValueError(
+                f"liquid_mobility must be one of {LIQUID_MOBILITY_MODELS}, "
+                f"got {liquid_mobility!r}"
+            )
+        if not np.isfinite(float(liquid_power)) or float(liquid_power) <= 0.0:
+            raise ValueError("liquid_power must be positive")
+        if not np.isfinite(float(gas_power)) or float(gas_power) <= 0.0:
+            raise ValueError("gas_power must be positive")
         if gas_mobility == "vgm-endpoint-tail" and gas_tail_spec is None:
             raise ValueError("gas_tail_spec is required when gas_mobility='vgm-endpoint-tail'")
         if gas_mobility != "vgm-endpoint-tail" and gas_tail_spec is not None:
@@ -180,6 +211,11 @@ class KirchhoffTransform:
         self.nu = float(nu)
         self.saturation_floor = float(saturation_floor)
         self.gas_mobility = gas_mobility
+        self.liquid_mobility = liquid_mobility
+        self.liquid_power = float(liquid_power)
+        self.gas_power = float(gas_power)
+        self.raw_vgm_b = float(raw_vgm_b)
+        self.raw_vgm_cap_s_c = float(raw_vgm_cap_s_c)
         self.gas_tail_spec = gas_tail_spec
         self.cgw_gradient_model = cgw_gradient_model
         self.corey_b = float(corey_b)
@@ -253,11 +289,17 @@ class KirchhoffTransform:
             )
         except Exception:
             gas_mobility_at_zero = float("nan")
-        low_saturation_exponent = (
-            self.a + 1.0 / self.m
-            if self.m != 0.0
-            else float("nan")
-        )
+        if self.m == 0.0:
+            low_saturation_exponent = float("nan")
+        elif self.capillary_model == "vgm":
+            if self.liquid_mobility == "power-law":
+                low_saturation_exponent = self.liquid_power - 1.0 / self.m
+            else:
+                low_saturation_exponent = self.a + 1.0 / self.m
+        elif self.liquid_mobility == "power-law":
+            low_saturation_exponent = self.liquid_power
+        else:
+            low_saturation_exponent = self.a + 2.0 / self.m
 
         failures: list[str] = []
         if not np.isfinite(self.p_gw) or self.p_gw <= 0.0:
@@ -272,7 +314,7 @@ class KirchhoffTransform:
             not np.isfinite(low_saturation_exponent)
             or low_saturation_exponent <= -1.0
         ):
-            failures.append("low-saturation exponent a + 1/m must exceed -1")
+            failures.append("low-saturation transform exponent must exceed -1")
 
         finite_endpoint = not failures
         message = (
@@ -297,6 +339,11 @@ class KirchhoffTransform:
 
     def lambda_l_numeric(self, saturation: np.ndarray | float) -> np.ndarray:
         values = np.asarray(saturation, dtype=float)
+        if self.liquid_mobility == "power-law":
+            return np.asarray(
+                power_law_liquid_mobility_numeric(values, power=self.liquid_power),
+                dtype=float,
+            )
         output = np.empty_like(values)
         mask = values <= self.vgm.sc
         safe = np.maximum(values[mask], self.saturation_floor)
@@ -306,15 +353,24 @@ class KirchhoffTransform:
 
     def diffusion_numeric(self, saturation: np.ndarray | float) -> np.ndarray:
         values = np.asarray(saturation, dtype=float)
-        output = np.empty_like(values)
-        mask = values <= self.vgm.sc
-        safe = np.maximum(values[mask], self.saturation_floor)
-        output[mask] = -lm_l_below_cut(safe, self.a, self.m) * p_c_prime_below_cut(
-            safe,
-            self.R,
-            self.m,
-        )
-        output[~mask] = self.vgm.qs(values[~mask])
+        if self.liquid_mobility == "power-law":
+            output = power_law_vgm_diffusion_numeric(
+                values,
+                liquid_power=self.liquid_power,
+                R=self.R,
+                m=self.m,
+                sc=self.vgm.sc,
+            )
+        else:
+            output = np.empty_like(values)
+            mask = values <= self.vgm.sc
+            safe = np.maximum(values[mask], self.saturation_floor)
+            output[mask] = -lm_l_below_cut(safe, self.a, self.m) * p_c_prime_below_cut(
+                safe,
+                self.R,
+                self.m,
+            )
+            output[~mask] = self.vgm.qs(values[~mask])
         if self.capillary_model != "vgm":
             lambda_l = self.lambda_l_numeric(values)
             output = finite_slope_diffusion_numeric(
@@ -358,6 +414,26 @@ class KirchhoffTransform:
         if self.gas_mobility == "vgm-m-linear":
             return np.asarray(
                 vgm_m_gas_numeric(values, m_g=self.m_g, b=self.b, linear_endpoint=True),
+                dtype=float,
+            )
+        if self.gas_mobility == "raw-vgm":
+            return np.asarray(
+                raw_vgm_gas_mobility_numeric(values, b=self.raw_vgm_b, m=self.m),
+                dtype=float,
+            )
+        if self.gas_mobility == "capped-raw-vgm":
+            return np.asarray(
+                capped_raw_vgm_gas_mobility_numeric(
+                    values,
+                    b=self.raw_vgm_b,
+                    m=self.m,
+                    s_c=self.raw_vgm_cap_s_c,
+                ),
+                dtype=float,
+            )
+        if self.gas_mobility == "power-law":
+            return np.asarray(
+                power_law_gas_mobility_numeric(values, power=self.gas_power),
                 dtype=float,
             )
         one_minus_s = 1.0 - values

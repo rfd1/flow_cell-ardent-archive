@@ -68,7 +68,7 @@
     Fitting the dimensionless permeability through the spacer and the permeance
     through the membrane to three averaged experimental operating conditions
     gives maximum relative residuals
-    of $6.63\%$ for gas and $4.75\%$ for water.
+    of $6.67\%$ for gas and $5.97\%$ for water.
     These results demonstrate
     calibrated reproduction of measured outlet responses
     and provide a basis for parameter identification in
@@ -988,7 +988,8 @@ Section~\ref{sec:numerical}.
             $P_\text{G}^\text{w}$ & 0.0033 \\
             $p_e/p_\mathrm{F}$ & 0.0093 \\
             $m$ & 0.59 \\
-            $\lambda_{\text{G},b}$ & 0.25 \\
+            $b_\text{G}$ & $-0.18$ \\
+            $s_\text{c}$ & 0.15 \\
             $\varphi$ & 0.1 \\
             $s_\text{L}^\star$ & 0.995 \\
             \hline
@@ -1013,36 +1014,55 @@ Section~\ref{sec:numerical}.
     determined by \citet{Gostick2006b}
     for an E-TEK Cloth `A' material (E-TEK Inc., Somerset, NJ).
     This material is similar to the porous spacer employed in this work.
-    For the relative mobility of the gas, the manuscript computations use the
-    one-parameter rational law
+    For the relative mobility of the gas, the manuscript computations use a
+    $C^2$ dry-end capped VGM law.  The raw VGM-derived gas mobility is
     \begin{equation}
         \label{eq:73}
+        \lambda_\text{raw}\left(s\right)
+        =
+        \left(1-s\right)^{b_\text{G}}
+        \left(1-s^{1/m}\right)^{2m},
+        \qquad b_\text{G}=-0.18 .
+    \end{equation}
+    Since $b_\text{G}+2m=1$, this choice gives a finite nonzero wet-end
+    mobility slope as $s\to1^-$.  Negative nonwetting connectivity exponents
+    are used here as empirical shape parameters; the value $b_\text{G}=-0.18$
+    is selected because it improves the high-liquid-saturation endpoint order.
+    The raw curve slightly exceeds one near the dry endpoint, so we replace it
+    locally on $0\le s\le s_\text{c}$ with a monotone $C^2$ cap:
+    \begin{equation}
         \lambda_\text{G}\left(s\right)
         =
-        \frac{\left(1+\lambda_{\text{G},b}\right)\left(1-s\right)}
-        {1+\lambda_{\text{G},b}\left(1-s\right)},
-        \qquad 0 \le s \le 1.
+        \begin{cases}
+        1 - A h\left(s/s_\text{c}\right),
+            & 0 \le s \le s_\text{c},\\[3pt]
+        \lambda_\text{raw}\left(s\right),
+            & s_\text{c} \le s \le 1,
+        \end{cases}
+        \qquad
+        A=1-\lambda_\text{raw}\left(s_\text{c}\right),
+        \qquad
+        s_\text{c}=0.15,
     \end{equation}
-    We take $\lambda_{\text{G},b}=0.25$. Since
-    $\lambda_{\text{G},b}>-1$, \eqref{eq:73} is nonnegative and monotone
-    decreasing on the full saturation interval, with
+    where
+    \[
+        h(x)=c_3x^3+c_4x^4+c_5x^5 .
+    \]
+    The coefficients $c_3,c_4,c_5$ are determined by matching value, first
+    derivative, and second derivative to $\lambda_\text{raw}$ at $s=s_\text{c}$;
+    this gives a nonnegative monotone gas mobility on $0\le s\le1$, with
     $\lambda_\text{G}(0)=1$ and $\lambda_\text{G}(1)=0$.
-    The special case $\lambda_{\text{G},b}=0$ gives a linear gas mobility;
-    nonzero values provide mild curvature without changing the endpoint values
-    or monotonicity.
     The VGM liquid mobility and capillary pressure are retained because they
     encode the measured porous-medium saturation and capillary response for the
-    spacer material. The gas mobility is treated separately: physically
-    meaningful VGM gas endpoint continuations tested here degraded the
-    convergence of gas and outlet observables in the one-dimensional channel
-    computations. Thus \eqref{eq:73} is used as an empirical,
-    endpoint-preserving gas closure, selected by outlet-flow profile fitting
-    subject to monotonicity and convergence checks; the diagnostic comparison is
-    reported in Supplementary Section S2.
+    spacer material. The gas mobility is treated as an empirical VGM-derived
+    nonwetting closure: the exponent $b_\text{G}$ controls the wet-end order,
+    while the dry-end cap only repairs the raw-law normalization overshoot.
+    Supplementary Section S2 reports the admissibility, fit, staged convergence,
+    and production convergence checks used to select this capped VGM closure.
     The liquid-mobility and capillary-diffusion continuations use the
     high-saturation cutoff $s_\text{L}^\star=0.995$.
     For the full-gradient Kirchhoff map used in the manuscript computations,
-    $P_\text{G}^\text{w}>0$, $\nu>0$, and the rational gas closure together
+    $P_\text{G}^\text{w}>0$, $\nu>0$, and the capped VGM gas closure together
     with the VGM liquid mobility imply $\Lambda^\mathrm{W}>0$ on the
     admissible saturation interval. The computed solutions remain in the
     high-saturation two-phase range reported by the convergence diagnostics,
@@ -1146,11 +1166,12 @@ Section~\ref{sec:numerical}.
     $k_{yy}$ alone. With only three fitted operating conditions, we keep the
     van Genuchten--Mualem parameters $m$ and $p_e$ from
     \citet{Gostick2006b} and keep the liquid continuation threshold in
-    \eqref{eqs:72} fixed. The rational gas-mobility parameter
-    $\lambda_{\text{G},b}$ is profiled over the prescribed grid reported in
-    Supplementary Section S2; for each candidate value we fit only the
-    dimensionless permeability $K$ and $\mathcal{Q}_\pi$, the dimensional scale
-    set by the permeance through the membrane, in \eqref{eq:81}.
+    \eqref{eqs:72} fixed. The capped VGM gas mobility parameters
+    $b_\text{G}=-0.18$ and $s_\text{c}=0.15$ are selected by the admissibility,
+    fit-competitiveness, and convergence diagnostics reported in Supplementary
+    Section S2. With that gas closure fixed, we fit only the dimensionless
+    permeability $K$ and $\mathcal{Q}_\pi$, the dimensional scale set by the
+    permeance through the membrane, in \eqref{eq:81}.
 
     All model pressures are absolute; experimental gauge pressures reported in
     psig were converted to absolute pressure by adding atmospheric pressure
@@ -1239,7 +1260,7 @@ Section~\ref{sec:numerical}.
 
     \begin{figure}[h]
         \centering
-        \includegraphics{parameter-identification-results-rational-relative-w10-final.png}
+        \includegraphics{parameter-identification-results-capped-vgm-bm0p18-sc0p15-relative-w10-final.png}
         \caption{
             Experimental replicate measurements (gray open circles),
             triplicate means $\pm$ one sample standard deviation (black circles),
@@ -1247,9 +1268,9 @@ Section~\ref{sec:numerical}.
             dashed line). The top panel shows total humid gas outlet flow in
             units of $10^{-4}$~mol/s, and the bottom panel shows water outlet
             flow in mol/s, each as a function of the water inlet gauge
-            pressure. The fitted model uses the selected
-            $\lambda_{\text{G},b}=0.25$ rational gas mobility and the fitted
-            values in \eqref{eq:81}. The single $6$~psig measurement in the
+            pressure. The fitted model uses the selected C2 dry-end capped VGM
+            gas mobility with $b_\text{G}=-0.18$ and $s_\text{c}=0.15$, together
+            with the fitted values in \eqref{eq:81}. The single $6$~psig measurement in the
             raw data file is excluded and is not plotted.
         }
         \label{fig:parameter-identification}
@@ -1258,12 +1279,12 @@ Section~\ref{sec:numerical}.
     The experimental outlet flow rates are compared to the simulated
     outlet flow rates at the fitted point $\left(K, \mathcal{Q}_\pi\right)$
     in Fig.~\ref{fig:parameter-identification}.
-    The fitted scale factors at the selected $\lambda_{\text{G},b}=0.25$ are
-    $K^\star=0.767138834278$ and
-    $\mathcal{Q}_\pi^\star=0.714073844015$.
+    The fitted scale factors for the selected capped VGM gas mobility are
+    $K^\star=0.732947860062$ and
+    $\mathcal{Q}_\pi^\star=0.713111062761$.
     At the experimental feed pressure $P_\mathrm{F}=147$~psig, these correspond
-    to $K=48.1251$ and
-    $\mathcal{Q}_\pi=2.0332\times 10^{-3}$~mol/s.
+    to $K=45.9802$ and
+    $\mathcal{Q}_\pi=2.0305\times 10^{-3}$~mol/s.
     This $K$ value is not obtained from the baseline $K_{yy}=60.0175$ in
     Table~\ref{tbl:1}; it is the fitted scale factor applied to the
     pressure-specific baseline value $K_{yy}=62.7332$ for
@@ -1271,21 +1292,17 @@ Section~\ref{sec:numerical}.
     The bounded scalar search used $K^\star\in[0.4,0.9]$ and
     $\mathcal{Q}_\pi^\star\in[0.7,1.5]$.
     The fitted $\mathcal{Q}_\pi^\star$ is near the lower end of this interval
-    but is not bound-active. A check with the lower bound widened to 0.6 gave
-    $K^\star=0.767136268062$,
-    $\mathcal{Q}_\pi^\star=0.714073856419$, and objective value
-    $0.710050011598$, so the fitted point did not move toward the widened
-    lower bound.
+    but is not bound-active.
     At this point, the gas term in \eqref{eq:81} is
-    $0.066251581255$, the water term is $0.047530764884$, and the weighted
-    objective value is $0.710046577434$.
-    Thus, the maximum relative mismatch is about $6.63\%$ for gas and
-    $4.75\%$ for water across the three averaged experiments.
-    The signed gas residuals are $-6.63\%$, $+6.63\%$, and $+1.61\%$
+    $0.066715664927$, the water term is $0.059653970795$, and the weighted
+    objective value is $0.726810620062$.
+    Thus, the maximum relative mismatch is about $6.67\%$ for gas and
+    $5.97\%$ for water across the three averaged experiments.
+    The signed gas residuals are $-6.67\%$, $+6.67\%$, and $+2.99\%$
     as the water inlet pressure decreases, so the fitted model does not show a
     one-sided gas over-prediction.
-    The corresponding signed water residuals are $-4.75\%$, $+4.75\%$, and
-    $-4.59\%$.
+    The corresponding signed water residuals are $-5.96\%$, $+5.97\%$, and
+    $+2.47\%$.
     The simulated outlet gas flow rates decrease somewhat linearly with
     increased water inlet gauge pressure.
     The decrease is consistent with an increase in the permeate-side
@@ -1303,7 +1320,7 @@ Section~\ref{sec:numerical}.
     gas compressibility, partial miscibility through water vapor, and an outlet
     condition that couples the phase fluxes. The calibrated two-parameter fit
     reproduces the three averaged outlet responses with maximum relative
-    residuals of $6.63\%$ for gas and $4.75\%$ for water.
+    residuals of $6.67\%$ for gas and $5.97\%$ for water.
 
     The symmetry-based reduction is important because it preserves the
     two-dimensional origin of the model while making repeated calibration solves
@@ -1341,7 +1358,8 @@ Section~\ref{sec:numerical}.
     diagonal permeability, and transverse symmetry; full two- or three-dimensional
     modeling will be needed when spacer geometry, compression, wetting, or inlet
     conditions break that symmetry. The gas mobility is an empirical monotone
-    closure selected for this one-dimensional calibration regime. Only three
+    VGM-derived closure selected for this one-dimensional calibration regime.
+    The rational gas law is retained only as a baseline comparison. Only three
     averaged operating conditions are used in the objective, and no independent
     validation set is included here. If the compressed channel thickness is
     uncertain, effective permeability-thickness identifiability remains limited.

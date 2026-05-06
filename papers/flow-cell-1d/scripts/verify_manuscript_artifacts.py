@@ -14,7 +14,7 @@ Usage against an isolated run directory:
 
     python scripts/verify_manuscript_artifacts.py \
         --simulation-dir artifacts/experiments/RUN/simulations/flow-cell-1d \
-        --sigma-label manuscript-kirchhoff-rational-phi010
+        --sigma-label manuscript-kirchhoff-capped-vgm-bm0p18-sc0p15-phi010
 """
 
 from __future__ import annotations
@@ -85,21 +85,20 @@ CONVERGENCE_CASES = (
     ConvergenceCase(degree=4, N=8, refinement_min=0, refinement_max=5),
 )
 
-MANUSCRIPT_LAMBDA_G_B = 0.25
+MANUSCRIPT_GAS_MOBILITY = "capped-raw-vgm"
+MANUSCRIPT_LAMBDA_G_B = -0.1
+MANUSCRIPT_RAW_VGM_B = -0.18
+MANUSCRIPT_RAW_VGM_CAP_S_C = 0.15
 MANUSCRIPT_SATURATION_FLOOR = 1.0e-8
-PARAMETER_MODEL = "rational"
-PARAMETER_RESULTS_CSV = Path("compare_to_flow_cell/results-rational-relative-w10-final.csv")
+PARAMETER_MODEL = "capped-raw-vgm"
+PARAMETER_CANDIDATE = "capped-vgm-bm0p18-sc0p15"
+PARAMETER_RESULTS_CSV = Path("compare_to_flow_cell/results-capped-vgm-bm0p18-sc0p15-relative-w10-final.csv")
 PARAMETER_FIT_BASENAMES = (
-    "fit-results-rational-b0p25-relative-w10-final.csv",
-    "fit-results-rational-b025-relative-w10-final.csv",
-    "fit-results-relative-w10-final.csv",
-    "fit-results-rel-w10-bounded-refit.csv",
+    "fit-results-capped-vgm-bm0p18-sc0p15-relative-w10-final.csv",
 )
 PARAMETER_FIGURE = compare_figure_name(PARAMETER_RESULTS_CSV)
-RATIONAL_PROFILE_CSV = Path("compare_to_flow_cell/fit-profile-rational-lambda-g-b-relative-w10-final.csv")
-VGM_TAIL_DIAGNOSTIC_CSV = Path("output-flowcell-phi=0.10-k=1-unstructured-rmax=6-gas=vgm-tail.csv")
+MODEL_SELECTION_PROFILE_CSV = Path("model-selection/capped-vgm-bm0p18-sc0p15/candidate_profile.csv")
 STATIC_GRAPHICS = frozenset({"flow-cell-sketch.png"})
-VGM_TAIL_FIELDS = ("P", "Pi", "Vp", "Vpi", "Ug", "dUg", "Ul", "dUl", "E_Ugbot")
 
 
 def _load_module(module_name: str, path: Path) -> ModuleType:
@@ -187,7 +186,8 @@ def _current_parameter_values() -> dict[str, float]:
     vgm_defaults = _vgm_defaults_from_ast()
     values["varphi"] = 0.1
     values["s_star"] = float(vgm_defaults["sc"])
-    values["lambda_g_b"] = float(MANUSCRIPT_LAMBDA_G_B)
+    values["raw_vgm_b"] = float(MANUSCRIPT_RAW_VGM_B)
+    values["raw_vgm_cap_s_c"] = float(MANUSCRIPT_RAW_VGM_CAP_S_C)
     return values
 
 
@@ -219,6 +219,8 @@ def _check_kirchhoff_admissible_interval_certificate() -> list[CheckResult]:
             saturation_floor=MANUSCRIPT_SATURATION_FLOOR,
             gas_mobility=PARAMETER_MODEL,
             corey_b=MANUSCRIPT_LAMBDA_G_B,
+            raw_vgm_b=MANUSCRIPT_RAW_VGM_B,
+            raw_vgm_cap_s_c=MANUSCRIPT_RAW_VGM_CAP_S_C,
             cgw_gradient_model="full",
         )
     except Exception as exc:
@@ -289,8 +291,10 @@ def _expected_convergence_pngs() -> set[str]:
             "N": case.N,
             "refinement_min": case.refinement_min,
             "refinement_max": case.refinement_max,
-            "gas_mobility": "rational",
+            "gas_mobility": MANUSCRIPT_GAS_MOBILITY,
             "lambda_g_b": MANUSCRIPT_LAMBDA_G_B,
+            "raw_vgm_b": MANUSCRIPT_RAW_VGM_B,
+            "raw_vgm_cap_s_c": MANUSCRIPT_RAW_VGM_CAP_S_C,
         }
         names.add(convergence_plot_name(**kwargs))
         names.add(convergence_bottom_velocity_name(**kwargs))
@@ -306,8 +310,10 @@ def _expected_convergence_csvs(*, include_diagnostics: bool = False) -> set[str]
             "N": case.N,
             "refinement_min": case.refinement_min,
             "refinement_max": case.refinement_max,
-            "gas_mobility": "rational",
+            "gas_mobility": MANUSCRIPT_GAS_MOBILITY,
             "lambda_g_b": MANUSCRIPT_LAMBDA_G_B,
+            "raw_vgm_b": MANUSCRIPT_RAW_VGM_B,
+            "raw_vgm_cap_s_c": MANUSCRIPT_RAW_VGM_CAP_S_C,
         }
         names.add(convergence_csv_name(**kwargs))
         if include_diagnostics:
@@ -336,7 +342,7 @@ def _format_status(result: CheckResult) -> str:
 
 
 def _latex_float(text: str) -> float:
-    stripped = text.strip().replace(" ", "")
+    stripped = text.strip().replace(" ", "").replace("$", "")
     stripped = stripped.replace(r"\,", "")
     match = re.fullmatch(r"([+-]?\d+(?:\.\d+)?)\\times10\^\{([+-]?\d+)\}", stripped)
     if match:
@@ -364,7 +370,8 @@ def _extract_parameter_table(tex: str) -> dict[str, tuple[float, str]]:
         r"$r/p_\mathrm{F}$": "R",
         r"$p_e/p_\mathrm{F}$": "R",
         r"$m$": "m",
-        r"$\lambda_{\text{G},b}$": "lambda_g_b",
+        r"$b_\text{G}$": "raw_vgm_b",
+        r"$s_\text{c}$": "raw_vgm_cap_s_c",
         r"$\varphi$": "varphi",
         r"$s_\star$": "s_star",
         r"$s_\text{L}^\star$": "s_star",
@@ -378,7 +385,7 @@ def _extract_parameter_table(tex: str) -> dict[str, tuple[float, str]]:
         if label not in labels:
             continue
         raw_value = rest.split(r"\\", maxsplit=1)[0].strip()
-        values[labels[label]] = (float(raw_value), raw_value)
+        values[labels[label]] = (_latex_float(raw_value), raw_value)
     return values
 
 
@@ -612,8 +619,10 @@ def _regenerate_convergence_figures(simulation_dir: Path, output_dir: Path) -> l
             varphi=0.10,
             refinement_min=case.refinement_min,
             refinement_max=case.refinement_max,
-            gas_mobility="rational",
+            gas_mobility=MANUSCRIPT_GAS_MOBILITY,
             lambda_g_b=MANUSCRIPT_LAMBDA_G_B,
+            raw_vgm_b=MANUSCRIPT_RAW_VGM_B,
+            raw_vgm_cap_s_c=MANUSCRIPT_RAW_VGM_CAP_S_C,
         )
     return [CheckResult("PASS", "convergence regeneration", f"wrote plot-only figures to {output_dir}")]
 
@@ -759,15 +768,26 @@ def _extract_table_block(tex: str, label: str) -> str | None:
 
 
 GAS_PROFILE_ROW_RE = re.compile(
-    r"^\s*(?P<lambda>[+-]?\d+(?:\.\d+)?)\s*&\s*"
+    r"^\s*(?P<model>capped VGM|rational baseline)\s*&\s*"
     r"(?P<k>[+-]?\d+(?:\.\d+)?)\s*&\s*"
     r"(?P<q0>[+-]?\d+(?:\.\d+)?)\s*&\s*"
-    r"(?P<gas>[+-]?\d+(?:\.\d+)?)\s*&\s*"
-    r"(?P<water>[+-]?\d+(?:\.\d+)?)\s*&\s*"
     r"(?P<objective>[+-]?\d+(?:\.\d+)?)\s*&\s*"
-    r"(?P<gate>pass|fail)\s*\\\\",
+    r"(?P<ratio>[+-]?\d+(?:\.\d+)?)\s*&\s*"
+    r"(?P<hard>pass|fail|baseline)\s*&\s*"
+    r"(?P<advisory>pass|fail|baseline)\s*\\\\",
     re.MULTILINE,
 )
+
+
+def _csv_bool(value: object) -> bool:
+    if isinstance(value, bool):
+        return value
+    text = str(value).strip().lower()
+    if text == "true":
+        return True
+    if text == "false":
+        return False
+    raise ValueError(f"Cannot parse boolean value {value!r}")
 
 
 def _check_gas_profile_table(tex: str, simulation_dir: Path) -> list[CheckResult]:
@@ -778,93 +798,59 @@ def _check_gas_profile_table(tex: str, simulation_dir: Path) -> list[CheckResult
     for match in GAS_PROFILE_ROW_RE.finditer(block):
         table_rows.append(
             {
-                "lambda_g_b": float(match.group("lambda")),
+                "model": match.group("model"),
                 "final_k_yy_scale": float(match.group("k")),
                 "final_pi_scale": float(match.group("q0")),
-                "gas_term": float(match.group("gas")),
-                "water_term": float(match.group("water")),
                 "objective": float(match.group("objective")),
-                "gate": match.group("gate"),
+                "ratio": float(match.group("ratio")),
+                "hard": match.group("hard"),
+                "advisory": match.group("advisory"),
             }
         )
     if not table_rows:
         return [CheckResult("FAIL", "gas-profile table", "could not parse rows")]
 
-    source = simulation_dir / RATIONAL_PROFILE_CSV
+    source = simulation_dir / MODEL_SELECTION_PROFILE_CSV
     if not source.exists():
         return [CheckResult("FAIL", "gas-profile source", f"missing {source}")]
     data = pd.read_csv(source)
-    source_rows = {round(float(row["lambda_g_b"]), 12): row for _, row in data.iterrows()}
+    source_candidates = {
+        "capped VGM": PARAMETER_CANDIDATE,
+        "rational baseline": "baseline-rational-b0p25-vgm",
+    }
+    source_rows = {str(row["candidate"]): row for _, row in data.iterrows()}
     mismatches: list[str] = []
     for table in table_rows:
-        key = round(table["lambda_g_b"], 12)
-        if key not in source_rows:
-            mismatches.append(f"missing lambda_g_b={table['lambda_g_b']:g}")
+        model = str(table["model"])
+        candidate = source_candidates[model]
+        if candidate not in source_rows:
+            mismatches.append(f"missing source candidate {candidate}")
             continue
-        row = source_rows[key]
+        row = source_rows[candidate]
         for table_column, source_column in (
-            ("final_k_yy_scale", "final_k_yy_scale"),
-            ("final_pi_scale", "final_pi_scale"),
-            ("gas_term", "gas_term"),
-            ("water_term", "water_term"),
-            ("objective", "objective"),
+            ("final_k_yy_scale", "K_star"),
+            ("final_pi_scale", "Q_pi_star"),
+            ("objective", "weighted_objective"),
+            ("ratio", "fit_objective_relative_to_baseline"),
         ):
             if not math.isclose(float(table[table_column]), float(row[source_column]), abs_tol=5.1e-5):
                 mismatches.append(
-                    f"lambda_g_b={table['lambda_g_b']:g} {table_column} "
+                    f"{model} {table_column} "
                     f"{table[table_column]:.4g} != {float(row[source_column]):.6g}"
                 )
-        source_gate = str(row["convergence_gate_status"])
-        if table["gate"] != source_gate:
-            mismatches.append(
-                f"lambda_g_b={table['lambda_g_b']:g} gate {table['gate']} != {source_gate}"
-            )
+        if model == "capped VGM":
+            hard_status = "pass" if _csv_bool(row["production_gate_pass"]) else "fail"
+            advisory_status = "pass" if _csv_bool(row["production_advisory_d4_gate_pass"]) else "fail"
+            if table["hard"] != hard_status:
+                mismatches.append(f"capped VGM hard gate {table['hard']} != {hard_status}")
+            if table["advisory"] != advisory_status:
+                mismatches.append(f"capped VGM advisory d4 {table['advisory']} != {advisory_status}")
+        else:
+            if table["hard"] != "baseline" or table["advisory"] != "baseline":
+                mismatches.append("rational baseline row must be labelled baseline/baseline")
     if mismatches:
         return [CheckResult("FAIL", "gas-profile table", "; ".join(mismatches[:8]))]
     return [CheckResult("PASS", "gas-profile table", f"{len(table_rows)} rows match profile CSV")]
-
-
-def _extract_vgm_tail_table_values(tex: str) -> list[float] | None:
-    block = _extract_table_block(tex, "tab:vgm-tail-diagnostic")
-    if block is None:
-        return None
-    for line in block.splitlines():
-        if line.count("&") != len(VGM_TAIL_FIELDS) - 1:
-            continue
-        raw_cells = [cell.strip() for cell in line.split("&")]
-        raw_cells[-1] = raw_cells[-1].split(r"\\", maxsplit=1)[0].strip()
-        try:
-            return [float(cell) for cell in raw_cells]
-        except ValueError:
-            continue
-    return None
-
-
-def _rate(refinement: np.ndarray, values: np.ndarray) -> float:
-    positive = np.isfinite(values) & (np.abs(values) > 0.0)
-    if np.count_nonzero(positive) < 2:
-        return float("nan")
-    slope, _intercept = np.polyfit(refinement[positive], np.log2(np.abs(values[positive])), 1)
-    return float(-slope)
-
-
-def _check_vgm_tail_table(tex: str, simulation_dir: Path) -> list[CheckResult]:
-    table_values = _extract_vgm_tail_table_values(tex)
-    if table_values is None:
-        return [CheckResult("FAIL", "VGM-tail table", "could not parse diagnostic row")]
-    source = simulation_dir / VGM_TAIL_DIAGNOSTIC_CSV
-    if not source.exists():
-        return [CheckResult("FAIL", "VGM-tail source", f"missing {source}")]
-    data = pd.read_csv(source)
-    refinement = data["refinement"].to_numpy(dtype=float)
-    source_values = [_rate(refinement, data[field].to_numpy(dtype=float)) for field in VGM_TAIL_FIELDS]
-    mismatches = []
-    for field, table_value, source_value in zip(VGM_TAIL_FIELDS, table_values, source_values):
-        if not math.isclose(table_value, source_value, abs_tol=5.1e-4):
-            mismatches.append(f"{field} {table_value:.3g} != {source_value:.6g}")
-    if mismatches:
-        return [CheckResult("FAIL", "VGM-tail table", "; ".join(mismatches))]
-    return [CheckResult("PASS", "VGM-tail table", "rates match staged diagnostic CSV")]
 
 
 def _check_convergence_smoke(simulation_dir: Path, sigma_label: str) -> list[CheckResult]:
@@ -969,7 +955,6 @@ def _run_checks(args: argparse.Namespace) -> list[CheckResult]:
     results.extend(_check_sigma_table(combined_tex, simulation_dir, args.sigma_label))
     results.extend(_check_parameter_fit_sources(tex, simulation_dir))
     results.extend(_check_gas_profile_table(combined_tex, simulation_dir))
-    results.extend(_check_vgm_tail_table(combined_tex, simulation_dir))
     results.extend(_check_kirchhoff_admissible_interval_certificate())
     results.extend(_check_convergence_smoke(simulation_dir, args.sigma_label))
 

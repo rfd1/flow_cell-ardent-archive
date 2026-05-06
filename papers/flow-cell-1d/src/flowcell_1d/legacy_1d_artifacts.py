@@ -21,6 +21,9 @@ CONVERGENCE_DEFAULT_GAS_MOBILITY = "rational"
 CONVERGENCE_GAS_MOBILITIES = (
     "rational",
     "corey",
+    "power-law",
+    "capped-raw-vgm",
+    "raw-vgm",
     "vgm",
     "vgm-tail",
     "vgm-endpoint-tail",
@@ -31,11 +34,24 @@ CONVERGENCE_GAS_MOBILITIES = (
 )
 RATIONAL_GAS_MOBILITY_ALIASES = {
     "corey": "rational",
+    "power": "power-law",
+    "power_law": "power-law",
+    "powerlaw": "power-law",
+    "capped_raw_vgm": "capped-raw-vgm",
+    "cappedrawvgm": "capped-raw-vgm",
+    "raw_vgm": "raw-vgm",
+    "rawvgm": "raw-vgm",
     "vgm_alpha": "vgm-alpha",
     "vgm_chi": "vgm-chi",
 }
 CONVERGENCE_DEFAULT_LAMBDA_G_B = -0.1
 CONVERGENCE_DEFAULT_GAS_M = 0.59
+CONVERGENCE_DEFAULT_RAW_VGM_B = 0.5
+CONVERGENCE_DEFAULT_RAW_VGM_CAP_S_C = 0.15
+CONVERGENCE_DEFAULT_GAS_POWER = 2.0
+CONVERGENCE_DEFAULT_LIQUID_MOBILITY = "vgm"
+CONVERGENCE_LIQUID_MOBILITIES = ("vgm", "power-law")
+CONVERGENCE_DEFAULT_LIQUID_POWER = 2.0
 CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL = "full"
 CONVERGENCE_CGW_GRADIENT_MODELS = ("full", "neglected")
 CONVERGENCE_DEFAULT_CAPILLARY_MODEL = "vgm"
@@ -88,6 +104,11 @@ def convergence_suffix(
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
     lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
     gas_m: float = CONVERGENCE_DEFAULT_GAS_M,
+    raw_vgm_b: float = CONVERGENCE_DEFAULT_RAW_VGM_B,
+    raw_vgm_cap_s_c: float = CONVERGENCE_DEFAULT_RAW_VGM_CAP_S_C,
+    gas_power: float = CONVERGENCE_DEFAULT_GAS_POWER,
+    liquid_mobility: str = CONVERGENCE_DEFAULT_LIQUID_MOBILITY,
+    liquid_power: float = CONVERGENCE_DEFAULT_LIQUID_POWER,
     capillary_model: str = CONVERGENCE_DEFAULT_CAPILLARY_MODEL,
     capillary_bc_beta: float = CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA,
     cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
@@ -108,10 +129,20 @@ def convergence_suffix(
         parts.append(f"psi={_safe_token(kirchhoff_inverse_surrogate)}")
     if gas_mobility != CONVERGENCE_DEFAULT_GAS_MOBILITY:
         parts.append(f"gas={_safe_token(gas_mobility)}")
+    if gas_mobility == "power-law":
+        parts.append(f"gpow={float(gas_power):g}")
     if gas_mobility == "rational" and not _is_default_lambda_g_b(lambda_g_b):
         parts.append(f"lambda-g-b={lambda_g_b:g}")
+    if gas_mobility in {"raw-vgm", "capped-raw-vgm"}:
+        parts.append(f"raw-vgm-b={float(raw_vgm_b):g}")
+    if gas_mobility == "capped-raw-vgm":
+        parts.append(f"raw-vgm-cap-s-c={float(raw_vgm_cap_s_c):g}")
     if gas_mobility in {"vgm-m", "vgm-m-linear"} and abs(float(gas_m) - CONVERGENCE_DEFAULT_GAS_M) > 1.0e-15:
         parts.append(f"mG={float(gas_m):g}")
+    if liquid_mobility != CONVERGENCE_DEFAULT_LIQUID_MOBILITY:
+        parts.append(f"liq={_safe_token(liquid_mobility)}")
+    if liquid_mobility == "power-law":
+        parts.append(f"lpow={float(liquid_power):g}")
     if capillary_model != CONVERGENCE_DEFAULT_CAPILLARY_MODEL:
         parts.append(f"pc={_safe_token(capillary_model)}")
     if capillary_model == "shifted-brooks-corey" and abs(float(capillary_bc_beta) - CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA) > 1.0e-15:
@@ -145,6 +176,11 @@ def convergence_csv_name(
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
     lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
     gas_m: float = CONVERGENCE_DEFAULT_GAS_M,
+    raw_vgm_b: float = CONVERGENCE_DEFAULT_RAW_VGM_B,
+    raw_vgm_cap_s_c: float = CONVERGENCE_DEFAULT_RAW_VGM_CAP_S_C,
+    gas_power: float = CONVERGENCE_DEFAULT_GAS_POWER,
+    liquid_mobility: str = CONVERGENCE_DEFAULT_LIQUID_MOBILITY,
+    liquid_power: float = CONVERGENCE_DEFAULT_LIQUID_POWER,
     capillary_model: str = CONVERGENCE_DEFAULT_CAPILLARY_MODEL,
     capillary_bc_beta: float = CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA,
     cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
@@ -160,6 +196,11 @@ def convergence_csv_name(
         gas_mobility=gas_mobility,
         lambda_g_b=lambda_g_b,
         gas_m=gas_m,
+        raw_vgm_b=raw_vgm_b,
+        raw_vgm_cap_s_c=raw_vgm_cap_s_c,
+        gas_power=gas_power,
+        liquid_mobility=liquid_mobility,
+        liquid_power=liquid_power,
         capillary_model=capillary_model,
         capillary_bc_beta=capillary_bc_beta,
         cgw_gradient_model=cgw_gradient_model,
@@ -181,6 +222,11 @@ def convergence_plot_name(
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
     lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
     gas_m: float = CONVERGENCE_DEFAULT_GAS_M,
+    raw_vgm_b: float = CONVERGENCE_DEFAULT_RAW_VGM_B,
+    raw_vgm_cap_s_c: float = CONVERGENCE_DEFAULT_RAW_VGM_CAP_S_C,
+    gas_power: float = CONVERGENCE_DEFAULT_GAS_POWER,
+    liquid_mobility: str = CONVERGENCE_DEFAULT_LIQUID_MOBILITY,
+    liquid_power: float = CONVERGENCE_DEFAULT_LIQUID_POWER,
     capillary_model: str = CONVERGENCE_DEFAULT_CAPILLARY_MODEL,
     capillary_bc_beta: float = CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA,
     cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
@@ -196,6 +242,11 @@ def convergence_plot_name(
         gas_mobility=gas_mobility,
         lambda_g_b=lambda_g_b,
         gas_m=gas_m,
+        raw_vgm_b=raw_vgm_b,
+        raw_vgm_cap_s_c=raw_vgm_cap_s_c,
+        gas_power=gas_power,
+        liquid_mobility=liquid_mobility,
+        liquid_power=liquid_power,
         capillary_model=capillary_model,
         capillary_bc_beta=capillary_bc_beta,
         cgw_gradient_model=cgw_gradient_model,
@@ -218,6 +269,11 @@ def convergence_bottom_velocity_name(
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
     lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
     gas_m: float = CONVERGENCE_DEFAULT_GAS_M,
+    raw_vgm_b: float = CONVERGENCE_DEFAULT_RAW_VGM_B,
+    raw_vgm_cap_s_c: float = CONVERGENCE_DEFAULT_RAW_VGM_CAP_S_C,
+    gas_power: float = CONVERGENCE_DEFAULT_GAS_POWER,
+    liquid_mobility: str = CONVERGENCE_DEFAULT_LIQUID_MOBILITY,
+    liquid_power: float = CONVERGENCE_DEFAULT_LIQUID_POWER,
     capillary_model: str = CONVERGENCE_DEFAULT_CAPILLARY_MODEL,
     capillary_bc_beta: float = CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA,
     cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
@@ -233,6 +289,11 @@ def convergence_bottom_velocity_name(
         gas_mobility=gas_mobility,
         lambda_g_b=lambda_g_b,
         gas_m=gas_m,
+        raw_vgm_b=raw_vgm_b,
+        raw_vgm_cap_s_c=raw_vgm_cap_s_c,
+        gas_power=gas_power,
+        liquid_mobility=liquid_mobility,
+        liquid_power=liquid_power,
         capillary_model=capillary_model,
         capillary_bc_beta=capillary_bc_beta,
         cgw_gradient_model=cgw_gradient_model,
@@ -254,6 +315,11 @@ def convergence_fit_diagnostics_name(
     gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
     lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
     gas_m: float = CONVERGENCE_DEFAULT_GAS_M,
+    raw_vgm_b: float = CONVERGENCE_DEFAULT_RAW_VGM_B,
+    raw_vgm_cap_s_c: float = CONVERGENCE_DEFAULT_RAW_VGM_CAP_S_C,
+    gas_power: float = CONVERGENCE_DEFAULT_GAS_POWER,
+    liquid_mobility: str = CONVERGENCE_DEFAULT_LIQUID_MOBILITY,
+    liquid_power: float = CONVERGENCE_DEFAULT_LIQUID_POWER,
     capillary_model: str = CONVERGENCE_DEFAULT_CAPILLARY_MODEL,
     capillary_bc_beta: float = CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA,
     cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
@@ -269,6 +335,11 @@ def convergence_fit_diagnostics_name(
         gas_mobility=gas_mobility,
         lambda_g_b=lambda_g_b,
         gas_m=gas_m,
+        raw_vgm_b=raw_vgm_b,
+        raw_vgm_cap_s_c=raw_vgm_cap_s_c,
+        gas_power=gas_power,
+        liquid_mobility=liquid_mobility,
+        liquid_power=liquid_power,
         capillary_model=capillary_model,
         capillary_bc_beta=capillary_bc_beta,
         cgw_gradient_model=cgw_gradient_model,

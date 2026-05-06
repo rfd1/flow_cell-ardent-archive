@@ -149,6 +149,22 @@ def test_vgm_tail_artifact_names_are_suffixed() -> None:
     ) == "output-flowcell-phi=0.10-k=1-unstructured-rmax=6-gas=vgm-tail.csv"
 
 
+def test_capped_raw_vgm_artifact_names_include_b_and_cap_s_c() -> None:
+    assert convergence_csv_name(
+        varphi=0.10,
+        k=1,
+        N=8,
+        refinement_min=3,
+        refinement_max=6,
+        gas_mobility="capped-raw-vgm",
+        raw_vgm_b=-0.18,
+        raw_vgm_cap_s_c=0.15,
+    ) == (
+        "output-flowcell-phi=0.10-k=1-unstructured-rmax=6-"
+        "gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15.csv"
+    )
+
+
 def test_constitutive_search_artifact_names_include_new_parameters() -> None:
     assert convergence_csv_name(
         varphi=0.10,
@@ -174,4 +190,19 @@ def test_constitutive_search_artifact_names_include_new_parameters() -> None:
     ) == (
         "output-flowcell-phi=0.10-k=1-unstructured-rmax=6-"
         "pc=shifted-brooks-corey-pc-beta=0.5.csv"
+    )
+    assert convergence_csv_name(
+        varphi=0.10,
+        k=1,
+        N=8,
+        refinement_min=3,
+        refinement_max=6,
+        gas_mobility="power-law",
+        gas_power=2.0,
+        liquid_mobility="power-law",
+        liquid_power=2.0,
+        capillary_model="leverett-j",
+    ) == (
+        "output-flowcell-phi=0.10-k=1-unstructured-rmax=6-"
+        "gas=power-law-gpow=2-liq=power-law-lpow=2-pc=leverett-j.csv"
     )

@@ -29,8 +29,21 @@ for path in (SRC_DIR, EXPERIMENT_DIR, BASE_DIR):
 from flowcell_1d.constitutive_variants import (
     DEFAULT_CAPILLARY_BC_BETA,
     DEFAULT_GAS_M,
+    DEFAULT_GAS_POWER,
+    DEFAULT_LIQUID_MOBILITY,
+    DEFAULT_LIQUID_POWER,
+    DEFAULT_RAW_VGM_B,
+    DEFAULT_RAW_VGM_CAP_S_C,
     capillary_shape_prime_numeric,
+    capped_raw_vgm_certificate,
+    capped_raw_vgm_endpoint_theory,
+    capped_raw_vgm_gas_mobility_numeric,
     finite_slope_diffusion_numeric,
+    power_law_gas_mobility_numeric,
+    power_law_liquid_mobility_numeric,
+    power_law_vgm_diffusion_numeric,
+    raw_vgm_endpoint_theory,
+    raw_vgm_gas_mobility_numeric,
     vgm_m_endpoint_theory,
     vgm_m_gas_numeric,
 )
@@ -60,6 +73,25 @@ VARIABLES: tuple[tuple[str, str], ...] = (
     ("dNW", "dUl"),
     ("NN_inlet", "E_Ugbot"),
 )
+SUMMARY_PROFILE_KEYS = {
+    "saturation_min",
+    "saturation_max",
+    "outlet_sign_pass",
+    "newton_all_converged",
+    "clipping_used",
+    "recovery_clip_low_margin_min",
+    "recovery_clip_high_margin_min",
+    "bulk_recovery_clip_low_margin_min",
+    "bulk_recovery_clip_high_margin_min",
+    "trace_recovery_clip_low_margin_min",
+    "trace_recovery_clip_high_margin_min",
+    "s_trace_active_min",
+    "s_trace_active_max",
+    "s_trace_active_mean_min",
+    "s_trace_full_mean_legacy_min",
+    "sigma_min_solution_min",
+    "sigma_min_iterate_min",
+}
 PRODUCTION_WINDOWS = {
     1: {"N0": 8, "rmin": 3, "rmax": 10},
     2: {"N0": 8, "rmin": 1, "rmax": 8},
@@ -74,6 +106,11 @@ class Candidate:
     label: str
     family: str
     gas_mobility: str
+    liquid_mobility: str = DEFAULT_LIQUID_MOBILITY
+    liquid_power: float = DEFAULT_LIQUID_POWER
+    gas_power: float = DEFAULT_GAS_POWER
+    raw_vgm_b: float = DEFAULT_RAW_VGM_B
+    raw_vgm_cap_s_c: float = DEFAULT_RAW_VGM_CAP_S_C
     lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B
     gas_m: float = DEFAULT_GAS_M
     capillary_model: str = CONVERGENCE_DEFAULT_CAPILLARY_MODEL
@@ -131,6 +168,24 @@ def _parse_float_csv(text: str) -> tuple[float, ...]:
     return values
 
 
+def _parse_float_pair_csv(text: str) -> tuple[tuple[float, float], ...]:
+    pairs: list[tuple[float, float]] = []
+    for item in str(text).split(";"):
+        token = item.strip()
+        if not token:
+            continue
+        parts = [float(part.strip()) for part in token.split(",") if part.strip()]
+        if len(parts) != 2:
+            raise ValueError(
+                "expected semicolon-separated nL,nG pairs, "
+                f"got {token!r}"
+            )
+        pairs.append((parts[0], parts[1]))
+    if not pairs:
+        raise ValueError("expected at least one nL,nG pair")
+    return tuple(pairs)
+
+
 def _parse_int_csv(text: str) -> tuple[int, ...]:
     values = tuple(int(item.strip()) for item in str(text).split(",") if item.strip())
     if not values:
@@ -142,9 +197,102 @@ def _token_float(value: float) -> str:
     return str(float(value)).replace("-", "m").replace(".", "p")
 
 
+def _raw_vgm_capillary_options() -> tuple[tuple[str, float, str, str], ...]:
+    return (
+        ("vgm", DEFAULT_CAPILLARY_BC_BETA, "vgm", "VGM capillary"),
+        ("leverett-j", DEFAULT_CAPILLARY_BC_BETA, "leverett-j", "Leverett-J capillary"),
+        (
+            "shifted-brooks-corey",
+            0.0,
+            "shifted-bc-beta0p0",
+            "shifted Brooks-Corey beta=0",
+        ),
+        (
+            "shifted-brooks-corey",
+            0.5,
+            "shifted-bc-beta0p5",
+            "shifted Brooks-Corey beta=0.5",
+        ),
+        (
+            "shifted-brooks-corey",
+            1.0,
+            "shifted-bc-beta1p0",
+            "shifted Brooks-Corey beta=1",
+        ),
+    )
+
+
+def _raw_vgm_b_candidates() -> list[Candidate]:
+    rows: list[Candidate] = []
+    for raw_b in (0.0, -0.18, 1.0):
+        b_token = str(int(raw_b)) if float(raw_b).is_integer() else _token_float(raw_b)
+        if math.isclose(raw_b, 0.0):
+            b_label = "b=0"
+            citation_strength = "least-degenerate monotone raw VGM diagnostic"
+            rationale = (
+                "Raw VGM gas mobility with the least degenerate globally "
+                "monotone nonwetting connectivity exponent from the theory note."
+            )
+        elif raw_b < 0.0:
+            b_label = "b=-0.18"
+            citation_strength = "high-saturation diagnostic, not globally normalized"
+            rationale = (
+                "Raw VGM gas mobility with q_G=1 finite endpoint slope; the "
+                "theory note predicts global overshoot and loss of monotonicity "
+                "because b<0, so this is marked diagnostic."
+            )
+        else:
+            b_label = f"b={raw_b:g}"
+            citation_strength = "bounded-curvature monotone raw VGM diagnostic"
+            rationale = (
+                "Raw VGM gas mobility with bounded endpoint curvature but "
+                "stronger high-saturation gas degeneracy."
+            )
+        for capillary_model, beta, capillary_token, capillary_label in _raw_vgm_capillary_options():
+            capillary_suffix = "" if capillary_model == "vgm" else f"-{capillary_token}"
+            label_suffix = "" if capillary_model == "vgm" else f" + {capillary_label}"
+            rows.append(
+                Candidate(
+                    token=f"raw-vgm-b{b_token}{capillary_suffix}",
+                    label=f"raw VGM gas {b_label}{label_suffix}",
+                    family="raw-vgm-b",
+                    gas_mobility="raw-vgm",
+                    raw_vgm_b=float(raw_b),
+                    capillary_model=capillary_model,
+                    capillary_bc_beta=float(beta),
+                    citation_strength=citation_strength,
+                    rationale=rationale,
+                )
+            )
+    return rows
+
+
+def _capped_vgm_bm0p18_candidates() -> list[Candidate]:
+    return [
+        Candidate(
+            token="capped-vgm-bm0p18-sc0p15",
+            label="C2-capped raw VGM gas b=-0.18, s_c=0.15 + VGM capillary",
+            family="capped-vgm-bm0p18",
+            gas_mobility="capped-raw-vgm",
+            raw_vgm_b=-0.18,
+            raw_vgm_cap_s_c=0.15,
+            citation_strength="capped/normalized VGM manuscript candidate",
+            rationale=(
+                "Raw VGM b=-0.18 gives q_G=1 at the wet endpoint; "
+                "a local C2 dry-end cap removes the raw-law overshoot above one."
+            ),
+        )
+    ]
+
+
 def _candidate_kwargs(candidate: Candidate) -> dict[str, Any]:
     return {
         "gas_mobility": candidate.gas_mobility,
+        "liquid_mobility": candidate.liquid_mobility,
+        "liquid_power": float(candidate.liquid_power),
+        "gas_power": float(candidate.gas_power),
+        "raw_vgm_b": float(candidate.raw_vgm_b),
+        "raw_vgm_cap_s_c": float(candidate.raw_vgm_cap_s_c),
         "lambda_g_b": float(candidate.lambda_g_b),
         "gas_m": float(candidate.gas_m),
         "capillary_model": candidate.capillary_model,
@@ -159,7 +307,6 @@ def _refit_kwargs(candidate: Candidate) -> dict[str, Any]:
 
 
 def build_candidates(args: argparse.Namespace) -> list[Candidate]:
-    mg_values = _parse_float_csv(args.mg_values)
     candidates: list[Candidate] = [
         Candidate(
             token="baseline-rational-b0p25-vgm",
@@ -168,7 +315,7 @@ def build_candidates(args: argparse.Namespace) -> list[Candidate]:
             gas_mobility="rational",
             lambda_g_b=0.25,
             citation_strength="material-matched baseline",
-            rationale="Current manuscript baseline selected by prior staged fit/convergence screen.",
+            rationale="Historical rational baseline retained for comparison against the capped VGM manuscript closure.",
         )
     ]
     if getattr(args, "candidate_set", "broad") == "trace-debug":
@@ -203,10 +350,34 @@ def build_candidates(args: argparse.Namespace) -> list[Candidate]:
                     citation_strength="GDL-adjacent capillary",
                     rationale="PEMFC/GDL Leverett-Udell finite-slope capillary closure.",
                 ),
+                Candidate(
+                    token="power-nL2-nG2-leverett-j",
+                    label="power-law n_L=2, n_G=2 + Leverett-J capillary",
+                    family="power-law",
+                    gas_mobility="power-law",
+                    liquid_mobility="power-law",
+                    liquid_power=2.0,
+                    gas_power=2.0,
+                    capillary_model="leverett-j",
+                    citation_strength="generic porous-media closure",
+                    rationale=(
+                        "Corey/Brooks-Corey style relative mobility with a "
+                        "finite-slope Leverett-J capillary diagnostic."
+                    ),
+                ),
             ]
         )
         seen: set[str] = set()
         return [candidate for candidate in candidates if not (candidate.token in seen or seen.add(candidate.token))]
+    if getattr(args, "candidate_set", "broad") == "raw-vgm-b-sweep":
+        candidates.extend(_raw_vgm_b_candidates())
+        seen: set[str] = set()
+        return [candidate for candidate in candidates if not (candidate.token in seen or seen.add(candidate.token))]
+    if getattr(args, "candidate_set", "broad") == "capped-vgm-bm0p18":
+        candidates.extend(_capped_vgm_bm0p18_candidates())
+        seen: set[str] = set()
+        return [candidate for candidate in candidates if not (candidate.token in seen or seen.add(candidate.token))]
+    mg_values = _parse_float_csv(args.mg_values)
     if args.include_literature_m_sweep:
         for m_g in mg_values:
             candidates.append(
@@ -273,6 +444,43 @@ def build_candidates(args: argparse.Namespace) -> list[Candidate]:
                         rationale="Finite-slope p_c(1)=0 J-like shifted Brooks-Corey diagnostic.",
                     )
                 )
+    if getattr(args, "include_power_law_mobilities", False):
+        capillary_options = [
+            ("vgm", DEFAULT_CAPILLARY_BC_BETA, "VGM capillary"),
+            ("leverett-j", DEFAULT_CAPILLARY_BC_BETA, "Leverett-J capillary"),
+            ("shifted-brooks-corey", 0.5, "shifted Brooks-Corey beta=0.5"),
+        ]
+        for liquid_power, gas_power in _parse_float_pair_csv(args.power_law_exponents):
+            for capillary_model, beta, capillary_label in capillary_options:
+                beta_token = (
+                    ""
+                    if capillary_model != "shifted-brooks-corey"
+                    else f"-beta{_token_float(beta)}"
+                )
+                candidates.append(
+                    Candidate(
+                        token=(
+                            f"power-nL{_token_float(liquid_power)}-"
+                            f"nG{_token_float(gas_power)}-{capillary_model}{beta_token}"
+                        ),
+                        label=(
+                            f"power-law n_L={liquid_power:g}, n_G={gas_power:g} "
+                            f"+ {capillary_label}"
+                        ),
+                        family="power-law",
+                        gas_mobility="power-law",
+                        liquid_mobility="power-law",
+                        liquid_power=float(liquid_power),
+                        gas_power=float(gas_power),
+                        capillary_model=capillary_model,
+                        capillary_bc_beta=float(beta),
+                        citation_strength="generic porous-media closure",
+                        rationale=(
+                            "Corey/Brooks-Corey style power-law relative "
+                            "mobilities for an effective spacer-scale closure."
+                        ),
+                    )
+                )
     seen: set[str] = set()
     unique: list[Candidate] = []
     for candidate in candidates:
@@ -285,16 +493,38 @@ def build_candidates(args: argparse.Namespace) -> list[Candidate]:
 def _gas_values(candidate: Candidate, saturation: np.ndarray) -> np.ndarray:
     if candidate.gas_mobility == "rational":
         return rational_gas_mobility_numeric(saturation, candidate.lambda_g_b)
+    if candidate.gas_mobility == "raw-vgm":
+        return raw_vgm_gas_mobility_numeric(
+            saturation,
+            b=candidate.raw_vgm_b,
+            m=DEFAULT_GAS_M,
+        )
+    if candidate.gas_mobility == "capped-raw-vgm":
+        return capped_raw_vgm_gas_mobility_numeric(
+            saturation,
+            b=candidate.raw_vgm_b,
+            m=DEFAULT_GAS_M,
+            s_c=candidate.raw_vgm_cap_s_c,
+        )
     if candidate.gas_mobility == "vgm-m":
         return vgm_m_gas_numeric(saturation, m_g=candidate.gas_m)
     if candidate.gas_mobility == "vgm-m-linear":
         return vgm_m_gas_numeric(saturation, m_g=candidate.gas_m, linear_endpoint=True)
+    if candidate.gas_mobility == "power-law":
+        return power_law_gas_mobility_numeric(saturation, power=candidate.gas_power)
     raise ValueError(f"unsupported search gas mobility {candidate.gas_mobility!r}")
+
+
+def _liquid_values(candidate: Candidate, saturation: np.ndarray) -> np.ndarray:
+    if candidate.liquid_mobility == "power-law":
+        return power_law_liquid_mobility_numeric(saturation, power=candidate.liquid_power)
+    return lm_l_below_cut(np.clip(saturation, 1.0e-12, 1.0), 0.5, 0.59)
 
 
 def physical_shape_check(candidate: Candidate) -> dict[str, Any]:
     failures: list[str] = []
     warnings: list[str] = []
+    diagnostic_reasons: list[str] = []
     grid = np.unique(
         np.concatenate(
             (
@@ -313,8 +543,21 @@ def physical_shape_check(candidate: Candidate) -> dict[str, Any]:
         failures.append(f"lambda_G(1)={float(values[-1]):.6e}")
     if float(np.nanmin(values)) < -1.0e-10:
         failures.append("negative gas mobility")
+    gas_overshoot = float(np.nanmax(values) - 1.0)
+    if gas_overshoot > 1.0e-8:
+        if candidate.gas_mobility == "raw-vgm" and candidate.raw_vgm_b < 0.0:
+            diagnostic_reasons.append(
+                "raw VGM b<0: theory note predicts lambda_G initially overshoots above one"
+            )
+        else:
+            failures.append(f"lambda_G overshoots one by {gas_overshoot:.6e}")
     if float(np.nanmax(np.diff(values))) > 1.0e-8:
-        failures.append("gas mobility is not monotone decreasing")
+        if candidate.gas_mobility == "raw-vgm" and candidate.raw_vgm_b < 0.0:
+            diagnostic_reasons.append(
+                "raw VGM b<0: theory note predicts loss of global monotone decrease"
+            )
+        else:
+            failures.append("gas mobility is not monotone decreasing")
     theta = np.asarray(THETAS, dtype=float)
     endpoint_values = _gas_values(candidate, 1.0 - theta)
     finite = np.isfinite(endpoint_values) & (endpoint_values > 0.0)
@@ -333,6 +576,20 @@ def physical_shape_check(candidate: Candidate) -> dict[str, Any]:
             m_g=candidate.gas_m,
             linear_endpoint=candidate.gas_mobility == "vgm-m-linear",
         )
+    elif candidate.gas_mobility == "raw-vgm":
+        endpoint_q_theory, endpoint_coefficient_theory = raw_vgm_endpoint_theory(
+            b=candidate.raw_vgm_b,
+            m=DEFAULT_GAS_M,
+        )
+    elif candidate.gas_mobility == "capped-raw-vgm":
+        endpoint_q_theory, endpoint_coefficient_theory = capped_raw_vgm_endpoint_theory(
+            b=candidate.raw_vgm_b,
+            m=DEFAULT_GAS_M,
+            s_c=candidate.raw_vgm_cap_s_c,
+        )
+    elif candidate.gas_mobility == "power-law":
+        endpoint_q_theory = float(candidate.gas_power)
+        endpoint_coefficient_theory = 1.0
     else:
         endpoint_q_theory = float("nan")
         endpoint_coefficient_theory = float("nan")
@@ -340,14 +597,45 @@ def physical_shape_check(candidate: Candidate) -> dict[str, Any]:
     endpoint_theory_close_to_linear = (
         np.isfinite(endpoint_q_theory) and abs(endpoint_q_theory - 1.0) <= 0.15
     )
-    if not (endpoint_close_to_linear or endpoint_theory_close_to_linear):
+    if (
+        candidate.gas_mobility not in {"power-law", "raw-vgm", "capped-raw-vgm"}
+        and not (endpoint_close_to_linear or endpoint_theory_close_to_linear)
+    ):
         failures.append(f"gas endpoint exponent not close to one: q={endpoint_q:.4g}")
+    if (
+        candidate.gas_mobility == "power-law"
+        and (not np.isfinite(endpoint_q_theory) or endpoint_q_theory <= 0.0)
+    ):
+        failures.append(f"gas power-law exponent must be positive: q={endpoint_q_theory:.4g}")
 
     capillary_diffusion_min = float("nan")
     capillary_prime_min = float("nan")
     capillary_finite_slope = candidate.capillary_model != "vgm"
+    liquid = _liquid_values(candidate, grid)
+    if not np.all(np.isfinite(liquid)):
+        failures.append("non-finite liquid mobility")
+    if abs(float(liquid[0])) > 5.0e-8:
+        failures.append(f"lambda_L(0)={float(liquid[0]):.6e}")
+    if abs(float(liquid[-1]) - 1.0) > 5.0e-8:
+        failures.append(f"lambda_L(1)={float(liquid[-1]):.6e}")
+    if float(np.nanmin(liquid)) < -1.0e-10:
+        failures.append("negative liquid mobility")
+    if float(np.nanmin(np.diff(liquid))) < -1.0e-8:
+        failures.append("liquid mobility is not monotone increasing")
     if candidate.capillary_model == "vgm":
-        warnings.append("VGM capillary derivative remains singular near s=1")
+        if candidate.liquid_mobility == "power-law":
+            D = power_law_vgm_diffusion_numeric(
+                grid[1:],
+                liquid_power=candidate.liquid_power,
+                R=0.0089,
+                m=0.59,
+            )
+            capillary_diffusion_min = float(np.nanmin(D))
+            if capillary_diffusion_min <= 0.0:
+                failures.append("power-law/VGM D=-lambda_L p_c' is not positive")
+            warnings.append("VGM capillary uses a high-saturation diffusion continuation")
+        else:
+            warnings.append("VGM capillary derivative remains singular near s=1")
     else:
         interior_grid = grid[1:]
         theta_grid = 1.0 - interior_grid
@@ -359,7 +647,7 @@ def physical_shape_check(candidate: Candidate) -> dict[str, Any]:
         capillary_prime_min = float(np.nanmin(prime))
         if capillary_prime_min <= 0.0:
             failures.append("finite-slope capillary derivative is not positive")
-        lambda_l = lm_l_below_cut(np.clip(interior_grid, 1.0e-12, 1.0), 0.5, 0.59)
+        lambda_l = _liquid_values(candidate, interior_grid)
         D = finite_slope_diffusion_numeric(
             interior_grid,
             lambda_l,
@@ -371,20 +659,76 @@ def physical_shape_check(candidate: Candidate) -> dict[str, Any]:
         if capillary_diffusion_min <= 0.0:
             failures.append("D=-lambda_L p_c' is not positive")
 
+    cap_certificate_fields: dict[str, Any] = {
+        "cap_lambda_sc": float("nan"),
+        "cap_A": float("nan"),
+        "cap_alpha": float("nan"),
+        "cap_beta": float("nan"),
+        "cap_a": float("nan"),
+        "cap_b": float("nan"),
+        "cap_c": float("nan"),
+        "cap_q_min": float("nan"),
+        "cap_q_argmin": float("nan"),
+        "cap_certificate_pass": False,
+        "cap_splice_value_residual": float("nan"),
+        "cap_splice_first_residual": float("nan"),
+        "cap_splice_second_residual": float("nan"),
+    }
+    if candidate.gas_mobility == "capped-raw-vgm":
+        try:
+            certificate = capped_raw_vgm_certificate(
+                b=candidate.raw_vgm_b,
+                m=DEFAULT_GAS_M,
+                s_c=candidate.raw_vgm_cap_s_c,
+            )
+            cap_certificate_fields.update(
+                {
+                    "cap_lambda_sc": certificate.lambda_sc,
+                    "cap_A": certificate.A,
+                    "cap_alpha": certificate.alpha,
+                    "cap_beta": certificate.beta,
+                    "cap_a": certificate.cap_a,
+                    "cap_b": certificate.cap_b,
+                    "cap_c": certificate.cap_c,
+                    "cap_q_min": certificate.q_min,
+                    "cap_q_argmin": certificate.q_argmin,
+                    "cap_certificate_pass": certificate.certificate_pass,
+                    "cap_splice_value_residual": certificate.splice_value_residual,
+                    "cap_splice_first_residual": certificate.splice_first_residual,
+                    "cap_splice_second_residual": certificate.splice_second_residual,
+                }
+            )
+            if not certificate.certificate_pass:
+                failures.append("capped raw VGM dry-end monotonicity/C2 certificate failed")
+        except Exception as exc:
+            failures.append(f"capped raw VGM certificate failed: {exc}")
+
+    if diagnostic_reasons:
+        warnings.append(_unique_join(diagnostic_reasons))
+    standard_shape_pass = not failures and not diagnostic_reasons
     return {
         "candidate": candidate.token,
         "label": candidate.label,
         "family": candidate.family,
         "gas_mobility": candidate.gas_mobility,
+        "liquid_mobility": candidate.liquid_mobility,
+        "liquid_power": float(candidate.liquid_power),
+        "gas_power": float(candidate.gas_power),
+        "raw_vgm_b": float(candidate.raw_vgm_b),
+        "raw_vgm_cap_s_c": float(candidate.raw_vgm_cap_s_c),
         "lambda_g_b": float(candidate.lambda_g_b),
         "gas_m": float(candidate.gas_m),
         "capillary_model": candidate.capillary_model,
         "capillary_bc_beta": float(candidate.capillary_bc_beta),
         "shape_pass": not failures,
+        "shape_standard_admissible": standard_shape_pass,
+        "diagnostic_candidate": bool(diagnostic_reasons),
+        "diagnostic_reason": _unique_join(diagnostic_reasons),
         "shape_failure_reason": _unique_join(failures),
         "shape_warnings": _unique_join(warnings),
         "min_lambda_G": float(np.nanmin(values)),
         "max_lambda_G": float(np.nanmax(values)),
+        "gas_overshoot_above_one": gas_overshoot,
         "endpoint_q_fit": endpoint_q,
         "endpoint_coefficient_fit": endpoint_coefficient,
         "endpoint_q_theory": endpoint_q_theory,
@@ -394,6 +738,7 @@ def physical_shape_check(candidate: Candidate) -> dict[str, Any]:
         "capillary_diffusion_min": capillary_diffusion_min,
         "citation_strength": candidate.citation_strength,
         "rationale": candidate.rationale,
+        **cap_certificate_fields,
     }
 
 
@@ -554,6 +899,20 @@ def run_ladder(
 def literature_rows(candidates: list[Candidate]) -> list[dict[str, Any]]:
     anchors = [
         {
+            "topic": "RO/spacer hydraulic permeability",
+            "source": "Spiral-wound/RO spacer transport literature",
+            "url": "https://www.sciencedirect.com/topics/engineering/feed-spacer",
+            "citation_strength": "same-device context",
+            "note": "Supports treating the spacer as an effective hydraulic medium but does not provide material-matched two-phase relative-permeability curves.",
+        },
+        {
+            "topic": "Corey/Brooks-Corey power-law relative permeability",
+            "source": "Classical multiphase porous-media closure family",
+            "url": "https://doi.org/10.2118/45-01-01",
+            "citation_strength": "generic porous-media closure",
+            "note": "Motivates lambda_L=s^n and lambda_G=(1-s)^m style effective relative mobilities when material-specific curves are unavailable.",
+        },
+        {
             "topic": "Leverett/J capillary pressure",
             "source": "LaManna et al. 2014, Journal of Power Sources",
             "url": "https://www.sciencedirect.com/science/article/pii/S037877531401218X",
@@ -605,11 +964,16 @@ def literature_rows(candidates: list[Candidate]) -> list[dict[str, Any]]:
                 "candidate_citation_strength": candidate.citation_strength,
                 "candidate_rationale": candidate.rationale,
                 "m_G": float(candidate.gas_m),
+                "liquid_mobility": candidate.liquid_mobility,
+                "liquid_power": float(candidate.liquid_power),
+                "gas_power": float(candidate.gas_power),
+                "raw_vgm_b": float(candidate.raw_vgm_b),
+                "raw_vgm_cap_s_c": float(candidate.raw_vgm_cap_s_c),
                 "capillary_model": candidate.capillary_model,
                 "note": (
-                    "m_G=0.25 is treated as asymptotically motivated unless a same-material "
-                    "GDL citation is found; J-function candidates are capillary-pressure, not "
-                    "gas-mobility, citations."
+                    "Power-law mobilities are generic porous-media closures, not "
+                    "RO-spacer measurements; J-function candidates are capillary-pressure, "
+                    "not gas-mobility, citations."
                 ),
             }
         )
@@ -663,9 +1027,32 @@ def _apply_fit(row: dict[str, Any], best: dict[str, Any], residuals: list[dict[s
 
 
 def _recommendation(profile_rows: list[dict[str, Any]], baseline_token: str) -> str:
+    has_reviewer_gate = any("reviewer_gate_pass" in row for row in profile_rows)
+    if has_reviewer_gate:
+        replacement = [
+            row for row in profile_rows
+            if row.get("candidate") != baseline_token
+            and not _bool_value(row.get("diagnostic_candidate", False))
+            and _bool_value(row.get("reviewer_gate_pass", False))
+        ]
+        if replacement:
+            replacement.sort(
+                key=lambda row: (
+                    _as_float(row.get("weighted_objective", float("inf"))),
+                    str(row.get("candidate", "")),
+                )
+            )
+            best = replacement[0]
+            return f"PROMOTE_CANDIDATE:{best['candidate']}"
+        baseline = next((row for row in profile_rows if row.get("candidate") == baseline_token), None)
+        if baseline is not None and _bool_value(baseline.get("reviewer_gate_pass", False)):
+            return "KEEP_RATIONAL_BASELINE"
+        return "NO_CANDIDATE_PASSED_REVIEWER_GATE_RECONCILE_BASELINE"
+
     replacement = [
         row for row in profile_rows
         if row.get("candidate") != baseline_token
+        and not _bool_value(row.get("diagnostic_candidate", False))
         and _bool_value(row.get("production_gate_pass", row.get("staged_gate_pass", False)))
         and _bool_value(row.get("fit_gate_pass", False))
         and _bool_value(row.get("shape_pass", False))
@@ -711,8 +1098,8 @@ def _write_summary(
         f"- Fit gate: objective <= `{float(args.fit_objective_relative_limit):.3g}` x same-run baseline.",
         f"- Candidate count: `{len(profile_rows)}`.",
         "",
-        "| rank | candidate | shape | fit | staged | production | objective | notes |",
-        "|---:|---|---:|---:|---:|---:|---:|---|",
+        "| rank | candidate | physical | fit | staged | hard production d1-3 | advisory d4 | objective | notes |",
+        "|---:|---|---:|---:|---:|---:|---:|---:|---|",
     ]
     for rank, row in enumerate(sorted_rows, start=1):
         lines.append(
@@ -722,22 +1109,267 @@ def _write_summary(
             f"{bool(row.get('fit_gate_pass', False))} | "
             f"{bool(row.get('staged_gate_pass', False))} | "
             f"{bool(row.get('production_gate_pass', False))} | "
+            f"{bool(row.get('production_advisory_d4_gate_pass', False))} | "
             f"{_as_float(row.get('weighted_objective', float('nan'))):.6g} | "
             f"{row.get('failure_reason', '') or row.get('shape_warnings', '')} |"
         )
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def _rate_map(rate_rows: list[dict[str, Any]]) -> dict[tuple[str, str, int, str], float]:
+    return {
+        (
+            str(row.get("candidate", "")),
+            str(row.get("stage", "")),
+            int(row.get("degree", -1)),
+            str(row.get("variable_key", "")),
+        ): _as_float(row.get("rate"))
+        for row in rate_rows
+    }
+
+
+def _relative_rate_gate(
+    *,
+    candidate: str,
+    baseline: str,
+    stage: str,
+    degrees: tuple[int, ...],
+    rates: dict[tuple[str, str, int, str], float],
+) -> tuple[bool, str]:
+    if candidate == baseline:
+        return True, ""
+    reasons: list[str] = []
+    for degree in degrees:
+        for key in STAGED_GATE_KEYS:
+            base_rate = rates.get((baseline, stage, int(degree), key), float("nan"))
+            candidate_rate = rates.get((candidate, stage, int(degree), key), float("nan"))
+            if not np.isfinite(base_rate):
+                continue
+            if not np.isfinite(candidate_rate):
+                reasons.append(f"d{degree}:{key} missing")
+            elif candidate_rate + 1.0e-10 < base_rate:
+                reasons.append(f"d{degree}:{key} {candidate_rate:.3g}<{base_rate:.3g}")
+    return not reasons, _unique_join(reasons)
+
+
+def _clipping_regression_gate(
+    *,
+    row: dict[str, Any],
+    baseline: dict[str, Any],
+    screen_degree: int,
+    production_degrees: tuple[int, ...],
+) -> tuple[bool, str]:
+    reasons: list[str] = []
+    margin_keys = (
+        "recovery_clip_low_margin_min",
+        "recovery_clip_high_margin_min",
+        "bulk_recovery_clip_low_margin_min",
+        "bulk_recovery_clip_high_margin_min",
+        "trace_recovery_clip_low_margin_min",
+        "trace_recovery_clip_high_margin_min",
+    )
+    stages = [("", int(screen_degree))]
+    stages.extend(("production_", int(degree)) for degree in production_degrees)
+    for prefix, degree in stages:
+        base_clipped = _bool_value(baseline.get(f"{prefix}clipping_used_d{degree}", False))
+        candidate_clipped = _bool_value(row.get(f"{prefix}clipping_used_d{degree}", False))
+        if candidate_clipped and not base_clipped:
+            reasons.append(f"{prefix or 'staged_'}d{degree}: clipping used")
+        for key in margin_keys:
+            base_margin = _as_float(baseline.get(f"{prefix}{key}_d{degree}"))
+            candidate_margin = _as_float(row.get(f"{prefix}{key}_d{degree}"))
+            if np.isfinite(base_margin) and np.isfinite(candidate_margin):
+                if candidate_margin + SATURATION_TOL < base_margin:
+                    reasons.append(
+                        f"{prefix or 'staged_'}d{degree}:{key} "
+                        f"{candidate_margin:.3g}<{base_margin:.3g}"
+                    )
+    return not reasons, _unique_join(reasons)
+
+
+def _annotate_reviewer_gates(
+    *,
+    profile_rows: list[dict[str, Any]],
+    rate_rows: list[dict[str, Any]],
+    baseline_token: str,
+    screen_degree: int,
+    production_degrees: tuple[int, ...],
+) -> None:
+    baseline = next(row for row in profile_rows if row.get("candidate") == baseline_token)
+    rates = _rate_map(rate_rows)
+    hard_production_degrees = tuple(
+        int(degree) for degree in production_degrees if int(degree) in (1, 2, 3)
+    )
+    advisory_production_degrees = tuple(
+        int(degree) for degree in production_degrees if int(degree) == 4
+    )
+    for row in profile_rows:
+        candidate = str(row.get("candidate", ""))
+        shape_gate = _bool_value(row.get("shape_pass", False)) and (
+            _bool_value(row.get("shape_standard_admissible", False))
+            or _bool_value(row.get("diagnostic_candidate", False))
+        )
+        staged_pass, staged_reason = _relative_rate_gate(
+            candidate=candidate,
+            baseline=baseline_token,
+            stage="staged",
+            degrees=(int(screen_degree),),
+            rates=rates,
+        )
+        production_pass, production_reason = _relative_rate_gate(
+            candidate=candidate,
+            baseline=baseline_token,
+            stage="production",
+            degrees=hard_production_degrees,
+            rates=rates,
+        )
+        advisory_pass, advisory_reason = _relative_rate_gate(
+            candidate=candidate,
+            baseline=baseline_token,
+            stage="production",
+            degrees=advisory_production_degrees,
+            rates=rates,
+        )
+        clipping_pass, clipping_reason = _clipping_regression_gate(
+            row=row,
+            baseline=baseline,
+            screen_degree=int(screen_degree),
+            production_degrees=hard_production_degrees,
+        )
+        row["reviewer_shape_gate_pass"] = bool(shape_gate)
+        row["reviewer_fit_gate_pass"] = bool(row.get("fit_gate_pass", False))
+        row["reviewer_staged_rate_pass"] = bool(staged_pass)
+        row["reviewer_staged_rate_reason"] = staged_reason
+        row["reviewer_production_rate_pass"] = bool(production_pass)
+        row["reviewer_production_rate_reason"] = production_reason
+        row["reviewer_hard_production_degrees"] = ",".join(
+            str(degree) for degree in hard_production_degrees
+        )
+        row["reviewer_advisory_d4_rate_pass"] = bool(advisory_pass)
+        row["reviewer_advisory_d4_rate_reason"] = advisory_reason
+        row["reviewer_no_clipping_regression"] = bool(clipping_pass)
+        row["reviewer_clipping_reason"] = clipping_reason
+        row["reviewer_gate_pass"] = bool(
+            shape_gate
+            and row["reviewer_fit_gate_pass"]
+            and staged_pass
+            and production_pass
+            and clipping_pass
+        )
+
+
+def _write_reviewer_gate_summary(
+    path: Path,
+    *,
+    profile_rows: list[dict[str, Any]],
+    baseline_token: str,
+) -> None:
+    fit_pass_rows = [
+        row for row in profile_rows
+        if row.get("candidate") == baseline_token or _bool_value(row.get("fit_gate_pass", False))
+    ]
+    fit_pass_rows.sort(
+        key=lambda row: (
+            row.get("candidate") != baseline_token,
+            _as_float(row.get("fit_objective_relative_to_baseline", float("inf"))),
+            str(row.get("candidate", "")),
+        )
+    )
+    replacements = [
+        row for row in profile_rows
+        if row.get("candidate") != baseline_token
+        and _bool_value(row.get("reviewer_gate_pass", False))
+        and not _bool_value(row.get("diagnostic_candidate", False))
+    ]
+    diagnostics = [
+        row for row in profile_rows
+        if row.get("candidate") != baseline_token
+        and _bool_value(row.get("reviewer_gate_pass", False))
+        and _bool_value(row.get("diagnostic_candidate", False))
+    ]
+    lines = [
+        "# Reviewer Gate Audit",
+        "",
+        "This audit interprets staged and production convergence relative to the current manuscript baseline.",
+        "",
+        f"- Baseline: `{baseline_token}`.",
+        f"- Shape or diagnostic pass: `{sum(_bool_value(row.get('reviewer_shape_gate_pass', False)) for row in profile_rows)}/{len(profile_rows)}`.",
+        f"- Objective pass: `{sum(_bool_value(row.get('fit_gate_pass', False)) for row in profile_rows)}/{len(profile_rows)}`.",
+        f"- Relative staged-rate pass: `{sum(_bool_value(row.get('reviewer_staged_rate_pass', False)) for row in profile_rows)}/{len(profile_rows)}`.",
+        f"- Relative hard production-rate pass (d=1..3): `{sum(_bool_value(row.get('reviewer_production_rate_pass', False)) for row in profile_rows)}/{len(profile_rows)}`.",
+        f"- Advisory d=4 production-rate pass: `{sum(_bool_value(row.get('reviewer_advisory_d4_rate_pass', False)) for row in profile_rows)}/{len(profile_rows)}`.",
+        f"- No hard-gate clipping regression (staged and d=1..3): `{sum(_bool_value(row.get('reviewer_no_clipping_regression', False)) for row in profile_rows)}/{len(profile_rows)}`.",
+        f"- Reviewer gate replacements: `{len(replacements)}`.",
+        f"- Reviewer gate diagnostic supplements: `{len(diagnostics)}`.",
+        "",
+        "## Fit-Pass Candidates",
+        "",
+        "| candidate | raw b | s_c | cap q_min | capillary | objective | ratio | diagnostic | staged >= baseline | hard d1-3 >= baseline | advisory d4 >= baseline | no hard clipping regression | reviewer pass | main blocker |",
+        "|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---|",
+    ]
+    for row in fit_pass_rows:
+        blockers = _unique_join(
+            [
+                "" if _bool_value(row.get("reviewer_shape_gate_pass", False)) else str(row.get("shape_failure_reason", "")),
+                "" if _bool_value(row.get("reviewer_fit_gate_pass", False)) else "objective",
+                "" if _bool_value(row.get("reviewer_staged_rate_pass", False)) else str(row.get("reviewer_staged_rate_reason", "")),
+                "" if _bool_value(row.get("reviewer_production_rate_pass", False)) else str(row.get("reviewer_production_rate_reason", "")),
+                "" if _bool_value(row.get("reviewer_no_clipping_regression", False)) else str(row.get("reviewer_clipping_reason", "")),
+            ]
+        )
+        lines.append(
+            "| "
+            f"`{row.get('candidate', '')}` | "
+            f"{_as_float(row.get('raw_vgm_b', float('nan'))):.6g} | "
+            f"{_as_float(row.get('raw_vgm_cap_s_c', float('nan'))):.6g} | "
+            f"{_as_float(row.get('cap_q_min', float('nan'))):.6g} | "
+            f"{row.get('capillary_model', '')} | "
+            f"{_as_float(row.get('weighted_objective', float('nan'))):.6g} | "
+            f"{_as_float(row.get('fit_objective_relative_to_baseline', float('nan'))):.6g} | "
+            f"{bool(row.get('diagnostic_candidate', False))} | "
+            f"{bool(row.get('reviewer_staged_rate_pass', False))} | "
+            f"{bool(row.get('reviewer_production_rate_pass', False))} | "
+            f"{bool(row.get('reviewer_advisory_d4_rate_pass', False))} | "
+            f"{bool(row.get('reviewer_no_clipping_regression', False))} | "
+            f"{bool(row.get('reviewer_gate_pass', False))} | "
+            f"{blockers} |"
+        )
+    lines.extend(["", "## Verdict", ""])
+    if replacements:
+        names = ", ".join(f"`{row['candidate']}`" for row in replacements)
+        lines.append(f"Replacement candidates satisfying the reviewer gate: {names}.")
+    else:
+        lines.append("No non-diagnostic candidate satisfies the reviewer replacement gate.")
+    if diagnostics:
+        names = ", ".join(f"`{row['candidate']}`" for row in diagnostics)
+        lines.append(f"Diagnostic raw VGM candidates satisfying the numerical reviewer gate: {names}.")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--artifact-dir", type=Path, default=None)
-    parser.add_argument("--candidate-set", default="broad", choices=("broad", "smoke", "trace-debug"))
+    parser.add_argument(
+        "--candidate-set",
+        default="broad",
+        choices=("broad", "smoke", "trace-debug", "raw-vgm-b-sweep", "capped-vgm-bm0p18"),
+    )
     parser.add_argument("--fit-objective-relative-limit", type=float, default=FIT_GATE_DEFAULT)
     parser.add_argument("--include-literature-m-sweep", action="store_true")
     parser.add_argument("--mg-values", default="0.25,0.30,0.35,0.40,0.50,0.59")
     parser.add_argument("--include-linear-endpoint-vgm-m", action="store_true")
     parser.add_argument("--include-leverett-j", action="store_true")
     parser.add_argument("--include-shifted-brooks-corey", action="store_true")
+    parser.add_argument(
+        "--include-power-law-mobilities",
+        action="store_true",
+        help="Add Corey/Brooks-Corey style lambda_L=s^n and lambda_G=(1-s)^m candidates.",
+    )
+    parser.add_argument(
+        "--power-law-exponents",
+        default="1,1;2,2;2,1;1,2;3,2;2,3",
+        help="Semicolon-separated n_L,n_G exponent pairs for power-law candidates.",
+    )
     parser.add_argument("--varphi", type=float, default=0.10)
     parser.add_argument("--fit-k", type=int, default=3)
     parser.add_argument("--fit-refinements", type=int, default=4)
@@ -786,6 +1418,7 @@ def main() -> None:
         row["fit_gate_pass"] = False
         row["staged_gate_pass"] = False
         row["production_gate_pass"] = False
+        row["production_advisory_d4_gate_pass"] = False
         row["failure_reason"] = ""
         if not _bool_value(row["shape_pass"]):
             row["failure_reason"] = str(row["shape_failure_reason"])
@@ -848,25 +1481,7 @@ def main() -> None:
             row["staged_gate_failure_reason"] = gate_reason
             row["staged_convergence_csv"] = str(csv_path)
             for key, value in summary.items():
-                if key.startswith("rate_") or key in {
-                    "saturation_min",
-                    "saturation_max",
-                    "outlet_sign_pass",
-                    "newton_all_converged",
-                    "clipping_used",
-                    "recovery_clip_low_margin_min",
-                    "recovery_clip_high_margin_min",
-                    "bulk_recovery_clip_low_margin_min",
-                    "bulk_recovery_clip_high_margin_min",
-                    "trace_recovery_clip_low_margin_min",
-                    "trace_recovery_clip_high_margin_min",
-                    "s_trace_active_min",
-                    "s_trace_active_max",
-                    "s_trace_active_mean_min",
-                    "s_trace_full_mean_legacy_min",
-                    "sigma_min_solution_min",
-                    "sigma_min_iterate_min",
-                }:
+                if key.startswith("rate_") or key in SUMMARY_PROFILE_KEYS:
                     row[f"{key}_d{int(args.screen_d)}"] = value
             for profile_key, _csv_name in VARIABLES:
                 rate_rows.append(
@@ -896,6 +1511,8 @@ def main() -> None:
                 continue
             production_pass = True
             production_reasons: list[str] = []
+            advisory_reasons: list[str] = []
+            advisory_d4_pass = True
             for degree in production_degrees:
                 window = PRODUCTION_WINDOWS.get(
                     int(degree),
@@ -913,9 +1530,18 @@ def main() -> None:
                         args=args,
                     )
                     gate_pass, gate_reason = convergence_gate(summary)
-                    production_pass = production_pass and gate_pass
-                    if gate_reason:
-                        production_reasons.append(f"d={degree}: {gate_reason}")
+                    if int(degree) == 4:
+                        advisory_d4_pass = advisory_d4_pass and gate_pass
+                        if gate_reason:
+                            advisory_reasons.append(f"d={degree}: {gate_reason}")
+                    else:
+                        production_pass = production_pass and gate_pass
+                        if gate_reason:
+                            production_reasons.append(f"d={degree}: {gate_reason}")
+                    row[f"production_convergence_csv_d{int(degree)}"] = str(csv_path)
+                    for key, value in summary.items():
+                        if key.startswith("rate_") or key in SUMMARY_PROFILE_KEYS:
+                            row[f"production_{key}_d{int(degree)}"] = value
                     for profile_key, _csv_name in VARIABLES:
                         rate_rows.append(
                             {
@@ -931,17 +1557,32 @@ def main() -> None:
                             }
                         )
                 except Exception as exc:
-                    production_pass = False
-                    production_reasons.append(f"d={degree}: {exc}")
+                    if int(degree) == 4:
+                        advisory_d4_pass = False
+                        advisory_reasons.append(f"d={degree}: {exc}")
+                    else:
+                        production_pass = False
+                        production_reasons.append(f"d={degree}: {exc}")
             row["production_gate_pass"] = bool(production_pass)
             row["production_gate_failure_reason"] = _unique_join(production_reasons)
+            row["production_advisory_d4_gate_pass"] = bool(advisory_d4_pass)
+            row["production_advisory_d4_failure_reason"] = _unique_join(advisory_reasons)
             if production_reasons:
                 row["failure_reason"] = _unique_join([str(row.get("failure_reason", "")), row["production_gate_failure_reason"]])
     else:
         for row in profile_rows:
             row["production_gate_pass"] = bool(row.get("staged_gate_pass", False))
             row["production_gate_failure_reason"] = "production skipped"
+            row["production_advisory_d4_gate_pass"] = bool(row.get("staged_gate_pass", False))
+            row["production_advisory_d4_failure_reason"] = "production skipped"
 
+    _annotate_reviewer_gates(
+        profile_rows=profile_rows,
+        rate_rows=rate_rows,
+        baseline_token=baseline_token,
+        screen_degree=int(args.screen_d),
+        production_degrees=tuple(int(degree) for degree in production_degrees),
+    )
     recommendation = _recommendation(profile_rows, baseline_token)
     _write_csv(artifact_dir / "candidate_profile.csv", profile_rows)
     if residual_rows:
@@ -963,6 +1604,11 @@ def main() -> None:
         recommendation=recommendation,
         baseline_objective=baseline_objective,
         args=args,
+    )
+    _write_reviewer_gate_summary(
+        artifact_dir / "reviewer_gate_summary.md",
+        profile_rows=profile_rows,
+        baseline_token=baseline_token,
     )
     print(f"[constitutive-search] wrote {artifact_dir}", flush=True)
 

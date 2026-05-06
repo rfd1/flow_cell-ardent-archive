@@ -85,7 +85,12 @@ def test_solve_level_forwards_initial_guess_to_solver(monkeypatch) -> None:
         "formulation": "kirchhoff",
         "kirchhoff_inverse_surrogate": "legacy-linear",
         "gas_mobility": "rational",
-        "lambda_g_b": -0.25,
+        "liquid_mobility": "vgm",
+            "liquid_power": 2.0,
+            "gas_power": 2.0,
+            "raw_vgm_b": 0.5,
+            "raw_vgm_cap_s_c": 0.15,
+            "lambda_g_b": -0.25,
         "gas_alpha": 0.5,
         "gas_chi": 0.0,
         "gas_m": 0.59,
@@ -335,6 +340,9 @@ def test_build_convergence_rows_solves_coarse_to_fine_and_uses_adjacent_referenc
     assert rows[0]["error_mode"] == "adjacent-level"
     assert rows[1]["error_mode"] == "adjacent-level"
     assert rows[0]["gas_mobility"] == "rational"
+    assert rows[0]["liquid_mobility"] == "vgm"
+    assert rows[0]["liquid_power"] == pytest.approx(2.0)
+    assert rows[0]["gas_power"] == pytest.approx(2.0)
     assert rows[0]["kirchhoff_inverse_surrogate"] == "legacy-linear"
     assert rows[0]["P"] == pytest.approx(304.0)
     assert rows[1]["P"] == pytest.approx(405.0)
@@ -345,6 +353,7 @@ def test_build_convergence_rows_solves_coarse_to_fine_and_uses_adjacent_referenc
     assert rows[0]["Nv"] == 103
     assert rows[1]["Nv"] == 104
     assert rows[0]["lambda_g_b"] == pytest.approx(-0.1)
+    assert rows[0]["raw_vgm_cap_s_c"] == pytest.approx(0.15)
     assert rows[0]["gas_m"] == pytest.approx(0.59)
     assert rows[0]["capillary_model"] == "vgm"
     assert rows[0]["capillary_bc_beta"] == pytest.approx(0.0)

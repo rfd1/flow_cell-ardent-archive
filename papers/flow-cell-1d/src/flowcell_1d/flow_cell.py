@@ -52,12 +52,34 @@ from flowcell_1d.solver_diagnostics import IterationControls, OutletObservables
 from flowcell_1d.constitutive_variants import (
     CAPILLARY_MODELS,
     DEFAULT_CAPILLARY_BC_BETA,
+    DEFAULT_GAS_POWER,
     DEFAULT_GAS_M,
+    DEFAULT_RAW_VGM_B,
+    DEFAULT_RAW_VGM_CAP_S_C,
+    DEFAULT_LIQUID_MOBILITY,
+    DEFAULT_LIQUID_POWER,
+    LIQUID_MOBILITY_MODELS,
+    capped_raw_vgm_gas_mobility_derivative_numeric,
+    capped_raw_vgm_gas_mobility_numeric,
+    capped_raw_vgm_gas_mobility_ufl,
     finite_slope_diffusion_numeric,
     finite_slope_diffusion_ufl,
     normalize_capillary_model,
+    normalize_liquid_mobility,
     capillary_shape_prime_ufl,
     capillary_shape_second_ufl,
+    power_law_gas_mobility_numeric,
+    power_law_gas_mobility_ufl,
+    power_law_liquid_mobility_numeric,
+    power_law_liquid_mobility_ufl,
+    power_law_liquid_mobility_prime_ufl,
+    power_law_vgm_diffusion_coefficients,
+    power_law_vgm_diffusion_numeric,
+    power_law_vgm_diffusion_ufl,
+    power_law_vgm_diffusion_prime_ufl,
+    raw_vgm_gas_mobility_derivatives_numeric,
+    raw_vgm_gas_mobility_numeric,
+    raw_vgm_gas_mobility_ufl,
     vgm_m_gas_numeric,
     vgm_m_gas_ufl,
 )
@@ -202,6 +224,11 @@ class FlowCell:
                  sigma_min_max_it: int = DEFAULT_SIGMA_MIN_MAX_IT,
                  formulation: str = "kirchhoff",
                  gas_mobility: str = "rational",
+                 liquid_mobility: str = DEFAULT_LIQUID_MOBILITY,
+                 liquid_power: float = DEFAULT_LIQUID_POWER,
+                 gas_power: float = DEFAULT_GAS_POWER,
+                 raw_vgm_b: float = DEFAULT_RAW_VGM_B,
+                 raw_vgm_cap_s_c: float = DEFAULT_RAW_VGM_CAP_S_C,
                  lambda_g_b: float = -0.1,
                  gas_tail_spec: VGMGasTailSpec | None = None,
                  gas_alpha: float = DEFAULT_ALPHA,
@@ -316,6 +343,8 @@ class FlowCell:
         gas_mobility = normalize_gas_mobility(gas_mobility)
         if gas_mobility not in (
             "rational",
+            "capped-raw-vgm",
+            "raw-vgm",
             "vgm",
             "vgm-tail",
             "vgm-endpoint-tail",
@@ -323,13 +352,25 @@ class FlowCell:
             "vgm-chi",
             "vgm-m",
             "vgm-m-linear",
+            "power-law",
         ):
             raise ValueError(
                 "gas_mobility must be 'rational', 'corey' (alias), "
-                "'vgm', 'vgm-tail', 'vgm-endpoint-tail', 'vgm-alpha', "
-                "'vgm-chi', 'vgm-m', or 'vgm-m-linear', "
+                "'capped-raw-vgm', 'raw-vgm', 'vgm', 'vgm-tail', "
+                "'vgm-endpoint-tail', 'vgm-alpha', 'vgm-chi', 'vgm-m', "
+                "'vgm-m-linear', or 'power-law', "
                 f"got {gas_mobility!r}"
             )
+        liquid_mobility = normalize_liquid_mobility(liquid_mobility)
+        if liquid_mobility not in LIQUID_MOBILITY_MODELS:
+            raise ValueError(
+                f"liquid_mobility must be one of {LIQUID_MOBILITY_MODELS}, "
+                f"got {liquid_mobility!r}"
+            )
+        if not np.isfinite(float(liquid_power)) or float(liquid_power) <= 0.0:
+            raise ValueError("liquid_power must be positive")
+        if not np.isfinite(float(gas_power)) or float(gas_power) <= 0.0:
+            raise ValueError("gas_power must be positive")
         if gas_mobility == "vgm-endpoint-tail" and gas_tail_spec is None:
             raise ValueError("gas_tail_spec is required when gas_mobility='vgm-endpoint-tail'")
         if gas_mobility != "vgm-endpoint-tail" and gas_tail_spec is not None:
@@ -350,6 +391,11 @@ class FlowCell:
             )
         self.formulation = formulation
         self.gas_mobility = gas_mobility
+        self.liquid_mobility = liquid_mobility
+        self.liquid_power = float(liquid_power)
+        self.gas_power = float(gas_power)
+        self.raw_vgm_b = float(raw_vgm_b)
+        self.raw_vgm_cap_s_c = float(raw_vgm_cap_s_c)
         self.gas_tail_spec = gas_tail_spec
         self.gas_alpha = float(gas_alpha)
         self.gas_chi = float(gas_chi)
@@ -392,6 +438,16 @@ class FlowCell:
             Constant(self.mesh, default_scalar_type(q_))
             for q_ in self.vgm.get_coeffs_negativelmlpcp()
         ]
+        self.power_law_qs_numeric = power_law_vgm_diffusion_coefficients(
+            liquid_power=self.liquid_power,
+            R=R,
+            m=m,
+            sc=self.vgm.sc,
+        )
+        self.power_law_qs = [
+            Constant(self.mesh, default_scalar_type(q_))
+            for q_ in self.power_law_qs_numeric
+        ]
         self.rs = [
             Constant(self.mesh, default_scalar_type(r_))
             for r_ in self.vgm_gas.get_coeffs_lmg()
@@ -414,6 +470,11 @@ class FlowCell:
             nu=float(v),
             saturation_floor=self.saturation_floor,
             gas_mobility=self.gas_mobility,
+            liquid_mobility=self.liquid_mobility,
+            liquid_power=self.liquid_power,
+            gas_power=self.gas_power,
+            raw_vgm_b=self.raw_vgm_b,
+            raw_vgm_cap_s_c=self.raw_vgm_cap_s_c,
             cgw_gradient_model=self.cgw_gradient_model,
             corey_b=float(self.lambda_g_b),
             gas_tail_spec=self.gas_tail_spec,
@@ -514,6 +575,11 @@ class FlowCell:
         print(f"jacobian_mass_shift = {self.jacobian_mass_shift}")
         print(f"sigma_min_diagnostics = {self.sigma_min_diagnostics}")
         print(f"cgw_gradient_model = {self.cgw_gradient_model}")
+        print(f"liquid_mobility = {self.liquid_mobility}")
+        print(f"liquid_power = {self.liquid_power}")
+        print(f"gas_power = {self.gas_power}")
+        print(f"raw_vgm_b = {self.raw_vgm_b}")
+        print(f"raw_vgm_cap_s_c = {self.raw_vgm_cap_s_c}")
         print(f"lambda_g_b = {self.lambda_g_b}")
         print(f"gas_alpha = {self.gas_alpha}")
         print(f"gas_chi = {self.gas_chi}")
@@ -525,6 +591,33 @@ class FlowCell:
             print(f"gas_tail_spec = {self.gas_tail_spec.label}")
 
     def get_lmlbar_and_D(self, s, below_cut=False):
+        if self.liquid_mobility == "power-law":
+            lm_l__bar = power_law_liquid_mobility_ufl(
+                s,
+                power=self.liquid_power,
+            )
+            if self.capillary_model == "vgm":
+                D_below = -lm_l__bar * p_c_prime_below_cut(s, self.R, self.m)
+                if below_cut:
+                    return lm_l__bar, D_below
+                D = power_law_vgm_diffusion_ufl(
+                    s,
+                    liquid_power=self.liquid_power,
+                    R=self.R,
+                    m=self.m,
+                    sc=self.sc,
+                    coefficients=self.power_law_qs,
+                )
+            else:
+                D = finite_slope_diffusion_ufl(
+                    s,
+                    lm_l__bar,
+                    R=self.R,
+                    capillary_model=self.capillary_model,
+                    beta=self.capillary_bc_beta,
+                )
+            return lm_l__bar, D
+
         coeffs = [self.one, s, s*s, s*s*s, s*s*s*s]
         lm_l = lm_l_below_cut(s, self.a, self.m)
         if below_cut:
@@ -551,6 +644,21 @@ class FlowCell:
         return lm_l__bar, D
 
     def get_lmgbar(self, s, below_cut=False):
+        if self.gas_mobility == "power-law":
+            return power_law_gas_mobility_ufl(s, power=self.gas_power)
+        if self.gas_mobility == "capped-raw-vgm":
+            return capped_raw_vgm_gas_mobility_ufl(
+                s,
+                b=self.raw_vgm_b,
+                m=float(self.vgm.m),
+                s_c=self.raw_vgm_cap_s_c,
+            )
+        if self.gas_mobility == "raw-vgm":
+            return raw_vgm_gas_mobility_ufl(
+                s,
+                b=self.raw_vgm_b,
+                m=float(self.vgm.m),
+            )
         if self.gas_mobility == "vgm":
             lm_g = lm_g_below_cut(s, self.b, self.m_g)
             if below_cut:
@@ -592,6 +700,41 @@ class FlowCell:
         return (1. + b)*oms/(1. + b*oms)
 
     def get_lmlbar_and_D_prime(self, s, below_cut=False):
+        if self.liquid_mobility == "power-law":
+            lm_l__bar = power_law_liquid_mobility_ufl(
+                s,
+                power=self.liquid_power,
+            )
+            lm_l__bar_prime = power_law_liquid_mobility_prime_ufl(
+                s,
+                power=self.liquid_power,
+            )
+            if self.capillary_model == "vgm":
+                D_prime_below = power_law_vgm_diffusion_prime_ufl(
+                    s,
+                    liquid_power=self.liquid_power,
+                    R=self.R,
+                    m=self.m,
+                    sc=self.sc,
+                    coefficients=self.power_law_qs,
+                )
+                if below_cut:
+                    return lm_l__bar_prime, D_prime_below
+                return lm_l__bar_prime, D_prime_below
+            theta = self.one - s
+            dshape = capillary_shape_prime_ufl(
+                theta,
+                capillary_model=self.capillary_model,
+                beta=self.capillary_bc_beta,
+            )
+            d2shape = capillary_shape_second_ufl(
+                theta,
+                capillary_model=self.capillary_model,
+                beta=self.capillary_bc_beta,
+            )
+            D_prime = self.R * (lm_l__bar_prime * dshape - lm_l__bar * d2shape)
+            return lm_l__bar_prime, D_prime
+
         coeffs = [self.zero, self.one, 2.*s, 3.*s*s, 4.*s*s*s]
         lm_l_prime = lm_l_prime_below_cut(s, self.a, self.m)
         negative_lmlpcp_p = negative_lmlpcp_p_below_cut(
@@ -638,6 +781,26 @@ class FlowCell:
 
     def _get_lmgbar_numeric(self, s_values):
         values = np.asarray(s_values, dtype=float)
+        if self.gas_mobility == "power-law":
+            return np.asarray(
+                power_law_gas_mobility_numeric(values, power=self.gas_power),
+                dtype=float,
+            )
+        if self.gas_mobility == "capped-raw-vgm":
+            return np.asarray(
+                capped_raw_vgm_gas_mobility_numeric(
+                    values,
+                    b=self.raw_vgm_b,
+                    m=self.vgm.m,
+                    s_c=self.raw_vgm_cap_s_c,
+                ),
+                dtype=float,
+            )
+        if self.gas_mobility == "raw-vgm":
+            return np.asarray(
+                raw_vgm_gas_mobility_numeric(values, b=self.raw_vgm_b, m=self.vgm.m),
+                dtype=float,
+            )
         if self.gas_mobility == "vgm":
             return np.asarray(self.vgm_gas.lm_g(values), dtype=float)
         if self.gas_mobility == "vgm-tail":
@@ -674,8 +837,56 @@ class FlowCell:
         b = self.lambda_g_b
         return (1.0 + b) * one_minus_s / (1.0 + b * one_minus_s)
 
+    def _get_lmgbar_prime_numeric(self, s_values):
+        values = np.asarray(s_values, dtype=float)
+        if self.gas_mobility == "power-law":
+            theta = np.maximum(1.0 - values, np.finfo(float).tiny)
+            return -self.gas_power * theta ** (self.gas_power - 1.0)
+        if self.gas_mobility == "capped-raw-vgm":
+            return capped_raw_vgm_gas_mobility_derivative_numeric(
+                values,
+                b=self.raw_vgm_b,
+                m=self.vgm.m,
+                s_c=self.raw_vgm_cap_s_c,
+            )
+        if self.gas_mobility == "raw-vgm":
+            return raw_vgm_gas_mobility_derivatives_numeric(
+                values,
+                b=self.raw_vgm_b,
+                m=self.vgm.m,
+            )[0]
+        b = self.lambda_g_b
+        denominator = 1.0 + (1.0 - values) * b
+        return -(1.0 + b) / denominator / denominator
+
     def _get_lmlbar_and_D_numeric(self, s_values):
         values = np.asarray(s_values, dtype=float)
+        if self.liquid_mobility == "power-law":
+            lm_l = np.asarray(
+                power_law_liquid_mobility_numeric(values, power=self.liquid_power),
+                dtype=float,
+            )
+            if self.capillary_model == "vgm":
+                D = np.asarray(
+                    power_law_vgm_diffusion_numeric(
+                        values,
+                        liquid_power=self.liquid_power,
+                        R=self.vgm.R,
+                        m=self.vgm.m,
+                        sc=self.vgm.sc,
+                        coefficients=self.power_law_qs_numeric,
+                    ),
+                    dtype=float,
+                )
+            else:
+                D = finite_slope_diffusion_numeric(
+                    values,
+                    lm_l,
+                    R=self.vgm.R,
+                    capillary_model=self.capillary_model,
+                    beta=self.capillary_bc_beta,
+                )
+            return lm_l, D
         lm_l = np.asarray(self.vgm.ps(values), dtype=float)
         D = np.asarray(self.vgm.qs(values), dtype=float)
         below_cut = values <= self.vgm.sc
@@ -1786,13 +1997,7 @@ class FlowCell:
     def eval_coeffs(self, s_k, P_k, Vg_k, alpha_Vgk, alpha_Vsk, C_p=1./np.pi):
         lm_l__bar, _ = self.get_lmlbar_and_D(s_k)
 
-        # lambda_g = self.get_lmgbar(s_k)
-        # lambda_g_prime = ufl.diff(lambda_g, s_k)
-        # oms = self.one - s
-        b = -0.1
-        # return (1. + b)*oms/(1. + b*oms)
-        denominator = 1. + (1. - s_k.x.array)*b
-        lambda_g_prime = - (1. + b)/denominator/denominator
+        lambda_g_prime = self._get_lmgbar_prime_numeric(s_k.x.array)
         P_klmgprime = P_k.x.array*lambda_g_prime
 
         # alpha4k = self.K_yy*P_k*Vg_k*lambda_g_prime

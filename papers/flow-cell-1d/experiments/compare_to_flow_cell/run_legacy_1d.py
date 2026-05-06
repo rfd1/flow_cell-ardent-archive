@@ -28,6 +28,8 @@ from flowcell_1d.flow_cell import FlowCell, Parameters
 from flowcell_1d.legacy_1d_artifacts import (
     CONVERGENCE_DEFAULT_GAS_MOBILITY,
     CONVERGENCE_DEFAULT_LAMBDA_G_B,
+    CONVERGENCE_DEFAULT_RAW_VGM_B,
+    CONVERGENCE_DEFAULT_RAW_VGM_CAP_S_C,
     CONVERGENCE_GAS_MOBILITIES,
     fit_filename,
     normalize_gas_mobility,
@@ -53,18 +55,22 @@ def _load_fit_parameters(
     *,
     fit_file: Path,
     use_default_scales: bool,
-) -> tuple[float, float, float | None, bool]:
+) -> tuple[float, float, float | None, float | None, float | None, bool]:
     if fit_file.exists():
         payload = json.loads(fit_file.read_text())
         lambda_g_b = payload.get("lambda_g_b")
+        raw_vgm_b = payload.get("raw_vgm_b")
+        raw_vgm_cap_s_c = payload.get("raw_vgm_cap_s_c")
         return (
             float(payload["k_yy_scale"]),
             float(payload["pi_scale"]),
             None if lambda_g_b is None else float(lambda_g_b),
+            None if raw_vgm_b is None else float(raw_vgm_b),
+            None if raw_vgm_cap_s_c is None else float(raw_vgm_cap_s_c),
             False,
         )
     if use_default_scales:
-        return DEFAULT_K_YY_SCALE, DEFAULT_PI_SCALE, None, True
+        return DEFAULT_K_YY_SCALE, DEFAULT_PI_SCALE, None, None, None, True
     raise FileNotFoundError(
         f"Missing fit file {fit_file}. Run fit_legacy_1d_results.py first, "
         "or pass --use-default-scales to use the preserved historical fallback scales."
@@ -96,6 +102,18 @@ def main() -> None:
         help="Override the rational gas-mobility curvature parameter from the fit JSON.",
     )
     parser.add_argument(
+        "--raw-vgm-b",
+        type=float,
+        default=None,
+        help="Override the raw VGM nonwetting exponent from the fit JSON.",
+    )
+    parser.add_argument(
+        "--raw-vgm-cap-s-c",
+        type=float,
+        default=None,
+        help="Override the dry-end capped VGM splice saturation from the fit JSON.",
+    )
+    parser.add_argument(
         "--fit-file",
         type=Path,
         default=None,
@@ -123,7 +141,14 @@ def main() -> None:
         base_fit_name = f"{stem}-vgm-tail.{ext}"
     fit_file = args.fit_file if args.fit_file is not None else OUTPUT_DIR / base_fit_name
     print(f"Reading input parameters from {fit_file}")
-    k_yy_scale, pi_scale, fit_lambda_g_b, used_default_scales = _load_fit_parameters(
+    (
+        k_yy_scale,
+        pi_scale,
+        fit_lambda_g_b,
+        fit_raw_vgm_b,
+        fit_raw_vgm_cap_s_c,
+        used_default_scales,
+    ) = _load_fit_parameters(
         fit_file=fit_file,
         use_default_scales=args.use_default_scales,
     )
@@ -134,6 +159,24 @@ def main() -> None:
             CONVERGENCE_DEFAULT_LAMBDA_G_B
             if fit_lambda_g_b is None
             else float(fit_lambda_g_b)
+        )
+    )
+    raw_vgm_b = (
+        float(args.raw_vgm_b)
+        if args.raw_vgm_b is not None
+        else (
+            CONVERGENCE_DEFAULT_RAW_VGM_B
+            if fit_raw_vgm_b is None
+            else float(fit_raw_vgm_b)
+        )
+    )
+    raw_vgm_cap_s_c = (
+        float(args.raw_vgm_cap_s_c)
+        if args.raw_vgm_cap_s_c is not None
+        else (
+            CONVERGENCE_DEFAULT_RAW_VGM_CAP_S_C
+            if fit_raw_vgm_cap_s_c is None
+            else float(fit_raw_vgm_cap_s_c)
         )
     )
     if args.results_file is not None:
@@ -153,6 +196,12 @@ def main() -> None:
         elif gas_mobility == "vgm-tail":
             stem, ext = base_results_name.rsplit(".", 1)
             base_results_name = f"{stem}-vgm-tail.{ext}"
+        elif gas_mobility == "capped-raw-vgm":
+            stem, ext = base_results_name.rsplit(".", 1)
+            b_token = f"{raw_vgm_b:g}".replace(".", "p").replace("-", "m")
+            sc_token = f"{raw_vgm_cap_s_c:g}".replace(".", "p").replace("-", "m")
+            token = f"capped-vgm-b{b_token}-sc{sc_token}"
+            base_results_name = f"{stem}-{token}.{ext}"
         elif not np.isclose(lambda_g_b, CONVERGENCE_DEFAULT_LAMBDA_G_B):
             stem, ext = base_results_name.rsplit(".", 1)
             base_results_name = f"{stem}-lambda-g-b={lambda_g_b:g}.{ext}"
@@ -194,6 +243,8 @@ def main() -> None:
                     nu_fixed=DEFAULT_OUTLET_REGULARIZATION,
                     gas_mobility=gas_mobility,
                     lambda_g_b=lambda_g_b,
+                    raw_vgm_b=raw_vgm_b,
+                    raw_vgm_cap_s_c=raw_vgm_cap_s_c,
                     **params.make_kwargs(),
                 )
                 solver.assemble()

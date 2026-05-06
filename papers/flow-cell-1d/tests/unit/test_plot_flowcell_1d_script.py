@@ -173,6 +173,42 @@ def test_build_manuscript_plots_writes_figures_and_diagnostics(monkeypatch, tmp_
     assert call_by_field["E_Ugbot"]["show_r_squared"] is True
 
 
+def test_build_manuscript_plots_threads_capped_vgm_filename_parameters(monkeypatch, tmp_path) -> None:
+    module = _load_module("test_plot_flowcell_1d_capped_vgm", "scripts/plot_flowcell_1d.py")
+    simulation_dir = tmp_path / "sim"
+    figure_dir = tmp_path / "fig"
+    simulation_dir.mkdir()
+    figure_dir.mkdir()
+    monkeypatch.setattr(module, "SIMULATION_DIR", simulation_dir)
+    monkeypatch.setattr(module, "FIGURE_DIR", figure_dir)
+
+    kwargs = {
+        "varphi": 0.10,
+        "k": 1,
+        "N": 8,
+        "refinement_min": 3,
+        "refinement_max": 10,
+        "gas_mobility": "capped-raw-vgm",
+        "raw_vgm_b": -0.18,
+        "raw_vgm_cap_s_c": 0.15,
+    }
+    _write_dataframe(simulation_dir / convergence_csv_name(**kwargs), _build_plot_dataframe())
+
+    module.build_manuscript_plots(
+        ks=(1,),
+        N=8,
+        refinement_min=3,
+        refinement_max=10,
+        gas_mobility="capped-raw-vgm",
+        raw_vgm_b=-0.18,
+        raw_vgm_cap_s_c=0.15,
+    )
+
+    assert (figure_dir / convergence_plot_name(**kwargs)).exists()
+    assert (figure_dir / convergence_bottom_velocity_name(**kwargs)).exists()
+    assert (simulation_dir / convergence_fit_diagnostics_name(**kwargs)).exists()
+
+
 def test_build_manuscript_plots_rejects_incomplete_ladder(monkeypatch, tmp_path) -> None:
     module = _load_module("test_plot_flowcell_1d_incomplete", "scripts/plot_flowcell_1d.py")
     simulation_dir = tmp_path / "sim"

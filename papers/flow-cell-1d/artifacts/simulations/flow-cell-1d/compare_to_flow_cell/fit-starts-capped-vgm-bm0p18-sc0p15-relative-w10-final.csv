@@ -1,0 +1,2 @@
+model,candidate,start_k_yy_scale,start_pi_scale,final_k_yy_scale,final_pi_scale,objective,source
+capped-raw-vgm,capped-vgm-bm0p18-sc0p15,0.7329478600621666,0.7131110627608628,0.7329478600621666,0.7131110627608628,0.7268106200619411,/workspace-flowcell/artifacts/constitutive_model_search_capped_vgm_bm0p18_nosigma_20260506T144939Z/candidate_profile.csv

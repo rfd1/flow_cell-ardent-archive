@@ -1,11 +1,15 @@
 DOC ?= manuscript_tipm.tex
+SI_DOC ?= supplementary_information.tex
 LATEX_OUT_DIR ?= $(CURDIR)/artifacts/papers
 SIGMA_LABEL ?= manuscript-kirchhoff-capped-vgm-bm0p18-sc0p15-phi010
 
-.PHONY: latex latex-force latexdiff suite suite-dry-run update-artifacts verify-artifacts tests
+.PHONY: latex latex-si latex-force latexdiff suite suite-dry-run update-artifacts verify-artifacts tests
 
 latex:
 	LATEX_OUT_DIR="$(LATEX_OUT_DIR)" ../../scripts/build_paper.sh "$(CURDIR)/latex/$(DOC)"
+
+latex-si:
+	LATEX_OUT_DIR="$(LATEX_OUT_DIR)" ../../scripts/build_paper.sh "$(CURDIR)/latex/$(SI_DOC)"
 
 latex-force:
 	LATEX_FORCE_REBUILD=1 LATEX_OUT_DIR="$(LATEX_OUT_DIR)" ../../scripts/build_paper.sh "$(CURDIR)/latex/$(DOC)"

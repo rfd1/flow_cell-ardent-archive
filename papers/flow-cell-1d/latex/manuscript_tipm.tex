@@ -36,8 +36,7 @@
     \textsuperscript{1}Ardent Process Technologies, New Castle, DE \\
     \textsuperscript{2}National Institute of Standards and Technology, \\
     Gaithersburg, MD \\
-    Corresponding author email: \texttt{rdejaco@ardenttechnologies.com} \\
-    ORCID iDs: \texttt{[to be supplied by authors]}
+    Corresponding author email: \texttt{rdejaco@ardenttechnologies.com} 
 }
 \date{}
 
@@ -846,65 +845,121 @@
     \end{equation}
     so that $b_0\left(w, \widehat{q}\right) = b\left(\widehat{q}, w\right)$.
 
+Below, we present a frozen-coefficient Picard linearization of the nonlinear
+generalized saddle-point system.  The purpose of this linearization is to give
+a finite-dimensional solvability result at an admissible reference state.
 
+Fix
+\[
+    \bar q_h
+    =
+    (\bar P_h,\bar\Pi_h,\bar V_{P,h},\bar V_{\Pi,h},\bar\Theta_h)
+    \in Q_h
+\]
+and define
+\[
+    \bar s_h=\Psi(\bar\Pi_h-\bar P_h),
+    \qquad
+    \bar s_{\Theta,h}=\Psi(\bar\Theta_h-P_\text{out}),
+    \qquad
+    \bar\rho=\rho(\bar\Theta_h).
+\]
+We assume that, for some \(s_\star\in(0,1/2)\),
+\begin{equation}
+    \label{eq:barsh}
+    s_\star\le \bar s_h(y)\le 1-s_\star
+    \quad\text{for a.e. }y\in(0,1),
+    \qquad
+    s_\star\le \bar s_{\Theta,h}\le 1-s_\star,
+\end{equation}
+and that
+\begin{equation}
+    \label{eq:ass2}
+    K>0,\qquad
+    P_\text{out}>P_\text{G}^\text{w},\qquad
+    \bar P_h(y)-P_\text{G}^\text{w}\ge p_\star>0
+    \quad\text{for a.e. }y\in(0,1).
+\end{equation}
 
-\subsection{Frozen Linearized Solvability}
-\label{sec:linearized}
-
-The nonlinear system~\eqref{eqs:standard-form} has the algebraic structure of
-an asymmetric discrete generalized saddle-point problem~\citep{Nicolaides1982,BoffiBrezziFortin2013}:
-the first equation contains the state-dependent coupling
-$b_{\rho(\Theta)}$, while the constraint equation contains the original form
-$b$. This mismatch comes from the nonlinear outlet condition~\eqref{eq:23b}.
-The first structural question is therefore finite-dimensional: when is the
-assembled frozen-coefficient, or Picard, linearized system nonsingular?
-The discrete kernel and inf-sup ingredients are recorded in
-Supplementary Section S3.
-
-Fix a reference state
-$\bar q_h=(\bar P_h,\bar\Pi_h,\bar V_{P,h},\bar V_{\Pi,h},\bar\Theta_h)\in Q_h$
-whose saturation $\bar s_h=\Psi(\bar\Pi_h-\bar P_h)$ satisfies
-$s_\star\le \bar s_h\le 1-s_\star$ a.e.\ on $(0,1)$ for some
-$s_\star\in(0,1/2)$. Assume also that the outlet trace is admissible, with
-$\bar s_{\Theta,h}\coloneqq\Psi(\bar\Theta_h-P_\text{out})$ satisfying
-$s_\star\le \bar s_{\Theta,h}\le 1-s_\star$, and set
-$\rho_0\coloneqq\rho(\bar\Theta_h)$.
-The frozen leading form on $Q_h$ is
+At the reference state \(\bar q_h\), define
 \begin{equation}
     \label{eq:discrete-a0}
     a_{0,h}(q_h,\widehat q_h)
     \coloneqq
     \int_0^\varphi P_h\widehat P_h\,dy
-    + \left(K\Lambda_\text{G}^\mathrm{N}(\bar P_h,\bar\Pi_h)V_{P,h},\widehat V_{P,h}\right)
-    + \left(K\Lambda^\mathrm{W}(\bar P_h,\bar\Pi_h)V_{\Pi,h},\widehat V_{\Pi,h}\right).
+    + \left(K\Lambda_\text{G}^\mathrm{N}(\bar P_h,\bar\Pi_h)V_{P,h},
+        \widehat V_{P,h}\right)
+    + \left(K\Lambda^\mathrm{W}(\bar P_h,\bar\Pi_h)V_{\Pi,h},
+        \widehat V_{\Pi,h}\right).
 \end{equation}
-The corresponding frozen linear problem is: given linear functionals
-$L_h$ on $Q_h$ and $R_h$ on $W_h$, find $(q_h,w_h)\in Q_h\times W_h$ such that
+The corresponding Picard linear problem is: given
+\(L_h\in Q_h^\prime\) and \(R_h\in W_h^\prime\), find
+\((q_h,w_h)\in Q_h\times W_h\) such that
 \begin{subequations}
     \label{eqs:discrete-linearized}
     \begin{align}
         a_{0,h}(q_h,\widehat q_h)
-        + b_{\rho_0}(w_h,\widehat q_h)
-        =& L_h(\widehat q_h),
+        + b_{\bar\rho}(w_h,\widehat q_h)
+        &= L_h(\widehat q_h),
         &\forall\,\widehat q_h\in Q_h,
         \label{eq:discrete-linearized-a}\\
         b(q_h,\widehat w_h)
-        =& R_h(\widehat w_h),
+        &= R_h(\widehat w_h),
         &\forall\,\widehat w_h\in W_h.
         \label{eq:discrete-linearized-b}
     \end{align}
 \end{subequations}
+Here \(b_{\bar\rho}\) denotes \(b_c\) with \(c=\bar\rho\).
 
-\begin{theorem}[Discrete frozen linearization]
+Supplementary Section S3 verifies that \(a_{0,h}\), \(b\), and
+\(b_{\bar\rho}\) are continuous bilinear forms, with constants depending on
+the mesh, the reference state \(\bar q_h\), and the admissibility constants.
+It also proves the two coupling inf-sup estimates for \(b\) and
+\(b_{\bar\rho}\).
+
+Define the two constraint kernels
+\[
+    \mathcal K_b
+    =
+    \{q_h\in Q_h:\ b(q_h,\widehat w_h)=0
+    \quad\forall\,\widehat w_h\in W_h\},
+\]
+and
+\[
+    \mathcal K_{\bar\rho,h}
+    =
+    \{\widehat q_h\in Q_h:\ b_{\bar\rho}(w_h,\widehat q_h)=0
+    \quad\forall\,w_h\in W_h\}.
+\]
+Supplementary Lemma S3 shows that the restricted operator
+\[
+    A_{0,h}^{\mathrm{ker}}:\mathcal K_b\to\mathcal K_{\bar\rho,h}^\prime,
+    \qquad
+    \langle A_{0,h}^{\mathrm{ker}}q_h,\widehat q_h\rangle
+    =
+    a_{0,h}(q_h,\widehat q_h),
+\]
+is invertible. Equivalently, since the spaces are finite dimensional, there is
+a constant \(\alpha_h(\bar q_h)>0\) such that
+\begin{equation}
+    \label{eq:kernel-stability-main}
+    \inf_{\substack{q_h\in\mathcal K_b\\q_h\ne0}}
+    \sup_{\substack{\widehat q_h\in\mathcal K_{\bar\rho,h}\\\widehat q_h\ne0}}
+    \frac{|a_{0,h}(q_h,\widehat q_h)|}
+    {\|q_h\|_{Q_h}\|\widehat q_h\|_{Q_h}}
+    \ge \alpha_h(\bar q_h)>0.
+\end{equation}
+The continuity estimates, the two coupling inf-sup estimates, and
+\eqref{eq:kernel-stability-main} are precisely the hypotheses of the
+finite-dimensional generalized saddle-point theorem
+\citep{Nicolaides1982,BoffiBrezziFortin2013}, yielding the following result.
+
+\begin{theorem}[Discrete solvability of the Picard linearization]
     \label{thm:discrete-frozen-linearization}
-    Let $\bar q_h \in Q_h$ satisfy the two-phase and outlet-admissibility
-    bounds above, and assume $K>0$, $P_\text{out}>P_\text{G}^\text{w}$, and
-    that there exists $p_\star>0$ such that
-    $\bar P_h-P_\text{G}^\text{w}\ge p_\star$ a.e.\ on $(0,1)$.
-    Define $a_{0,h}$ and $b_{\rho_0}$ as in~\eqref{eq:discrete-a0}
-    and~\eqref{eq:bc-form}. Then for every pair of linear functionals
-    $L_h$ and $R_h$, the frozen problem~\eqref{eqs:discrete-linearized}
-    admits a unique solution $(q_h,w_h)\in Q_h\times W_h$, with
+    Let \(\bar q_h\in Q_h\) satisfy~\eqref{eq:barsh} and~\eqref{eq:ass2}.
+    Then, for every \(L_h\in Q_h^\prime\) and \(R_h\in W_h^\prime\), the
+    Picard linear problem~\eqref{eqs:discrete-linearized} admits a unique
+    solution \((q_h,w_h)\in Q_h\times W_h\). Moreover,
     \begin{equation}
         \label{eq:discrete-linearized-stability}
         \|q_h\|_{Q_h} + \|w_h\|_{W_h}
@@ -913,50 +968,11 @@ $L_h$ on $Q_h$ and $R_h$ on $W_h$, find $(q_h,w_h)\in Q_h\times W_h$ such that
     \end{equation}
 \end{theorem}
 
-Theorem~\ref{thm:discrete-frozen-linearization} is a structural result for the
-assembled mixed system. It explains why freezing the transformed coefficients
-leads to a well-defined linear saddle-point solve, and therefore why the
-Kirchhoff-transformed formulation is a useful starting point. It is not,
-however, a convergence theorem for Picard iteration. The nonlinear solves
-reported below use the full Newton linearization with an admissibility line
-search, and the actual assembled Newton matrices are checked directly in
-Section~\ref{sec:numerical}.
+Thus the Kirchhoff-transformed discrete problem defines a well-posed Picard
+linear solve at every admissible reference state satisfying the bounds above.
+This result concerns solvability of the linear Picard subproblem; it does not
+imply convergence of the nonlinear Picard iteration.
 
-    Once the nonlinear solve has converged, the outlet quantities are evaluated
-    from the numerical solution
-    $\left(q_h^\star, w_h^\star\right) \in Q_h \times W_h$,
-    with
-    \[
-        q_h^\star
-        = \left(
-            P_h^\star, \Pi_h^\star,
-            V_{P,h}^\star, V_{\Pi,h}^\star, \Theta_h^\star
-        \right),
-        \qquad
-        w_h^\star
-        = \left(
-            N_h^{\mathrm{N},\star}, N_h^{\mathrm{W},\star}
-        \right),
-    \]
-    the normalized outlet flow rates follow from~\eqref{eq:35}:
-    \begin{equation}
-        \label{eq:70}
-        \frac{\mathcal{V}_\text{G}}{\pi p_\mathrm{F}\ell_x\ell_y}
-        = \frac{P_\text{out}}{P_\text{out} - P_\text{G}^\text{w}}
-        N_h^{\mathrm{N},\star}\left(1\right),
-    \end{equation}
-    where $\mathcal{V}_\text{G}$ is the total humid gas outlet flow; the factor
-    $P_\text{out}/(P_\text{out}-P_\text{G}^\text{w})$ converts the dry nitrogen
-    flux $N_h^{\mathrm{N},\star}(1)$ to the corresponding humid gas flux by
-    including the water-vapor contribution. The corresponding normalized
-    liquid outlet flow is
-    \begin{equation}
-        \label{eq:71}
-        \frac{\mathcal{V}_\text{L}}{\pi p_\mathrm{F}\ell_x\ell_y}
-        = N_h^{\mathrm{W},\star}\left(1\right)
-        - \frac{P_\text{G}^\text{w}}{P_\text{out} - P_\text{G}^\text{w}}
-        N_h^{\mathrm{N},\star}\left(1\right),
-    \end{equation}
 
     \section{Numerical Experiments}
 
@@ -1105,16 +1121,57 @@ Section~\ref{sec:numerical}.
         }.
     \]
 
-    The frozen problem in Section~\ref{sec:linearized} also defines a natural
-    Picard fixed-point step. In diagnostic runs, however, the frozen-coefficient
-    Picard iteration was not reliable as a nonlinear fixed-point solver in the
-    reported parameter regime. The refinement and parameter-identification
+    Once the nonlinear solve has converged, the outlet quantities are evaluated
+    from the numerical solution
+    $\left(q_h^\star, w_h^\star\right) \in Q_h \times W_h$,
+    with
+    \[
+        q_h^\star
+        = \left(
+            P_h^\star, \Pi_h^\star,
+            V_{P,h}^\star, V_{\Pi,h}^\star, \Theta_h^\star
+        \right),
+        \qquad
+        w_h^\star
+        = \left(
+            N_h^{\mathrm{N},\star}, N_h^{\mathrm{W},\star}
+        \right),
+    \]
+    the normalized outlet flow rates follow from~\eqref{eq:35}:
+    \begin{equation}
+        \label{eq:70}
+        \frac{\mathcal{V}_\text{G}}{\pi p_\mathrm{F}\ell_x\ell_y}
+        = \frac{P_\text{out}}{P_\text{out} - P_\text{G}^\text{w}}
+        N_h^{\mathrm{N},\star}\left(1\right),
+    \end{equation}
+    where $\mathcal{V}_\text{G}$ is the total humid gas outlet flow; the factor
+    $P_\text{out}/(P_\text{out}-P_\text{G}^\text{w})$ converts the dry nitrogen
+    flux $N_h^{\mathrm{N},\star}(1)$ to the corresponding humid gas flux by
+    including the water-vapor contribution. The corresponding normalized
+    liquid outlet flow is
+    \begin{equation}
+        \label{eq:71}
+        \frac{\mathcal{V}_\text{L}}{\pi p_\mathrm{F}\ell_x\ell_y}
+        = N_h^{\mathrm{W},\star}\left(1\right)
+        - \frac{P_\text{G}^\text{w}}{P_\text{out} - P_\text{G}^\text{w}}
+        N_h^{\mathrm{N},\star}\left(1\right),
+    \end{equation}
+
+    The Picard map from Section~\ref{sec:linearized} was the first nonlinear
+    iteration suggested by the analysis. In the reported parameter regime,
+    however, the iteration
+    \[
+        q_h^{k+1}=\mathcal P_h(q_h^k)
+    \]
+    did not converge reliably. The refinement and parameter-identification
     computations therefore use a damped full Newton method with an admissibility
     line search that keeps iterates in the two-phase range. For a Newton iterate
-    $k$, let $A_{1,h}^k$ denote the assembled Jacobian of
-    \eqref{eqs:standard-form}. Because this full Jacobian includes coefficient
-    sensitivities beyond the frozen problem, we use
-    $\sigma_{\min}(A_{1,h}^k)$ as the practical finite-dimensional
+    $k$, let $A_{1,h}^k$ denote the assembled Jacobian of the nonlinear
+    residual~\eqref{eqs:standard-form}. Since this full Jacobian includes
+    coefficient sensitivities that are absent from the frozen Picard operator,
+    Theorem~\ref{thm:discrete-frozen-linearization} does not certify the Newton
+    matrices. We therefore record $\sigma_{\min}(A_{1,h}^k)$, the smallest
+    singular value of the assembled Newton matrix, as the finite-dimensional
     nonsingularity diagnostic for the linear systems actually solved.
 
     Mesh sensitivity was assessed with adjacent-level self-convergence studies
@@ -1128,7 +1185,7 @@ Section~\ref{sec:numerical}.
 
     We recorded the smallest singular value of each assembled Newton
     linearization along the refinement ladders. Supplementary Table S1 reports
-    the full sigma-min table. Across all recorded configurations, the assembled
+    the full $\sigma_{\min}$ table. Across all recorded configurations, the assembled
     matrices remained nonsingular in floating-point arithmetic, supporting the
     finite-dimensional diagnostic used for the Newton solves. The gas-mobility
     model-selection diagnostics are collected in Supplementary Section S2.

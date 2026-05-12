@@ -26,6 +26,11 @@ if str(SRC_DIR) not in sys.path:
 
 from flowcell_1d.error import error_H1_refined, error_L2_refined
 from flowcell_1d.flow_cell import FlowCell, Parameters
+from flowcell_1d.kirchhoff_transform import (
+    MANUSCRIPT_GAS_MOBILITY,
+    MANUSCRIPT_RAW_VGM_B,
+    MANUSCRIPT_RAW_VGM_CAP_S_C,
+)
 from flowcell_1d.legacy_1d_artifacts import (
     CONVERGENCE_CGW_GRADIENT_MODELS,
     CONVERGENCE_CAPILLARY_MODELS,
@@ -35,14 +40,11 @@ from flowcell_1d.legacy_1d_artifacts import (
     CONVERGENCE_DEFAULT_ERROR_MODE,
     CONVERGENCE_DEFAULT_FORMULATION,
     CONVERGENCE_DEFAULT_GAS_M,
-    CONVERGENCE_DEFAULT_GAS_MOBILITY,
     CONVERGENCE_DEFAULT_GAS_POWER,
     CONVERGENCE_DEFAULT_KIRCHHOFF_INVERSE_SURROGATE,
     CONVERGENCE_DEFAULT_LAMBDA_G_B,
     CONVERGENCE_DEFAULT_LIQUID_MOBILITY,
     CONVERGENCE_DEFAULT_LIQUID_POWER,
-    CONVERGENCE_DEFAULT_RAW_VGM_B,
-    CONVERGENCE_DEFAULT_RAW_VGM_CAP_S_C,
     CONVERGENCE_ERROR_MODES,
     CONVERGENCE_FORMULATIONS,
     CONVERGENCE_GAS_MOBILITIES,
@@ -106,12 +108,12 @@ def _build_solver(
     sigma_min_max_it: int = 1000,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
     kirchhoff_inverse_surrogate: str = CONVERGENCE_DEFAULT_KIRCHHOFF_INVERSE_SURROGATE,
-    gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    gas_mobility: str = MANUSCRIPT_GAS_MOBILITY,
     liquid_mobility: str = CONVERGENCE_DEFAULT_LIQUID_MOBILITY,
     liquid_power: float = CONVERGENCE_DEFAULT_LIQUID_POWER,
     gas_power: float = CONVERGENCE_DEFAULT_GAS_POWER,
-    raw_vgm_b: float = CONVERGENCE_DEFAULT_RAW_VGM_B,
-    raw_vgm_cap_s_c: float = CONVERGENCE_DEFAULT_RAW_VGM_CAP_S_C,
+    raw_vgm_b: float = MANUSCRIPT_RAW_VGM_B,
+    raw_vgm_cap_s_c: float = MANUSCRIPT_RAW_VGM_CAP_S_C,
     lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
     gas_tail_spec: VGMGasTailSpec | None = None,
     gas_alpha: float = DEFAULT_ALPHA,
@@ -179,12 +181,12 @@ def _solve_level(
     sigma_min_max_it: int = 1000,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
     kirchhoff_inverse_surrogate: str = CONVERGENCE_DEFAULT_KIRCHHOFF_INVERSE_SURROGATE,
-    gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    gas_mobility: str = MANUSCRIPT_GAS_MOBILITY,
     liquid_mobility: str = CONVERGENCE_DEFAULT_LIQUID_MOBILITY,
     liquid_power: float = CONVERGENCE_DEFAULT_LIQUID_POWER,
     gas_power: float = CONVERGENCE_DEFAULT_GAS_POWER,
-    raw_vgm_b: float = CONVERGENCE_DEFAULT_RAW_VGM_B,
-    raw_vgm_cap_s_c: float = CONVERGENCE_DEFAULT_RAW_VGM_CAP_S_C,
+    raw_vgm_b: float = MANUSCRIPT_RAW_VGM_B,
+    raw_vgm_cap_s_c: float = MANUSCRIPT_RAW_VGM_CAP_S_C,
     lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
     gas_tail_spec: VGMGasTailSpec | None = None,
     gas_alpha: float = DEFAULT_ALPHA,
@@ -629,12 +631,12 @@ def build_convergence_rows(
     sigma_run_label: str = SIGMA_MIN_DEFAULT_LABEL,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
     kirchhoff_inverse_surrogate: str = CONVERGENCE_DEFAULT_KIRCHHOFF_INVERSE_SURROGATE,
-    gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    gas_mobility: str = MANUSCRIPT_GAS_MOBILITY,
     liquid_mobility: str = CONVERGENCE_DEFAULT_LIQUID_MOBILITY,
     liquid_power: float = CONVERGENCE_DEFAULT_LIQUID_POWER,
     gas_power: float = CONVERGENCE_DEFAULT_GAS_POWER,
-    raw_vgm_b: float = CONVERGENCE_DEFAULT_RAW_VGM_B,
-    raw_vgm_cap_s_c: float = CONVERGENCE_DEFAULT_RAW_VGM_CAP_S_C,
+    raw_vgm_b: float = MANUSCRIPT_RAW_VGM_B,
+    raw_vgm_cap_s_c: float = MANUSCRIPT_RAW_VGM_CAP_S_C,
     lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
     gas_tail_spec: VGMGasTailSpec | None = None,
     gas_alpha: float = DEFAULT_ALPHA,
@@ -819,12 +821,12 @@ def write_convergence_csv(
     sigma_run_label: str = SIGMA_MIN_DEFAULT_LABEL,
     formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
     kirchhoff_inverse_surrogate: str = CONVERGENCE_DEFAULT_KIRCHHOFF_INVERSE_SURROGATE,
-    gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    gas_mobility: str = MANUSCRIPT_GAS_MOBILITY,
     liquid_mobility: str = CONVERGENCE_DEFAULT_LIQUID_MOBILITY,
     liquid_power: float = CONVERGENCE_DEFAULT_LIQUID_POWER,
     gas_power: float = CONVERGENCE_DEFAULT_GAS_POWER,
-    raw_vgm_b: float = CONVERGENCE_DEFAULT_RAW_VGM_B,
-    raw_vgm_cap_s_c: float = CONVERGENCE_DEFAULT_RAW_VGM_CAP_S_C,
+    raw_vgm_b: float = MANUSCRIPT_RAW_VGM_B,
+    raw_vgm_cap_s_c: float = MANUSCRIPT_RAW_VGM_CAP_S_C,
     lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
     gas_tail_spec: VGMGasTailSpec | None = None,
     gas_alpha: float = DEFAULT_ALPHA,
@@ -1020,13 +1022,13 @@ def main() -> None:
         default=CONVERGENCE_DEFAULT_KIRCHHOFF_INVERSE_SURROGATE,
         choices=CONVERGENCE_KIRCHHOFF_INVERSE_SURROGATES,
         help=(
-            "Kirchhoff inverse convention: legacy-linear for SI-compatible "
-            "1D artifacts, or c2-spline for the smooth surrogate diagnostic."
+            "Kirchhoff inverse convention. The manuscript implementation "
+            "supports the smooth c2-spline surrogate."
         ),
     )
     parser.add_argument(
         "--gas-mobility",
-        default=CONVERGENCE_DEFAULT_GAS_MOBILITY,
+        default=MANUSCRIPT_GAS_MOBILITY,
         choices=CONVERGENCE_GAS_MOBILITIES,
         help=(
             "Gas relative-mobility model: rational, corey (backward-compatible "
@@ -1054,13 +1056,13 @@ def main() -> None:
     parser.add_argument(
         "--raw-vgm-b",
         type=float,
-        default=CONVERGENCE_DEFAULT_RAW_VGM_B,
+        default=MANUSCRIPT_RAW_VGM_B,
         help="Raw VGM nonwetting connectivity exponent; used when --gas-mobility=raw-vgm.",
     )
     parser.add_argument(
         "--raw-vgm-cap-s-c",
         type=float,
-        default=CONVERGENCE_DEFAULT_RAW_VGM_CAP_S_C,
+        default=MANUSCRIPT_RAW_VGM_CAP_S_C,
         help="Dry-end C2 cap splice saturation; used when --gas-mobility=capped-raw-vgm.",
     )
     parser.add_argument(

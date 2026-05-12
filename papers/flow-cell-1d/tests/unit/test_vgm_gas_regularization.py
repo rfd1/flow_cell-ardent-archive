@@ -110,24 +110,24 @@ def test_chi_values_match_rational_endpoint_slopes() -> None:
         ("vgm-chi", {"gas_chi": 0.5}, lambda s: vgm_chi_numeric(s, chi=0.5, m=0.59)),
     ],
 )
-def test_kirchhoff_numeric_mobility_uses_regularized_models(
+def test_manuscript_kirchhoff_rejects_regularized_gas_models(
     gas_mobility: str,
     kwargs: dict[str, float],
     expected,
 ) -> None:
-    transform = KirchhoffTransform(
-        a=0.5,
-        b=0.5,
-        m=0.59,
-        R=0.0089,
-        p_gw=0.0033,
-        nu=1.0,
-        saturation_floor=1.0e-8,
-        gas_mobility=gas_mobility,
-        **kwargs,
-    )
-    saturation = np.linspace(0.0, 1.0, 31)
-    np.testing.assert_allclose(transform.lambda_g_numeric(saturation), expected(saturation))
+    del expected
+    with pytest.raises(ValueError, match="gas_mobility"):
+        KirchhoffTransform(
+            a=0.5,
+            b=0.5,
+            m=0.59,
+            R=0.0089,
+            p_gw=0.0033,
+            nu=1.0,
+            saturation_floor=1.0e-8,
+            gas_mobility=gas_mobility,
+            **kwargs,
+        )
 
 
 def test_alpha_endpoint_theory_matches_raw_special_case() -> None:

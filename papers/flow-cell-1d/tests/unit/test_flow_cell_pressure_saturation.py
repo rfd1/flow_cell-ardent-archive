@@ -64,8 +64,29 @@ def test_constructor_validates_lambda_g_b() -> None:
 def test_constructor_normalizes_corey_alias_to_rational() -> None:
     params = Parameters()
     params.scale()
-    solver = FlowCell(N=4, k=1, varphi=0.10, gas_mobility="corey", **params.make_kwargs())
+    solver = FlowCell(
+        N=4,
+        k=1,
+        varphi=0.10,
+        formulation="pressure-saturation",
+        gas_mobility="corey",
+        **params.make_kwargs(),
+    )
     assert solver.gas_mobility == "rational"
+
+
+def test_kirchhoff_constructor_rejects_non_manuscript_gas_mobility() -> None:
+    params = Parameters()
+    params.scale()
+    with pytest.raises(ValueError, match="manuscript Kirchhoff transform"):
+        FlowCell(
+            N=4,
+            k=1,
+            varphi=0.10,
+            formulation="kirchhoff",
+            gas_mobility="corey",
+            **params.make_kwargs(),
+        )
 
 
 def test_constructor_validates_cgw_gradient_model() -> None:
@@ -200,11 +221,9 @@ def test_neglected_cgw_water_source_has_expected_sign() -> None:
 @pytest.mark.parametrize(
     "formulation,gas_mobility,cgw_gradient_model",
     [
-        ("kirchhoff", "corey", "full"),
-        ("kirchhoff", "vgm", "full"),
+        ("kirchhoff", "capped-raw-vgm", "full"),
         ("pressure-saturation", "corey", "full"),
         ("pressure-saturation", "vgm", "full"),
-        ("kirchhoff", "vgm", "neglected"),
         ("pressure-saturation", "vgm", "neglected"),
     ],
 )

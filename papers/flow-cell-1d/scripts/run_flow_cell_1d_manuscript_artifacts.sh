@@ -132,6 +132,7 @@ for degree, window in windows.items():
         sigma_min_diagnostics=True,
         sigma_run_label=sigma_label,
         formulation="kirchhoff",
+        kirchhoff_inverse_surrogate="c2-spline",
         gas_mobility=gas_mobility,
         lambda_g_b=lambda_g_b,
         raw_vgm_b=raw_vgm_b,

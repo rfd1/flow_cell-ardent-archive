@@ -22,6 +22,13 @@ from flowcell_1d.legacy_1d_artifacts import (
 )
 
 
+MANUSCRIPT_GAS_NAME_KWARGS = {
+    "gas_mobility": "capped-raw-vgm",
+    "raw_vgm_b": -0.18,
+    "raw_vgm_cap_s_c": 0.15,
+}
+
+
 def _load_module(module_name: str, relative_path: str):
     path = Path(__file__).resolve().parents[2] / relative_path
     spec = importlib.util.spec_from_file_location(module_name, path)
@@ -97,6 +104,7 @@ def test_build_manuscript_plots_writes_figures_and_diagnostics(monkeypatch, tmp_
         N=8,
         refinement_min=3,
         refinement_max=10,
+        **MANUSCRIPT_GAS_NAME_KWARGS,
     )
     _write_dataframe(csv_path, _build_plot_dataframe())
 
@@ -122,6 +130,7 @@ def test_build_manuscript_plots_writes_figures_and_diagnostics(monkeypatch, tmp_
         N=8,
         refinement_min=3,
         refinement_max=10,
+        **MANUSCRIPT_GAS_NAME_KWARGS,
     )).exists()
     assert (figure_dir / convergence_bottom_velocity_name(
         varphi=0.10,
@@ -129,6 +138,7 @@ def test_build_manuscript_plots_writes_figures_and_diagnostics(monkeypatch, tmp_
         N=8,
         refinement_min=3,
         refinement_max=10,
+        **MANUSCRIPT_GAS_NAME_KWARGS,
     )).exists()
     diagnostics_path = simulation_dir / convergence_fit_diagnostics_name(
         varphi=0.10,
@@ -136,6 +146,7 @@ def test_build_manuscript_plots_writes_figures_and_diagnostics(monkeypatch, tmp_
         N=8,
         refinement_min=3,
         refinement_max=10,
+        **MANUSCRIPT_GAS_NAME_KWARGS,
     )
     diagnostics = pd.read_csv(diagnostics_path)
     assert set(diagnostics["field"]) == {"P", "Pi", "Vp", "Vpi", "Ug", "Ul", "dUg", "dUl", "E_Ugbot"}
@@ -225,6 +236,7 @@ def test_build_manuscript_plots_rejects_incomplete_ladder(monkeypatch, tmp_path)
         N=8,
         refinement_min=3,
         refinement_max=10,
+        **MANUSCRIPT_GAS_NAME_KWARGS,
     )
     _write_dataframe(csv_path, df)
 
@@ -270,6 +282,7 @@ def test_build_manuscript_plots_marks_precision_limited_series(monkeypatch, tmp_
         N=8,
         refinement_min=3,
         refinement_max=10,
+        **MANUSCRIPT_GAS_NAME_KWARGS,
     )
     _write_dataframe(csv_path, _build_plot_dataframe(plateau_field="P"))
 
@@ -281,6 +294,7 @@ def test_build_manuscript_plots_marks_precision_limited_series(monkeypatch, tmp_
         N=8,
         refinement_min=3,
         refinement_max=10,
+        **MANUSCRIPT_GAS_NAME_KWARGS,
     )
     diagnostics = pd.read_csv(diagnostics_path)
     p_row = diagnostics.loc[diagnostics["field"] == "P"].iloc[0]
@@ -308,6 +322,7 @@ def test_build_manuscript_plots_trims_terminal_precision_floor(monkeypatch, tmp_
         N=8,
         refinement_min=3,
         refinement_max=10,
+        **MANUSCRIPT_GAS_NAME_KWARGS,
     )
     _write_dataframe(csv_path, _build_plot_dataframe(floor_field="P"))
 
@@ -319,6 +334,7 @@ def test_build_manuscript_plots_trims_terminal_precision_floor(monkeypatch, tmp_
         N=8,
         refinement_min=3,
         refinement_max=10,
+        **MANUSCRIPT_GAS_NAME_KWARGS,
     )
     diagnostics = pd.read_csv(diagnostics_path)
     p_row = diagnostics.loc[diagnostics["field"] == "P"].iloc[0]
@@ -346,6 +362,7 @@ def test_build_manuscript_plots_reports_unstable_local_rates(monkeypatch, tmp_pa
         N=8,
         refinement_min=3,
         refinement_max=10,
+        **MANUSCRIPT_GAS_NAME_KWARGS,
     )
     _write_dataframe(csv_path, _build_plot_dataframe(unstable_field="P"))
 
@@ -357,6 +374,7 @@ def test_build_manuscript_plots_reports_unstable_local_rates(monkeypatch, tmp_pa
         N=8,
         refinement_min=3,
         refinement_max=10,
+        **MANUSCRIPT_GAS_NAME_KWARGS,
     )
     diagnostics = pd.read_csv(diagnostics_path)
     p_row = diagnostics.loc[diagnostics["field"] == "P"].iloc[0]
@@ -383,6 +401,7 @@ def test_build_manuscript_plots_omits_r_squared_annotations_for_high_degrees(
         N=8,
         refinement_min=3,
         refinement_max=10,
+        **MANUSCRIPT_GAS_NAME_KWARGS,
     )
     _write_dataframe(csv_path, _build_plot_dataframe())
 

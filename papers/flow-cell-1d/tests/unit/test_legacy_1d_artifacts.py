@@ -61,7 +61,7 @@ def test_fixed_reference_convergence_names_are_suffixed() -> None:
     ) == "output-flowcell-phi=0.10-k=3-unstructured-mode=fixed-reference-fit-diagnostics.csv"
 
 
-def test_c2_kirchhoff_inverse_artifact_names_are_suffixed() -> None:
+def test_default_c2_kirchhoff_inverse_artifact_names_are_unsuffixed() -> None:
     assert convergence_csv_name(
         varphi=0.10,
         k=1,
@@ -73,7 +73,7 @@ def test_c2_kirchhoff_inverse_artifact_names_are_suffixed() -> None:
         lambda_g_b=0.25,
     ) == (
         "output-flowcell-phi=0.10-k=1-unstructured-rmax=6-"
-        "psi=c2-spline-lambda-g-b=0.25.csv"
+        "lambda-g-b=0.25.csv"
     )
 
 

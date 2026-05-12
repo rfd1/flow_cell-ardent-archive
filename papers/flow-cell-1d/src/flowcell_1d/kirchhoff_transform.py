@@ -1,4 +1,4 @@
-"""Kirchhoff transform helpers for the active 1D flow-cell workflow."""
+"""Manuscript-facing Kirchhoff transform helpers for the active 1D workflow."""
 
 from __future__ import annotations
 
@@ -8,41 +8,30 @@ import numpy as np
 from scipy.interpolate import CubicSpline
 import ufl
 
-from flowcell_1d.van_genuchten_m import (
-    VGM_Expressions,
-    VGM_TAIL_Q,
-    VGM_TAIL_SC_G,
-    lm_l_below_cut,
-    lm_g_vgm_tail,
-    p_c_prime_below_cut,
-)
-from flowcell_1d.legacy_1d_artifacts import normalize_gas_mobility
-from flowcell_1d.vgm_gas_tail import VGMGasTailSpec, vgm_gas_tail_numeric
-from flowcell_1d.vgm_gas_regularization import (
-    DEFAULT_ALPHA,
-    DEFAULT_CHI,
-    vgm_alpha_numeric,
-    vgm_chi_numeric,
-)
 from flowcell_1d.constitutive_variants import (
-    CAPILLARY_MODELS,
     DEFAULT_CAPILLARY_BC_BETA,
     DEFAULT_GAS_POWER,
-    DEFAULT_RAW_VGM_B,
-    DEFAULT_RAW_VGM_CAP_S_C,
     DEFAULT_LIQUID_MOBILITY,
     DEFAULT_LIQUID_POWER,
-    LIQUID_MOBILITY_MODELS,
     capped_raw_vgm_gas_mobility_numeric,
-    finite_slope_diffusion_numeric,
     normalize_capillary_model,
     normalize_liquid_mobility,
-    power_law_gas_mobility_numeric,
-    power_law_liquid_mobility_numeric,
-    power_law_vgm_diffusion_numeric,
-    raw_vgm_gas_mobility_numeric,
-    vgm_m_gas_numeric,
 )
+from flowcell_1d.legacy_1d_artifacts import normalize_gas_mobility
+from flowcell_1d.van_genuchten_m import (
+    VGM_Expressions,
+    lm_l_below_cut,
+    p_c_prime_below_cut,
+)
+from flowcell_1d.vgm_gas_regularization import DEFAULT_ALPHA, DEFAULT_CHI
+from flowcell_1d.vgm_gas_tail import VGMGasTailSpec
+
+
+MANUSCRIPT_GAS_MOBILITY = "capped-raw-vgm"
+MANUSCRIPT_RAW_VGM_B = -0.18
+MANUSCRIPT_RAW_VGM_CAP_S_C = 0.15
+MANUSCRIPT_CGW_GRADIENT_MODEL = "full"
+MANUSCRIPT_INVERSE_SURROGATE = "c2-spline"
 
 
 def _cumulative_trapezoid(values: np.ndarray, points: np.ndarray) -> np.ndarray:
@@ -57,7 +46,7 @@ def _as_ufl_scalar(value: float):
 
 @dataclass(frozen=True)
 class KirchhoffInverseTable:
-    """Precomputed inverse-table data for the active 1D transform."""
+    """Precomputed table and spline data for the manuscript inverse map."""
 
     saturation_grid: np.ndarray
     phi_grid: np.ndarray
@@ -69,7 +58,7 @@ class KirchhoffInverseTable:
 
 @dataclass(frozen=True)
 class KirchhoffSplineCertificate:
-    """Monotonicity and smoothness certificate for the inverse surrogate."""
+    """Intervalwise admissibility certificate for the inverse spline."""
 
     min_derivative: float
     min_saturation: float
@@ -81,7 +70,7 @@ class KirchhoffSplineCertificate:
 
 @dataclass(frozen=True)
 class KirchhoffEndpointCertificate:
-    """Low-saturation endpoint certificate for the exact Kirchhoff map."""
+    """Low-saturation endpoint certificate for the exact manuscript map."""
 
     finite_endpoint_required: bool
     finite_endpoint: bool
@@ -92,9 +81,16 @@ class KirchhoffEndpointCertificate:
 
 
 class KirchhoffTransform:
-    """Build and certify a monotone C2 UFL surrogate for ``Psi``."""
+    """Build and certify the manuscript ``C^2`` inverse Kirchhoff surrogate.
 
-    INVERSE_SURROGATES = ("legacy-linear", "c2-spline")
+    The manuscript implementation has a single supported branch: the
+    full-gradient Kirchhoff map with capped raw VGM gas mobility and a
+    logarithmic-coordinate cubic spline for the inverse.  Historical
+    experimental branches are rejected at construction so the solver-facing
+    object remains small and auditable.
+    """
+
+    INVERSE_SURROGATES = (MANUSCRIPT_INVERSE_SURROGATE,)
 
     def __init__(
         self,
@@ -107,13 +103,13 @@ class KirchhoffTransform:
         p_gw: float,
         nu: float,
         saturation_floor: float,
-        gas_mobility: str = "rational",
+        gas_mobility: str = MANUSCRIPT_GAS_MOBILITY,
         liquid_mobility: str = DEFAULT_LIQUID_MOBILITY,
         liquid_power: float = DEFAULT_LIQUID_POWER,
         gas_power: float = DEFAULT_GAS_POWER,
-        raw_vgm_b: float = DEFAULT_RAW_VGM_B,
-        raw_vgm_cap_s_c: float = DEFAULT_RAW_VGM_CAP_S_C,
-        cgw_gradient_model: str = "full",
+        raw_vgm_b: float = MANUSCRIPT_RAW_VGM_B,
+        raw_vgm_cap_s_c: float = MANUSCRIPT_RAW_VGM_CAP_S_C,
+        cgw_gradient_model: str = MANUSCRIPT_CGW_GRADIENT_MODEL,
         corey_b: float = -0.1,
         gas_tail_spec: VGMGasTailSpec | None = None,
         gas_alpha: float = DEFAULT_ALPHA,
@@ -128,81 +124,72 @@ class KirchhoffTransform:
         log_coordinate_low_fraction: float = 0.75,
         spline_certificate_tolerance: float = 1.0e-10,
         require_finite_endpoint: bool | None = None,
-        inverse_surrogate: str = "c2-spline",
+        inverse_surrogate: str = MANUSCRIPT_INVERSE_SURROGATE,
     ) -> None:
+        del z_cluster_power, gas_alpha, gas_chi, capillary_bc_beta
+
         if table_size < 257:
             raise ValueError("table_size must be at least 257")
-        if inverse_surrogate not in self.INVERSE_SURROGATES:
+        if inverse_surrogate != MANUSCRIPT_INVERSE_SURROGATE:
             raise ValueError(
-                f"inverse_surrogate must be one of {self.INVERSE_SURROGATES}, "
+                "the manuscript Kirchhoff transform only supports "
+                f"inverse_surrogate={MANUSCRIPT_INVERSE_SURROGATE!r}; "
                 f"got {inverse_surrogate!r}"
             )
         if ufl_knot_count is None:
-            ufl_knot_count = 97 if inverse_surrogate == "legacy-linear" else 65
-        if z_cluster_power is None:
-            z_cluster_power = 4 if inverse_surrogate == "legacy-linear" else 8
+            ufl_knot_count = 65
         if ufl_knot_count < 5:
             raise ValueError("ufl_knot_count must be at least 5")
         if not 0.0 < saturation_floor < 1.0:
             raise ValueError("saturation_floor must lie in (0, 1)")
+        if not np.isfinite(float(R)) or float(R) <= 0.0:
+            raise ValueError("R must be positive")
+        if not np.isfinite(float(p_gw)) or float(p_gw) <= 0.0:
+            raise ValueError("P_gw must be positive")
+        if not np.isfinite(float(nu)) or float(nu) <= 0.0:
+            raise ValueError("nu must be positive")
+        if not np.isfinite(float(m)) or float(m) <= 0.0:
+            raise ValueError("m must be positive")
+        if not np.isfinite(float(raw_vgm_b)):
+            raise ValueError("raw_vgm_b must be finite")
+        if not 0.0 < float(raw_vgm_cap_s_c) < 1.0:
+            raise ValueError("raw_vgm_cap_s_c must lie in (0, 1)")
+
         gas_mobility = normalize_gas_mobility(gas_mobility)
-        if gas_mobility not in (
-            "rational",
-            "capped-raw-vgm",
-            "raw-vgm",
-            "vgm",
-            "vgm-tail",
-            "vgm-endpoint-tail",
-            "vgm-alpha",
-            "vgm-chi",
-            "vgm-m",
-            "vgm-m-linear",
-            "power-law",
-        ):
+        if gas_mobility != MANUSCRIPT_GAS_MOBILITY:
             raise ValueError(
-                "gas_mobility must be 'rational', 'corey' (alias), "
-                "'capped-raw-vgm', 'raw-vgm', 'vgm', 'vgm-tail', "
-                "'vgm-endpoint-tail', 'vgm-alpha', 'vgm-chi', 'vgm-m', "
-                "'vgm-m-linear', or 'power-law', "
-                f"got {gas_mobility!r}"
+                "the manuscript Kirchhoff transform only supports "
+                f"gas_mobility={MANUSCRIPT_GAS_MOBILITY!r}; got {gas_mobility!r}"
             )
         liquid_mobility = normalize_liquid_mobility(liquid_mobility)
-        if liquid_mobility not in LIQUID_MOBILITY_MODELS:
+        if liquid_mobility != "vgm":
             raise ValueError(
-                f"liquid_mobility must be one of {LIQUID_MOBILITY_MODELS}, "
-                f"got {liquid_mobility!r}"
+                "the manuscript Kirchhoff transform only supports "
+                f"liquid_mobility='vgm'; got {liquid_mobility!r}"
             )
+        capillary_model = normalize_capillary_model(capillary_model)
+        if capillary_model != "vgm":
+            raise ValueError(
+                "the manuscript Kirchhoff transform only supports "
+                f"capillary_model='vgm'; got {capillary_model!r}"
+            )
+        if cgw_gradient_model != MANUSCRIPT_CGW_GRADIENT_MODEL:
+            raise ValueError(
+                "the manuscript Kirchhoff transform only supports "
+                f"cgw_gradient_model={MANUSCRIPT_CGW_GRADIENT_MODEL!r}; "
+                f"got {cgw_gradient_model!r}"
+            )
+        if gas_tail_spec is not None:
+            raise ValueError("gas_tail_spec is not used by the manuscript Kirchhoff transform")
         if not np.isfinite(float(liquid_power)) or float(liquid_power) <= 0.0:
             raise ValueError("liquid_power must be positive")
         if not np.isfinite(float(gas_power)) or float(gas_power) <= 0.0:
             raise ValueError("gas_power must be positive")
-        if gas_mobility == "vgm-endpoint-tail" and gas_tail_spec is None:
-            raise ValueError("gas_tail_spec is required when gas_mobility='vgm-endpoint-tail'")
-        if gas_mobility != "vgm-endpoint-tail" and gas_tail_spec is not None:
-            raise ValueError("gas_tail_spec is only used with gas_mobility='vgm-endpoint-tail'")
-        if cgw_gradient_model not in ("full", "neglected"):
-            raise ValueError(
-                "cgw_gradient_model must be 'full' or 'neglected', "
-                f"got {cgw_gradient_model!r}"
-            )
-        if corey_b <= -1.0:
-            raise ValueError(
-                "corey_b must be greater than -1 so rational gas mobility stays finite"
-            )
-        capillary_model = normalize_capillary_model(capillary_model)
-        if capillary_model not in CAPILLARY_MODELS:
-            raise ValueError(
-                f"capillary_model must be one of {CAPILLARY_MODELS}, got {capillary_model!r}"
-            )
-        if capillary_model == "shifted-brooks-corey" and capillary_bc_beta <= -1.0:
-            raise ValueError("capillary_bc_beta must be greater than -1")
+        if not np.isfinite(float(corey_b)):
+            raise ValueError("corey_b must be finite")
 
         self.vgm = VGM_Expressions(a=a, b=b, m=m, R=R)
         self.m_g = float(m if m_g is None else m_g)
-        if gas_mobility == "vgm-tail":
-            self.vgm_gas = VGM_Expressions(a=a, b=b, m=self.m_g, R=R, sc_g=VGM_TAIL_SC_G, q=VGM_TAIL_Q)
-        else:
-            self.vgm_gas = VGM_Expressions(a=a, b=b, m=self.m_g, R=R)
         self.a = float(a)
         self.b = float(b)
         self.m = float(m)
@@ -219,15 +206,9 @@ class KirchhoffTransform:
         self.gas_tail_spec = gas_tail_spec
         self.cgw_gradient_model = cgw_gradient_model
         self.corey_b = float(corey_b)
-        self.gas_alpha = float(gas_alpha)
-        self.gas_chi = float(gas_chi)
         self.capillary_model = capillary_model
-        self.capillary_bc_beta = float(capillary_bc_beta)
         self.table_size = int(table_size)
         self.ufl_knot_count = int(ufl_knot_count)
-        if self.cgw_gradient_model == "neglected":
-            self.ufl_knot_count = max(self.ufl_knot_count, 129)
-        self.z_cluster_power = int(z_cluster_power)
         self.inverse_surrogate = inverse_surrogate
         self.log_coordinate_epsilon = float(log_coordinate_epsilon)
         self.log_coordinate_split = float(log_coordinate_split)
@@ -236,24 +217,18 @@ class KirchhoffTransform:
         self.require_finite_endpoint = False if require_finite_endpoint is None else bool(
             require_finite_endpoint
         )
+
         self.endpoint_certificate = self._certify_endpoint(
             require_finite_endpoint=self.require_finite_endpoint,
         )
-
         self.table = self._build_inverse_table()
-        if self.inverse_surrogate == "c2-spline":
-            self.spline_certificate = self._certify_inverse_spline(
-                self.table.ufl_phi_knots,
-                self.table.ufl_coordinate_knots,
-                self.table.ufl_spline_coefficients,
-                saturation_floor=self.saturation_floor,
-                tolerance=self.spline_certificate_tolerance,
-            )
-        else:
-            self.spline_certificate = self._legacy_linear_certificate(
-                self.table.ufl_phi_knots,
-                self.table.ufl_s_knots,
-            )
+        self.spline_certificate = self._certify_inverse_spline(
+            self.table.ufl_phi_knots,
+            self.table.ufl_coordinate_knots,
+            self.table.ufl_spline_coefficients,
+            saturation_floor=self.saturation_floor,
+            tolerance=self.spline_certificate_tolerance,
+        )
         self.phi_floor = float(self.table.phi_grid[0])
         self.phi_top = 0.0
         self.phi_upper = float(self.phi_numeric(1.0 - self.saturation_floor))
@@ -263,44 +238,16 @@ class KirchhoffTransform:
         *,
         require_finite_endpoint: bool,
     ) -> KirchhoffEndpointCertificate:
-        if self.cgw_gradient_model != "full":
-            certificate = KirchhoffEndpointCertificate(
-                finite_endpoint_required=require_finite_endpoint,
-                finite_endpoint=False,
-                compact_surrogate_only=True,
-                low_saturation_exponent=float("nan"),
-                gas_mobility_at_zero=float("nan"),
-                message=(
-                    "finite endpoint not certified for the compact "
-                    f"{self.cgw_gradient_model!r} Kirchhoff surrogate"
-                ),
-            )
-            if require_finite_endpoint:
-                raise ValueError(
-                    "Kirchhoff endpoint finiteness is required, but "
-                    f"cgw_gradient_model={self.cgw_gradient_model!r} is a "
-                    "compact-surrogate branch."
-                )
-            return certificate
-
         try:
             gas_mobility_at_zero = float(
                 np.asarray(self.lambda_g_numeric(0.0), dtype=float).reshape(()).item()
             )
         except Exception:
             gas_mobility_at_zero = float("nan")
-        if self.m == 0.0:
-            low_saturation_exponent = float("nan")
-        elif self.capillary_model == "vgm":
-            if self.liquid_mobility == "power-law":
-                low_saturation_exponent = self.liquid_power - 1.0 / self.m
-            else:
-                low_saturation_exponent = self.a + 1.0 / self.m
-        elif self.liquid_mobility == "power-law":
-            low_saturation_exponent = self.liquid_power
-        else:
-            low_saturation_exponent = self.a + 2.0 / self.m
 
+        low_saturation_exponent = (
+            float("nan") if self.m == 0.0 else self.a + 1.0 / self.m
+        )
         failures: list[str] = []
         if not np.isfinite(self.p_gw) or self.p_gw <= 0.0:
             failures.append("P_gw must be positive")
@@ -317,18 +264,17 @@ class KirchhoffTransform:
             failures.append("low-saturation transform exponent must exceed -1")
 
         finite_endpoint = not failures
-        message = (
-            "finite full-gradient Kirchhoff endpoint certified"
-            if finite_endpoint
-            else "; ".join(failures)
-        )
         certificate = KirchhoffEndpointCertificate(
             finite_endpoint_required=require_finite_endpoint,
             finite_endpoint=finite_endpoint,
             compact_surrogate_only=False,
             low_saturation_exponent=float(low_saturation_exponent),
             gas_mobility_at_zero=float(gas_mobility_at_zero),
-            message=message,
+            message=(
+                "finite full-gradient Kirchhoff endpoint certified"
+                if finite_endpoint
+                else "; ".join(failures)
+            ),
         )
         if require_finite_endpoint and not finite_endpoint:
             raise ValueError(
@@ -339,11 +285,6 @@ class KirchhoffTransform:
 
     def lambda_l_numeric(self, saturation: np.ndarray | float) -> np.ndarray:
         values = np.asarray(saturation, dtype=float)
-        if self.liquid_mobility == "power-law":
-            return np.asarray(
-                power_law_liquid_mobility_numeric(values, power=self.liquid_power),
-                dtype=float,
-            )
         output = np.empty_like(values)
         mask = values <= self.vgm.sc
         safe = np.maximum(values[mask], self.saturation_floor)
@@ -353,100 +294,35 @@ class KirchhoffTransform:
 
     def diffusion_numeric(self, saturation: np.ndarray | float) -> np.ndarray:
         values = np.asarray(saturation, dtype=float)
-        if self.liquid_mobility == "power-law":
-            output = power_law_vgm_diffusion_numeric(
-                values,
-                liquid_power=self.liquid_power,
-                R=self.R,
-                m=self.m,
-                sc=self.vgm.sc,
-            )
-        else:
-            output = np.empty_like(values)
-            mask = values <= self.vgm.sc
-            safe = np.maximum(values[mask], self.saturation_floor)
-            output[mask] = -lm_l_below_cut(safe, self.a, self.m) * p_c_prime_below_cut(
-                safe,
-                self.R,
-                self.m,
-            )
-            output[~mask] = self.vgm.qs(values[~mask])
-        if self.capillary_model != "vgm":
-            lambda_l = self.lambda_l_numeric(values)
-            output = finite_slope_diffusion_numeric(
-                values,
-                lambda_l,
-                R=self.R,
-                capillary_model=self.capillary_model,
-                beta=self.capillary_bc_beta,
-            )
+        output = np.empty_like(values)
+        mask = values <= self.vgm.sc
+        safe = np.maximum(values[mask], self.saturation_floor)
+        output[mask] = -lm_l_below_cut(safe, self.a, self.m) * p_c_prime_below_cut(
+            safe,
+            self.R,
+            self.m,
+        )
+        output[~mask] = self.vgm.qs(values[~mask])
         return output
 
     def lambda_g_numeric(self, saturation: np.ndarray | float) -> np.ndarray:
         values = np.asarray(saturation, dtype=float)
-        if self.gas_mobility == "vgm":
-            return np.asarray(self.vgm_gas.lm_g(values), dtype=float)
-        if self.gas_mobility == "vgm-tail":
-            return np.asarray(
-                lm_g_vgm_tail(values, self.b, self.m_g, sc_g=self.vgm_gas.sc_g, q=self.vgm_gas.q),
-                dtype=float,
-            )
-        if self.gas_mobility == "vgm-endpoint-tail":
-            return np.asarray(
-                vgm_gas_tail_numeric(values, self.gas_tail_spec, b=self.b, m=self.m_g),
-                dtype=float,
-            )
-        if self.gas_mobility == "vgm-alpha":
-            return np.asarray(
-                vgm_alpha_numeric(values, alpha=self.gas_alpha, m=self.m_g),
-                dtype=float,
-            )
-        if self.gas_mobility == "vgm-chi":
-            return np.asarray(
-                vgm_chi_numeric(values, chi=self.gas_chi, m=self.m_g),
-                dtype=float,
-            )
-        if self.gas_mobility == "vgm-m":
-            return np.asarray(
-                vgm_m_gas_numeric(values, m_g=self.m_g, b=self.b),
-                dtype=float,
-            )
-        if self.gas_mobility == "vgm-m-linear":
-            return np.asarray(
-                vgm_m_gas_numeric(values, m_g=self.m_g, b=self.b, linear_endpoint=True),
-                dtype=float,
-            )
-        if self.gas_mobility == "raw-vgm":
-            return np.asarray(
-                raw_vgm_gas_mobility_numeric(values, b=self.raw_vgm_b, m=self.m),
-                dtype=float,
-            )
-        if self.gas_mobility == "capped-raw-vgm":
-            return np.asarray(
-                capped_raw_vgm_gas_mobility_numeric(
-                    values,
-                    b=self.raw_vgm_b,
-                    m=self.m,
-                    s_c=self.raw_vgm_cap_s_c,
-                ),
-                dtype=float,
-            )
-        if self.gas_mobility == "power-law":
-            return np.asarray(
-                power_law_gas_mobility_numeric(values, power=self.gas_power),
-                dtype=float,
-            )
-        one_minus_s = 1.0 - values
-        b = self.corey_b
-        denom = 1.0 + b * one_minus_s
-        return (1.0 + b) * one_minus_s / denom
+        return np.asarray(
+            capped_raw_vgm_gas_mobility_numeric(
+                values,
+                b=self.raw_vgm_b,
+                m=self.m,
+                s_c=self.raw_vgm_cap_s_c,
+            ),
+            dtype=float,
+        )
 
     def water_mobility_numeric(self, saturation: np.ndarray | float) -> np.ndarray:
         saturation_values = np.asarray(saturation, dtype=float)
-        liquid_mobility = self.nu * self.lambda_l_numeric(saturation_values)
-        if self.cgw_gradient_model == "neglected":
-            return liquid_mobility
-        return self.p_gw * self.lambda_g_numeric(saturation_values) + liquid_mobility
+        return (
+            self.p_gw * self.lambda_g_numeric(saturation_values)
+            + self.nu * self.lambda_l_numeric(saturation_values)
+        )
 
     def transformed_diffusion_numeric(self, saturation: np.ndarray | float) -> np.ndarray:
         return self.nu * self.diffusion_numeric(saturation)
@@ -465,15 +341,10 @@ class KirchhoffTransform:
     def psi_numeric(self, transformed_gap: np.ndarray | float) -> np.ndarray:
         values = np.asarray(transformed_gap, dtype=float)
         clipped = np.clip(values, self.phi_floor, self.phi_top)
-        if self.inverse_surrogate == "legacy-linear":
-            return np.interp(clipped, self.table.phi_grid, self.table.saturation_grid)
         coordinate = self._coordinate_numeric(clipped)
         return self._evaluate_spline(coordinate, derivative=0)
 
     def psi_prime_numeric(self, transformed_gap: np.ndarray | float) -> np.ndarray:
-        if self.inverse_surrogate == "legacy-linear":
-            saturation = self.psi_numeric(transformed_gap)
-            return self.water_mobility_numeric(saturation) / self.transformed_diffusion_numeric(saturation)
         values = np.asarray(transformed_gap, dtype=float)
         clipped = np.clip(values, self.phi_floor, self.phi_top)
         coordinate = self._coordinate_numeric(clipped)
@@ -492,31 +363,6 @@ class KirchhoffTransform:
     def psi_ufl(self, transformed_gap):
         z = transformed_gap
         phi_knots = self.table.ufl_phi_knots
-        if self.inverse_surrogate == "legacy-linear":
-            s_knots = self.table.ufl_s_knots
-            expr = _as_ufl_scalar(float(s_knots[-1]))
-            for idx in range(len(phi_knots) - 2, -1, -1):
-                z0 = float(phi_knots[idx])
-                z1 = float(phi_knots[idx + 1])
-                s0 = float(s_knots[idx])
-                s1 = float(s_knots[idx + 1])
-                slope = (s1 - s0) / (z1 - z0)
-                segment = _as_ufl_scalar(s0) + _as_ufl_scalar(slope) * (
-                    z - _as_ufl_scalar(z0)
-                )
-                expr = ufl.conditional(ufl.le(z, _as_ufl_scalar(z1)), segment, expr)
-            expr = ufl.conditional(
-                ufl.le(z, _as_ufl_scalar(float(phi_knots[0]))),
-                _as_ufl_scalar(float(s_knots[0])),
-                expr,
-            )
-            expr = ufl.conditional(
-                ufl.ge(z, _as_ufl_scalar(float(phi_knots[-1]))),
-                _as_ufl_scalar(float(s_knots[-1])),
-                expr,
-            )
-            return expr
-
         coordinate_knots = self.table.ufl_coordinate_knots
         coefficients = self.table.ufl_spline_coefficients
         coordinate = self._coordinate_ufl(z)
@@ -548,11 +394,9 @@ class KirchhoffTransform:
         return expr
 
     def _uses_log_coordinate(self) -> bool:
-        return self.inverse_surrogate == "c2-spline" and self.cgw_gradient_model == "full"
+        return True
 
     def _coordinate_numeric(self, values: np.ndarray) -> np.ndarray:
-        if not self._uses_log_coordinate():
-            return values
         phi_floor = float(self.table.phi_grid[0])
         phi_top = float(self.table.phi_grid[-1])
         span = phi_top - phi_floor
@@ -563,10 +407,6 @@ class KirchhoffTransform:
         self,
         values: np.ndarray,
     ) -> tuple[np.ndarray, np.ndarray]:
-        if not self._uses_log_coordinate():
-            first = np.ones_like(values, dtype=float)
-            second = np.zeros_like(values, dtype=float)
-            return first, second
         phi_floor = float(self.table.phi_grid[0])
         phi_top = float(self.table.phi_grid[-1])
         span = phi_top - phi_floor
@@ -576,8 +416,6 @@ class KirchhoffTransform:
         return first, second
 
     def _coordinate_ufl(self, z):
-        if not self._uses_log_coordinate():
-            return z
         phi_floor = _as_ufl_scalar(float(self.table.phi_grid[0]))
         phi_top = _as_ufl_scalar(float(self.table.phi_grid[-1]))
         span = phi_top - phi_floor
@@ -629,55 +467,28 @@ class KirchhoffTransform:
             raise ValueError("Kirchhoff inverse table saturation values must be finite")
         if np.any(np.diff(unique_phi) <= 0.0):
             raise ValueError("Kirchhoff inverse table phi values must be strictly increasing")
+        if self.log_coordinate_epsilon <= 0.0:
+            raise ValueError("log_coordinate_epsilon must be positive")
+        if not 0.0 < self.log_coordinate_split < 1.0:
+            raise ValueError("log_coordinate_split must lie in (0, 1)")
+        if not 0.0 < self.log_coordinate_low_fraction < 1.0:
+            raise ValueError("log_coordinate_low_fraction must lie in (0, 1)")
 
-        if self.inverse_surrogate == "legacy-linear" and self.cgw_gradient_model == "neglected":
-            t = np.linspace(0.0, 1.0, self.ufl_knot_count)
-            chebyshev_s = 0.5 - 0.5 * np.cos(np.pi * t)
-            s_knots = self.saturation_floor + (1.0 - self.saturation_floor) * chebyshev_s
-            phi_knots = np.interp(s_knots, unique_s, unique_phi)
-            coordinate_knots = phi_knots
-        elif self._uses_log_coordinate():
-            if self.log_coordinate_epsilon <= 0.0:
-                raise ValueError("log_coordinate_epsilon must be positive")
-            if not 0.0 < self.log_coordinate_split < 1.0:
-                raise ValueError("log_coordinate_split must lie in (0, 1)")
-            if not 0.0 < self.log_coordinate_low_fraction < 1.0:
-                raise ValueError("log_coordinate_low_fraction must lie in (0, 1)")
-            low_count = int(round(
-                self.ufl_knot_count * self.log_coordinate_low_fraction
-            ))
-            low_count = min(max(low_count, 3), self.ufl_knot_count - 3)
-            lower = np.log(self.log_coordinate_epsilon)
-            split = np.log(self.log_coordinate_split + self.log_coordinate_epsilon)
-            upper = np.log(1.0 + self.log_coordinate_epsilon)
-            coordinate_knots = np.concatenate(
-                (
-                    np.linspace(lower, split, low_count, endpoint=False),
-                    np.linspace(split, upper, self.ufl_knot_count - low_count),
-                )
+        low_count = int(round(self.ufl_knot_count * self.log_coordinate_low_fraction))
+        low_count = min(max(low_count, 3), self.ufl_knot_count - 3)
+        lower = np.log(self.log_coordinate_epsilon)
+        split = np.log(self.log_coordinate_split + self.log_coordinate_epsilon)
+        upper = np.log(1.0 + self.log_coordinate_epsilon)
+        coordinate_knots = np.concatenate(
+            (
+                np.linspace(lower, split, low_count, endpoint=False),
+                np.linspace(split, upper, self.ufl_knot_count - low_count),
             )
-            clustered = np.exp(coordinate_knots) - self.log_coordinate_epsilon
-        else:
-            t = np.linspace(0.0, 1.0, self.ufl_knot_count)
-            clustered = 1.0 - (1.0 - t) ** self.z_cluster_power
-            coordinate_knots = (
-                unique_phi[0] + (unique_phi[-1] - unique_phi[0]) * clustered
-            )
+        )
+        normalized = np.clip(np.exp(coordinate_knots) - self.log_coordinate_epsilon, 0.0, 1.0)
+        phi_knots = unique_phi[0] + (unique_phi[-1] - unique_phi[0]) * normalized
+        s_knots = np.interp(phi_knots, unique_phi, unique_s)
 
-        if self.inverse_surrogate == "legacy-linear" and self.cgw_gradient_model == "neglected":
-            pass
-        elif self._uses_log_coordinate():
-            clustered = np.clip(clustered, 0.0, 1.0)
-            phi_knots = unique_phi[0] + (unique_phi[-1] - unique_phi[0]) * clustered
-            s_knots = np.interp(phi_knots, unique_phi, unique_s)
-        else:
-            phi_knots = coordinate_knots
-            s_knots = np.interp(phi_knots, unique_phi, unique_s)
-
-        order = np.argsort(coordinate_knots, kind="mergesort")
-        phi_knots = phi_knots[order]
-        coordinate_knots = coordinate_knots[order]
-        s_knots = s_knots[order]
         coordinate_knots, unique_index = np.unique(
             coordinate_knots,
             return_index=True,
@@ -693,22 +504,6 @@ class KirchhoffTransform:
         if not np.all(np.isfinite(s_knots)):
             raise ValueError("Kirchhoff inverse spline saturation knots must be finite")
         return phi_knots, coordinate_knots, s_knots
-
-    @staticmethod
-    def _legacy_linear_certificate(
-        phi_knots: np.ndarray,
-        s_knots: np.ndarray,
-    ) -> KirchhoffSplineCertificate:
-        slopes = np.diff(s_knots) / np.diff(phi_knots)
-        first_jumps = np.abs(np.diff(slopes)) if len(slopes) > 1 else np.array([0.0])
-        return KirchhoffSplineCertificate(
-            min_derivative=float(np.min(slopes)),
-            min_saturation=float(np.min(s_knots)),
-            max_saturation=float(np.max(s_knots)),
-            max_value_jump=0.0,
-            max_first_derivative_jump=float(np.max(first_jumps)),
-            max_second_derivative_jump=float("nan"),
-        )
 
     def _build_c2_inverse_spline(
         self,

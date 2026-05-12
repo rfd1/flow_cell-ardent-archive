@@ -45,7 +45,13 @@ from flowcell_1d.vgm_gas_regularization import (
     vgm_chi_numeric,
     vgm_chi_ufl,
 )
-from flowcell_1d.kirchhoff_transform import KirchhoffTransform
+from flowcell_1d.kirchhoff_transform import (
+    MANUSCRIPT_GAS_MOBILITY,
+    MANUSCRIPT_INVERSE_SURROGATE,
+    MANUSCRIPT_RAW_VGM_B,
+    MANUSCRIPT_RAW_VGM_CAP_S_C,
+    KirchhoffTransform,
+)
 from flowcell_1d.legacy_1d_artifacts import normalize_gas_mobility
 from flowcell_1d.linear_algebra import SigmaMinResult, compute_sigma_min
 from flowcell_1d.solver_diagnostics import IterationControls, OutletObservables
@@ -54,8 +60,6 @@ from flowcell_1d.constitutive_variants import (
     DEFAULT_CAPILLARY_BC_BETA,
     DEFAULT_GAS_POWER,
     DEFAULT_GAS_M,
-    DEFAULT_RAW_VGM_B,
-    DEFAULT_RAW_VGM_CAP_S_C,
     DEFAULT_LIQUID_MOBILITY,
     DEFAULT_LIQUID_POWER,
     LIQUID_MOBILITY_MODELS,
@@ -223,12 +227,12 @@ class FlowCell:
                  sigma_min_tol: float = DEFAULT_SIGMA_MIN_TOL,
                  sigma_min_max_it: int = DEFAULT_SIGMA_MIN_MAX_IT,
                  formulation: str = "kirchhoff",
-                 gas_mobility: str = "rational",
+                 gas_mobility: str = MANUSCRIPT_GAS_MOBILITY,
                  liquid_mobility: str = DEFAULT_LIQUID_MOBILITY,
                  liquid_power: float = DEFAULT_LIQUID_POWER,
                  gas_power: float = DEFAULT_GAS_POWER,
-                 raw_vgm_b: float = DEFAULT_RAW_VGM_B,
-                 raw_vgm_cap_s_c: float = DEFAULT_RAW_VGM_CAP_S_C,
+                 raw_vgm_b: float = MANUSCRIPT_RAW_VGM_B,
+                 raw_vgm_cap_s_c: float = MANUSCRIPT_RAW_VGM_CAP_S_C,
                  lambda_g_b: float = -0.1,
                  gas_tail_spec: VGMGasTailSpec | None = None,
                  gas_alpha: float = DEFAULT_ALPHA,
@@ -236,7 +240,7 @@ class FlowCell:
                  gas_m: float | None = None,
                  capillary_model: str = "vgm",
                  capillary_bc_beta: float = DEFAULT_CAPILLARY_BC_BETA,
-                 kirchhoff_inverse_surrogate: str = "c2-spline",
+                 kirchhoff_inverse_surrogate: str = MANUSCRIPT_INVERSE_SURROGATE,
                  cgw_gradient_model: str = "full",
                  mesh_output_dir=None):
 
@@ -460,30 +464,32 @@ class FlowCell:
         self.a = Constant(self.mesh, default_scalar_type(self.vgm.a))
         self.b = Constant(self.mesh, default_scalar_type(self.vgm.b))
 
-        self.kirchhoff = KirchhoffTransform(
-            a=float(self.vgm.a),
-            b=float(self.vgm.b),
-            m=float(self.vgm.m),
-            m_g=float(self.gas_m),
-            R=float(R),
-            p_gw=float(P_gw),
-            nu=float(v),
-            saturation_floor=self.saturation_floor,
-            gas_mobility=self.gas_mobility,
-            liquid_mobility=self.liquid_mobility,
-            liquid_power=self.liquid_power,
-            gas_power=self.gas_power,
-            raw_vgm_b=self.raw_vgm_b,
-            raw_vgm_cap_s_c=self.raw_vgm_cap_s_c,
-            cgw_gradient_model=self.cgw_gradient_model,
-            corey_b=float(self.lambda_g_b),
-            gas_tail_spec=self.gas_tail_spec,
-            gas_alpha=self.gas_alpha,
-            gas_chi=self.gas_chi,
-            capillary_model=self.capillary_model,
-            capillary_bc_beta=self.capillary_bc_beta,
-            inverse_surrogate=self.kirchhoff_inverse_surrogate,
-        )
+        self.kirchhoff = None
+        if self.formulation == "kirchhoff":
+            self.kirchhoff = KirchhoffTransform(
+                a=float(self.vgm.a),
+                b=float(self.vgm.b),
+                m=float(self.vgm.m),
+                m_g=float(self.gas_m),
+                R=float(R),
+                p_gw=float(P_gw),
+                nu=float(v),
+                saturation_floor=self.saturation_floor,
+                gas_mobility=self.gas_mobility,
+                liquid_mobility=self.liquid_mobility,
+                liquid_power=self.liquid_power,
+                gas_power=self.gas_power,
+                raw_vgm_b=self.raw_vgm_b,
+                raw_vgm_cap_s_c=self.raw_vgm_cap_s_c,
+                cgw_gradient_model=self.cgw_gradient_model,
+                corey_b=float(self.lambda_g_b),
+                gas_tail_spec=self.gas_tail_spec,
+                gas_alpha=self.gas_alpha,
+                gas_chi=self.gas_chi,
+                capillary_model=self.capillary_model,
+                capillary_bc_beta=self.capillary_bc_beta,
+                inverse_surrogate=self.kirchhoff_inverse_surrogate,
+            )
 
         self.V_P = functionspace(self.mesh, ("DG", k - 1))
         self.V_Vp = functionspace(self.mesh, ("DG", k))
@@ -918,11 +924,13 @@ class FlowCell:
     def _recover_saturation_numeric(self, P_values, Pi_values):
         if self.formulation == "pressure-saturation":
             return np.asarray(Pi_values, dtype=float)
+        assert self.kirchhoff is not None
         return self.kirchhoff.psi_numeric(np.asarray(Pi_values, dtype=float) - np.asarray(P_values, dtype=float))
 
     def _recover_trace_saturation_numeric(self, theta_values):
         if self.formulation == "pressure-saturation":
             return np.asarray(theta_values, dtype=float)
+        assert self.kirchhoff is not None
         return self.kirchhoff.psi_numeric(np.asarray(theta_values, dtype=float) - self.P_atm.value)
 
     def _active_trace_values(self, Theta):
@@ -935,11 +943,13 @@ class FlowCell:
     def _recover_saturation_ufl(self, P, Pi):
         if self.formulation == "pressure-saturation":
             return Pi
+        assert self.kirchhoff is not None
         return self.kirchhoff.psi_ufl(Pi - P)
 
     def _recover_trace_saturation_ufl(self, Theta):
         if self.formulation == "pressure-saturation":
             return Theta
+        assert self.kirchhoff is not None
         return self.kirchhoff.psi_ufl(Theta - self.P_atm)
 
     def get_lambda_w(self, saturation):
@@ -1358,7 +1368,9 @@ class FlowCell:
             # Match the dbc1bb4 seed: s = 0.99 - 0.3*y, plus matching flux/trace.
             Pi.interpolate(lambda x: 0.99 - 0.3*x[1])
             Theta.x.array[:] = 0.69
+            water_mobility = self._get_lambda_w_numeric
         else:
+            assert self.kirchhoff is not None
             Pi.interpolate(
                 lambda x: (
                     self.P_w
@@ -1367,6 +1379,7 @@ class FlowCell:
                 )
             )
             Theta.x.array[:] = self.P_atm.value + self.kirchhoff.phi_numeric(0.699)
+            water_mobility = self.kirchhoff.water_mobility_numeric
         # Preserve the historical seed used in the published 1D workflow.
         # The more aggressive flux-based initialization converges to the same
         # state here, but it substantially increases the number of outer
@@ -1376,7 +1389,7 @@ class FlowCell:
         Vpi.interpolate(lambda x: np.full_like(x[1], 0.1))
         Ul.interpolate(
             lambda x: self.K_yy.value
-            * self.kirchhoff.water_mobility_numeric(0.999 - 0.3*x[1])
+            * water_mobility(0.999 - 0.3*x[1])
             * 0.1
         )
         for field in u:

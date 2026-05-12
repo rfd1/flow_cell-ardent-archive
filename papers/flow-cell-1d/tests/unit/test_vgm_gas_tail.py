@@ -132,26 +132,19 @@ def test_tail_derivatives_match_finite_differences_in_transition() -> None:
     )
 
 
-def test_kirchhoff_numeric_gas_mobility_uses_same_tail_spec() -> None:
+def test_manuscript_kirchhoff_rejects_endpoint_tail_gas_mobility() -> None:
     spec = VGMGasTailSpec("linear-core-c2", s_c=0.97, eta=0.1, g0=0.3)
-    transform = KirchhoffTransform(
-        a=0.5,
-        b=0.5,
-        m=0.59,
-        R=0.0089,
-        p_gw=0.0033,
-        nu=1.0,
-        saturation_floor=1.0e-8,
-        gas_mobility="vgm-endpoint-tail",
-        gas_tail_spec=spec,
-        table_size=513,
-        ufl_knot_count=17,
-    )
-    saturation = np.linspace(0.0, 1.0, 101)
-
-    np.testing.assert_allclose(
-        transform.lambda_g_numeric(saturation),
-        vgm_gas_tail_numeric(saturation, spec),
-        rtol=0.0,
-        atol=0.0,
-    )
+    with pytest.raises(ValueError, match="gas_mobility"):
+        KirchhoffTransform(
+            a=0.5,
+            b=0.5,
+            m=0.59,
+            R=0.0089,
+            p_gw=0.0033,
+            nu=1.0,
+            saturation_floor=1.0e-8,
+            gas_mobility="vgm-endpoint-tail",
+            gas_tail_spec=spec,
+            table_size=513,
+            ufl_knot_count=17,
+        )

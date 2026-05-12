@@ -21,15 +21,17 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from flowcell_1d.paths import FIGURE_ARTIFACTS_DIR, SIMULATION_ARTIFACTS_DIR, ensure_dir
+from flowcell_1d.kirchhoff_transform import (
+    MANUSCRIPT_GAS_MOBILITY,
+    MANUSCRIPT_RAW_VGM_B,
+    MANUSCRIPT_RAW_VGM_CAP_S_C,
+)
 from flowcell_1d.legacy_1d_artifacts import (
     CONVERGENCE_CGW_GRADIENT_MODELS,
     CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
     CONVERGENCE_DEFAULT_ERROR_MODE,
     CONVERGENCE_DEFAULT_FORMULATION,
-    CONVERGENCE_DEFAULT_GAS_MOBILITY,
     CONVERGENCE_DEFAULT_LAMBDA_G_B,
-    CONVERGENCE_DEFAULT_RAW_VGM_B,
-    CONVERGENCE_DEFAULT_RAW_VGM_CAP_S_C,
     CONVERGENCE_ERROR_MODES,
     CONVERGENCE_FORMULATIONS,
     CONVERGENCE_GAS_MOBILITIES,
@@ -498,10 +500,10 @@ def build_manuscript_plots(
     *,
     allow_incomplete: bool = False,
     formulation: str = "kirchhoff",
-    gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    gas_mobility: str = MANUSCRIPT_GAS_MOBILITY,
     lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
-    raw_vgm_b: float = CONVERGENCE_DEFAULT_RAW_VGM_B,
-    raw_vgm_cap_s_c: float = CONVERGENCE_DEFAULT_RAW_VGM_CAP_S_C,
+    raw_vgm_b: float = MANUSCRIPT_RAW_VGM_B,
+    raw_vgm_cap_s_c: float = MANUSCRIPT_RAW_VGM_CAP_S_C,
     cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
 ) -> None:
     for k in ks:
@@ -680,15 +682,15 @@ def main() -> None:
     )
     parser.add_argument(
         "--gas-mobility",
-        default=CONVERGENCE_DEFAULT_GAS_MOBILITY,
+        default=MANUSCRIPT_GAS_MOBILITY,
         choices=CONVERGENCE_GAS_MOBILITIES,
     )
     parser.add_argument("--lambda-g-b", type=float, default=CONVERGENCE_DEFAULT_LAMBDA_G_B)
-    parser.add_argument("--raw-vgm-b", type=float, default=CONVERGENCE_DEFAULT_RAW_VGM_B)
+    parser.add_argument("--raw-vgm-b", type=float, default=MANUSCRIPT_RAW_VGM_B)
     parser.add_argument(
         "--raw-vgm-cap-s-c",
         type=float,
-        default=CONVERGENCE_DEFAULT_RAW_VGM_CAP_S_C,
+        default=MANUSCRIPT_RAW_VGM_CAP_S_C,
     )
     parser.add_argument(
         "--cgw-gradient-model",

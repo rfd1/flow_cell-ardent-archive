@@ -175,15 +175,17 @@ class Parameters:
         )/self.l_y
 
     def scale(self):
-        self.d_f = self.p_f/(R_SI_UNITS*self.T)
-        self.K_yy = self.p_f*self.h*self.k_yy/(
+        self.p_ref = self.p_atm
+        self.d_f = self.p_ref/(R_SI_UNITS*self.T)
+        self.K_yy = self.p_ref*self.h*self.k_yy/(
             R_SI_UNITS*self.T*self.mu_g*self.l_y*self.l_y*self.pi
         )
 
-        self.R = self.r/self.p_f
-        self.P_w = self.p_w/self.p_f
-        self.P_gw = self.p_gw/self.p_f
-        self.P_atm = self.p_atm/self.p_f
+        self.P_feed = self.p_f/self.p_ref
+        self.R = self.r/self.p_ref
+        self.P_w = self.p_w/self.p_ref
+        self.P_gw = self.p_gw/self.p_ref
+        self.P_atm = self.p_atm/self.p_ref
         self.v = (self.mu_g/self.d_f)/(self.mu_l/self.d_l)
         self.is_scaled = True
 
@@ -191,7 +193,7 @@ class Parameters:
         if not self.is_scaled:
             self.scale()
         return {key: getattr(self, key)
-                for key in ['P_gw', 'P_w',
+                for key in ['P_feed', 'P_gw', 'P_w',
                             'P_atm', 'K_yy', 'R', 'm',
                             'a', 'b', 'v', 'beta']}
 
@@ -199,7 +201,7 @@ class Parameters:
 class FlowCell:
     def __init__(self, N: int = 10, k: int = 1, v=None,
                  K_yy=None, P_w=0.28, P_atm=0.1, P_gw=0.01,
-                 R=0.0089, petsc_options=None, varphi=1./10.,
+                 P_feed=1.0, R=0.0089, petsc_options=None, varphi=1./10.,
                  structured=False, num_refinements=0, m=0.59, beta=None,
                  a=0.5, b=0.5,
                  boundary_stabilization_delta: float = DEFAULT_BOUNDARY_STABILIZATION_DELTA,
@@ -293,6 +295,7 @@ class FlowCell:
         #       but with other models it may not
         self.P_atm = Constant(self.mesh, default_scalar_type(P_atm))
         self.P_gw = Constant(self.mesh, default_scalar_type(P_gw))
+        self.P_feed = Constant(self.mesh, default_scalar_type(P_feed))
         self.R = Constant(self.mesh, default_scalar_type(R))
         self.v = Constant(self.mesh, default_scalar_type(v))
         self.beta = Constant(self.mesh, default_scalar_type(beta))
@@ -572,7 +575,7 @@ class FlowCell:
     def print_dimensionless_parameters(self):
         """Print dimensionless parameters for the flow cell"""
         print(f"K_yy = {self.K_yy.value}, beta = {self.beta.value}, v = {self.v.value}")
-        print(f"P_w = {self.P_w.value}, P_atm = {self.P_atm.value}, P_gw = {self.P_gw.value}")
+        print(f"P_w = {self.P_w.value}, P_atm = {self.P_atm.value}, P_gw = {self.P_gw.value}, P_feed = {self.P_feed.value}")
         print(f"R = {self.R.value}, m = {self.m.value}")
         print(f"sc = {self.sc.value}")
         print(f"varphi = {self.varphi}")
@@ -962,7 +965,7 @@ class FlowCell:
     def get_cgw_gradient_neglected_water_source(self, P):
         if self.cgw_gradient_model != "neglected":
             return self.zero
-        return self.P_gw * (self.one/(P - self.P_gw) - self.one)
+        return self.P_gw * (self.P_feed/(P - self.P_gw) - self.one)
 
     def _build_problem(self, petsc_options, petsc_options_prefix):
         F, u = self.express_in_variational_form()
@@ -1222,7 +1225,7 @@ class FlowCell:
         water_source = self.get_cgw_gradient_neglected_water_source(P)
         F = [
             ufl.dot(ufl.grad(Ug), self.n_y)*hat_p*self.dx
-            - P*(self.one/(P - self.P_gw) - self.one)*hat_p*self.dx_active,
+            - P*(self.P_feed/(P - self.P_gw) - self.one)*hat_p*self.dx_active,
 
             Ug*hat_vp*self.dx
             - P*lambda_g*self.K_yy*Vp*hat_vp*self.dx,
@@ -1282,7 +1285,7 @@ class FlowCell:
 
         F = [
             ufl.dot(ufl.grad(Ug), self.n_y)*vg*self.dx
-            - P*(self.one/(P - self.P_gw) - self.one)*vg*self.dx_active,
+            - P*(self.P_feed/(P - self.P_gw) - self.one)*vg*self.dx_active,
 
             Ug*tg*self.dx
             - P*lambda_g*self.K_yy*Vg*tg*self.dx,
@@ -1384,13 +1387,14 @@ class FlowCell:
         # The more aggressive flux-based initialization converges to the same
         # state here, but it substantially increases the number of outer
         # iterations on the legacy solve path.
-        Vp.interpolate(lambda x: np.full_like(x[1], 0.1))
+        gradient_seed = 0.1 * self.P_feed.value
+        Vp.interpolate(lambda x: np.full_like(x[1], gradient_seed))
         Ug.x.array[:] = 0.0
-        Vpi.interpolate(lambda x: np.full_like(x[1], 0.1))
+        Vpi.interpolate(lambda x: np.full_like(x[1], gradient_seed))
         Ul.interpolate(
             lambda x: self.K_yy.value
             * water_mobility(0.999 - 0.3*x[1])
-            * 0.1
+            * gradient_seed
         )
         for field in u:
             field.x.scatter_forward()
@@ -2017,7 +2021,7 @@ class FlowCell:
         # alpha6k = -self.P_gw/(P_k - self.P_gw)/(P_k - self.P_gw)
         P_gw = self.P_gw.value
         P_atm = self.P_atm.value
-        alpha6k_Linfty = P_gw/(P_atm - P_gw)/(P_atm - P_gw)
+        alpha6k_Linfty = P_gw*self.P_feed.value/(P_atm - P_gw)/(P_atm - P_gw)
         Vg_dg = Function(self.V_P)
         Vg_dg.interpolate(Vg_k)
         alpha4k_Linfty = self.K_yy.value * np.max(
@@ -2072,7 +2076,7 @@ class FlowCell:
         alpha_8k = self.v*self.K_yy*(
             ufl.diff(lm_l__bar, s_k)*Vg_k + ufl.diff(Dbar, s_k)*Vs_k
         )
-        alpha_6k = -self.P_gw/(P_k - self.P_gw)/(P_k - self.P_gw)
+        alpha_6k = -self.P_gw*self.P_feed/(P_k - self.P_gw)/(P_k - self.P_gw)
 
         result = assemble_scalar(form(
             alpha_6k*P*s*self.dx_active
@@ -2280,7 +2284,7 @@ class FlowCell:
     def get_mass_balance_error_mixed(self, Ul, Ug, Pg, *unused_legacy_args):
         del unused_legacy_args
         gas_exiting = assemble_scalar(form(Ug*self.dGt))
-        f_active = Pg*(self.one/(Pg - self.P_gw) - self.one)
+        f_active = Pg*(self.P_feed/(Pg - self.P_gw) - self.one)
         gas_entering = assemble_scalar(form(
             f_active*self.dx_active
         ))
@@ -2293,7 +2297,7 @@ class FlowCell:
         water_evaporating = 0.0
         if self.cgw_gradient_model == "neglected":
             water_evaporating = assemble_scalar(form(
-                self.P_gw*(self.one/(Pg - self.P_gw) - self.one)*self.dx_active
+                self.P_gw*(self.P_feed/(Pg - self.P_gw) - self.one)*self.dx_active
             ))
         self.El_mixed = (
             water_exiting + water_evaporating - water_entering

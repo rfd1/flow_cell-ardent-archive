@@ -19,6 +19,21 @@ if str(SRC_DIR) not in sys.path:
 from flowcell_1d.flow_cell import FlowCell, Parameters
 
 
+def test_parameters_use_outlet_pressure_reference() -> None:
+    params = Parameters()
+    params.scale()
+
+    assert params.p_ref == pytest.approx(params.p_atm)
+    assert params.P_feed == pytest.approx(10.52641535483958)
+    assert params.K_yy == pytest.approx(5.701603974682519)
+    assert params.P_w == pytest.approx(3.721832958525594)
+    assert params.P_atm == pytest.approx(1.0)
+    assert params.P_gw == pytest.approx(0.03458887914673194)
+    assert params.R == pytest.approx(0.0977053791380622)
+    assert params.v == pytest.approx(24.07614246994489)
+    assert params.make_kwargs()["P_feed"] == pytest.approx(params.P_feed)
+
+
 def _make_solver(
     *,
     formulation: str,
@@ -216,6 +231,29 @@ def test_neglected_cgw_water_source_has_expected_sign() -> None:
 
     assert full_source == pytest.approx(0.0)
     assert neglected_source > 0.0
+
+
+def test_neglected_cgw_water_source_uses_feed_pressure_factor() -> None:
+    import numpy as np
+
+    solver = _make_solver(
+        formulation="pressure-saturation",
+        gas_mobility="vgm",
+        cgw_gradient_model="neglected",
+    )
+
+    P = Function(solver.V_P)
+    P.interpolate(lambda x: np.full_like(x[1], 0.2))
+    scaled_source = assemble_scalar(form(
+        solver.get_cgw_gradient_neglected_water_source(P) * solver.dx_active
+    ))
+
+    solver.P_feed.value = 1.0
+    feed_scaled_source = assemble_scalar(form(
+        solver.get_cgw_gradient_neglected_water_source(P) * solver.dx_active
+    ))
+
+    assert scaled_source > 10.0 * feed_scaled_source
 
 
 @pytest.mark.parametrize(

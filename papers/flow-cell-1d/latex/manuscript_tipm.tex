@@ -391,19 +391,22 @@
     $\Gamma_\mathrm{out} = \left[0, \beta\right]\times \left\{1\right\}$.
     We scale the pressure and capillary pressure as
     \[
-        P = \frac{p_\mathrm{G}}{p_\mathrm{F}},
+        P = \frac{p_\mathrm{G}}{p_\mathrm{out}},
         \qquad
-        P_\mathrm{c} = \frac{p_\mathrm{c}}{p_\mathrm{F}},
+        P_\mathrm{c} = \frac{p_\mathrm{c}}{p_\mathrm{out}},
     \]
     and define the constants
-    $P_\text{G}^\text{w} = p_\text{G}^\text{w}/p_\mathrm{F}$, $P_\text{out} = p_\text{out}/p_\mathrm{F}$,
-    $P_\text{in} = p_\text{in}/p_\text{F}$, and $P_+ \coloneqq 1 + P_\text{G}^\text{w}$.
+    $P_\mathrm{F}=p_\mathrm{F}/p_\mathrm{out}$,
+    $P_\text{G}^\text{w} = p_\text{G}^\text{w}/p_\mathrm{out}$,
+    $P_\text{out} = 1$,
+    $P_\text{in} = p_\text{in}/p_\text{out}$, and
+    $P_+ \coloneqq P_\mathrm{F} + P_\text{G}^\text{w}$.
     We also define $\mat{K}$, the ratio of characteristic gas flow through the porous medium and characteristic flow through the membrane,
     and $\nu$, the ratio of viscosity and molar density of the gas divided by the liquid, as
     \[
-        \mat{K} = \left(\frac{p_\mathrm{F}}{RT\mu_\text{G}}\right)\frac{h}{\ell_\text{y}^2 \pi}\mat{k},
+        \mat{K} = \left(\frac{p_\mathrm{out}}{RT\mu_\text{G}}\right)\frac{h}{\ell_\text{y}^2 \pi}\mat{k},
         \qquad
-        \nu = \frac{\mu_\text{G}/\left(p_\mathrm{F}/\left(RT\right)\right)}{\mu_\text{L}/d_\text{L}}.
+        \nu = \frac{\mu_\text{G}/\left(p_\mathrm{out}/\left(RT\right)\right)}{\mu_\text{L}/d_\text{L}}.
     \]
     In a manner similar to prior global-pressure analyses~\citep{Arbogast1992,Amaziane2010,CaoPop2016},
     we utilize the Kirchhoff map
@@ -647,16 +650,16 @@
     Using $P\left(1\right)=P_\text{out}$, the corresponding dimensionless
     outlet flow rates, obtained by normalizing
     $\mathcal{V}_\text{G}$ and $\mathcal{V}_\text{L}$ by
-    $\pi p_\mathrm{F}\ell_x\ell_y$, can be expressed
+    $\pi p_\mathrm{out}\ell_x\ell_y$, can be expressed
     in terms of $N_y^\mathrm{N}$ and $N_y^\mathrm{W}$ as
     follows. With the one-dimensional orientation used here, positive
     $N_y^\alpha(1)$ denotes outflow through $Y=1$.
     \begin{equation}
         \label{eq:35}
-        \frac{\mathcal{V}_\text{G}}{\pi p_\mathrm{F}\ell_x\ell_y}
+        \frac{\mathcal{V}_\text{G}}{\pi p_\mathrm{out}\ell_x\ell_y}
         = \frac{P_\text{out}}{P_\text{out} - P_\text{G}^\text{w}}N_y^\mathrm{N}\left(1\right),
         \qquad
-        \frac{\mathcal{V}_\text{L}}{\pi p_\mathrm{F}\ell_x\ell_y}
+        \frac{\mathcal{V}_\text{L}}{\pi p_\mathrm{out}\ell_x\ell_y}
         = N_y^\mathrm{W}\left(1\right)
         - \frac{P_\text{G}^\text{w}}{P_\text{out} - P_\text{G}^\text{w}}N_y^\mathrm{N}\left(1\right).
     \end{equation}
@@ -975,139 +978,138 @@ imply convergence of the nonlinear Picard iteration.
 
 
     \section{Numerical Experiments}
-
     \label{sec:numerical}
-    Before using the reduced model for calibration, we check whether the
-    quantities that enter the outlet-flow objective behave consistently under
-    mesh refinement. The main text records the numerical setup and the
-    calibration-relevant conclusions; the full convergence ladders, outlet-flux
-    diagnostics, and assembled linearization checks are provided in the
-    Supplementary Information.
-    The computations were performed
-    using the parameters listed in Table~\ref{tbl:1}.
-    Here $K_{yy}$ is the one-dimensional coefficient denoted $K$ in
-    Section~\ref{sec:variational-form}.
-    These are baseline numerical-experiment values used for the mesh and
-    linearization diagnostics; the calibration in
-    Section~\ref{sec:parameter-identification} applies a fitted scale factor to
-    the pressure-specific baseline value of $K_{yy}$.
+    Before calibrating the reduced model to experiment,
+    we select relevant expressions for the relative mobilities
+    of each phase and the capillary pressure,
+    and perform a mesh-refinement analysis.
 
-    \begin{table}
-        \centering
-        \caption{Baseline parameter values used in the numerical experiments.}
-        \begin{tabular}{c|c}
-            Parameter & Value \\
-            \hline
-            $K_{yy}$ & 60.0175 \\
-            $P_\text{in}$ & 0.3536 \\
-            $P_\text{atm}$ & 0.0950 \\
-            $P_\text{G}^\text{w}$ & 0.0033 \\
-            $p_e/p_\mathrm{F}$ & 0.0093 \\
-            $m$ & 0.59 \\
-            $b_\text{G}$ & $-0.18$ \\
-            $s_\text{c}$ & 0.15 \\
-            $\varphi$ & 0.1 \\
-            $s_\text{L}^\star$ & 0.995 \\
-            \hline
-        \end{tabular}
-        \label{tbl:1}
-    \end{table}
-
-    In this work, we express $\lambda_\text{L}$ and $p_\text{c}$
-    via the van Genuchten{--}Mualem model~\citep{vanGenuchten1980,Mualem1976}:
+    For the relative mobility and capillary pressure expressions,
+    we utilize experiments from elsewhere~\citep{Gostick2006b}
+    on an E-TEK Cloth `A' material
+    (E-TEK Inc., Somerset, NJ)
+    which is similar to the porous spaer used in this work.
+    The van Genuchten{--}Mualem  (VGM) model~\citep{vanGenuchten1980,Mualem1976}
+    expresses the relative mobility of liquid, $\lambda_\mathrm{L}^\mathrm{VGM}$,
+    capillary pressure, $p_\mathrm{c}^\mathrm{VGM}$, and relative
+    mobility of the gas, $\lambda_\mathrm{G}^\mathrm{VGM}$,
     \begin{subequations}
         \label{eqs:72}
-    \begin{align}
-        \lambda_\text{L}\left(s\right) =& \sqrt{s}\left[
-            1 - \left(1 - s^{1/m}\right)^m
-        \right]^2, \label{eq:72a}\\
-        p_\text{c}\left(s\right) =& p_e\left(s^{-1/m} - 1\right)^{1-m}, \label{eq:72b}
-    \end{align}
+        \begin{align}
+            \lambda_\text{L}^\mathrm{VGM}\left(s\right) =& \sqrt{s}\left[
+                1 - \left(1 - s^{1/m}\right)^m
+            \right]^2, \label{eq:72a}\\
+            p_\text{c}^\mathrm{VGM}\left(s\right) =& p_e\left(s^{-1/m} - 1\right)^{1-m}, \label{eq:72b} \\
+            \lambda_\text{G}^\mathrm{VGM}\left(s\right)
+                =&
+                \left(1-s\right)^{b_\text{G}}
+                \left(1-s^{1/m}\right)^{2m}, \label{eq:72c}
+        \end{align}
     \end{subequations}
-    where $p_e>0$ is a constant parameter related to the air entry pressure
-    and $1/2 < m < 1$ is a constant parameter related to the pore-size distribution.
-    We use parameters $m=0.59$ and $p_e=0.099$~bar
-    determined by \citet{Gostick2006b}
-    for an E-TEK Cloth `A' material (E-TEK Inc., Somerset, NJ).
-    This material is similar to the porous spacer employed in this work.
-    For the relative mobility of the gas, the manuscript computations use a
-    $C^2$ dry-end capped VGM law.  The raw VGM-derived gas mobility is
-    \begin{equation}
-        \label{eq:73}
-        \lambda_\text{raw}\left(s\right)
-        =
-        \left(1-s\right)^{b_\text{G}}
-        \left(1-s^{1/m}\right)^{2m},
-        \qquad b_\text{G}=-0.18 .
-    \end{equation}
-    Since $b_\text{G}+2m=1$, this choice gives a finite nonzero wet-end
-    mobility slope as $s\to1^-$.  Negative nonwetting connectivity exponents
-    are used here as empirical shape parameters; the value $b_\text{G}=-0.18$
-    is selected because it improves the high-liquid-saturation endpoint order.
-    The raw curve slightly exceeds one near the dry endpoint, so we replace it
-    locally on $0\le s\le s_\text{c}$ with a monotone $C^2$ cap:
+    where $p_e > 0$ is a constant parameter related to the gas entry pressure
+    and $1/2 < m < 1$ is a constant parameter related to the pore-size
+    distribution. We use $p_e = 0.099$~bar and $m=0.59$
+    as reported by~\citep{Gostick2006b}. Since $b_\mathrm{G}$
+    is often regarded as an empirical parameter, we let $b_\mathrm{G}=1-2m$
+    so that $\left(\lambda_\mathrm{G}^\mathrm{VGM}\right)^\prime\left(s\right)$
+    is finite as $s \to 1^{-}$ and let
     \begin{equation}
         \lambda_\text{G}\left(s\right)
         =
         \begin{cases}
-        1 - A h\left(s/s_\text{c}\right),
+        1 - \left(1 - \lambda_\mathrm{G}^\mathrm{VGM}\left(s_\text{c}\right)\right) h\left(s/s_\text{c}\right),
             & 0 \le s \le s_\text{c},\\[3pt]
-        \lambda_\text{raw}\left(s\right),
+        \lambda_\text{G}^\mathrm{VGM}\left(s\right),
             & s_\text{c} \le s \le 1,
         \end{cases}
-        \qquad
-        A=1-\lambda_\text{raw}\left(s_\text{c}\right),
-        \qquad
-        s_\text{c}=0.15,
     \end{equation}
+    with $s_\text{c} = 0.15$,
     where
     \[
-        h(x)=c_3x^3+c_4x^4+c_5x^5 .
+        h(x)=c_3x^3+c_4x^4+c_5x^5.
     \]
-    The coefficients $c_3,c_4,c_5$ are determined by matching value, first
-    derivative, and second derivative to $\lambda_\text{raw}$ at $s=s_\text{c}$;
-    this gives a nonnegative monotone gas mobility on $0\le s\le1$, with
-    $\lambda_\text{G}(0)=1$ and $\lambda_\text{G}(1)=0$.
-    The VGM liquid mobility and capillary pressure are retained because they
-    encode the measured porous-medium saturation and capillary response for the
-    spacer material. The gas mobility is treated as an empirical VGM-derived
-    nonwetting closure: the exponent $b_\text{G}$ controls the wet-end order,
-    while the dry-end cap only repairs the raw-law normalization overshoot.
-    Supplementary Section S2 reports the admissibility, fit, staged convergence,
-    and production convergence checks used to select this capped VGM closure.
-    The liquid-mobility and capillary-diffusion continuations use the
-    high-saturation cutoff $s_\text{L}^\star=0.995$.
-    For the full-gradient Kirchhoff map used in the manuscript computations,
-    $P_\text{G}^\text{w}>0$, $\nu>0$, and the capped VGM gas closure together
-    with the VGM liquid mobility imply $\Lambda^\mathrm{W}>0$ on the
-    admissible saturation interval. The computed solutions remain in the
-    high-saturation two-phase range reported by the convergence diagnostics,
-    and the code checks the admissible inverse-map surrogate for the fixed
-    constitutive parameters before each solve.
-    In the numerical implementation, the inverse Kirchhoff map $\Psi$ is not
-    computed by solving $\Phi\left(s\right)=z$ at each quadrature point.
-    Instead, for the fixed constitutive parameters used in a solve, we
-    precompute the strictly increasing map $\Phi$ on a dense saturation grid
-    $s\in\left[s_{\min},1\right]$ with $s_{\min}=10^{-8}$, store the tabulated pairs
-    $\left(\Phi\left(s_j\right), s_j\right)$, and construct a certified
-    monotone $C^2$ inverse spline on
-    $\left[\Phi\left(s_{\min}\right),0\right]$. The lower endpoint
-    $s_{\min}$ is a finite-precision admissibility floor for the tabulated
-    surrogate, not a theoretical saturation state reached by the computed
-    solutions. For the full-gradient
-    Kirchhoff map, the spline is cubic in a smooth increasing logarithmic
-    coordinate of $z$; this spreads the near-floor part of the inverse map
-    without losing $C^2$ regularity in $z$ away from the tabulation endpoints.
-    Before any nonlinear solve is launched, the code checks this spline on
-    every interval: the coordinate derivative must be nonnegative, the
-    recovered saturation must stay in $\left[s_{\min},1\right]$, and the value,
-    first derivative, and second derivative in the spline coordinate must agree
-    across interior knots to the prescribed tolerance. If this certificate
-    fails, the run aborts before simulation. During assembly, $\Psi\left(z\right)$
-    is evaluated from this certified smooth surrogate, so no additional
-    nonlinear scalar solve is required inside Newton's method. The Jacobian
-    uses the derivative of the same spline surrogate. For the exact inverse
-    map, the corresponding derivative is given by the inverse-function identity
+    In choosing the coefficients so that $\lambda_\mathrm{G} \in C^2\left(0, 1\right)$,
+    $\lambda_\mathrm{G}$ is also monotonic and satisfies the assumptions
+    presented at the beginning of this work.
+
+    For the relative mobility of liquid $\lambda_\mathrm{L}$ and the capillary-diffusion factor $D$, we retain the
+    VGM expressions except near full liquid saturation, where
+    $\left(\lambda_\mathrm{L}^\mathrm{VGM}\right)^\prime$ and
+    $-\lambda_\mathrm{L}^\mathrm{VGM}\left(p_\mathrm{c}^\mathrm{VGM}\right)^\prime$
+    are singular. Let
+    \[
+        D^\mathrm{VGM}\left(s\right)
+        \coloneqq
+        -\lambda_\mathrm{L}^\mathrm{VGM}\left(s\right)
+        \left(p_\mathrm{c}^\mathrm{VGM}\right)^\prime\left(s\right).
+    \]
+    With $s_\ell=0.995$, we use
+    \begin{subequations}
+        \begin{align}
+            \lambda_\text{L}\left(s\right)
+            &=
+            \begin{cases}
+            \lambda_\text{L}^\mathrm{VGM}\left(s\right),
+                & 0 \le s \le s_\ell,\\[3pt]
+            \ell\left(s\right),
+                & s_\ell \le s \le 1,
+            \end{cases}\\
+            D\left(s\right)
+            &=
+            \begin{cases}
+            D^\mathrm{VGM}\left(s\right),
+                & 0 \le s \le s_\ell,\\[3pt]
+            d\left(s\right),
+                & s_\ell \le s \le 1,
+            \end{cases}
+        \end{align}
+    \end{subequations}
+    where
+    \[
+        \ell(s)=a_0+a_1s+a_2s^2+a_3s^3+a_4s^4,
+        \qquad
+        d(s)=d_0+d_1s+d_2s^2+d_3s^3.
+    \]
+    The coefficients are chosen so that $\lambda_\mathrm{L}$ and $D$ match
+    their VGM values, first derivatives, and second derivatives at $s_\ell$.
+    We additionally impose $\lambda_\mathrm{L}(1)=1$,
+    $\lambda_\mathrm{L}^{\prime\prime}(1)=5000$, and
+    $D^{\prime\prime}(1)=10000$. With these choices,
+    $\lambda_\mathrm{L}\in C^2\left(0,1\right)$ remains monotonic and
+    $D$ remains finite and positive on the saturated-end continuation used in
+    the computations.
+
+
+    For each fixed parameter set used in a nonlinear solve, the restricted
+    inverse $\Psi=(\Phi|_{I_s})^{-1}$ from
+    Section~\ref{sec:variational-form} is represented by a smooth tabulated
+    inverse $\Psi_h$ associated with the numerical admissibility interval
+    $I_{s,h}=[s_{\min},1]$, with $s_{\min}=10^{-8}$.  The values of $\Phi$ are
+    first computed on a dense grid $s_j\in I_{s,h}$, giving inverse data
+    $z_j=\Phi(s_j)$ and $s_j=\Psi(z_j)$ on
+    $I_{z,h}=[\Phi(s_{\min}),0]$.  A cubic spline is then fitted to saturation
+    as a function of a strictly increasing coordinate $\xi=\xi(z)$, so that
+    \[
+        \Psi_h(z)=S_h(\xi(z)),
+        \qquad z\in I_{z,h}.
+    \]
+    For the full-gradient Kirchhoff map, $\xi$ is chosen logarithmically in
+    the normalized transformed variable; this resolves the low-saturation end
+    of the graph while preserving $C^2$ regularity in $z$ on the interior of
+    the tabulation interval.  The lower endpoint $s_{\min}$ is only the
+    finite-precision floor for this admissible tabulation, not a saturation
+    state reached by the reported solutions.
+
+    The accepted spline must satisfy the structural properties needed by the
+    transformed formulation: on every spline interval, $dS_h/d\xi\ge0$ and
+    $s_{\min}\le S_h\le1$, while the one-sided values of $S_h$, $S_h^\prime$,
+    and $S_h^{\prime\prime}$ agree at each interior knot to the prescribed
+    tolerance.  Thus the assembled residual uses a monotone $C^2$ surrogate
+    for the restricted inverse map on the admissible interval, and Newton's
+    Jacobian differentiates this same surrogate.  No additional pointwise
+    nonlinear solve for $\Phi(s)=z$ is performed at quadrature points. For the
+    exact inverse map, the corresponding derivative is given by the
+    inverse-function identity
     \[
         \Psi^\prime\left(z\right)
         = \frac{1}{\Phi^\prime\left(\Psi\left(z\right)\right)}
@@ -1120,6 +1122,29 @@ imply convergence of the nonlinear Picard iteration.
             P_\text{c}^\prime\left(\Psi\left(z\right)\right)
         }.
     \]
+
+    \begin{table}
+        \centering
+        \caption{Baseline parameter values used in the numerical experiments.}
+        \begin{tabular}{c|c}
+            Parameter & Value \\
+            \hline
+            $K_{yy}$ & 5.7016 \\
+            $P_\mathrm{F}$ & 10.5264 \\
+            $P_\text{in}$ & 3.7218 \\
+            $P_\text{out}$ & 1.0000 \\
+            $P_\text{G}^\text{w}$ & 0.0346 \\
+            $p_e/p_\mathrm{out}$ & 0.0977 \\
+            $\nu$ & 24.0761 \\
+            $m$ & 0.59 \\
+            $b_\text{G}$ & $-0.18$ \\
+            $s_\text{c}$ & 0.15 \\
+            $\varphi$ & 0.1 \\
+            $s_\text{L}^\star$ & 0.995 \\
+            \hline
+        \end{tabular}
+        \label{tbl:1}
+    \end{table}
 
     Once the nonlinear solve has converged, the outlet quantities are evaluated
     from the numerical solution
@@ -1140,7 +1165,7 @@ imply convergence of the nonlinear Picard iteration.
     the normalized outlet flow rates follow from~\eqref{eq:35}:
     \begin{equation}
         \label{eq:70}
-        \frac{\mathcal{V}_\text{G}}{\pi p_\mathrm{F}\ell_x\ell_y}
+        \frac{\mathcal{V}_\text{G}}{\pi p_\mathrm{out}\ell_x\ell_y}
         = \frac{P_\text{out}}{P_\text{out} - P_\text{G}^\text{w}}
         N_h^{\mathrm{N},\star}\left(1\right),
     \end{equation}
@@ -1151,7 +1176,7 @@ imply convergence of the nonlinear Picard iteration.
     liquid outlet flow is
     \begin{equation}
         \label{eq:71}
-        \frac{\mathcal{V}_\text{L}}{\pi p_\mathrm{F}\ell_x\ell_y}
+        \frac{\mathcal{V}_\text{L}}{\pi p_\mathrm{out}\ell_x\ell_y}
         = N_h^{\mathrm{W},\star}\left(1\right)
         - \frac{P_\text{G}^\text{w}}{P_\text{out} - P_\text{G}^\text{w}}
         N_h^{\mathrm{N},\star}\left(1\right),
@@ -1234,7 +1259,7 @@ imply convergence of the nonlinear Picard iteration.
     psig were converted to absolute pressure by adding atmospheric pressure
     before nondimensionalization. The raw data file contains three replicate
     measurements at water inlet gauge pressures of $63.5$, $42$, and
-    $21.75$~psig with feed gauge pressure $P_\mathrm{F}=147$~psig.
+    $21.75$~psig with feed gauge pressure $p_\mathrm{F}=147$~psig.
     The calibration uses the average of each triplicate group, so the index
     $i=1,2,3$ below denotes an averaged operating condition rather than an
     individual replicate. A fourth single measurement at water inlet gauge
@@ -1256,10 +1281,10 @@ imply convergence of the nonlinear Picard iteration.
     to dimensionless units, they must be divided by the dimensional scale set by
     the permeance through the membrane,
     \[
-        \mathcal{Q}_\pi \coloneqq \pi p_\mathrm{F}\ell_\mathrm{x}\ell_\mathrm{y}.
+        \mathcal{Q}_\pi \coloneqq \pi p_\mathrm{out}\ell_\mathrm{x}\ell_\mathrm{y}.
     \]
-    This scale represents the $\mathrm{N}_2$ molar rate in mol/s that would pass
-    through the membrane if the permeate pressure was 0 and $\varphi = 1$.
+    This outlet-pressure-normalized scale is the molar-rate unit used to compare
+    simulated and measured outlet flows.
     For each averaged condition $i$, the corresponding dimensionless model
     outputs are
     \[
@@ -1339,13 +1364,14 @@ imply convergence of the nonlinear Picard iteration.
     The fitted scale factors for the selected capped VGM gas mobility are
     $K^\star=0.732947860062$ and
     $\mathcal{Q}_\pi^\star=0.713111062761$.
-    At the experimental feed pressure $P_\mathrm{F}=147$~psig, these correspond
-    to $K=45.9802$ and
-    $\mathcal{Q}_\pi=2.0305\times 10^{-3}$~mol/s.
-    This $K$ value is not obtained from the baseline $K_{yy}=60.0175$ in
+    At the experimental feed gauge pressure $p_\mathrm{F}=147$~psig
+    ($P_\mathrm{F}=11.0027$ after converting to absolute pressure and scaling by
+    $p_\mathrm{out}$), these correspond
+    to $K=4.1790$ and
+    $\mathcal{Q}_\pi=1.8454\times 10^{-4}$~mol/s.
+    This $K$ value is obtained from the baseline $K_{yy}=5.7016$ in
     Table~\ref{tbl:1}; it is the fitted scale factor applied to the
-    pressure-specific baseline value $K_{yy}=62.7332$ for
-    $P_\mathrm{F}=147$~psig.
+    outlet-pressure-scaled baseline value.
     The bounded scalar search used $K^\star\in[0.4,0.9]$ and
     $\mathcal{Q}_\pi^\star\in[0.7,1.5]$.
     The fitted $\mathcal{Q}_\pi^\star$ is near the lower end of this interval

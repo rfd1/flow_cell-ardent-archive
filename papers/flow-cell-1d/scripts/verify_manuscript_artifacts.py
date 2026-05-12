@@ -155,10 +155,12 @@ def _current_parameter_values() -> dict[str, float]:
         params.scale()
         values = {
             "K_yy": float(params.K_yy),
+            "P_feed": float(params.P_feed),
             "P_w": float(params.P_w),
             "P_atm": float(params.P_atm),
             "P_gw": float(params.P_gw),
             "R": float(params.R),
+            "nu": float(params.v),
             "m": float(params.m),
         }
     except ModuleNotFoundError:
@@ -166,19 +168,22 @@ def _current_parameter_values() -> dict[str, float]:
         p_f = psig_to_Pa(float(defaults["p_f__psig"]))
         p_w = psig_to_Pa(float(defaults["p_w__psig"]))
         p_atm = psig_to_Pa(float(defaults["p_atm__psig"]))
+        p_ref = p_atm
         T = celcius_to_kelvin(20.0)
-        d_f = p_f / (R_SI_UNITS * T)
+        d_f = p_ref / (R_SI_UNITS * T)
         pi = GPU_to_SI(131.3)
         h = 2.0 * mil_to_meters(12.0)
         l_y = inches_to_meters(30.0)
         values = {
-            "K_yy": p_f * h * float(defaults["k_yy"]) / (
+            "K_yy": p_ref * h * float(defaults["k_yy"]) / (
                 R_SI_UNITS * T * 1.81e-5 * l_y * l_y * pi
             ),
-            "P_w": p_w / p_f,
-            "P_atm": p_atm / p_f,
-            "P_gw": _get_p_wg(T) / p_f,
-            "R": bar_to_Pa(float(defaults["r_bar"])) / p_f,
+            "P_feed": p_f / p_ref,
+            "P_w": p_w / p_ref,
+            "P_atm": p_atm / p_ref,
+            "P_gw": _get_p_wg(T) / p_ref,
+            "R": bar_to_Pa(float(defaults["r_bar"])) / p_ref,
+            "nu": (1.81e-5 / d_f) / (1.0e-3 / 55300.0),
             "m": float(defaults["m"]),
         }
         del d_f
@@ -200,9 +205,10 @@ def _current_nu_value() -> float:
         return float(params.v)
     except ModuleNotFoundError:
         defaults = _parameter_defaults_from_ast()
-        p_f = psig_to_Pa(float(defaults["p_f__psig"]))
+        p_atm = psig_to_Pa(float(defaults["p_atm__psig"]))
+        p_ref = p_atm
         T = celcius_to_kelvin(20.0)
-        d_f = p_f / (R_SI_UNITS * T)
+        d_f = p_ref / (R_SI_UNITS * T)
         return (1.81e-5 / d_f) / (1.0e-3 / 55300.0)
 
 
@@ -361,14 +367,20 @@ def _sig_digits_tolerance(text: str) -> float:
 def _extract_parameter_table(tex: str) -> dict[str, tuple[float, str]]:
     labels = {
         r"$K_{yy}$": "K_yy",
+        r"$K$": "K_yy",
+        r"$P_\mathrm{F}$": "P_feed",
         r"$\mathsf{P_w}$": "P_w",
         r"$P_\text{in}$": "P_w",
         r"$\mathsf{P_{atm}}$": "P_atm",
         r"$P_\text{atm}$": "P_atm",
+        r"$P_\text{out}$": "P_atm",
         r"$P_\text{G}^\text{w}$": "P_gw",
         r"$R$": "R",
         r"$r/p_\mathrm{F}$": "R",
+        r"$r/p_\mathrm{out}$": "R",
         r"$p_e/p_\mathrm{F}$": "R",
+        r"$p_e/p_\mathrm{out}$": "R",
+        r"$\nu$": "nu",
         r"$m$": "m",
         r"$b_\text{G}$": "raw_vgm_b",
         r"$s_\text{c}$": "raw_vgm_cap_s_c",

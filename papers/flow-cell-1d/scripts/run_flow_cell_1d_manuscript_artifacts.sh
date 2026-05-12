@@ -311,6 +311,7 @@ fi
 
 if [[ "$RUN_LATEX" = "1" ]]; then
     LATEX_FORCE_REBUILD=1 make latex-force
+    LATEX_FORCE_REBUILD=1 make latex-si
 fi
 
 if [[ "$RUN_VERIFY" = "1" ]]; then

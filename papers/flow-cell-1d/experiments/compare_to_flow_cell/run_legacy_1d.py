@@ -51,6 +51,11 @@ def _quiet_solver_output():
             yield
 
 
+def characteristic_flux_scale(params: Parameters, pi: float) -> float:
+    pressure_reference = getattr(params, "p_ref", params.p_f)
+    return pi * pressure_reference * params.l_x * params.l_y
+
+
 def _load_fit_parameters(
     *,
     fit_file: Path,
@@ -228,7 +233,7 @@ def main() -> None:
         params.scale()
         params.K_yy *= k_yy_scale
         pi = params.pi * pi_scale
-        characteristic_flux = pi * params.p_f * params.l_x * params.l_y
+        characteristic_flux = characteristic_flux_scale(params, pi)
 
         try:
             with _quiet_solver_output():

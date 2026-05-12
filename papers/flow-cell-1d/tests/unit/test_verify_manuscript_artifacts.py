@@ -41,11 +41,13 @@ def test_expected_generated_names_match_current_manuscript_contract() -> None:
 def test_parameter_table_parser_accepts_clear_pressure_and_capillary_labels() -> None:
     module = _load_module()
     tex = r"""
-        $K_{yy}$ & 60.0175 \\
-        $P_\text{in}$ & 0.3536 \\
-        $P_\text{atm}$ & 0.0950 \\
-        $P_\text{G}^\text{w}$ & 0.0033 \\
-        $r/p_\mathrm{F}$ & 0.0093 \\
+        $K_{yy}$ & 5.7016 \\
+        $P_\mathrm{F}$ & 10.5264 \\
+        $P_\text{in}$ & 3.7218 \\
+        $P_\text{out}$ & 1.0000 \\
+        $P_\text{G}^\text{w}$ & 0.0346 \\
+        $p_e/p_\mathrm{out}$ & 0.0977 \\
+        $\nu$ & 24.0761 \\
         $m$ & 0.59 \\
         $b_\text{G}$ & $-0.18$ \\
         $s_\text{c}$ & 0.15 \\
@@ -53,9 +55,13 @@ def test_parameter_table_parser_accepts_clear_pressure_and_capillary_labels() ->
 
     values = module._extract_parameter_table(tex)
 
-    assert values["P_w"] == (0.3536, "0.3536")
-    assert values["P_atm"] == (0.095, "0.0950")
-    assert values["R"] == (0.0093, "0.0093")
+    assert values["K_yy"] == (5.7016, "5.7016")
+    assert values["P_feed"] == (10.5264, "10.5264")
+    assert values["P_w"] == (3.7218, "3.7218")
+    assert values["P_atm"] == (1.0, "1.0000")
+    assert values["P_gw"] == (0.0346, "0.0346")
+    assert values["R"] == (0.0977, "0.0977")
+    assert values["nu"] == (24.0761, "24.0761")
     assert values["raw_vgm_b"] == (-0.18, "$-0.18$")
     assert values["raw_vgm_cap_s_c"] == (0.15, "0.15")
 

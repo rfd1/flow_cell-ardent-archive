@@ -2,12 +2,47 @@
 
 from __future__ import annotations
 
+import importlib.util
+from pathlib import Path
+import sys
+from types import SimpleNamespace
+
+import pytest
+
 from flowcell_1d.legacy_1d_artifacts import (
     convergence_bottom_velocity_name,
     convergence_csv_name,
     convergence_fit_diagnostics_name,
     convergence_plot_name,
 )
+
+
+def _load_run_legacy_1d_module():
+    path = (
+        Path(__file__).resolve().parents[2]
+        / "experiments/compare_to_flow_cell/run_legacy_1d.py"
+    )
+    spec = importlib.util.spec_from_file_location("test_run_legacy_1d_module", path)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_legacy_characteristic_flux_prefers_pressure_reference() -> None:
+    module = _load_run_legacy_1d_module()
+    params = SimpleNamespace(p_ref=2.0, p_f=7.0, l_x=3.0, l_y=5.0)
+
+    assert module.characteristic_flux_scale(params, pi=11.0) == pytest.approx(330.0)
+
+
+def test_legacy_characteristic_flux_falls_back_to_feed_pressure() -> None:
+    module = _load_run_legacy_1d_module()
+    params = SimpleNamespace(p_f=7.0, l_x=3.0, l_y=5.0)
+
+    assert module.characteristic_flux_scale(params, pi=11.0) == pytest.approx(1155.0)
 
 
 def test_default_adjacent_level_convergence_names_stay_unsuffixed() -> None:

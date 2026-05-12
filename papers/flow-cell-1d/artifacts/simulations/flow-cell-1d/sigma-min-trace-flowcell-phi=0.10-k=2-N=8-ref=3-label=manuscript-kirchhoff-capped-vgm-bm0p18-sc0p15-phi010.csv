@@ -1,4 +1,4 @@
 N,d,k,linearized_sigma_min,linearized_sigma_min_converged,linearized_sigma_min_epsilon_threshold,linearized_sigma_min_estimated_dense_bytes,linearized_sigma_min_frobenius_norm,linearized_sigma_min_index,linearized_sigma_min_iterations,linearized_sigma_min_message,linearized_sigma_min_method,linearized_sigma_min_ncols,linearized_sigma_min_nconv,linearized_sigma_min_nrows,linearized_sigma_min_role,r,refinement,run_label,varphi
-8,2,2,3.525989546912714e-08,True,2.220446049250313e-15,25776200,6022.994746477068,0,,,dense_svd,1795,,1795,newton_iterate,3,3,manuscript-kirchhoff-capped-vgm-bm0p18-sc0p15-phi010,0.1
-8,2,2,3.044077602123438e-08,True,2.220446049250313e-15,25776200,6025.835461643797,1,,,dense_svd,1795,,1795,newton_iterate,3,3,manuscript-kirchhoff-capped-vgm-bm0p18-sc0p15-phi010,0.1
-8,2,2,3.056241874456558e-08,True,2.220446049250313e-15,25776200,6025.835980251456,2,,,dense_svd,1795,,1795,converged,3,3,manuscript-kirchhoff-capped-vgm-bm0p18-sc0p15-phi010,0.1
+8,2,2,8.50745387863783e-09,True,2.220446049250313e-15,25776200,5841.596315959523,0,,,dense_svd,1795,,1795,newton_iterate,3,3,manuscript-kirchhoff-capped-vgm-bm0p18-sc0p15-phi010,0.1
+8,2,2,7.972789096101172e-09,True,2.220446049250313e-15,25776200,5845.62156941063,1,,,dense_svd,1795,,1795,newton_iterate,3,3,manuscript-kirchhoff-capped-vgm-bm0p18-sc0p15-phi010,0.1
+8,2,2,7.978067265239742e-09,True,2.220446049250313e-15,25776200,5845.623631195069,2,,,dense_svd,1795,,1795,converged,3,3,manuscript-kirchhoff-capped-vgm-bm0p18-sc0p15-phi010,0.1

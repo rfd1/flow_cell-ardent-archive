@@ -46,6 +46,7 @@ from flowcell_1d.vgm_gas_regularization import (
     vgm_chi_ufl,
 )
 from flowcell_1d.kirchhoff_transform import (
+    DENSE_TABLE_TANGENT_INVERSE_SURROGATE,
     MANUSCRIPT_GAS_MOBILITY,
     MANUSCRIPT_INVERSE_SURROGATE,
     MANUSCRIPT_RAW_VGM_B,
@@ -243,6 +244,7 @@ class FlowCell:
                  capillary_model: str = "vgm",
                  capillary_bc_beta: float = DEFAULT_CAPILLARY_BC_BETA,
                  kirchhoff_inverse_surrogate: str = MANUSCRIPT_INVERSE_SURROGATE,
+                 kirchhoff_inverse_tangent_degree: int | None = None,
                  cgw_gradient_model: str = "full",
                  mesh_output_dir=None):
 
@@ -410,6 +412,11 @@ class FlowCell:
         self.capillary_model = capillary_model
         self.capillary_bc_beta = float(capillary_bc_beta)
         self.kirchhoff_inverse_surrogate = kirchhoff_inverse_surrogate
+        self.kirchhoff_inverse_tangent_degree = (
+            None
+            if kirchhoff_inverse_tangent_degree is None
+            else int(kirchhoff_inverse_tangent_degree)
+        )
         self.cgw_gradient_model = cgw_gradient_model
         self.linearized_sigma_min_results: list[dict[str, object]] = []
         self.linearized_sigma_min_star_result: SigmaMinResult | None = None
@@ -501,6 +508,32 @@ class FlowCell:
         self.V_Vpi = functionspace(self.mesh, ("DG", k))
         self.V_Ul = functionspace(self.mesh, ("CG", k))
         self.V_Theta = self.V_Ul.clone()
+
+        self.V_inverse_bulk = None
+        self.V_inverse_trace = None
+        self.z0_bulk = None
+        self.s0_bulk = None
+        self.psi_prime0_bulk = None
+        self.z0_trace = None
+        self.s0_trace = None
+        self.psi_prime0_trace = None
+        if self._uses_dense_inverse_tangent():
+            inverse_degree = (
+                self.kirchhoff_inverse_tangent_degree
+                if self.kirchhoff_inverse_tangent_degree is not None
+                else max(8, 2 * self.k + 2)
+            )
+            if inverse_degree < 0:
+                raise ValueError("kirchhoff_inverse_tangent_degree must be non-negative")
+            self.kirchhoff_inverse_tangent_degree = inverse_degree
+            self.V_inverse_bulk = functionspace(self.mesh, ("DG", inverse_degree))
+            self.V_inverse_trace = functionspace(self.mesh, ("DG", inverse_degree))
+            self.z0_bulk = Function(self.V_inverse_bulk)
+            self.s0_bulk = Function(self.V_inverse_bulk)
+            self.psi_prime0_bulk = Function(self.V_inverse_bulk)
+            self.z0_trace = Function(self.V_inverse_trace)
+            self.s0_trace = Function(self.V_inverse_trace)
+            self.psi_prime0_trace = Function(self.V_inverse_trace)
 
         # Backward-compatible aliases for legacy helpers that still inspect
         # the active 1D solver object directly.
@@ -596,6 +629,7 @@ class FlowCell:
         print(f"capillary_model = {self.capillary_model}")
         print(f"capillary_bc_beta = {self.capillary_bc_beta}")
         print(f"kirchhoff_inverse_surrogate = {self.kirchhoff_inverse_surrogate}")
+        print(f"kirchhoff_inverse_tangent_degree = {self.kirchhoff_inverse_tangent_degree}")
         if self.gas_tail_spec is not None:
             print(f"gas_tail_spec = {self.gas_tail_spec.label}")
 
@@ -943,16 +977,34 @@ class FlowCell:
     def _active_trace_saturation_values(self, Theta):
         return self._recover_trace_saturation_numeric(self._active_trace_values(Theta))
 
+    def _uses_dense_inverse_tangent(self) -> bool:
+        return (
+            self.formulation == "kirchhoff"
+            and self.kirchhoff_inverse_surrogate == DENSE_TABLE_TANGENT_INVERSE_SURROGATE
+        )
+
     def _recover_saturation_ufl(self, P, Pi):
         if self.formulation == "pressure-saturation":
             return Pi
         assert self.kirchhoff is not None
+        if self._uses_dense_inverse_tangent():
+            assert self.z0_bulk is not None
+            assert self.s0_bulk is not None
+            assert self.psi_prime0_bulk is not None
+            return self.s0_bulk + self.psi_prime0_bulk * ((Pi - P) - self.z0_bulk)
         return self.kirchhoff.psi_ufl(Pi - P)
 
     def _recover_trace_saturation_ufl(self, Theta):
         if self.formulation == "pressure-saturation":
             return Theta
         assert self.kirchhoff is not None
+        if self._uses_dense_inverse_tangent():
+            assert self.z0_trace is not None
+            assert self.s0_trace is not None
+            assert self.psi_prime0_trace is not None
+            return self.s0_trace + self.psi_prime0_trace * (
+                (Theta - self.P_atm) - self.z0_trace
+            )
         return self.kirchhoff.psi_ufl(Theta - self.P_atm)
 
     def get_lambda_w(self, saturation):
@@ -978,6 +1030,71 @@ class FlowCell:
         )
         problem.solver.setConvergenceHistory()
         return problem
+
+    def _interpolate_inverse_anchor(self, target: Function, expression) -> None:
+        interpolation_points = target.function_space.element.interpolation_points
+        points = (
+            interpolation_points()
+            if callable(interpolation_points)
+            else interpolation_points
+        )
+        target.interpolate(Expression(expression, points))
+        target.x.scatter_forward()
+
+    def _update_inverse_linearization(self, u) -> None:
+        if not self._uses_dense_inverse_tangent():
+            return
+        assert self.kirchhoff is not None
+        assert self.z0_bulk is not None
+        assert self.s0_bulk is not None
+        assert self.psi_prime0_bulk is not None
+        assert self.z0_trace is not None
+        assert self.s0_trace is not None
+        assert self.psi_prime0_trace is not None
+
+        P, _, _, Pi, _, _, Theta = u
+        self._interpolate_inverse_anchor(self.z0_bulk, Pi - P)
+        self.s0_bulk.x.array[:] = self.kirchhoff.psi_numeric(self.z0_bulk.x.array)
+        self.psi_prime0_bulk.x.array[:] = self.kirchhoff.psi_prime_numeric(
+            self.z0_bulk.x.array
+        )
+
+        self._interpolate_inverse_anchor(self.z0_trace, Theta - self.P_atm)
+        self.s0_trace.x.array[:] = self.kirchhoff.psi_numeric(self.z0_trace.x.array)
+        self.psi_prime0_trace.x.array[:] = self.kirchhoff.psi_prime_numeric(
+            self.z0_trace.x.array
+        )
+
+        self.s0_bulk.x.scatter_forward()
+        self.psi_prime0_bulk.x.scatter_forward()
+        self.s0_trace.x.scatter_forward()
+        self.psi_prime0_trace.x.scatter_forward()
+
+    def _configure_problem_residual(self, problem):
+        problem.solver.setFunction(
+            partial(self._assemble_residual_with_inverse_linearization, problem),
+            problem.b,
+        )
+
+    def _assemble_residual_with_inverse_linearization(self, problem, _snes, x, b):
+        dolfinx.la.petsc._ghost_update(
+            x,
+            PETSc.InsertMode.INSERT,
+            PETSc.ScatterMode.FORWARD,
+        )
+        multiphenicsx.fem.petsc.assign(x, problem.u, restriction=self.restrictions)
+        self._update_inverse_linearization(problem.u)
+        multiphenicsx.fem.petsc.assemble_residual(
+            problem.u,
+            problem.F,
+            problem.J,
+            [],
+            self.restrictions,
+            self.restrictions,
+            _snes,
+            x,
+            b,
+        )
 
     def _adaptive_regularization_active(self):
         return (
@@ -1126,6 +1243,7 @@ class FlowCell:
             PETSc.ScatterMode.FORWARD,
         )
         multiphenicsx.fem.petsc.assign(x, problem.u, restriction=self.restrictions)
+        self._update_inverse_linearization(problem.u)
 
         J.zeroEntries()
         multiphenicsx.fem.petsc.assemble_matrix(
@@ -1327,9 +1445,13 @@ class FlowCell:
             or self.velocity_h1_regularization_epsilon > 0.0
             or self.jacobian_mass_shift > 0.0
             or self.sigma_min_diagnostics
+            or self._uses_dense_inverse_tangent()
         ):
             self._configure_problem_jacobian(self.problem)
             self._configure_problem_jacobian(self.problem_newton)
+        if self._uses_dense_inverse_tangent():
+            self._configure_problem_residual(self.problem)
+            self._configure_problem_residual(self.problem_newton)
 
     def _interpolation_cells(self, function_space):
         mesh = function_space.mesh
@@ -1420,6 +1542,7 @@ class FlowCell:
 
     def _current_problem_residual_norm(self, problem):
         multiphenicsx.fem.petsc.assign(problem.u, problem.x, restriction=self.restrictions)
+        self._update_inverse_linearization(problem.u)
         multiphenicsx.fem.petsc.assemble_residual(
             problem.u,
             problem.F,

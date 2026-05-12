@@ -15,8 +15,11 @@ CONVERGENCE_ERROR_MODES = ("adjacent-level", "fixed-reference")
 CONVERGENCE_DEFAULT_FORMULATION = "kirchhoff"
 CONVERGENCE_FORMULATIONS = ("kirchhoff", "pressure-saturation")
 CONVERGENCE_FORMULATION_TOKEN = {"kirchhoff": "k", "pressure-saturation": "ps"}
-CONVERGENCE_DEFAULT_KIRCHHOFF_INVERSE_SURROGATE = "c2-spline"
-CONVERGENCE_KIRCHHOFF_INVERSE_SURROGATES = ("c2-spline",)
+CONVERGENCE_DEFAULT_KIRCHHOFF_INVERSE_SURROGATE = "dense-table-tangent"
+CONVERGENCE_KIRCHHOFF_INVERSE_SURROGATES = (
+    "dense-table-tangent",
+    "c2-spline",
+)
 CONVERGENCE_DEFAULT_GAS_MOBILITY = "rational"
 CONVERGENCE_GAS_MOBILITIES = (
     "rational",

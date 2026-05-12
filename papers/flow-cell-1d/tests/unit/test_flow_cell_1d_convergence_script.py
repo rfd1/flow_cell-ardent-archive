@@ -83,7 +83,7 @@ def test_solve_level_forwards_initial_guess_to_solver(monkeypatch) -> None:
         "sigma_min_tol": 1.0e-10,
         "sigma_min_max_it": 1000,
         "formulation": "kirchhoff",
-        "kirchhoff_inverse_surrogate": "c2-spline",
+        "kirchhoff_inverse_surrogate": "dense-table-tangent",
         "gas_mobility": "capped-raw-vgm",
         "liquid_mobility": "vgm",
         "liquid_power": 2.0,
@@ -343,7 +343,7 @@ def test_build_convergence_rows_solves_coarse_to_fine_and_uses_adjacent_referenc
     assert rows[0]["liquid_mobility"] == "vgm"
     assert rows[0]["liquid_power"] == pytest.approx(2.0)
     assert rows[0]["gas_power"] == pytest.approx(2.0)
-    assert rows[0]["kirchhoff_inverse_surrogate"] == "c2-spline"
+    assert rows[0]["kirchhoff_inverse_surrogate"] == "dense-table-tangent"
     assert rows[0]["P"] == pytest.approx(304.0)
     assert rows[1]["P"] == pytest.approx(405.0)
     assert rows[0]["dUg"] == pytest.approx(3004.0)

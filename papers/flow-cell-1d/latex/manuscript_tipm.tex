@@ -1082,46 +1082,52 @@ imply convergence of the nonlinear Picard iteration.
 
     For each fixed parameter set used in a nonlinear solve, the restricted
     inverse $\Psi=(\Phi|_{I_s})^{-1}$ from
-    Section~\ref{sec:variational-form} is represented by a smooth tabulated
-    inverse $\Psi_h$ associated with the numerical admissibility interval
-    $I_{s,h}=[s_{\min},1]$, with $s_{\min}=10^{-8}$.  The values of $\Phi$ are
-    first computed on a dense grid $s_j\in I_{s,h}$, giving inverse data
-    $z_j=\Phi(s_j)$ and $s_j=\Psi(z_j)$ on
-    $I_{z,h}=[\Phi(s_{\min}),0]$.  A cubic spline is then fitted to saturation
-    as a function of a strictly increasing coordinate $\xi=\xi(z)$, so that
-    \[
-        \Psi_h(z)=S_h(\xi(z)),
-        \qquad z\in I_{z,h}.
-    \]
-    For the full-gradient Kirchhoff map, $\xi$ is chosen logarithmically in
-    the normalized transformed variable; this resolves the low-saturation end
-    of the graph while preserving $C^2$ regularity in $z$ on the interior of
-    the tabulation interval.  The lower endpoint $s_{\min}$ is only the
-    finite-precision floor for this admissible tabulation, not a saturation
-    state reached by the reported solutions.
+    Section~\ref{sec:variational-form} is represented by a monotone tabulated
+    inverse associated with the numerical admissibility interval
+    $I_{s,h}=[s_{\min},1]$, with $s_{\min}=10^{-8}$.  The values of the
+    numerical Kirchhoff map are first computed on a dense grid
+    $s_j\in I_{s,h}$, giving inverse data $z_j=\Phi_h(s_j)$ and
+    $s_j=\Psi_h(z_j)$ on $I_{z,h}=[\Phi_h(s_{\min}),0]$. Duplicate
+    transformed values caused by floating-point resolution are removed so that
+    the inverse table is strictly monotone in $z$. The lower endpoint
+    $s_{\min}$ is only the finite-precision floor for this admissible
+    tabulation, not a saturation state reached by the reported solutions.
 
-    The accepted spline must satisfy the structural properties needed by the
-    transformed formulation: on every spline interval, $dS_h/d\xi\ge0$ and
-    $s_{\min}\le S_h\le1$, while the one-sided values of $S_h$, $S_h^\prime$,
-    and $S_h^{\prime\prime}$ agree at each interior knot to the prescribed
-    tolerance.  Thus the assembled residual uses a monotone $C^2$ surrogate
-    for the restricted inverse map on the admissible interval, and Newton's
-    Jacobian differentiates this same surrogate.  No additional pointwise
-    nonlinear solve for $\Phi(s)=z$ is performed at quadrature points. For the
-    exact inverse map, the corresponding derivative is given by the
-    inverse-function identity
+    At each Newton assembly, the current transformed gaps
     \[
-        \Psi^\prime\left(z\right)
-        = \frac{1}{\Phi^\prime\left(\Psi\left(z\right)\right)}
+        z_h=\Pi_h-P_h,
+        \qquad
+        z_{\Theta,h}=\Theta_h-P_\text{out}
+    \]
+    are evaluated against this monotone inverse table to obtain recovered
+    saturations $s_h=\Psi_h(z_h)$ and
+    $s_{\Theta,h}=\Psi_h(z_{\Theta,h})$.  The Jacobian uses the analytic local
+    tangent given by the inverse-function identity
+    \[
+        \Psi_h^\prime\left(z\right)
+        =
+        \frac{1}{\Phi_h^\prime\left(\Psi_h\left(z\right)\right)}
         =
         \frac{
-            P_\text{G}^\text{w}\lambda_\text{G}\left(\Psi\left(z\right)\right)
-            + \nu \lambda_\text{L}\left(\Psi\left(z\right)\right)
+            P_\text{G}^\text{w}\lambda_\text{G}\left(\Psi_h\left(z\right)\right)
+            + \nu \lambda_\text{L}\left(\Psi_h\left(z\right)\right)
         }{
-            -\nu \lambda_\text{L}\left(\Psi\left(z\right)\right)
-            P_\text{c}^\prime\left(\Psi\left(z\right)\right)
+            -\nu \lambda_\text{L}\left(\Psi_h\left(z\right)\right)
+            P_\text{c}^\prime\left(\Psi_h\left(z\right)\right)
         }.
     \]
+    Equivalently, within a nonlinear assembly the recovered saturation is
+    represented by the local affine form
+    \[
+        \Psi_h(z)
+        \approx
+        s_h^0+\Psi_h^\prime(z_h^0)(z-z_h^0),
+    \]
+    with the anchor values refreshed at the current Newton iterate. Thus the
+    assembled residual uses the dense monotone inverse value at the current
+    iterate, while the Jacobian uses the corresponding analytic chain-rule
+    tangent. No nested conditional spline or pointwise nonlinear solve for
+    $\Phi(s)=z$ is used in the finite-element form.
 
     \begin{table}
         \centering

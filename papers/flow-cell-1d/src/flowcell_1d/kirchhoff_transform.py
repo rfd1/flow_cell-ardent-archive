@@ -31,7 +31,10 @@ MANUSCRIPT_GAS_MOBILITY = "capped-raw-vgm"
 MANUSCRIPT_RAW_VGM_B = -0.18
 MANUSCRIPT_RAW_VGM_CAP_S_C = 0.15
 MANUSCRIPT_CGW_GRADIENT_MODEL = "full"
-MANUSCRIPT_INVERSE_SURROGATE = "c2-spline"
+DENSE_TABLE_TANGENT_INVERSE_SURROGATE = "dense-table-tangent"
+C2_SPLINE_INVERSE_SURROGATE = "c2-spline"
+MANUSCRIPT_INVERSE_SURROGATE = DENSE_TABLE_TANGENT_INVERSE_SURROGATE
+DEFAULT_DENSE_TABLE_SIZE = 32769
 
 
 def _cumulative_trapezoid(values: np.ndarray, points: np.ndarray) -> np.ndarray:
@@ -81,16 +84,20 @@ class KirchhoffEndpointCertificate:
 
 
 class KirchhoffTransform:
-    """Build and certify the manuscript ``C^2`` inverse Kirchhoff surrogate.
+    """Build and certify the manuscript inverse Kirchhoff surrogate.
 
     The manuscript implementation has a single supported branch: the
     full-gradient Kirchhoff map with capped raw VGM gas mobility and a
-    logarithmic-coordinate cubic spline for the inverse.  Historical
+    dense monotone table for the inverse.  The previous logarithmic-coordinate
+    cubic spline is retained as an explicit comparison surrogate.  Historical
     experimental branches are rejected at construction so the solver-facing
     object remains small and auditable.
     """
 
-    INVERSE_SURROGATES = (MANUSCRIPT_INVERSE_SURROGATE,)
+    INVERSE_SURROGATES = (
+        DENSE_TABLE_TANGENT_INVERSE_SURROGATE,
+        C2_SPLINE_INVERSE_SURROGATE,
+    )
 
     def __init__(
         self,
@@ -116,7 +123,7 @@ class KirchhoffTransform:
         gas_chi: float = DEFAULT_CHI,
         capillary_model: str = "vgm",
         capillary_bc_beta: float = DEFAULT_CAPILLARY_BC_BETA,
-        table_size: int = 4097,
+        table_size: int = DEFAULT_DENSE_TABLE_SIZE,
         ufl_knot_count: int | None = None,
         z_cluster_power: int | None = None,
         log_coordinate_epsilon: float = 1.0e-10,
@@ -130,10 +137,10 @@ class KirchhoffTransform:
 
         if table_size < 257:
             raise ValueError("table_size must be at least 257")
-        if inverse_surrogate != MANUSCRIPT_INVERSE_SURROGATE:
+        if inverse_surrogate not in self.INVERSE_SURROGATES:
             raise ValueError(
                 "the manuscript Kirchhoff transform only supports "
-                f"inverse_surrogate={MANUSCRIPT_INVERSE_SURROGATE!r}; "
+                f"inverse_surrogate in {self.INVERSE_SURROGATES!r}; "
                 f"got {inverse_surrogate!r}"
             )
         if ufl_knot_count is None:
@@ -338,20 +345,29 @@ class KirchhoffTransform:
         clipped = np.clip(values, self.saturation_floor, 1.0)
         return np.interp(clipped, self.table.saturation_grid, self.table.phi_grid)
 
-    def psi_numeric(self, transformed_gap: np.ndarray | float) -> np.ndarray:
+    def psi_table_numeric(self, transformed_gap: np.ndarray | float) -> np.ndarray:
+        values = np.asarray(transformed_gap, dtype=float)
+        clipped = np.clip(values, self.phi_floor, self.phi_top)
+        return np.interp(clipped, self.table.phi_grid, self.table.saturation_grid)
+
+    def psi_prime_table_numeric(self, transformed_gap: np.ndarray | float) -> np.ndarray:
+        saturation = self.psi_table_numeric(transformed_gap)
+        return 1.0 / self.phi_derivative_numeric(saturation)
+
+    def psi_spline_numeric(self, transformed_gap: np.ndarray | float) -> np.ndarray:
         values = np.asarray(transformed_gap, dtype=float)
         clipped = np.clip(values, self.phi_floor, self.phi_top)
         coordinate = self._coordinate_numeric(clipped)
         return self._evaluate_spline(coordinate, derivative=0)
 
-    def psi_prime_numeric(self, transformed_gap: np.ndarray | float) -> np.ndarray:
+    def psi_prime_spline_numeric(self, transformed_gap: np.ndarray | float) -> np.ndarray:
         values = np.asarray(transformed_gap, dtype=float)
         clipped = np.clip(values, self.phi_floor, self.phi_top)
         coordinate = self._coordinate_numeric(clipped)
         first, _ = self._coordinate_derivatives_numeric(clipped)
         return self._evaluate_spline(coordinate, derivative=1) * first
 
-    def psi_second_numeric(self, transformed_gap: np.ndarray | float) -> np.ndarray:
+    def psi_second_spline_numeric(self, transformed_gap: np.ndarray | float) -> np.ndarray:
         values = np.asarray(transformed_gap, dtype=float)
         clipped = np.clip(values, self.phi_floor, self.phi_top)
         coordinate = self._coordinate_numeric(clipped)
@@ -359,6 +375,30 @@ class KirchhoffTransform:
         spline_first = self._evaluate_spline(coordinate, derivative=1)
         spline_second = self._evaluate_spline(coordinate, derivative=2)
         return spline_second * first * first + spline_first * second
+
+    def psi_numeric(self, transformed_gap: np.ndarray | float) -> np.ndarray:
+        if self.inverse_surrogate == DENSE_TABLE_TANGENT_INVERSE_SURROGATE:
+            return self.psi_table_numeric(transformed_gap)
+        return self.psi_spline_numeric(transformed_gap)
+
+    def psi_prime_numeric(self, transformed_gap: np.ndarray | float) -> np.ndarray:
+        if self.inverse_surrogate == DENSE_TABLE_TANGENT_INVERSE_SURROGATE:
+            return self.psi_prime_table_numeric(transformed_gap)
+        return self.psi_prime_spline_numeric(transformed_gap)
+
+    def psi_second_numeric(self, transformed_gap: np.ndarray | float) -> np.ndarray:
+        if self.inverse_surrogate == DENSE_TABLE_TANGENT_INVERSE_SURROGATE:
+            values = np.asarray(transformed_gap, dtype=float)
+            clipped = np.clip(values, self.phi_floor, self.phi_top)
+            span = max(self.phi_top - self.phi_floor, np.finfo(float).eps)
+            eps = 1.0e-6 * span
+            forward = self.psi_prime_table_numeric(np.minimum(clipped + eps, self.phi_top))
+            backward = self.psi_prime_table_numeric(np.maximum(clipped - eps, self.phi_floor))
+            return (forward - backward) / (
+                np.minimum(clipped + eps, self.phi_top)
+                - np.maximum(clipped - eps, self.phi_floor)
+            )
+        return self.psi_second_spline_numeric(transformed_gap)
 
     def psi_ufl(self, transformed_gap):
         z = transformed_gap

@@ -1023,7 +1023,8 @@ def main() -> None:
         choices=CONVERGENCE_KIRCHHOFF_INVERSE_SURROGATES,
         help=(
             "Kirchhoff inverse convention. The manuscript implementation "
-            "supports the smooth c2-spline surrogate."
+            "uses the dense-table inverse with analytic tangent by default; "
+            "c2-spline is retained for explicit comparisons."
         ),
     )
     parser.add_argument(

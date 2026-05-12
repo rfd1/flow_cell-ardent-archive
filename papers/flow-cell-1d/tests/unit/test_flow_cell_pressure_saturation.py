@@ -5,6 +5,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 pytest.importorskip("gmsh")
@@ -17,6 +18,7 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from flowcell_1d.flow_cell import FlowCell, Parameters
+from flowcell_1d.kirchhoff_transform import DENSE_TABLE_TANGENT_INVERSE_SURROGATE
 
 
 def test_parameters_use_outlet_pressure_reference() -> None:
@@ -39,6 +41,7 @@ def _make_solver(
     formulation: str,
     gas_mobility: str,
     cgw_gradient_model: str = "full",
+    **kwargs,
 ) -> FlowCell:
     params = Parameters()
     params.scale()
@@ -51,6 +54,7 @@ def _make_solver(
         formulation=formulation,
         gas_mobility=gas_mobility,
         cgw_gradient_model=cgw_gradient_model,
+        **kwargs,
         **params.make_kwargs(),
     )
 
@@ -157,6 +161,50 @@ def test_pressure_saturation_residual_has_seven_blocks() -> None:
     F, u = solver.express_in_variational_form()
     assert len(F) == 7
     assert len(u) == 7
+
+
+def test_default_kirchhoff_uses_dense_inverse_anchor_fields() -> None:
+    solver = _make_solver(formulation="kirchhoff", gas_mobility="capped-raw-vgm")
+
+    assert solver.kirchhoff_inverse_surrogate == DENSE_TABLE_TANGENT_INVERSE_SURROGATE
+    assert solver.kirchhoff_inverse_tangent_degree == 8
+    assert solver.z0_bulk is not None
+    assert solver.s0_bulk is not None
+    assert solver.psi_prime0_bulk is not None
+    assert solver.z0_trace is not None
+    assert solver.s0_trace is not None
+    assert solver.psi_prime0_trace is not None
+
+
+def test_default_kirchhoff_form_does_not_use_spline_ufl() -> None:
+    solver = _make_solver(formulation="kirchhoff", gas_mobility="capped-raw-vgm")
+    assert solver.kirchhoff is not None
+
+    def fail_psi_ufl(_z):
+        raise AssertionError("dense-table tangent mode should not build psi_ufl")
+
+    solver.kirchhoff.psi_ufl = fail_psi_ufl
+    F, u = solver.express_in_variational_form()
+
+    assert len(F) == 7
+    assert len(u) == 7
+
+
+def test_kirchhoff_inverse_anchor_update_is_finite_and_admissible() -> None:
+    solver = _make_solver(formulation="kirchhoff", gas_mobility="capped-raw-vgm")
+    _, u = solver.express_in_variational_form()
+    solver._initialize_solution_guess(u)
+    solver._update_inverse_linearization(u)
+
+    for field in (solver.s0_bulk, solver.s0_trace):
+        assert field is not None
+        assert np.all(np.isfinite(field.x.array))
+        assert np.min(field.x.array) >= solver.saturation_floor
+        assert np.max(field.x.array) <= 1.0
+    for field in (solver.psi_prime0_bulk, solver.psi_prime0_trace):
+        assert field is not None
+        assert np.all(np.isfinite(field.x.array))
+        assert np.min(field.x.array) > 0.0
 
 
 def test_pressure_saturation_recover_helpers_are_identity() -> None:

@@ -4,414 +4,454 @@
 \usepackage[margin=1in]{geometry}
 \usepackage[hidelinks]{hyperref}
 
+\newcommand{\dd}{\,\mathrm{d}}
 \newcommand{\lamG}{\lambda_\mathrm{G}}
 \newcommand{\lamL}{\lambda_\mathrm{L}}
 \newcommand{\pc}{p_\mathrm{c}}
-\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\epsmach}{\varepsilon_\mathrm{mach}}
 \newcommand{\clip}{\operatorname{clip}}
-\newcommand{\epslog}{\varepsilon_{\log}}
-\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\interp}{\operatorname{interp}}
+\newcommand{\DG}{\mathrm{DG}}
+\newcommand{\CG}{\mathrm{CG}}
 
 \theoremstyle{plain}
 \newtheorem{proposition}{Proposition}
-\newtheorem{theorem}{Theorem}
 \theoremstyle{definition}
-\newtheorem{assumption}{Assumption}
+\newtheorem{definition}{Definition}
 \newtheorem{remark}{Remark}
 
-\title{Implementation Note for the Manuscript Inverse Kirchhoff Map}
-\author{Internal numerical-analysis and reproducibility note}
+\title{Dense-Table Inverse Kirchhoff Map with Analytic Newton Tangent}
+\author{A self-contained implementation note}
 \date{\today}
 
 \begin{document}
 \maketitle
 
-\section{Purpose and supported branch}
+\begin{abstract}
+This note gives a self-contained specification of the inverse Kirchhoff map
+used by the one-dimensional flow-cell computations in the manuscript.  The
+central point is that the nonlinear residual uses a monotone dense-table
+inverse value, while Newton's method uses the analytic local tangent obtained
+from the inverse-function theorem.  This avoids a large nested symbolic inverse
+inside the finite-element form and removes the fixed accuracy floor associated
+with the previous small spline surrogate.
+\end{abstract}
 
-This note specifies the numerical construction of the inverse Kirchhoff map
-used by the manuscript one-dimensional flow-cell solver.  The implementation is
-manuscript-only: it supports the full-gradient Kirchhoff map, the capped raw
-VGM gas mobility, the VGM liquid mobility and capillary diffusion with the
-high-saturation continuation used in the paper, and a \(C^2\) inverse spline in
-a logarithmic transformed coordinate.  Historical exploratory inverse
-surrogates and constitutive variants are intentionally outside this
-implementation path.
+\section{Continuous Kirchhoff map}
 
-The solver uses the inverse through
+Let \(s\in(0,1]\) denote liquid saturation.  The numerical computations are
+restricted to an admissible interval
 \[
-    s=\Psi(z), \qquad z=\Pi-P,
-\]
-where \(\Psi=(\Phi|_{I_s})^{-1}\) on the numerical admissibility interval
-\[
-    I_s=[s_{\min},1], \qquad s_{\min}=10^{-8}.
-\]
-The corresponding transformed interval is
-\[
-    I_z=[\Phi(s_{\min}),0].
-\]
-
-\section{Continuous map}
-
-For \(s\in I_s\), define
-\[
-    D(s)=-\lamL(s)\pc'(s)>0,
+    I_s=[s_{\min},1],
     \qquad
+    s_{\min}=10^{-8}.
+\]
+The lower endpoint is a floating-point admissibility floor, not a physical
+claim that the computed solution reaches dry saturation.
+
+For a fixed parameter set, define the water mobility entering the transformed
+formulation by
+\[
     \Lambda^\mathrm{W}(s)
     =
-    P_\mathrm{G}^\mathrm{w}\lamG(s)+\nu\lamL(s).
+    P_\mathrm{G}^\mathrm{w}\lamG(s)+\nu\lamL(s),
 \]
-The manuscript Kirchhoff derivative is
+and define the liquid diffusion coefficient
+\[
+    D(s)=-\lamL(s)\pc'(s).
+\]
+On the admissible interval used here,
+\[
+    D(s)>0,
+    \qquad
+    \Lambda^\mathrm{W}(s)>0.
+\]
+The Kirchhoff derivative is
 \[
     \Phi'(s)
     =
-    f(s)
+    \frac{\nu D(s)}{\Lambda^\mathrm{W}(s)}
     =
-    \frac{\nu D(s)}{\Lambda^\mathrm{W}(s)}.
+    \frac{-\nu\lamL(s)\pc'(s)}
+    {P_\mathrm{G}^\mathrm{w}\lamG(s)+\nu\lamL(s)}.
 \]
-The additive constant is fixed by \(\Phi(1)=0\), so that
+The additive constant is fixed by \(\Phi(1)=0\), so
 \[
     \Phi(s)
     =
-    -\int_s^1 f(\sigma)\dd\sigma.
+    -\int_s^1
+    \frac{\nu D(\sigma)}{\Lambda^\mathrm{W}(\sigma)}
+    \dd\sigma.
 \]
-Because \(f(s)>0\) on \(I_s\), the map \(\Phi\) is strictly increasing and
-\(\Phi(s)<0\) for \(s<1\).
-
-\begin{assumption}[Admissible regularity]
-\label{ass:regularity}
-On \(I_s\), the manuscript constitutive functions satisfy
+Because \(\Phi'(s)>0\) on \(I_s\), the restricted map
 \[
-    \lamG,\lamL,D\in C^2(I_s),\qquad
-    D(s)>0,\qquad
-    \Lambda^\mathrm{W}(s)>0.
+    \Phi|_{I_s}: I_s\to I_z,
+    \qquad
+    I_z=[\Phi(s_{\min}),0],
 \]
-For the inverse-accuracy statements below we additionally assume
+is one-to-one and has an inverse
 \[
-    \Phi'(s)\ge \alpha>0
-    \quad\hbox{on } I_s.
+    \Psi=(\Phi|_{I_s})^{-1}.
 \]
-\end{assumption}
+The transformed unknowns satisfy
+\[
+    z=\Pi-P,
+    \qquad
+    s=\Psi(z),
+\]
+and the outlet trace uses
+\[
+    z_\Theta=\Theta-P_\mathrm{out},
+    \qquad
+    s_\Theta=\Psi(z_\Theta).
+\]
 
-\begin{proposition}[Restricted invertibility]
-\label{prop:invertibility}
-Under Assumption~\ref{ass:regularity}, \(\Phi:I_s\to I_z\) is one-to-one and
-has a continuous inverse \(\Psi:I_z\to I_s\).  If \(f\) is \(C^k\) and
-\(\inf_{I_s} f>0\), then \(\Psi\) has the corresponding inverse-function
-regularity on \(I_z\).
+\begin{proposition}[Inverse tangent]
+If \(z=\Phi(s)\) with \(s\in I_s\), then
+\[
+    \Psi'(z)=\frac{1}{\Phi'(s)}
+    =
+    \frac{
+        P_\mathrm{G}^\mathrm{w}\lamG(s)+\nu\lamL(s)
+    }{
+        -\nu\lamL(s)\pc'(s)
+    },
+    \qquad s=\Psi(z).
+\]
 \end{proposition}
 
-\section{Manuscript constitutive functions}
+\section{Constitutive branch}
 
-The liquid mobility and the capillary diffusion are VGM formulas below
-\(s_\ell=0.995\), with the high-saturation polynomial continuations used in
-the manuscript.  For \(s\le s_\ell\),
+The note describes the manuscript branch of the code.  The supported
+constitutive choices are:
+\begin{itemize}
+    \item full gas-water mole-fraction-gradient coupling;
+    \item VGM liquid mobility;
+    \item VGM capillary diffusion, including the saturated-end continuation
+    used in the manuscript;
+    \item capped raw VGM gas mobility with
+    \(b_\mathrm{G}=-0.18\) and cap saturation \(s_c=0.15\).
+\end{itemize}
+Other exploratory branches are intentionally outside the manuscript
+Kirchhoff-transform path.
+
+For \(s\le s_\ell=0.995\), the liquid mobility is
 \[
     \lamL(s)
     =
-    s^a\left[1-\left(1-s^{1/m}\right)^m\right]^2,
+    s^a
+    \left[1-\left(1-s^{1/m}\right)^m\right]^2,
 \]
 and
 \[
     \pc'(s)
     =
-    -R\frac{1/m-1}{s^{1/m}\left(1-s^{1/m}\right)^m},
-    \qquad
-    D(s)=-\lamL(s)\pc'(s).
+    -R
+    \frac{1/m-1}
+    {s^{1/m}\left(1-s^{1/m}\right)^m}.
 \]
-For \(s>s_\ell\), \(\lamL\) is the quartic continuation and \(D\) is the cubic
-continuation described in the manuscript; both are evaluated through the same
-coefficient routines used by the solver.
-
-The gas mobility is the capped raw VGM law.  With
-\[
-    b_\mathrm{G}=-0.18,\qquad s_c=0.15,
-\]
-define
+Above \(s_\ell\), the implementation evaluates the polynomial continuations
+used in the finite-element code.  The gas mobility is a \(C^2\) dry-end cap of
+the raw VGM nonwetting mobility
 \[
     \lambda_\mathrm{raw}(s)
     =
     (1-s)^{b_\mathrm{G}}
     \left(1-s^{1/m}\right)^{2m}.
 \]
-The dry-end cap is a \(C^2\) quintic splice on \([0,s_c]\), normalized so that
-\(\lamG(0)=1\) and matched to \(\lambda_\mathrm{raw}\) through second order at
-\(s_c\).  The raw law is used on \((s_c,1]\).
+The cap is normalized by \(\lamG(0)=1\) and matched through second order at
+\(s_c\).
 
-\section{Dense forward table}
+\section{Dense table for the numerical Kirchhoff map}
 
-The dense table is the quadrature object for \(\Phi\), not the spline used by
-the finite-element residual.  Let \(N_T=4097\).  The dense saturation grid is
-the sorted, clipped, duplicate-free union of
+The numerical Kirchhoff map \(\Phi_h\) is defined by a dense forward table.
+Let \(N_T\) be the requested table size, with the manuscript default
 \[
-    \operatorname{geomspace}(s_{\min},10^{-2},1024;\hbox{ endpoint excluded}),
+    N_T=32769.
+\]
+The saturation grid is the sorted, clipped, duplicate-free union of three
+regions:
+\[
+    \operatorname{geomspace}(s_{\min},10^{-2},n_\ell;\hbox{endpoint excluded}),
 \]
 \[
-    \operatorname{linspace}(10^{-2},0.9,1024;\hbox{ endpoint excluded}),
+    \operatorname{linspace}(10^{-2},0.9,n_m;\hbox{endpoint excluded}),
 \]
 \[
-    1-\operatorname{geomspace}(10^{-12},0.1,2049;\hbox{ endpoint included}),
+    1-\operatorname{geomspace}(10^{-12},0.1,n_h),
 \]
-and \(\{1\}\).  Denote the resulting grid by
+together with the point \(1\).  In the default construction,
 \[
-    s_0<s_1<\cdots<s_{J-1}.
+    n_\ell=\max(64,\lfloor N_T/4\rfloor),
+    \qquad
+    n_m=\max(64,\lfloor N_T/4\rfloor),
+\]
+and \(n_h=\max(64,N_T-n_\ell-n_m)\).  Denote the resulting grid by
+\[
+    s_0<s_1<\cdots<s_{J-1}=1.
 \]
 
-The code evaluates
+At each grid point, compute
 \[
-    f_j=f(s_j)=\frac{\nu D(s_j)}{\Lambda^\mathrm{W}(s_j)}
+    f_j=\Phi'(s_j)
+    =
+    \frac{\nu D(s_j)}{\Lambda^\mathrm{W}(s_j)}.
 \]
-and applies the composite trapezoid rule from the left endpoint:
+The composite trapezoid primitive from the left endpoint is
 \[
-    T_0=0,\qquad
-    T_i=
+    T_0=0,
+    \qquad
+    T_i
+    =
     \sum_{j=0}^{i-1}
-    \frac{s_{j+1}-s_j}{2}\left(f_{j+1}+f_j\right).
+    \frac{s_{j+1}-s_j}{2}(f_{j+1}+f_j).
 \]
-The table values of the normalized Kirchhoff map are
+The normalized table values are then
 \[
     \phi_i=T_i-T_{J-1}.
 \]
-Thus \(\phi_{J-1}=0\), and \(\phi_i\) approximates
+Thus \(\phi_{J-1}=0\), and
 \[
-    -\int_{s_i}^1 f(\sigma)\dd\sigma.
+    \phi_i\approx -\int_{s_i}^1 f(\sigma)\dd\sigma.
 \]
 
-Finite precision can make adjacent \(\phi_i\) identical when a quadrature
-increment is smaller than the local representable scale.  The inverse table is
-therefore formed by sorting the unique transformed values and retaining the
-first associated saturation:
-\[
-    \widehat{\phi}_0<\widehat{\phi}_1<\cdots<\widehat{\phi}_{L-1}=0,
-    \qquad
-    \widehat{s}_i\in I_s.
-\]
-This is a floating-point monotonicity repair for the tabulated graph; it is
-not a mathematical weakening of the strict monotonicity of \(\Phi\).
+\section{Monotone inverse table}
 
-\section{Inverse knots and logarithmic coordinate}
+In exact arithmetic, the sequence \(\phi_i\) is strictly increasing.  In
+floating-point arithmetic, adjacent values may coincide near regions where
+the integral increment is smaller than the representable scale.  The inverse
+table is therefore constructed by keeping the unique transformed values:
+\[
+    \widehat\phi_0<\widehat\phi_1<\cdots<\widehat\phi_{L-1}=0.
+\]
+The corresponding saturations are the first saturations associated with each
+retained transformed value:
+\[
+    \widehat s_i\in I_s,
+    \qquad
+    \widehat\phi_i=\Phi_h(\widehat s_i).
+\]
+This step is a numerical monotonicity repair of the table representation.  It
+does not replace the mathematical strict monotonicity of \(\Phi\); it enforces
+that the floating-point graph used by the inverse is strictly ordered.
 
-The finite-element residual does not use all dense-grid points.  Instead it
-uses \(M=65\) inverse knots in a logarithmic coordinate.  Let
+The default inverse value is the monotone piecewise-linear table inverse
 \[
-    \phi_f=\widehat{\phi}_0,\qquad
-    H=0-\phi_f.
-\]
-For \(z\in[\phi_f,0]\), define
-\[
-    r(z)=\frac{z-\phi_f}{H},
-    \qquad
-    \xi(z)=\log(r(z)+\epslog),
-    \qquad
-    \epslog=10^{-10}.
-\]
-The coordinate knots are placed directly in \(\xi\).  With
-\[
-    \delta=0.3,\qquad f_\mathrm{low}=0.75,
-\]
-the low-coordinate count is
-\[
-    M_\mathrm{low}
+    \Psi_h^\mathrm{tab}(z)
     =
-    \clip\!\left(\operatorname{round}(M f_\mathrm{low}),3,M-3\right).
+    \interp
+    \left(
+        \clip(z,\widehat\phi_0,0);
+        \widehat\phi,\widehat s
+    \right).
 \]
-The coordinate array is the concatenation of
+This is the numerical saturation value used at the current nonlinear iterate.
+For compatibility and regression comparisons, the previous 65-knot
+logarithmic-coordinate cubic spline remains available under an explicit
+comparison option.  It is not the default manuscript inverse.
+
+\section{Analytic local tangent}
+
+The finite-element residual contains the recovered saturations only through
 \[
-    \operatorname{linspace}(\log\epslog,\log(\delta+\epslog),
-    M_\mathrm{low};\hbox{ endpoint excluded})
+    s=\Psi_h(\Pi-P),
+    \qquad
+    s_\Theta=\Psi_h(\Theta-P_\mathrm{out}).
+\]
+Rather than place the full table lookup inside UFL, the implementation updates
+coefficient fields before each nonlinear assembly.  Let the current Newton
+iterate produce transformed gaps
+\[
+    z_h^0=\Pi_h^0-P_h^0,
+    \qquad
+    z_{\Theta,h}^0=\Theta_h^0-P_\mathrm{out}.
+\]
+The dense table gives
+\[
+    s_h^0=\Psi_h^\mathrm{tab}(z_h^0),
+    \qquad
+    s_{\Theta,h}^0=\Psi_h^\mathrm{tab}(z_{\Theta,h}^0).
+\]
+The tangent fields are computed by the inverse-function formula:
+\[
+    \psi_h^{\prime,0}
+    =
+    \frac{1}{\Phi_h'(s_h^0)}
+    =
+    \frac{
+        P_\mathrm{G}^\mathrm{w}\lamG(s_h^0)+\nu\lamL(s_h^0)
+    }{
+        -\nu\lamL(s_h^0)\pc'(s_h^0)
+    },
+\]
+and analogously for the trace.
+
+Within a single residual and Jacobian assembly, the UFL form sees the affine
+local representation
+\[
+    s_h(z)
+    =
+    s_h^0+\psi_h^{\prime,0}(z-z_h^0),
+    \qquad z=\Pi_h-P_h,
 \]
 and
 \[
-    \operatorname{linspace}(\log(\delta+\epslog),\log(1+\epslog),
-    M-M_\mathrm{low};\hbox{ endpoint included}).
-\]
-For each coordinate knot \(\xi_i\), define
-\[
-    r_i=\clip(\exp(\xi_i)-\epslog,0,1),
-    \qquad
-    \zeta_i=\phi_f+Hr_i,
-\]
-and obtain the saturation knot by interpolation in the dense inverse table,
-\[
-    \sigma_i=\operatorname{interp}(\zeta_i;\widehat{\phi},\widehat{s}).
-\]
-The triples \((\zeta_i,\xi_i,\sigma_i)\) are sorted by \(\xi_i\), and duplicate
-coordinate knots are removed.
-
-\section{Cubic inverse surrogate}
-
-The inverse surrogate is a not-a-knot cubic spline in the coordinate
-\(\xi\):
-\[
-    S_h(\xi_i)=\sigma_i.
-\]
-On the interval \([\xi_i,\xi_{i+1}]\), set \(\Delta=\xi-\xi_i\) and write
-\[
-    S_{h,i}(\xi)
+    s_{\Theta,h}(z_\Theta)
     =
-    c_{0,i}\Delta^3+c_{1,i}\Delta^2+c_{2,i}\Delta+c_{3,i}.
+    s_{\Theta,h}^0
+    +\psi_{\Theta,h}^{\prime,0}(z_\Theta-z_{\Theta,h}^0),
+    \qquad z_\Theta=\Theta_h-P_\mathrm{out}.
 \]
-The stored coefficient array has shape \(4\times(M'-1)\), where \(M'\) is the
-number of coordinate knots after duplicate removal.  The numerical inverse is
+At the current iterate, these expressions evaluate exactly to the dense-table
+inverse values.  Their first variations are the analytic inverse tangents.
+Consequently the assembled Newton matrix contains the intended chain-rule
+linearization without differentiating a large conditional tree or solving
+\(\Phi(s)=z\) pointwise at quadrature points.
+
+\section{Finite-element coefficient fields}
+
+Let the primary flow-cell polynomial degree be \(k\).  The tangent-anchor
+fields are represented in discontinuous spaces of degree
 \[
-    \Psi_h(z)=S_h(\xi(\clip(z,\phi_f,0))).
+    q_\Psi=\max(8,2k+2)
 \]
-The first two numerical derivatives are evaluated by the chain rule:
+unless explicitly overridden.  The bulk fields are
 \[
-    \Psi_h'(z)=S_h'(\xi(z))\xi'(z),
+    z_0^\mathrm{bulk},\quad
+    s_0^\mathrm{bulk},\quad
+    \psi_0^{\prime,\mathrm{bulk}}
+    \in \DG_{q_\Psi},
 \]
+and the trace fields are
 \[
-    \Psi_h''(z)
-    =
-    S_h''(\xi(z))(\xi'(z))^2+S_h'(\xi(z))\xi''(z),
+    z_0^\mathrm{trace},\quad
+    s_0^\mathrm{trace},\quad
+    \psi_0^{\prime,\mathrm{trace}}
+    \in \DG_{q_\Psi}.
 \]
-where
-\[
-    \xi'(z)=\frac{1}{H(r(z)+\epslog)},\qquad
-    \xi''(z)=-(\xi'(z))^2.
-\]
+The trace fields live on the same mesh as coefficient functions and are used
+only under the top-boundary measure in the variational form.
 
-\section{Certification}
-
-The spline is accepted only after an interval-by-interval certificate.  The
-certificate is deterministic and is checked before the nonlinear solve begins.
-
-\begin{proposition}[Spline monotonicity certificate]
-\label{prop:monotone-certificate}
-Suppose every coordinate interval has positive width and, on each interval,
-the quadratic polynomial
-\[
-    S_{h,i}'(\xi)
-    =
-    3c_{0,i}\Delta^2+2c_{1,i}\Delta+c_{2,i}
-\]
-is nonnegative at its interval endpoints and at its interior vertex when the
-vertex lies in the interval.  Then \(S_h\) is nondecreasing on the full
-coordinate interval.  Since \(z\mapsto \xi(z)\) is strictly increasing on
-\((\phi_f,0]\), \(\Psi_h\) is nondecreasing on the unclipped transformed
-interval.
-\end{proposition}
-
-\begin{proposition}[Admissibility certificate]
-\label{prop:range-certificate}
-For each cubic interval, extrema of \(S_{h,i}\) occur at the endpoints or at
-real roots of \(S_{h,i}'\).  If all such tested values lie in
-\([s_{\min}-\tau,1+\tau]\), then the spline has no intervalwise overshoot
-outside the admissible saturation interval, up to the tolerance \(\tau\).
-\end{proposition}
-
-\begin{proposition}[Residual--Jacobian consistency]
-\label{prop:ufl-consistency}
-The UFL residual evaluates the same piecewise cubic coefficients and the same
-coordinate map used by the numerical evaluator.  Consequently, automatic
-differentiation of the residual differentiates the accepted surrogate
-\(\Psi_h\), not a separate pointwise nonlinear inverse solve.
-\end{proposition}
-
-The implemented tolerance is \(\tau=10^{-10}\).  Value and first-derivative
-jumps at interior knots must be at most \(\tau\).  The second-derivative jump is
-checked with the threshold \(\max(1,\tau^{-1})\tau\), which is \(1\) for the
-default tolerance; the SciPy not-a-knot construction is \(C^2\), and this check
-guards against coefficient-transfer mistakes.
-
-\section{Error structure of the tabulated inverse}
-
-The certificate above proves monotonicity and admissibility.  It is not an
-asymptotic accuracy theorem.  Accuracy follows from standard quadrature,
-inverse stability, and spline interpolation estimates under smoothness and
-nondegeneracy assumptions.
-
-\begin{proposition}[Forward-table quadrature error]
-\label{prop:trap-error}
-Let \(f=\Phi'\in C^2(I_s)\).  If \(\Phi_T\) denotes the normalized composite
-trapezoid approximation on the dense grid, then
-\[
-    \norm{\Phi-\Phi_T}_{L^\infty(I_s)}
-    \le
-    \frac{1}{12}\norm{f''}_{L^\infty(I_s)}
-    \sum_{j=0}^{J-2}(s_{j+1}-s_j)^3.
-\]
-\end{proposition}
-
-\begin{proposition}[Stability of inverse perturbations]
-\label{prop:inverse-stability}
-Assume \(\Phi'(s)\ge\alpha>0\) on \(I_s\).  If a monotone approximation
-\(\widetilde{\Phi}\) satisfies
-\[
-    \norm{\Phi-\widetilde{\Phi}}_{L^\infty(I_s)}\le \varepsilon_\Phi,
-\]
-then, on the common transformed range,
-\[
-    \norm{\Psi-\widetilde{\Psi}}_{L^\infty}
-    \le
-    \frac{\varepsilon_\Phi}{\alpha}.
-\]
-\end{proposition}
-
-\begin{proposition}[Spline error in the logarithmic coordinate]
-\label{prop:spline-error}
-Let
-\[
-    G(\xi)=\Psi(z(\xi)),
-    \qquad
-    z(\xi)=\phi_f+H(\exp(\xi)-\epslog),
-\]
-on the coordinate interval used by the inverse spline.  If \(G\in C^4\) and
-the coordinate knots are shape-regular, then the not-a-knot cubic spline
-satisfies
-\[
-    \norm{G-S_h}_{L^\infty}
-    \le C_\xi h_\xi^4 \norm{G^{(4)}}_{L^\infty},
-\]
-where \(h_\xi=\max_i(\xi_{i+1}-\xi_i)\).  The corresponding coordinate
-derivative errors are of orders \(h_\xi^3\) and \(h_\xi^2\) before the chain
-rule factors in \(z\) are applied.
-\end{proposition}
-
-\begin{theorem}[Conditional inverse approximation estimate]
-\label{thm:combined-error}
-On a compact admissible interval where Assumption~\ref{ass:regularity} holds,
-where \(\Phi'\ge\alpha>0\), and where the logarithmic-coordinate inverse
-\(G\) is \(C^4\), the manuscript inverse surrogate satisfies an estimate of
-the form
-\[
-    \norm{\Psi-\Psi_h}_{L^\infty}
-    \le
-    C_1\sum_{j=0}^{J-2}(s_{j+1}-s_j)^3
-    +C_2 h_\xi^4,
-\]
-with constants depending on the constitutive functions, the lower bound
-\(\alpha\), and the coordinate transformation, but not on the dense-grid or
-inverse-knot spacings once the stated regularity bounds are fixed.
-\end{theorem}
-
-\begin{remark}[Limitations of the estimate]
-The estimate is an interior smooth-regime statement.  Endpoint clipping,
-finite-precision duplicate removal, and any loss of the lower bound on
-\(\Phi'\) are outside the theorem.  These operations are still essential in
-the implementation: they define the admissible numerical interval and protect
-the nonlinear finite-element residual from out-of-range iterates.
-\end{remark}
-
-\section{Reproduction algorithm}
-
-The manuscript inverse map is reproduced as follows.
+Before assembling a residual or Jacobian, the implementation performs the
+following operations:
 \begin{enumerate}
-\item Build the dense saturation grid on \([s_{\min},1]\).
-\item Evaluate \(f(s)=\nu D(s)/\Lambda^\mathrm{W}(s)\) at every dense grid
-      point.
-\item Apply the composite trapezoid rule and subtract the final cumulative
-      value so that \(\Phi_h(1)=0\).
-\item Remove duplicate transformed values, keeping the first associated
-      saturation.
-\item Build logarithmic-coordinate inverse knots
-      \((\zeta_i,\xi_i,\sigma_i)\).
-\item Fit the not-a-knot cubic spline \(S_h(\xi_i)=\sigma_i\).
-\item Store the cubic coefficients in descending polynomial order on each
-      interval.
-\item Certify intervalwise derivative nonnegativity, saturation bounds, and
-      knot continuity.
-\item Evaluate \(\Psi_h(z)=S_h(\xi(\clip(z,\phi_f,0)))\) in numerical code and
-      emit the same piecewise cubic in UFL for the residual.
+    \item assign the current PETSc vector into the DOLFINx component fields;
+    \item interpolate \(\Pi_h-P_h\) into \(z_0^\mathrm{bulk}\);
+    \item set
+    \(s_0^\mathrm{bulk}=\Psi_h^\mathrm{tab}(z_0^\mathrm{bulk})\);
+    \item set
+    \(\psi_0^{\prime,\mathrm{bulk}}
+    =1/\Phi_h'(s_0^\mathrm{bulk})\);
+    \item interpolate \(\Theta_h-P_\mathrm{out}\) into
+    \(z_0^\mathrm{trace}\);
+    \item set the trace saturation and tangent analogously;
+    \item scatter all updated coefficient vectors.
 \end{enumerate}
+The same refresh routine is called before residual assembly, Jacobian
+assembly, residual-norm evaluation, and smallest-singular-value diagnostics.
+
+\section{Residual and Jacobian consistency}
+
+The residual is assembled from the nonlinear forms after refreshing the anchor
+fields at the current iterate.  Therefore, at the current iterate, the
+residual is the residual obtained by inserting the dense-table inverse
+saturation values.  The Jacobian is assembled from the same UFL form, but UFL
+differentiates the affine local representation.  Hence the derivative of the
+recovered saturation with respect to the transformed gap is the analytic
+tangent \(1/\Phi_h'(s)\).
+
+This construction is a semismooth Newton implementation in the following
+practical sense: the value update is external to UFL and comes from a monotone
+dense table, while the local derivative supplied to Newton is the derivative
+of the smooth Kirchhoff map evaluated at that recovered saturation.  The
+linear algebra problem remains small and structurally close to the original
+mixed formulation.
+
+\section{Bounds and clipping}
+
+For both value and tangent evaluation, transformed gaps are clipped to the
+tabulated interval:
+\[
+    z\leftarrow \clip(z,\widehat\phi_0,0).
+\]
+This clipping is a numerical admissibility safeguard.  The nonlinear line
+search separately enforces pressure and transformed-gap bounds so that
+accepted iterates remain in the two-phase admissible range.  In normal
+accepted solves, the clipping diagnostics should show that the solution is not
+controlled by the endpoint floor.
+
+\section{Verification targets}
+
+The implementation is checked at three levels.
+
+\paragraph{Table properties.}
+The retained transformed grid must be strictly increasing:
+\[
+    \widehat\phi_{i+1}-\widehat\phi_i>0.
+\]
+The inverse table must return finite saturations in \([s_{\min},1]\).
+
+\paragraph{Inverse accuracy.}
+For test saturations \(s\), the round-trip error
+\[
+    \left|\Psi_h^\mathrm{tab}(\Phi_h(s))-s\right|
+\]
+is required to be small on both the full admissible interval and the
+solution-relevant high-saturation interval.  With the current table, the unit
+tests require
+\[
+    \max_{s\in[10^{-8},1]}
+    \left|\Psi_h^\mathrm{tab}(\Phi_h(s))-s\right|
+    \le 3\times 10^{-6},
+\]
+and
+\[
+    \max_{s\in[10^{-4},1]}
+    \left|\Psi_h^\mathrm{tab}(\Phi_h(s))-s\right|
+    \le 2\times 10^{-9}
+\]
+on the prescribed sample grids.
+
+\paragraph{Tangent identity.}
+For transformed samples \(z\), the tangent must satisfy
+\[
+    \Psi_h'(z)\Phi_h'(\Psi_h(z))\approx 1.
+\]
+This tests that the Jacobian coefficient is the inverse-function tangent, not
+a finite-difference derivative of the interpolation table.
+
+\paragraph{Solver behavior.}
+The Kirchhoff variational form must build without inserting the old nested
+spline expression in the default path.  Anchor updates must produce finite
+admissible saturations and positive finite tangent values.  Minimal
+DOLFINx/multiphenicsx solves must converge for the manuscript Kirchhoff
+branch.
+
+\section{Comparison spline}
+
+The old \(C^2\) logarithmic-coordinate inverse spline is retained as an
+explicit comparison surrogate.  Its purpose is regression and sensitivity
+analysis, not the default manuscript computation.  If selected, it uses the
+same dense forward table to define inverse knots, constructs a not-a-knot
+cubic spline in a logarithmic coordinate, and emits a labeled artifact suffix
+so that its results do not collide with dense-table default artifacts.
+
+\section{Reproducibility summary}
+
+The default numerical inverse is completely determined by:
+\begin{enumerate}
+    \item the constitutive parameters and manuscript constitutive branch;
+    \item the admissibility floor \(s_{\min}=10^{-8}\);
+    \item the dense saturation grid construction;
+    \item trapezoid construction of \(\Phi_h\) with normalization
+    \(\Phi_h(1)=0\);
+    \item duplicate removal in transformed space;
+    \item monotone table interpolation for inverse values;
+    \item analytic inverse-function tangents evaluated at recovered
+    saturations;
+    \item high-order DG anchor interpolation before each nonlinear assembly.
+\end{enumerate}
+No hidden pointwise root solve and no UFL-embedded inverse lookup are part of
+the default manuscript path.
 
 \end{document}

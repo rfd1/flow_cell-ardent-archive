@@ -7,6 +7,9 @@ import pytest
 import ufl
 
 from flowcell_1d.kirchhoff_transform import (
+    C2_SPLINE_INVERSE_SURROGATE,
+    DEFAULT_DENSE_TABLE_SIZE,
+    DENSE_TABLE_TANGENT_INVERSE_SURROGATE,
     MANUSCRIPT_GAS_MOBILITY,
     MANUSCRIPT_INVERSE_SURROGATE,
     MANUSCRIPT_RAW_VGM_B,
@@ -17,8 +20,8 @@ from flowcell_1d.kirchhoff_transform import (
 from flowcell_1d.vgm_gas_tail import VGMGasTailSpec
 
 
-def _transform() -> KirchhoffTransform:
-    return KirchhoffTransform(
+def _transform(**kwargs) -> KirchhoffTransform:
+    params = dict(
         a=0.5,
         b=0.5,
         m=0.59,
@@ -27,6 +30,10 @@ def _transform() -> KirchhoffTransform:
         nu=1.0,
         saturation_floor=1.0e-8,
     )
+    params.update(kwargs)
+    return KirchhoffTransform(
+        **params,
+    )
 
 
 def test_defaults_are_the_manuscript_branch() -> None:
@@ -34,6 +41,8 @@ def test_defaults_are_the_manuscript_branch() -> None:
 
     assert transform.gas_mobility == MANUSCRIPT_GAS_MOBILITY
     assert transform.inverse_surrogate == MANUSCRIPT_INVERSE_SURROGATE
+    assert transform.inverse_surrogate == DENSE_TABLE_TANGENT_INVERSE_SURROGATE
+    assert transform.table_size == DEFAULT_DENSE_TABLE_SIZE
     assert transform.cgw_gradient_model == "full"
     assert transform.raw_vgm_b == pytest.approx(MANUSCRIPT_RAW_VGM_B)
     assert transform.raw_vgm_cap_s_c == pytest.approx(MANUSCRIPT_RAW_VGM_CAP_S_C)
@@ -134,11 +143,30 @@ def test_psi_inverts_phi_to_table_accuracy() -> None:
     phi = transform.phi_numeric(saturation)
     recovered = transform.psi_numeric(phi)
 
+    np.testing.assert_allclose(recovered, saturation, atol=3.0e-6, rtol=0.0)
+
+
+def test_psi_inverts_phi_to_high_saturation_table_accuracy() -> None:
+    transform = _transform()
+    saturation = np.geomspace(1.0e-4, 1.0, 4000)
+    phi = transform.phi_numeric(saturation)
+    recovered = transform.psi_numeric(phi)
+
+    np.testing.assert_allclose(recovered, saturation, atol=2.0e-9, rtol=0.0)
+
+
+def test_c2_spline_inverse_remains_available_for_comparisons() -> None:
+    transform = _transform(inverse_surrogate=C2_SPLINE_INVERSE_SURROGATE)
+    saturation = np.geomspace(transform.saturation_floor, 1.0, 4000)
+    phi = transform.phi_numeric(saturation)
+    recovered = transform.psi_numeric(phi)
+
+    assert transform.inverse_surrogate == C2_SPLINE_INVERSE_SURROGATE
     np.testing.assert_allclose(recovered, saturation, atol=8.0e-4, rtol=0.0)
 
 
 def test_psi_spline_certificate_is_checked_at_construction() -> None:
-    transform = _transform()
+    transform = _transform(inverse_surrogate=C2_SPLINE_INVERSE_SURROGATE)
     certificate = transform.spline_certificate
 
     assert certificate.min_derivative >= -transform.spline_certificate_tolerance
@@ -173,7 +201,7 @@ def test_bad_psi_spline_certificate_is_rejected() -> None:
 
 
 def test_psi_prime_matches_numerical_differentiation() -> None:
-    transform = _transform()
+    transform = _transform(inverse_surrogate=C2_SPLINE_INVERSE_SURROGATE)
     saturation = np.linspace(0.1, 0.95, 200)
     z = transform.phi_numeric(saturation)
     eps = 1.0e-5
@@ -185,8 +213,18 @@ def test_psi_prime_matches_numerical_differentiation() -> None:
     np.testing.assert_allclose(analytic, numerical, atol=1.0e-2, rtol=5.0e-2)
 
 
-def test_psi_second_is_finite_on_interior_interval() -> None:
+def test_dense_psi_prime_uses_inverse_function_identity() -> None:
     transform = _transform()
+    saturation = np.geomspace(1.0e-4, 1.0, 500)
+    z = transform.phi_numeric(saturation)
+    recovered = transform.psi_numeric(z)
+    identity = transform.psi_prime_numeric(z) * transform.phi_derivative_numeric(recovered)
+
+    np.testing.assert_allclose(identity, 1.0, atol=1.0e-12, rtol=1.0e-12)
+
+
+def test_psi_second_is_finite_on_interior_interval() -> None:
+    transform = _transform(inverse_surrogate=C2_SPLINE_INVERSE_SURROGATE)
     saturation = np.linspace(0.1, 0.95, 200)
     z = transform.phi_numeric(saturation)
 
@@ -194,7 +232,7 @@ def test_psi_second_is_finite_on_interior_interval() -> None:
 
 
 def test_psi_spline_is_c2_at_knots() -> None:
-    transform = _transform()
+    transform = _transform(inverse_surrogate=C2_SPLINE_INVERSE_SURROGATE)
     coordinate_knots = transform.table.ufl_coordinate_knots
     coefficients = transform.table.ufl_spline_coefficients
     value_jumps = []
@@ -260,7 +298,7 @@ def test_psi_spline_is_c2_at_knots() -> None:
 
 
 def test_psi_ufl_expression_uses_stored_spline_data() -> None:
-    transform = _transform()
+    transform = _transform(inverse_surrogate=C2_SPLINE_INVERSE_SURROGATE)
     z = ufl.variable(ufl.as_ufl(0.5 * (transform.phi_floor + transform.phi_top)))
     expr = transform.psi_ufl(z)
 

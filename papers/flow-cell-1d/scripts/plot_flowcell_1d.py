@@ -650,6 +650,36 @@ def plot_water_derivative_norm(
     return diagnostic
 
 
+def _diagnose_column(
+    df: pd.DataFrame,
+    *,
+    column: str,
+    error_mode: str,
+    absolute: bool = False,
+) -> dict[str, object]:
+    refinement = _get_refinement_levels(df)
+    raw_values = df[column].to_numpy(dtype=float)
+    values = np.abs(raw_values) if absolute else raw_values
+    mask = np.isfinite(refinement) & np.isfinite(values) & (values > 0.0)
+    if not np.any(mask):
+        decision = _empty_fit_decision(
+            fit_displayed=False,
+            precision_limited=False,
+            precision_limit_reason="",
+            fit_status="not_reported_no_positive_values",
+            num_points_fit=0,
+        )
+    else:
+        decision = _fit_refinement_series(refinement[mask], values[mask])
+    return _build_series_diagnostic(
+        field=column,
+        error_mode=error_mode,
+        comparison_refinement=_comparison_refinement_token(df),
+        num_points_total=int(np.count_nonzero(mask)),
+        decision=decision,
+    )
+
+
 def build_manuscript_plots(
     ks: tuple[int, ...] = (1, 2, 3, 4),
     varphi: float = 0.10,
@@ -739,6 +769,15 @@ def build_manuscript_plots(
             error_mode=error_mode,
             show_r_squared_fields=r_squared_fields,
         ))
+        diagnostics.extend(
+            _diagnose_column(
+                df,
+                column=column,
+                error_mode=error_mode,
+                absolute=True,
+            )
+            for column in ("E_NN_out", "E_NW_out")
+        )
 
         axs[1, 0].set_xlabel("Num. std. refinements, $r$")
         axs[1, 1].set_xlabel("Num. std. refinements, $r$")

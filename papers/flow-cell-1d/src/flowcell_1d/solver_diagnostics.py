@@ -24,6 +24,8 @@ class OutletObservables:
     ug_out: float
     ul_out: float
     s_out: float
+    nn_out: float | None = None
+    nw_out: float | None = None
     eg_mixed: float | None = None
     el_mixed: float | None = None
     eg_mixed_bot: float | None = None

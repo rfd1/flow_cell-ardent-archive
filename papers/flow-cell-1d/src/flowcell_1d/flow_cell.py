@@ -2209,6 +2209,8 @@ class FlowCell:
         return result
 
     def compute_dimensionless_outlet_velocities(self, Ug, Ul):
+        self.NN_out = assemble_scalar(form(Ug*self.dGt))
+        self.NW_out = assemble_scalar(form(Ul*self.dGt))
         self.Ug_out = assemble_scalar(form(
             (self.P_atm/(self.P_atm - self.P_gw))*Ug*self.dGt
         ))
@@ -2240,6 +2242,8 @@ class FlowCell:
             ug_out=float(self.Ug_out),
             ul_out=float(self.Ul_out),
             s_out=float(self.s_out),
+            nn_out=float(self.NN_out),
+            nw_out=float(self.NW_out),
             eg_mixed=float(self.Eg_mixed),
             el_mixed=float(self.El_mixed),
             eg_mixed_bot=float(self.Eg_mixed_bot),

@@ -274,6 +274,8 @@ def test_build_convergence_rows_solves_coarse_to_fine_and_uses_adjacent_referenc
             return SimpleNamespace(
                 ug_out=1.0 + self.refinement,
                 ul_out=2.0 + self.refinement,
+                nn_out=100.0 + self.refinement,
+                nw_out=200.0 + 2.0 * self.refinement,
                 s_out=0.7 + 0.01 * self.refinement,
                 eg_mixed=10.0 + self.refinement,
                 el_mixed=20.0 + self.refinement,
@@ -360,6 +362,12 @@ def test_build_convergence_rows_solves_coarse_to_fine_and_uses_adjacent_referenc
     assert rows[0]["capillary_bc_beta"] == pytest.approx(0.0)
     assert rows[1]["ug_out"] == pytest.approx(5.0)
     assert rows[1]["ul_out"] == pytest.approx(6.0)
+    assert rows[1]["NN_out"] == pytest.approx(104.0)
+    assert rows[1]["NW_out"] == pytest.approx(208.0)
+    assert rows[0]["E_NN_out"] == pytest.approx(1.0)
+    assert rows[0]["E_NW_out"] == pytest.approx(2.0)
+    assert rows[1]["E_NN_out"] == pytest.approx(1.0)
+    assert rows[1]["E_NW_out"] == pytest.approx(2.0)
     assert rows[1]["s_out"] == pytest.approx(0.74)
     assert rows[1]["s_min"] == pytest.approx(4.0)
     assert rows[1]["s_max"] == pytest.approx(4.0)
@@ -431,6 +439,8 @@ def test_build_convergence_rows_can_still_use_fixed_reference_diagnostics(monkey
             return SimpleNamespace(
                 ug_out=1.0 + self.refinement,
                 ul_out=2.0 + self.refinement,
+                nn_out=100.0 + self.refinement,
+                nw_out=200.0 + 2.0 * self.refinement,
                 s_out=0.7 + 0.01 * self.refinement,
                 eg_mixed=10.0 + self.refinement,
                 el_mixed=20.0 + self.refinement,
@@ -491,6 +501,10 @@ def test_build_convergence_rows_can_still_use_fixed_reference_diagnostics(monkey
     assert [row["error_mode"] for row in rows] == ["fixed-reference", "fixed-reference"]
     assert rows[0]["P"] == pytest.approx(305.0)
     assert rows[1]["P"] == pytest.approx(405.0)
+    assert rows[0]["E_NN_out"] == pytest.approx(2.0)
+    assert rows[0]["E_NW_out"] == pytest.approx(4.0)
+    assert rows[1]["E_NN_out"] == pytest.approx(1.0)
+    assert rows[1]["E_NW_out"] == pytest.approx(2.0)
 
 
 def test_build_convergence_rows_writes_sigma_traces_and_summary(monkeypatch, tmp_path) -> None:
@@ -570,6 +584,8 @@ def test_build_convergence_rows_writes_sigma_traces_and_summary(monkeypatch, tmp
             return SimpleNamespace(
                 ug_out=1.0 + self.refinement,
                 ul_out=2.0 + self.refinement,
+                nn_out=100.0 + self.refinement,
+                nw_out=200.0 + 2.0 * self.refinement,
                 s_out=0.7 + 0.01 * self.refinement,
                 eg_mixed=self.Eg_mixed,
                 el_mixed=self.El_mixed,

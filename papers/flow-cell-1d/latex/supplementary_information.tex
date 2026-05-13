@@ -112,6 +112,13 @@
     Instead, Supplementary Figs.~\ref{fig:d1-water-derivative-norm}--%
     \ref{fig:d4-water-derivative-norm} report
     $\|\left(N_h^\mathrm{W}\right)^\prime\|_{L^2}$ itself.
+    For the boundary and outlet quantities used in the main text, we also
+    fit $\lvert N_h^\mathrm{N}(0)\rvert$ and the adjacent-level endpoint
+    differences
+    $\lvert N^\mathrm{N}_j(1)-N^\mathrm{N}_{j+1}(1)\rvert$ and
+    $\lvert N^\mathrm{W}_j(1)-N^\mathrm{W}_{j+1}(1)\rvert$.
+    These endpoint-observable fits are included in the computational
+    fit-diagnostic CSV files and summarized in the main manuscript table.
 
 
     \begin{figure}[h!]
@@ -189,6 +196,8 @@
     $\Pi$, $0.508$ for $V_P$, $0.999$ for $V_\Pi$, $1.076$ for
     $N^\mathrm{N}$, $1.059$ for $N^\mathrm{W}$, $1.000$ for
     $\left(N^\mathrm{N}\right)^\prime$, and $1.000$ for $N^\mathrm{N}(0)$.
+    The endpoint rates are $1.076$ for $N^\mathrm{N}(1)$ and $1.059$ for
+    $N^\mathrm{W}(1)$.
 
     For $d=2$, the selected suffix-window rates are low-order but consistently
     positive on the plotted adjacent-level fields. In particular, the rates are
@@ -196,12 +205,14 @@
     $V_\Pi$, $2.018$ for $N^\mathrm{N}$, $1.393$ for $N^\mathrm{W}$,
     $1.393$ for $\left(N^\mathrm{N}\right)^\prime$, and $1.994$ for
     $N^\mathrm{N}(0)$.
+    The endpoint rates are $2.020$ for $N^\mathrm{N}(1)$ and $1.393$ for
+    $N^\mathrm{W}(1)$.
 
     For $d=3$ and $d=4$, all selected suffix rates are also reported, but the
     fit diagnostics show that several estimates have low $R^2$, wide
     confidence intervals, endpoint effects, or unstable adjacent-step rates.
     The selected $d=3$ refinement sequence uses $N_0=2$; it gives rates
-    $1.133$ for $P$, $1.118$ for $\Pi$, $1.839$ for $V_P$, $1.797$ for
+    $1.133$ for $P$, $1.118$ for $\Pi$, $1.835$ for $V_P$, $1.799$ for
     $V_\Pi$, $2.188$ for $N^\mathrm{N}$, $1.548$ for $N^\mathrm{W}$,
     $1.555$ for $\left(N^\mathrm{N}\right)^\prime$, and $2.990$ for
     $N^\mathrm{N}(0)$.
@@ -209,10 +220,14 @@
     $R^2=0.899$, a wide confidence interval, and unstable local rates; the
     finest $N^\mathrm{N}$ differences are residual-scale, so no additional
     refinement was pursued.
+    The endpoint rates are $2.091$ for $N^\mathrm{N}(1)$ and $1.548$ for
+    $N^\mathrm{W}(1)$; the $N^\mathrm{N}(1)$ fit is also low-confidence.
     The selected $d=4$ refinement sequence gives advisory rates $1.314$,
-    $1.314$, $1.579$, $1.508$, $1.291$, $1.314$, $1.358$, and $3.958$ for
+    $1.314$, $1.582$, $1.515$, $1.291$, $1.314$, $1.358$, and $3.958$ for
     $P$, $\Pi$, $V_P$, $V_\Pi$, $N^\mathrm{N}$, $N^\mathrm{W}$,
     $\left(N^\mathrm{N}\right)^\prime$, and $N^\mathrm{N}(0)$, respectively.
+    The advisory endpoint rates are $1.292$ for $N^\mathrm{N}(1)$ and $1.314$
+    for $N^\mathrm{W}(1)$.
     These $d=4$ rates are supplement-only advisory diagnostics because
     endpoint, inverse-recovery, and floating-point floor effects contaminate
     several estimates.

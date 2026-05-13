@@ -329,3 +329,5 @@ def test_solver_converges_at_minimal_mesh(
     assert 0.0 < obs.s_out <= 1.0
     assert obs.ug_out > 0.0
     assert obs.ul_out > 0.0
+    assert obs.nn_out is not None and obs.nn_out > 0.0
+    assert obs.nw_out is not None and obs.nw_out > 0.0

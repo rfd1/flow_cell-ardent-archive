@@ -726,6 +726,7 @@ def build_convergence_rows(
         P, Vp, Ug, Pi, Vpi, Ul, Theta = solution
 
         observables = solver.outlet_observables(solution)
+        comparison_observables = comparison_solver.outlet_observables(comparison_solution)
         if hasattr(solver, "solver_diagnostics"):
             diagnostics = solver.solver_diagnostics(solution)
         else:
@@ -784,6 +785,8 @@ def build_convergence_rows(
                 "adaptive_iteration_count": int(diagnostics.get("adaptive_iteration_count") or 0),
                 "ug_out": float(observables.ug_out),
                 "ul_out": float(observables.ul_out),
+                "NN_out": float(observables.nn_out),
+                "NW_out": float(observables.nw_out),
                 "s_out": float(observables.s_out),
                 "s_min": float(np.min(saturation)),
                 "s_max": float(np.max(saturation)),
@@ -796,6 +799,8 @@ def build_convergence_rows(
                 "E_MBG": float(observables.eg_mixed),
                 "E_MBL": float(observables.el_mixed),
                 "E_Ugbot": float(observables.eg_mixed_bot),
+                "E_NN_out": abs(float(observables.nn_out) - float(comparison_observables.nn_out)),
+                "E_NW_out": abs(float(observables.nw_out) - float(comparison_observables.nw_out)),
                 "Ul_norm": float(error_H1_refined(Ul, zero_ref)),
             }
         )
@@ -929,6 +934,8 @@ def write_convergence_csv(
         "adaptive_iteration_count",
         "ug_out",
         "ul_out",
+        "NN_out",
+        "NW_out",
         "s_out",
         "s_min",
         "s_max",
@@ -946,6 +953,8 @@ def write_convergence_csv(
         "E_MBG",
         "E_MBL",
         "E_Ugbot",
+        "E_NN_out",
+        "E_NW_out",
         "Ul_norm",
     ]
     with output_path.open("w", newline="") as handle:

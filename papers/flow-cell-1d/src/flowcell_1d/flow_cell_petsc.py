@@ -369,6 +369,8 @@ class FlowCellPETSc1D:
         self.Eg_mixed_bot: Optional[float] = None
         self.Ug_out: Optional[float] = None
         self.Ul_out: Optional[float] = None
+        self.NN_out: Optional[float] = None
+        self.NW_out: Optional[float] = None
         self.s_out: Optional[float] = None
 
     def print_dimensionless_parameters(self) -> None:
@@ -1661,8 +1663,10 @@ class FlowCellPETSc1D:
         return result
 
     def compute_dimensionless_outlet_velocities(self, Ug: np.ndarray, Ul: np.ndarray) -> None:
-        self.Ug_out = float(Ug[-1])
-        self.Ul_out = float(Ul[-1])
+        self.NN_out = float(Ug[-1])
+        self.NW_out = float(Ul[-1])
+        self.Ug_out = self.NN_out
+        self.Ul_out = self.NW_out
 
     def compute_s_out(self, T: float) -> None:
         self.s_out = float(T)
@@ -1725,6 +1729,8 @@ class FlowCellPETSc1D:
             ug_out=float(self.Ug_out),
             ul_out=float(self.Ul_out),
             s_out=float(self.s_out),
+            nn_out=float(self.NN_out),
+            nw_out=float(self.NW_out),
             eg_mixed=float(self.Eg_mixed),
             el_mixed=float(self.El_mixed),
             eg_mixed_bot=float(self.Eg_mixed_bot),

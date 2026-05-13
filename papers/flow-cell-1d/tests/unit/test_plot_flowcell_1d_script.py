@@ -58,6 +58,8 @@ def _build_plot_dataframe(
         "Ul": 0.65,
         "dUl": -0.60,
         "E_Ugbot": 0.75,
+        "E_NN_out": 0.80,
+        "E_NW_out": 0.55,
     }
     data: dict[str, object] = {
         "refinement": refinement,
@@ -158,7 +160,19 @@ def test_build_manuscript_plots_writes_figures_and_diagnostics(monkeypatch, tmp_
         **MANUSCRIPT_GAS_NAME_KWARGS,
     )
     diagnostics = pd.read_csv(diagnostics_path)
-    assert set(diagnostics["field"]) == {"P", "Pi", "Vp", "Vpi", "Ug", "Ul", "dUg", "E_Ugbot", "Ul_norm"}
+    assert set(diagnostics["field"]) == {
+        "P",
+        "Pi",
+        "Vp",
+        "Vpi",
+        "Ug",
+        "Ul",
+        "dUg",
+        "E_Ugbot",
+        "E_NN_out",
+        "E_NW_out",
+        "Ul_norm",
+    }
     expected_columns = {
         "fit_status",
         "fit_window_policy",

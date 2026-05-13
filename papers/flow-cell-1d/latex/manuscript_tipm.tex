@@ -1181,10 +1181,134 @@ imply convergence of the nonlinear Picard iteration.
     is independent of $N_v$.
     We also compared
     \[
-        \lvert N^\mathrm{N}_j\left(0\right)\rvert^2
+        \lvert N^\mathrm{N}_j\left(0\right)\rvert
     \]
-    as a function of $j$; the value of this quantity
-    illustrates the global mass balance error.
+    as a function of $j$.
+    This boundary flux is the term by which the integrated discrete nitrogen
+    balance differs from the outlet-source balance:
+    \[
+        N^\mathrm{N}_j(1)
+        -
+        \int_0^\varphi
+            \left(P_+ - P_j\right)\,dy
+        =
+        N^\mathrm{N}_j(0).
+    \]
+    Thus, a nonzero value is precisely an additional inlet contribution to the
+    total nitrogen budget when the outlet flux is compared with the membrane
+    source term.
+    In a sufficiently regular strong solution, the inlet conditions
+    $P(0)=\Pi(0)=P_\text{in}$ imply $s(0)=1$, and hence the pointwise
+    constitutive law gives $N^\mathrm{N}(0)=0$ because
+    $\lambda_\text{G}(1)=0$.
+    In the discrete weak formulation, however, this inlet saturation condition
+    is enforced only weakly through the transformed pressure variables, so
+    $\lvert N^\mathrm{N}_j(0)\rvert$ measures the spurious inlet nitrogen flux
+    appearing in the global mass balance.
+
+    \begin{table}[h]
+        \centering
+        \scriptsize
+        \setlength{\tabcolsep}{3pt}
+        \begin{tabular}{c|c|c|c|c|c|c}
+            $d$ & $N_0$ & fit window(s) & $P$ & $\Pi$ &
+            $N^\mathrm{N}$ & $N^\mathrm{W}$ \\
+            \hline
+            1 & 8 & 6--9 &
+            $0.999{\pm}0.000$ & $0.999{\pm}0.000$ &
+            $1.076{\pm}0.139$ & $1.059{\pm}0.112$ \\
+            2 & 8 & 4--7 &
+            $1.402{\pm}0.212$ & $1.395{\pm}0.218$ &
+            $2.018{\pm}0.006$ & $1.393{\pm}0.231$ \\
+            3 & 2 & 3--6; 4--7$^\dagger$ &
+            $1.133{\pm}0.399$ & $1.118{\pm}0.409$ &
+            $2.188{\pm}1.651$ & $1.548{\pm}0.452$ \\
+        \end{tabular}
+        \caption{
+            Selected adjacent-level field-norm self-convergence rates for the
+            calibration-relevant mesh-refinement studies. Rate entries are
+            fitted rates
+            plus/minus the confidence half-width shown in the figure
+            annotations.
+            For $d=3$, while the rate uncertainties are significant, the finest
+            differences were at residual scale, so no additional refinement was
+            pursued. The $d=3$ pressure entries use the first listed window,
+            while the flux entries use the daggered window.
+        }
+        \label{tab:selected-refinement-field-rates}
+    \end{table}
+
+    \begin{table}[h]
+        \centering
+        \small
+        \setlength{\tabcolsep}{4pt}
+        \begin{tabular}{c|c|c|c|c|c}
+            $d$ & $N_0$ & fit window &
+            $N^\mathrm{N}(0)$ & $N^\mathrm{N}(1)$ &
+            $N^\mathrm{W}(1)$ \\
+            \hline
+            1 & 8 & 6--9 &
+            $1.000{\pm}0.000$ & $1.076{\pm}0.139$ &
+            $1.059{\pm}0.112$ \\
+            2 & 8 & 4--7 &
+            $1.994{\pm}0.004$ & $2.020{\pm}0.006$ &
+            $1.393{\pm}0.231$ \\
+            3 & 2 & 4--7 &
+            $2.990{\pm}0.011$ & $2.091{\pm}2.160$ &
+            $1.548{\pm}0.452$ \\
+        \end{tabular}
+        \caption{
+            Selected adjacent-level self-convergence rates for the
+            inlet-flux mass-balance diagnostic and the raw outlet fluxes used in
+            the outlet-flow formulas. The $d=3$ nitrogen outlet rate has a wide
+            confidence interval and is reported as a consistency diagnostic
+            rather than as an asymptotic order estimate.
+        }
+        \label{tab:selected-refinement-outlet-rates}
+    \end{table}
+
+    The results of the mesh refinement analysis are summarized in
+    Tables~\ref{tab:selected-refinement-field-rates}
+    and~\ref{tab:selected-refinement-outlet-rates}.
+    During the numerical experiments, we found that
+    the linearization scheme presented in the previous section
+    did not converge reliably. As a result,
+    we used a damped full Newton method with an admissibility
+    line-search that keeps iterates in the two-phase range
+    and recorded the smallest singular value
+    of the assembled Newton matrix instead.
+
+    Taken together, the refinement diagnostics show a consistent convergence
+    pattern, but they do not support claiming optimal high-order behavior for
+    every variable. For $d=1$, the pressure and flux quantities decay at
+    essentially first order, matching the order resolved by the lowest-order
+    discretization. For $d=2$, the nitrogen flux and the inlet-flux mass-balance
+    diagnostic are nearly second order, while $P$, $\Pi$, and $N^\mathrm{W}$
+    converge at lower, but still stable, rates on the selected window. We
+    interpret these subquadratic rates as evidence that the observed asymptotic
+    regime is limited by the regularity of the coupled transformed solution,
+    endpoint effects, and the nonlinear recovery of saturation-dependent
+    coefficients, rather than as a loss of consistency in the discretization.
+    For $d=3$, several adjacent-level differences approach the nonlinear
+    residual and floating-point floor before a clean asymptotic range can be
+    isolated; those rates are therefore useful consistency diagnostics, not
+    reliable asymptotic order estimates. The outlet-relevant quantities used in
+    the calibration nevertheless show stable low-order self-convergence in the
+    reported regime.
+
+
+    \section{Parameter Identification}
+    \label{sec:parameter-identification}
+    With the outlet quantities supported by the convergence diagnostics, we now
+    combine the numerical model with experimental data and an optimization
+    algorithm to identify effective parameters in the model.
+    Parameter identification is particularly important
+    for models describing two-phase flow
+    through porous media,
+    as methods for estimating parameters
+    like the permeability can lead to 
+    uncertainties that range over multiple
+    orders of magnitude.
 
     Once the nonlinear solve has converged, the outlet quantities are evaluated
     from the numerical solution
@@ -1221,96 +1345,6 @@ imply convergence of the nonlinear Picard iteration.
         - \frac{P_\text{G}^\text{w}}{P_\text{out} - P_\text{G}^\text{w}}
         N_h^{\mathrm{N},\star}\left(1\right),
     \end{equation}
-
-    The Picard map from Section~\ref{sec:linearized} was the first nonlinear
-    iteration suggested by the analysis. In the reported parameter regime,
-    however, the iteration
-    \[
-        q_h^{k+1}=\mathcal P_h(q_h^k)
-    \]
-    did not converge reliably. The refinement and parameter-identification
-    computations therefore use a damped full Newton method with an admissibility
-    line search that keeps iterates in the two-phase range. For a Newton iterate
-    $k$, let $A_{1,h}^k$ denote the assembled Jacobian of the nonlinear
-    residual~\eqref{eqs:standard-form}. Since this full Jacobian includes
-    coefficient sensitivities that are absent from the frozen Picard operator,
-    Theorem~\ref{thm:discrete-frozen-linearization} does not certify the Newton
-    matrices. We therefore record $\sigma_{\min}(A_{1,h}^k)$, the smallest
-    singular value of the assembled Newton matrix, as the finite-dimensional
-    nonsingularity diagnostic for the linear systems actually solved.
-
-    Mesh sensitivity was assessed with adjacent-level self-convergence studies
-    on refinement sequences for finite element degrees $d=1,2,3$, and 4. The
-    detailed mesh-refinement studies, including pressure,
-    transformed-potential, flux, and flux-derivative diagnostics, are reported
-    in Supplementary Section S1 and Supplementary Figs. S2--S13. The
-    calibration-relevant conclusion is that the outlet quantities
-    $N^\mathrm{N}(1)$ and $N^\mathrm{W}(1)$ show stable low-order
-    self-convergence in the reported regime, while derivative diagnostics not
-    used in the fit are less robust.
-
-    \begin{table}[h]
-        \centering
-        \scriptsize
-        \setlength{\tabcolsep}{3pt}
-        \begin{tabular}{c|c|c|c|c|c|c|c}
-            $d$ & $N_0$ & selected refinement window(s) & $P$ & $\Pi$ &
-            $N^\mathrm{N}$ & $N^\mathrm{W}$ & $N^\mathrm{N}(0)$ \\
-            \hline
-            1 & 8 & 6--9 &
-            $0.999{\pm}0.000$ & $0.999{\pm}0.000$ &
-            $1.076{\pm}0.139$ & $1.059{\pm}0.112$ &
-            $1.000{\pm}0.000$ \\
-            2 & 8 & 4--7 &
-            $1.402{\pm}0.212$ & $1.395{\pm}0.218$ &
-            $2.018{\pm}0.006$ & $1.393{\pm}0.231$ &
-            $1.994{\pm}0.004$ \\
-            3 & 2 & 3--6; 4--7$^\dagger$ &
-            $1.133{\pm}0.399$ & $1.118{\pm}0.409$ &
-            $2.188{\pm}1.651^\ast$ & $1.548{\pm}0.452$ &
-            $2.990{\pm}0.011$ \\
-        \end{tabular}
-        \caption{
-            Selected adjacent-level self-convergence rates for the
-            calibration-relevant mesh-refinement studies. Entries are fitted
-            rates plus/minus the confidence half-width shown in the figure
-            annotations. The inlet nitrogen flux $N^\mathrm{N}(0)$ is included
-            as a global mass-conservation diagnostic. For $d=3$, the pressure
-            fits have broad intervals; these data should therefore not be read
-            as evidence that the pressure rate decreases monotonically with
-            degree. The $d=3$ value for $N^\mathrm{N}$ is lower confidence
-            because its fit has $R^2=0.899$, a wide confidence interval, and
-            unstable local rates; the finest differences are at residual scale,
-            so no additional refinement was pursued. The $d=3$ pressure entries
-            use $j=3,\ldots,6$, while the flux entries use $j=4,\ldots,7$.
-        }
-        \label{tab:selected-refinement-rates}
-    \end{table}
-
-    The $d=4$ refinement experiment is kept out of
-    Table~\ref{tab:selected-refinement-rates} and treated as
-    supplement-only, advisory evidence because endpoint, recovery, and
-    floating-point floor effects contaminate several of its diagnostics.
-
-    We recorded the smallest singular value of each assembled Newton
-    linearization along the refinement sequences. Supplementary Table S1 reports
-    the full $\sigma_{\min}$ table. Across all recorded configurations, the assembled
-    matrices remained nonsingular in floating-point arithmetic, supporting the
-    finite-dimensional diagnostic used for the Newton solves. The gas-mobility
-    model-selection diagnostics are collected in Supplementary Section S2.
-
-    \section{Parameter Identification}
-    \label{sec:parameter-identification}
-    With the outlet quantities supported by the convergence diagnostics, we now
-    combine the numerical model with experimental data and an optimization
-    algorithm to identify effective parameters in the model.
-    Parameter identification is particularly important
-    for models describing two-phase flow
-    through porous media,
-    as methods for estimating parameters
-    like the permeability can lead to 
-    uncertainties that range over multiple
-    orders of magnitude.
 
     The dimensional unknowns are $h$,
     the channel thickness;

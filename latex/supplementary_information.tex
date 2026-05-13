@@ -1,0 +1,688 @@
+\documentclass[twoside]{article}
+
+\usepackage{amsmath,amsfonts,mathtools,amssymb}
+\usepackage{graphicx}
+\graphicspath{{../artifacts/figures/flow-cell-1d/}{../artifacts/simulations/flow-cell-1d/}}
+\usepackage[margin=1in]{geometry}
+\usepackage[authoryear,round]{natbib}
+\usepackage[hidelinks]{hyperref}
+\urlstyle{same}
+\setcounter{secnumdepth}{3}
+
+\DeclareMathOperator*{\argmin}{arg\,min}
+\newcommand{\vect}[1]{\boldsymbol{#1}}
+\newcommand{\mat}[1]{\boldsymbol{#1}}
+\newcommand{\dvg}{\text{div}}
+\usepackage{amsthm}
+\newtheorem{assumption}{Assumption}
+\newtheorem{remark}{Remark}
+\newtheorem{lemma}{Lemma}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+\renewcommand{\thelemma}{S\arabic{lemma}}
+
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thesubsection}{S\arabic{section}.\arabic{subsection}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\theequation}{S\arabic{equation}}
+
+\title{Supplementary Information for:\\
+    Two-Phase Flow in a Membrane-Fed Spacer Channel:
+    Reduction, Mixed Finite Elements, and Calibration
+}
+\author{
+    Robert DeJaco\textsuperscript{1},
+    Brandon Burghardt\textsuperscript{1},
+    Ryan Evans\textsuperscript{2}, \\
+    Anthony J. Kearsley\textsuperscript{2},
+    and Lloyd Lobo\textsuperscript{1} \\
+    \textsuperscript{1}Ardent Process Technologies, New Castle, DE \\
+    \textsuperscript{2}National Institute of Standards and Technology, \\
+    Gaithersburg, MD \\
+    Corresponding author email: \texttt{rdejaco@ardenttechnologies.com}
+}
+\date{}
+
+\begin{document}
+    \maketitle
+
+    This supplementary information contains the detailed numerical diagnostics,
+    gas-mobility model-selection checks, and auxiliary proof material referenced
+    by the main manuscript.
+
+    \section{Kirchhoff Transform, Mesh-Refinement, and Linearization Diagnostics}
+    Figure~\ref{fig:kirchhoff-transform} shows the numerical Kirchhoff map
+    $\Phi_h$ and the tabulated inverse $\Psi_h$ used in the computations.
+    The full interval $I_s=[10^{-8},1]$ is shown together with a
+    high-saturation view of the region where the computed solutions lie.
+
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[width=0.9\textwidth]{kirchhoff-transform-phi-psi.png}
+        \caption{
+            Numerical Kirchhoff map $\Phi_h$ and monotone tabulated inverse
+            $\Psi_h$ used in the active computations. The lower panels zoom
+            into the saturated-end region; the shaded band marks the saturation
+            range observed in the manuscript convergence artifacts.
+        }
+        \label{fig:kirchhoff-transform}
+    \end{figure}
+
+    To assess mesh sensitivity of the numerical solution,
+    we performed a mesh-refinement analysis.
+    The refinement sequences were chosen by varying the base mesh count $N_0$
+    and the lower and upper refinement levels so that all quantities retain a
+    reportable slope estimate.
+    The solved refinement sequences use $(N_0,j)=(8,3,\ldots,10)$ for $d=1$,
+    $(8,1,\ldots,8)$ for $d=2$, $(2,2,\ldots,8)$ for $d=3$,
+    and $(8,0,\ldots,5)$ for $d=4$.
+    Each mesh was generated with the standard refinement; i.e.,
+    by bisecting each line segment in half.
+    The parameter values for the numerical experiments are listed in the main manuscript.
+    % The first quantities we investigated were
+    % \[
+    %     \|S_j - S_8\|_{L^2\left(\Omega\right)},
+    %     \qquad
+    %     \|P_j - P_8\|_{L^2\left(\Omega\right)},
+    % \]
+    % as a function of number of refinements $j=1, 2, \ldots, 8$,
+    % where $S_j$ and $P_j$ are the numerical solutions
+    % obtained on the mesh refined $j$
+    % times, and $S_8$ and $P_8$ are the numerical solutions
+    % obtained on the mesh refined 8 times.
+    To investigate the dependence of the numerical solution on the
+    amount of refinement, we estimated the adjacent-level difference in
+    the $L^2$ norm between successive levels in each refinement sequence,
+    via
+    \[
+        \|X_j - X_{j+1}\|_{L^2\left(0, 1\right)},
+    \]
+    for each
+    $X \in \{P, \Pi, V_P, V_\Pi, N^\mathrm{W}, N^\mathrm{N},
+    \left(N^\mathrm{N}\right)^\prime\}$,
+    where $X_j$ is the numerical solution
+    obtained on the mesh refined $j$
+    times, and $X_{j+1}$ is the numerical solution
+    obtained on the next refinement level.
+    The model implies $\left(N^\mathrm{W}\right)^\prime=0$, so
+    adjacent-level differences in $\left(N^\mathrm{W}\right)^\prime$ are
+    excluded from these rate estimates because they measure numerical
+    zero-minus-zero artifacts rather than convergence of a physical quantity.
+    Instead, Supplementary Figs.~\ref{fig:d1-water-derivative-norm}--%
+    \ref{fig:d4-water-derivative-norm} report
+    $\|\left(N_h^\mathrm{W}\right)^\prime\|_{L^2}$ itself.
+    For the boundary and outlet quantities used in the main text, we also
+    fit $\lvert N_h^\mathrm{N}(0)\rvert$ and the adjacent-level endpoint
+    differences
+    $\lvert N^\mathrm{N}_j(1)-N^\mathrm{N}_{j+1}(1)\rvert$ and
+    $\lvert N^\mathrm{W}_j(1)-N^\mathrm{W}_{j+1}(1)\rvert$.
+    These endpoint-observable fits are included in the computational
+    fit-diagnostic CSV files and summarized in the main manuscript table.
+
+
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=1-all-gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15.png}
+        \caption{
+            Adjacent-level $L^2$ differences for pressure variables, flux
+            variables, and flux derivatives as a function of standard
+            refinements for finite element degree $d=1$ and the selected C2
+            dry-end capped VGM gas mobility. Slope annotations give the
+            least-squares rate estimate; for $d=1$ and $d=2$ the annotations
+            also show $R^2$.
+            The number of vertices doubles with each refinement.
+        }
+        \label{fig:d1}
+    \end{figure}
+
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=2-all-rmin=1-rmax=8-gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15.png}
+        \caption{
+            Adjacent-level self-convergence diagnostic from
+            Fig.~\ref{fig:d1} for finite element degree $d=2$.
+        }
+        \label{fig:d2}
+    \end{figure}
+
+
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=3-all-N=2-rmin=2-rmax=8-gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15.png}
+        \caption{
+            Adjacent-level self-convergence diagnostic from
+            Fig.~\ref{fig:d1} for finite element degree $d=3$.
+        }
+        \label{fig:d3}
+    \end{figure}
+
+
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[width=0.5\textwidth]{convergence-flow-cell-varphi0.10-k=4-all-rmin=0-rmax=5-gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15.png}
+        \caption{
+            Adjacent-level self-convergence diagnostic from
+            Fig.~\ref{fig:d1} for finite element degree $d=4$.
+        }
+        \label{fig:d4}
+    \end{figure}
+
+
+
+    The results for finite element degrees $d=1$, 2, 3, and 4
+    are shown in Supplementary Figs.~\ref{fig:d1}--\ref{fig:d4}.
+    For each plotted quantity we report the least-squares slope estimate in
+    the model
+    \[
+        \log_2\left(E_2\right) \approx -sj + b,
+    \]
+    with fit-quality diagnostics recorded in the accompanying computational
+    artifacts.
+    The $R^2$ values are shown directly in the $d=1$ and $d=2$ figures for
+    the plotted adjacent-level quantities.
+    Since the number of vertices $N_v = N_0 2^{j+1} + 1$,
+    it follows that
+    \[
+        E_2 \approx C h^{s},
+    \]
+    where $h\coloneqq 1/(N_v - 1)$ is average length of
+    the line segments, and $C = 2^{b+1} N_0^s$
+    is independent of $N_v$.
+
+    Fig.~\ref{fig:d1} shows a stable first-order regime for $d=1$ under the
+    selected C2 dry-end capped VGM gas mobility.
+    On the selected suffix window, the rates are $0.999$ for $P$, $0.999$ for
+    $\Pi$, $0.508$ for $V_P$, $0.999$ for $V_\Pi$, $1.076$ for
+    $N^\mathrm{N}$, $1.059$ for $N^\mathrm{W}$, $1.000$ for
+    $\left(N^\mathrm{N}\right)^\prime$, and $1.000$ for $N^\mathrm{N}(0)$.
+    The endpoint rates are $1.076$ for $N^\mathrm{N}(1)$ and $1.059$ for
+    $N^\mathrm{W}(1)$.
+
+    For $d=2$, the selected suffix-window rates are low-order but consistently
+    positive on the plotted adjacent-level fields. In particular, the rates are
+    $1.402$ for $P$, $1.395$ for $\Pi$, $1.618$ for $V_P$, $1.597$ for
+    $V_\Pi$, $2.018$ for $N^\mathrm{N}$, $1.393$ for $N^\mathrm{W}$,
+    $1.393$ for $\left(N^\mathrm{N}\right)^\prime$, and $1.994$ for
+    $N^\mathrm{N}(0)$.
+    The endpoint rates are $2.020$ for $N^\mathrm{N}(1)$ and $1.393$ for
+    $N^\mathrm{W}(1)$.
+
+    For $d=3$ and $d=4$, all selected suffix rates are also reported, but the
+    fit diagnostics show that several estimates have low $R^2$, wide
+    confidence intervals, endpoint effects, or unstable adjacent-step rates.
+    The selected $d=3$ refinement sequence uses $N_0=2$; it gives rates
+    $1.133$ for $P$, $1.118$ for $\Pi$, $1.835$ for $V_P$, $1.799$ for
+    $V_\Pi$, $2.188$ for $N^\mathrm{N}$, $1.548$ for $N^\mathrm{W}$,
+    $1.555$ for $\left(N^\mathrm{N}\right)^\prime$, and $2.990$ for
+    $N^\mathrm{N}(0)$.
+    The $N^\mathrm{N}$ rate for $d=3$ is flagged because its fit has
+    $R^2=0.899$, a wide confidence interval, and unstable local rates; the
+    finest $N^\mathrm{N}$ differences are residual-scale, so no additional
+    refinement was pursued.
+    The endpoint rates are $2.091$ for $N^\mathrm{N}(1)$ and $1.548$ for
+    $N^\mathrm{W}(1)$; the $N^\mathrm{N}(1)$ fit is also low-confidence.
+    The selected $d=4$ refinement sequence gives advisory rates $1.314$,
+    $1.314$, $1.582$, $1.515$, $1.291$, $1.314$, $1.358$, and $3.958$ for
+    $P$, $\Pi$, $V_P$, $V_\Pi$, $N^\mathrm{N}$, $N^\mathrm{W}$,
+    $\left(N^\mathrm{N}\right)^\prime$, and $N^\mathrm{N}(0)$, respectively.
+    The advisory endpoint rates are $1.292$ for $N^\mathrm{N}(1)$ and $1.314$
+    for $N^\mathrm{W}(1)$.
+    These $d=4$ rates are supplement-only advisory diagnostics because
+    endpoint, inverse-recovery, and floating-point floor effects contaminate
+    several estimates.
+
+    Overall, the outlet-relevant variables show stable low-order
+    self-convergence in the calibration regime. Derivative diagnostics not used
+    directly in the parameter fit are less robust and are reported separately.
+    The excluded liquid-gradient adjacent-level differences therefore do not
+    enter the rate claims. They also do not by themselves invalidate the
+    outlet-flow calibration, whose objective depends on the outlet values of
+    $N^\mathrm{N}$ and $N^\mathrm{W}$ through the outlet-flow equations in the
+    main manuscript. The selected capped VGM law is monotone and nonnegative,
+    and it yields defensible pressure, mobility, and outlet-flow convergence
+    signals in the reported regime.
+
+    To characterize the empirical conditioning of the Newton linearization
+    across the convergence study, we recorded
+    $\sigma_{\min}(A_{1,h}^k)$ at every Newton iterate of every solve, where
+    $A_{1,h}^k$ is the assembled discrete Newton operator at iterate $k$.
+    Two summary statistics are reported in Table~\ref{tab:sigma-min}:
+    $\sigma_{\min}^\star \coloneqq \sigma_{\min}(A_{1,h}^\star)$ at the
+    converged iterate, and $\min_k \sigma_{\min}(A_{1,h}^k)$, the worst case
+    across the iteration.
+    The former characterizes the conditioning of the linearization at the
+    discrete solution; the latter checks, within the assembled floating-point
+    diagnostics, that every Newton system visited by the line search was
+    nonsingular.
+
+    \begin{table}[p]
+    \centering
+    \scriptsize
+    \begin{tabular}{cccccc}
+        \hline
+        $d$ & $N_0$ & $j$ & Newton iterations &
+        $\sigma_{\min}(A_{1,h}^\star)$ &
+        $\min_k \sigma_{\min}(A_{1,h}^k)$ \\
+        \hline
+        1 & 8 & 3 & 22 & $1.24\times 10^{-7}$ & $6.31\times 10^{-8}$ \\
+        1 & 8 & 4 & 2 & $4.17\times 10^{-8}$ & $3.52\times 10^{-8}$ \\
+        1 & 8 & 5 & 2 & $1.32\times 10^{-8}$ & $1.14\times 10^{-8}$ \\
+        1 & 8 & 6 & 2 & $3.88\times 10^{-9}$ & $3.44\times 10^{-9}$ \\
+        1 & 8 & 7 & 2 & $1.05\times 10^{-9}$ & $9.77\times 10^{-10}$ \\
+        1 & 8 & 8 & 2 & $2.70\times 10^{-10}$ & $2.63\times 10^{-10}$ \\
+        1 & 8 & 9 & 2 & $6.81\times 10^{-11}$ & $6.81\times 10^{-11}$ \\
+        2 & 8 & 1 & 16 & $7.82\times 10^{-8}$ & $6.78\times 10^{-8}$ \\
+        2 & 8 & 2 & 2 & $2.48\times 10^{-8}$ & $2.48\times 10^{-8}$ \\
+        2 & 8 & 3 & 2 & $7.98\times 10^{-9}$ & $7.97\times 10^{-9}$ \\
+        2 & 8 & 4 & 2 & $2.51\times 10^{-9}$ & $2.51\times 10^{-9}$ \\
+        2 & 8 & 5 & 2 & $7.58\times 10^{-10}$ & $7.58\times 10^{-10}$ \\
+        2 & 8 & 6 & 2 & $2.17\times 10^{-10}$ & $2.17\times 10^{-10}$ \\
+        2 & 8 & 7 & 2 & $5.90\times 10^{-11}$ & $5.90\times 10^{-11}$ \\
+        3 & 2 & 2 & 13 & $2.20\times 10^{-7}$ & $2.15\times 10^{-7}$ \\
+        3 & 2 & 3 & 2 & $7.75\times 10^{-8}$ & $7.75\times 10^{-8}$ \\
+        3 & 2 & 4 & 2 & $2.70\times 10^{-8}$ & $2.70\times 10^{-8}$ \\
+        3 & 2 & 5 & 2 & $9.17\times 10^{-9}$ & $9.17\times 10^{-9}$ \\
+        3 & 2 & 6 & 2 & $3.01\times 10^{-9}$ & $3.01\times 10^{-9}$ \\
+        3 & 2 & 7 & 2 & $9.41\times 10^{-10}$ & $9.41\times 10^{-10}$ \\
+        4 & 8 & 0 & 14 & $1.05\times 10^{-7}$ & $1.01\times 10^{-7}$ \\
+        4 & 8 & 1 & 2 & $3.58\times 10^{-8}$ & $3.58\times 10^{-8}$ \\
+        4 & 8 & 2 & 2 & $1.18\times 10^{-8}$ & $1.18\times 10^{-8}$ \\
+        4 & 8 & 3 & 2 & $3.68\times 10^{-9}$ & $3.68\times 10^{-9}$ \\
+        4 & 8 & 4 & 2 & $1.08\times 10^{-9}$ & $1.08\times 10^{-9}$ \\
+        \hline
+    \end{tabular}
+    \caption{
+        Smallest singular value of the assembled Newton linearization across
+        the convergence study.
+        The worst case across all Newton iterates ($\min_k$) checks
+        discrete invertibility at every recorded assembled iterate; the value at
+        the converged iterate ($\sigma_{\min}^\star$) characterizes the
+        conditioning of the linearization at the solution.
+        All 25 configurations exhibit $\sigma_{\min}^\star > 0$, empirically
+        supporting finite-dimensional nonsingularity of the assembled Newton
+        matrices for the floating-point threshold examined.
+    }
+    \label{tab:sigma-min}
+    \end{table}
+
+    Across all 25 configurations, $\sigma_{\min}^\star$ remains strictly
+    positive and decreases under refinement at an empirically observed rate
+    $\sigma_{\min}^\star \sim h^{p_d}$ with $p_1 = 1.81$, $p_2 = 1.72$,
+    $p_3 = 1.57$, and $p_4 = 1.65$.
+    These fitted exponents summarize the observed scaling within the refinement
+    windows shown in Supplementary Figs.~\ref{fig:d1}--\ref{fig:d4}; we do not characterize
+    the asymptotic rate further.
+    The Newton-iterate ratio $\min_k \sigma_{\min}^k / \sigma_{\min}^\star$
+    has median $1.000$ and minimum $0.510$ across the 25 configurations.
+    The smallest ratio occurs on the coarsest recorded $d=1$ solve, while every recorded
+    iterate remains above the floating-point threshold used in the computation.
+    Together these observations empirically support finite-dimensional
+    nonsingularity at every recorded Newton iterate of every solve in the
+    convergence study, relative to the stated floating-point threshold, with
+    $\sigma_{\min}^\star$ exceeding the floating-point floor by more than four
+    orders of magnitude in the worst case at $(d,N_0,j) = (1,8,9)$.
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=1-unstructured-gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15-velocity-bottom.png}
+        \caption{
+            Inlet nitrogen-flux diagnostic $N_h^\mathrm{N}(0)$ for finite
+            element degree $d=1$. Decay toward zero indicates recovery of the
+            physical no-nitrogen-inlet condition despite weak enforcement of
+            the transformed inlet constraints.
+        }
+        \label{fig:d1-velocity}
+    \end{figure}
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=2-unstructured-rmin=1-rmax=8-gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15-velocity-bottom.png}
+        \caption{
+            Inlet nitrogen-flux diagnostic from
+            Fig.~\ref{fig:d1-velocity} for finite element degree $d=2$.
+        }
+        \label{fig:d2-velocity}
+    \end{figure}
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=3-unstructured-N=2-rmin=2-rmax=8-gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15-velocity-bottom.png}
+        \caption{
+            Inlet nitrogen-flux diagnostic from
+            Fig.~\ref{fig:d1-velocity} for finite element degree $d=3$.
+        }
+        \label{fig:d3-velocity}
+    \end{figure}
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=4-unstructured-rmin=0-rmax=5-gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15-velocity-bottom.png}
+        \caption{
+            Inlet nitrogen-flux diagnostic from
+            Fig.~\ref{fig:d1-velocity} for finite element degree $d=4$.
+        }
+        \label{fig:d4-velocity}
+    \end{figure}
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=1-unstructured-gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15-water-derivative-norm.png}
+        \caption{
+            Norm diagnostic
+            $\|\left(N_h^\mathrm{W}\right)^\prime\|_{L^2}$ for finite
+            element degree $d=1$. This reports the size of the water-flux
+            derivative itself, which the model predicts to vanish.
+        }
+        \label{fig:d1-water-derivative-norm}
+    \end{figure}
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=2-unstructured-rmin=1-rmax=8-gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15-water-derivative-norm.png}
+        \caption{
+            Norm diagnostic
+            $\|\left(N_h^\mathrm{W}\right)^\prime\|_{L^2}$ from
+            Fig.~\ref{fig:d1-water-derivative-norm} for finite element degree
+            $d=2$.
+        }
+        \label{fig:d2-water-derivative-norm}
+    \end{figure}
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=3-unstructured-N=2-rmin=2-rmax=8-gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15-water-derivative-norm.png}
+        \caption{
+            Norm diagnostic
+            $\|\left(N_h^\mathrm{W}\right)^\prime\|_{L^2}$ from
+            Fig.~\ref{fig:d1-water-derivative-norm} for finite element degree
+            $d=3$.
+        }
+        \label{fig:d3-water-derivative-norm}
+    \end{figure}
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=4-unstructured-rmin=0-rmax=5-gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15-water-derivative-norm.png}
+        \caption{
+            Norm diagnostic
+            $\|\left(N_h^\mathrm{W}\right)^\prime\|_{L^2}$ from
+            Fig.~\ref{fig:d1-water-derivative-norm} for finite element degree
+            $d=4$.
+        }
+        \label{fig:d4-water-derivative-norm}
+    \end{figure}
+
+    Another important aspect of the numerical
+    simulations is the ability of the numerical 
+    solution to conserve mass.
+    Since $N_h^\mathrm{N}, N_h^\mathrm{W} \in S_h^d$,
+    normal flux continuity is built into the approximation, and the balance
+    equations enforce conservation in the discrete weak sense.
+    However, $N^\mathrm{N}\left(0\right)$ is not necessarily
+    zero in the numerical solution
+    since the transformed inlet conditions $P=P_\text{in}$ and $\Pi=P_\text{in}$
+    are only weakly enforced.
+    As a result, the numerical approximation
+    may lead to additional nitrogen entering
+    the flow cell at $Y=0$.
+    To investigate this, we also examined
+    how $N^\mathrm{N}\left(0\right)$ changes with
+    increasing refinement in
+    Fig.~\ref{fig:d1-velocity} for $d=1$.
+    The figure illustrates that $N_h^\mathrm{N}\left(0\right)$ decays at a
+    selected suffix-window rate of $1.000$ for $d=1$, and
+    Fig.~\ref{fig:d2-velocity} gives the corresponding selected rate
+    $1.994$ for $d=2$.
+    Figs.~\ref{fig:d3-velocity} and~\ref{fig:d4-velocity} report the
+    corresponding high-degree slope estimates, $2.990$ and $3.958$,
+    respectively, as supplementary/advisory diagnostics.
+
+
+    \section{Proofs and Auxiliary Results}
+    \label{sec:si-well-posedness}
+
+    \begin{lemma}[Density of the dyadic set]
+        \label{lem:dyadic-density}
+        Let
+        $\mathcal{D} \coloneqq
+        \bigcup_{i=0}^\infty
+        \left\{\beta j/2^i: j=0,1,\ldots,2^i\right\}$.
+        Then $\mathcal{D}$ is a dense subset of $\left[0, \beta\right]$.
+    \end{lemma}
+    \begin{proof}
+        Pick any $X_0 \in \left[0, \beta\right]$.
+        For any $\epsilon > 0$, choose $i \in \mathbb{N}_0$ so that
+        $\beta/2^{i+1}<\epsilon$, and set
+        \[
+            j = \left\lfloor \frac{2^{i+1}X_0}{\beta} \right\rfloor.
+        \]
+        Then
+        \[
+            \frac{\beta j}{2^{i+1}} \le X_0
+            \le \frac{\beta(j+1)}{2^{i+1}},
+        \]
+        so $\beta j/2^{i+1}\in\mathcal{D}$ lies within $\epsilon$ of $X_0$.
+    \end{proof}
+
+    The proof of the Picard linearization theorem uses two finite-dimensional
+    ingredients: the coupling inf-sup conditions and a kernel stability estimate
+    for the frozen Kirchhoff block. We record both details here.
+
+    \begin{lemma}[Discrete coupling inf-sup]
+        \label{lem:discrete-b-infsup}
+        For every $c\in\mathbb{R}$, the forms $b$ and $b_c$ satisfy
+        \[
+            \inf_{\substack{w_h\in W_h\\w_h\ne0}}
+            \sup_{\substack{q_h\in Q_h\\q_h\ne0}}
+            \frac{b(q_h,w_h)}{\|q_h\|_{Q_h}\|w_h\|_{W_h}}
+            \ge 1,
+            \qquad
+            \inf_{\substack{w_h\in W_h\\w_h\ne0}}
+            \sup_{\substack{\widehat q_h\in Q_h\\\widehat q_h\ne0}}
+            \frac{b_c(w_h,\widehat q_h)}
+            {\|\widehat q_h\|_{Q_h}\|w_h\|_{W_h}}
+            \ge 1.
+        \]
+    \end{lemma}
+    \begin{proof}
+        For $w_h=(N_h^\mathrm{N},N_h^\mathrm{W})\in W_h$, choose
+        \[
+            q_h^b(w_h)=\left(
+                (N_h^\mathrm{N})^\prime,
+                (N_h^\mathrm{W})^\prime,
+                -N_h^\mathrm{N},
+                -N_h^\mathrm{W},
+                -N_h^\mathrm{W}(1)
+            \right).
+        \]
+        Since derivatives of functions in $S_h^d$ lie in
+        $\mathcal{X}_{d-1}$, this is an admissible element of $Q_h$.
+        Substitution gives
+        \[
+            b(q_h^b(w_h),w_h)
+            =\|w_h\|_{W_h}^2+\left|N_h^\mathrm{W}(1)\right|^2
+            =\|q_h^b(w_h)\|_{Q_h}^2,
+        \]
+        and therefore the first inf-sup bound.
+
+        For $b_c$, choose
+        \[
+            q_{c,h}(w_h)=\left(
+                (N_h^\mathrm{N})^\prime,
+                (N_h^\mathrm{W})^\prime,
+                -N_h^\mathrm{N},
+                -N_h^\mathrm{W},
+                cN_h^\mathrm{N}(1)-N_h^\mathrm{W}(1)
+            \right).
+        \]
+        Then
+        \[
+            b_c(w_h,q_{c,h}(w_h))
+            =\|w_h\|_{W_h}^2
+            +\left|cN_h^\mathrm{N}(1)-N_h^\mathrm{W}(1)\right|^2
+            =\|q_{c,h}(w_h)\|_{Q_h}^2,
+        \]
+        which yields the second bound.
+    \end{proof}
+
+    \begin{lemma}[Kernel stability of the frozen Kirchhoff block]
+        \label{lem:discrete-kernel-stability}
+        Let
+        \[
+            \mathcal K_b
+            \coloneqq
+            \left\{q_h\in Q_h:\ b(q_h,\widehat w_h)=0
+            \quad\forall\,\widehat w_h\in W_h\right\}
+        \]
+        and, for $c\in\mathbb{R}$,
+        \[
+            \mathcal K_c
+            \coloneqq
+            \left\{\widehat q_h\in Q_h:\ b_c(w_h,\widehat q_h)=0
+            \quad\forall\,w_h\in W_h\right\}.
+        \]
+        Suppose the frozen coefficients in $a_{0,h}$ are bounded below by
+        positive constants:
+        \[
+            \operatorname*{ess\,inf}_{(0,1)}
+            K\Lambda_\text{G}^\mathrm{N}(\bar P_h,\bar\Pi_h)>0,
+            \qquad
+            \operatorname*{ess\,inf}_{(0,1)}
+            K\Lambda^\mathrm{W}(\bar P_h,\bar\Pi_h)>0.
+        \]
+        Then there exists $\alpha_{c,h}(\bar q_h)>0$ such that
+        \[
+            \inf_{\substack{q_h\in\mathcal K_b\\q_h\ne0}}
+            \sup_{\substack{\widehat q_h\in\mathcal K_c\\\widehat q_h\ne0}}
+            \frac{a_{0,h}(q_h,\widehat q_h)}
+            {\|q_h\|_{Q_h}\|\widehat q_h\|_{Q_h}}
+            \ge \alpha_{c,h}(\bar q_h).
+        \]
+    \end{lemma}
+    \begin{proof}
+        It is enough to show that the left kernel of $a_{0,h}$ on
+        $\mathcal K_b\times\mathcal K_c$ is trivial. Indeed,
+        Lemma~\ref{lem:discrete-b-infsup} implies that the constraint maps
+        associated with $b$ and $b_c$ both have full rank $\dim W_h$, so
+        \[
+            \dim\mathcal K_b=\dim\mathcal K_c=\dim Q_h-\dim W_h.
+        \]
+        A bilinear form between finite-dimensional spaces of the same
+        dimension with trivial left kernel is nonsingular, and compactness of
+        the unit sphere then gives a positive inf-sup constant.
+
+        Let
+        \[
+            q_h=(P_h,\Pi_h,V_{P,h},V_{\Pi,h},\Theta_h)\in\mathcal K_b
+        \]
+        and assume
+        \[
+            a_{0,h}(q_h,\widehat q_h)=0
+            \qquad\forall\,\widehat q_h\in\mathcal K_c.
+        \]
+        First set
+        \[
+            \widehat q_h^P=(P_h,0,V_{P,h},0,0).
+        \]
+        Since $q_h\in\mathcal K_b$, the gas constraint gives
+        \[
+            -(V_{P,h},N_h^\mathrm{N})
+            +(P_h,(N_h^\mathrm{N})^\prime)=0
+            \qquad\forall\,N_h^\mathrm{N}\in S_h^d,
+        \]
+        and the water and trace components of $\widehat q_h^P$ vanish. Hence
+        $\widehat q_h^P\in\mathcal K_c$. Testing with $\widehat q_h^P$ gives
+        \[
+            0=a_{0,h}(q_h,\widehat q_h^P)
+            =\int_0^\varphi P_h^2\,dy
+            +\left(K\Lambda_\text{G}^\mathrm{N}(\bar P_h,\bar\Pi_h)
+            V_{P,h},V_{P,h}\right).
+        \]
+        Positivity of the frozen gas weight implies
+        \[
+            V_{P,h}=0,
+            \qquad
+            P_h=0\quad\text{on }(0,\varphi).
+        \]
+        Returning to the gas constraint, and using that every element of
+        $\mathcal{X}_{d-1}$ is the derivative of some function in $S_h^d$,
+        we choose $(N_h^\mathrm{N})^\prime=P_h$ and obtain $P_h=0$ on
+        $(0,1)$.
+
+        It remains to eliminate the water variables. Because
+        $S_h^d\subset\mathcal{X}_d$ and the $L^2$ inner product is
+        nondegenerate on $S_h^d$, there exists
+        $G_{\Theta,h}\in S_h^d\subset\mathcal{X}_d$ such that
+        \[
+            (G_{\Theta,h},N_h^\mathrm{N})
+            =c\,\Theta_h N_h^\mathrm{N}(1)
+            \qquad\forall\,N_h^\mathrm{N}\in S_h^d.
+        \]
+        Define
+        \[
+            \widehat q_h^W=(0,\Pi_h,G_{\Theta,h},V_{\Pi,h},\Theta_h).
+        \]
+        The chosen lift cancels the asymmetric trace term in $b_c$, while the
+        remaining water constraint is the one satisfied by
+        $q_h\in\mathcal K_b$; hence $\widehat q_h^W\in\mathcal K_c$. Since
+        $V_{P,h}=0$, testing with $\widehat q_h^W$ gives
+        \[
+            0=a_{0,h}(q_h,\widehat q_h^W)
+            =\left(K\Lambda^\mathrm{W}(\bar P_h,\bar\Pi_h)
+            V_{\Pi,h},V_{\Pi,h}\right).
+        \]
+        Positivity of the frozen water weight gives $V_{\Pi,h}=0$. The water
+        constraint for $q_h\in\mathcal K_b$ becomes
+        \[
+            (\Pi_h,(N_h^\mathrm{W})^\prime)-\Theta_hN_h^\mathrm{W}(1)=0
+            \qquad\forall\,N_h^\mathrm{W}\in S_h^d.
+        \]
+        Testing with constants gives $\Theta_h=0$, and then choosing
+        $(N_h^\mathrm{W})^\prime=\Pi_h$ gives $\Pi_h=0$. Therefore
+        $q_h=0$, proving the kernel stability estimate.
+    \end{proof}
+
+    \paragraph{Continuity of the frozen forms.}
+        Under the admissibility and pressure bounds in the Picard
+        linearization theorem, the frozen coefficients in $a_{0,h}$ are
+        bounded above and below by positive constants. Cauchy--Schwarz gives
+        \[
+            \left|a_{0,h}(q_h,\widehat q_h)\right|
+            \le C_{a,h}(\bar q_h)\|q_h\|_{Q_h}\|\widehat q_h\|_{Q_h}.
+        \]
+        The bounds
+        \[
+            \left|b(q_h,w_h)\right|
+            \le C_{b,h}\|q_h\|_{Q_h}\|w_h\|_{W_h},
+            \qquad
+            \left|b_c(w_h,\widehat q_h)\right|
+            \le C_{c,h}\|w_h\|_{W_h}\|\widehat q_h\|_{Q_h}
+        \]
+        follow from Cauchy--Schwarz for the volume terms and continuity of
+        point traces on $S_h^d$ for the endpoint terms. These constants may
+        depend on the fixed mesh and on the frozen state, which is sufficient
+        for the finite-dimensional result used in the main text.
+
+    \paragraph{Proof of the discrete Picard linearization theorem.}
+        The two-phase bound, $K>0$, and the lower bound on
+        $\bar P_h-P_\text{G}^\text{w}$ imply that
+        $K\Lambda_\text{G}^\mathrm{N}(\bar P_h,\bar\Pi_h)$ and
+        $K\Lambda^\mathrm{W}(\bar P_h,\bar\Pi_h)$ satisfy the positive
+        lower-bound assumptions of Lemma~\ref{lem:discrete-kernel-stability}.
+        Lemma~\ref{lem:discrete-b-infsup} supplies the two coupling inf-sup
+        estimates, and Lemma~\ref{lem:discrete-kernel-stability} supplies the
+        kernel stability estimate for $a_{0,h}$ on
+        $\mathcal K_b\times\mathcal K_{\rho_0}$. The finite-dimensional
+        generalized saddle-point theorem for asymmetric mixed systems then
+        gives a unique solution for every $(L_h,R_h)$. Since the resulting
+        block operator is a bijective linear map between finite-dimensional
+        normed spaces, its inverse is bounded, giving the stability estimate in
+        the theorem.
+
+
+
+    \bibliographystyle{plainnat}
+    \bibliography{references}
+
+\end{document}

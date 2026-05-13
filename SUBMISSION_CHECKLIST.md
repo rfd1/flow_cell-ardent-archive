@@ -1,6 +1,6 @@
 # Submission Checklist
 
-Manuscript package: `papers/flow-cell-1d/latex/manuscript_tipm.tex`
+Manuscript package: `latex/manuscript_tipm.tex`
 
 - [x] PDF compiles.
 - [x] Abstract is 150--250 words.

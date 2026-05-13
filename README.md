@@ -1,64 +1,67 @@
-Flow Cell 1D
-============
+Flow Cell 1D TIPM Submission
+============================
 
-This repository is focused on the active 1D flow-cell paper:
-
-- `papers/flow-cell-1d/`: LaTeX, `flowcell_1d`, scripts, data, tests, and paper-local artifacts.
+This repository is focused on one submission goal: prepare
+`latex/manuscript_tipm.tex` for *Transport in Porous Media*.
 
 Repo Map
 --------
 
-- `papers/flow-cell-1d/src/flowcell_1d/`: 1D solver package and utilities.
-- `papers/flow-cell-1d/scripts/`: reproduction and plotting entrypoints.
-- `papers/flow-cell-1d/experiments/`: analysis workflows.
-- `papers/flow-cell-1d/data/`: copied raw/reference data needed by the paper.
-- `papers/flow-cell-1d/latex/`: LaTeX source for the paper and supplementary information.
-- `papers/flow-cell-1d/artifacts/`: canonical paper-local outputs plus generated rerun outputs.
-- `scripts/`: root-level LaTeX helpers.
+- `latex/`: manuscript, supplementary information, notes, and bibliography.
+- `src/flowcell_1d/`: Python package used by the manuscript computations and checks.
+- `scripts/`: manuscript artifact, plotting, verification, and LaTeX helper entrypoints.
+- `experiments/`: calibration/legacy-data workflows still used by manuscript artifacts.
+- `data/`: raw/reference data needed by the active paper workflows.
+- `assets/`: editable figure sources and non-submission source images.
+- `artifacts/`: first-class manuscript outputs and source data needed to verify them.
+- `tasks/`: local planning and review notes.
 
 Common Commands
 ---------------
 
-- `python -m pip install -e ".[dev]"`: install the 1D package in editable mode.
+- `python -m pip install -e ".[dev]"`: install the package in editable mode.
 - `pytest --collect-only -q`: verify test discovery.
-- `pytest papers/flow-cell-1d/tests/unit -q`: run the 1D unit suite.
-- `make -C papers/flow-cell-1d latex`: build the 1D manuscript.
-- `FLOWCELL_1D_DRY_RUN=1 papers/flow-cell-1d/scripts/run_flow_cell_1d_suite.sh`: print the 1D reproduction workflow.
-- `make latex`: compatibility target for the default 1D manuscript.
-- `make verify-artifacts`: verify manuscript-facing numerical and PDF artifacts.
+- `pytest tests/unit -q`: run the unit suite.
+- `make latex`: build `latex/manuscript_tipm.tex`.
+- `make latex-si`: build `latex/supplementary_information.tex`.
+- `make latexdiff`: build a diff PDF against `LATEXDIFF_BASE` (default `HEAD`).
+- `make verify-artifacts`: check manuscript-facing PDFs, figures, tables, inline values, and source CSVs.
+- `make update-artifacts`: regenerate the manuscript-facing artifact bundle.
+- `make suite-dry-run`: print the legacy broad 1D reproduction workflow without solver work.
 
-1D Numerical Manuscript Artifacts
----------------------------------
+Manuscript Artifact Workflow
+----------------------------
 
-The current 1D manuscript lives at `papers/flow-cell-1d/latex/manuscript_tipm.tex`.
-The detailed numerical diagnostics and proof material live in
-`papers/flow-cell-1d/latex/supplementary_information.tex`.
+The active manuscript source is `latex/manuscript_tipm.tex`.
+The supplementary diagnostics and proof material are in
+`latex/supplementary_information.tex`.
+
 The manuscript-facing numerical workflow is:
 
 ```bash
-cd papers/flow-cell-1d
 FORCE=1 ./scripts/run_flow_cell_1d_manuscript_artifacts.sh
 make verify-artifacts
 make latex
+make latex-si
 ```
 
-`run_flow_cell_1d_manuscript_artifacts.sh` regenerates the rational
-gas-mobility convergence ladders and supplementary convergence figures, the
-sigma-min summary and trace CSVs used by the SI table, the staged VGM-tail
-diagnostic used by the SI, the rational gas-mobility profile and
-parameter-identification artifacts, and the compiled PDFs. For faster audits,
-`make verify-artifacts` is non-solving: it checks that the current TeX, CSVs,
-generated figures, inline numerical values, and PDFs agree with the artifact
-contracts.
+`run_flow_cell_1d_manuscript_artifacts.sh` regenerates the selected C2
+dry-end capped VGM convergence ladders, Kirchhoff-transform plot,
+supplementary convergence and flux-diagnostic figures, sigma-min summary CSVs,
+the final capped relative-w10 parameter-identification artifacts, copied
+model-selection evidence, and the compiled PDFs.
+
+For faster audits, `make verify-artifacts` is non-solving: it checks that the
+current TeX, CSVs, generated figures, inline numerical values, and PDFs agree
+with the artifact contracts.
 
 Artifact Policy
 ---------------
 
-Generated exploratory outputs stay ignored by default. Canonical paper outputs that are directly referenced by the manuscript may be tracked under `papers/flow-cell-1d/artifacts/`; GitHub Actions regenerates and uploads the full artifact bundle on push without committing generated files back to the repo.
+Canonical paper outputs that are directly referenced by the manuscript or
+needed by the verifier may be tracked under `artifacts/`. Exploratory runs,
+temporary solver output, LaTeX intermediates, caches, and broad regenerated
+bundles stay ignored, preferably under `scratch/` or ignored subdirectories.
 
-Paper Workflows
----------------
-
-- 1D paper: `papers/flow-cell-1d/latex/manuscript_tipm.tex`
-- 1D package: `flowcell_1d`
-- 1D suite: `papers/flow-cell-1d/scripts/run_flow_cell_1d_suite.sh`
+The GitHub workflow should run tests and the non-solving verifier. It should
+not regenerate or upload heavyweight paper artifact bundles.

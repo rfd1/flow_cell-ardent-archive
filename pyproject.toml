@@ -23,12 +23,12 @@ dependencies = [
 dev = ["pytest>=8"]
 
 [tool.setuptools.packages.find]
-where = ["papers/flow-cell-1d/src"]
+where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = [
-    "papers/flow-cell-1d/tests/unit",
-    "papers/flow-cell-1d/tests/integration",
+    "tests/unit",
+    "tests/integration",
 ]
 markers = [
     "slow: solver-heavy integration coverage",

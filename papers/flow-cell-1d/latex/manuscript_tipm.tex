@@ -985,14 +985,16 @@ imply convergence of the nonlinear Picard iteration.
     and perform a mesh-refinement analysis.
 
     For the relative mobility and capillary pressure expressions,
-    we utilize experiments from elsewhere~\citep{Gostick2006b}
+    we utilize the van Genuchten{--}Mualem (VGM)
+    model~\citep{vanGenuchten1980,Mualem1976}
+    with parameters determined from experiments reported elsewhere~\citep{Gostick2006b}
     on an E-TEK Cloth `A' material
     (E-TEK Inc., Somerset, NJ)
     which is similar to the porous spaer used in this work.
-    The van Genuchten{--}Mualem  (VGM) model~\citep{vanGenuchten1980,Mualem1976}
+    The VGM model~\citep{vanGenuchten1980,Mualem1976}
     expresses the relative mobility of liquid, $\lambda_\mathrm{L}^\mathrm{VGM}$,
     capillary pressure, $p_\mathrm{c}^\mathrm{VGM}$, and relative
-    mobility of the gas, $\lambda_\mathrm{G}^\mathrm{VGM}$,
+    mobility of the gas, $\lambda_\mathrm{G}^\mathrm{VGM}$, as
     \begin{subequations}
         \label{eqs:72}
         \begin{align}
@@ -1028,6 +1030,8 @@ imply convergence of the nonlinear Picard iteration.
     \[
         h(x)=c_3x^3+c_4x^4+c_5x^5.
     \]
+    In practice, the dry region $s_\text{c} < 0.15$ is not of interest
+    because it would imply the membrane is not being sufficiently humidified.
     In choosing the coefficients so that $\lambda_\mathrm{G} \in C^2\left(0, 1\right)$,
     $\lambda_\mathrm{G}$ is also monotonic and satisfies the assumptions
     presented at the beginning of this work.
@@ -1080,18 +1084,15 @@ imply convergence of the nonlinear Picard iteration.
     the computations.
 
 
-    For each fixed parameter set used in a nonlinear solve, the restricted
-    inverse $\Psi=(\Phi|_{I_s})^{-1}$ from
+    In computations, the restricted inverse $\Psi=(\Phi|_{I_s})^{-1}$ from
     Section~\ref{sec:variational-form} is represented by a monotone tabulated
-    inverse associated with the numerical admissibility interval
-    $I_{s,h}=[s_{\min},1]$, with $s_{\min}=10^{-8}$.  The values of the
+    inverse associated with the interval
+    $I_{s}=[s_{\min},1]$, with $s_{\min}=10^{-8}$.  The values of the
     numerical Kirchhoff map are first computed on a dense grid
-    $s_j\in I_{s,h}$, giving inverse data $z_j=\Phi_h(s_j)$ and
-    $s_j=\Psi_h(z_j)$ on $I_{z,h}=[\Phi_h(s_{\min}),0]$. Duplicate
+    $s_j\in I_{s}$, giving inverse data $z_j=\Phi_h(s_j)$ and
+    $s_j=\Psi_h(z_j)$ on $I_{z}=[\Phi_h(s_{\min}),0]$. Duplicate
     transformed values caused by floating-point resolution are removed so that
-    the inverse table is strictly monotone in $z$. The lower endpoint
-    $s_{\min}$ is only the finite-precision floor for this admissible
-    tabulation, not a saturation state reached by the reported solutions.
+    the inverse table is strictly monotone in $z$.
 
     At each Newton assembly, the current transformed gaps
     \[
@@ -1116,18 +1117,6 @@ imply convergence of the nonlinear Picard iteration.
             P_\text{c}^\prime\left(\Psi_h\left(z\right)\right)
         }.
     \]
-    Equivalently, within a nonlinear assembly the recovered saturation is
-    represented by the local affine form
-    \[
-        \Psi_h(z)
-        \approx
-        s_h^0+\Psi_h^\prime(z_h^0)(z-z_h^0),
-    \]
-    with the anchor values refreshed at the current Newton iterate. Thus the
-    assembled residual uses the dense monotone inverse value at the current
-    iterate, while the Jacobian uses the corresponding analytic chain-rule
-    tangent. No nested conditional spline or pointwise nonlinear solve for
-    $\Phi(s)=z$ is used in the finite-element form.
 
     \begin{table}
         \centering

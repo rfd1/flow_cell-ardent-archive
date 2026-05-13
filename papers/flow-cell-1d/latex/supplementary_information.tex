@@ -28,8 +28,20 @@
 \renewcommand{\theequation}{S\arabic{equation}}
 
 \title{Supplementary Information for:\\
-Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
-\author{Robert DeJaco, Brandon Burghardt, Ryan Evans, Anthony J. Kearsley, and Lloyd Lobo}
+    Two-Phase Flow in a Membrane-Fed Spacer Channel:
+    Reduction, Mixed Finite Elements, and Calibration
+}
+\author{
+    Robert DeJaco\textsuperscript{1},
+    Brandon Burghardt\textsuperscript{1},
+    Ryan Evans\textsuperscript{2}, \\
+    Anthony J. Kearsley\textsuperscript{2},
+    and Lloyd Lobo\textsuperscript{1} \\
+    \textsuperscript{1}Ardent Process Technologies, New Castle, DE \\
+    \textsuperscript{2}National Institute of Standards and Technology, \\
+    Gaithersburg, MD \\
+    Corresponding author email: \texttt{rdejaco@ardenttechnologies.com}
+}
 \date{}
 
 \begin{document}
@@ -74,25 +86,6 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
     obtained on the mesh refined $j$
     times, and $X_{j+1}$ is the numerical solution
     obtained on the next refinement level.
-
-    The nonlinear systems in the refinement and parameter-identification
-    computations are solved with the full Newton linearization of the discrete
-    residual, together with an admissibility line search that keeps iterates in
-    the two-phase range. In diagnostic runs, the Picard map defined by the
-    frozen system in the main manuscript was also tested as a nonlinear
-    fixed-point iteration. It did not converge reliably in the reported
-    parameter regime and is therefore used only as a structural solvability
-    result, not as the solver for the reported figures.
-
-    For each dense diagnostic Newton linearization we record
-    $\sigma_{\min}(A_{1,h}^k)$, the smallest singular value of the assembled
-    Newton matrix at iteration $k$. Since $A_{1,h}^k$ is a square
-    finite-dimensional matrix, $\sigma_{\min}(A_{1,h}^k)>0$ is equivalent to
-    invertibility of that assembled matrix, and
-    $1/\sigma_{\min}(A_{1,h}^k)$ is the corresponding inverse bound in the
-    assembled Euclidean norm. This diagnostic measures the actual discrete
-    operator used by the solver, including the Newton coefficient sensitivities
-    that are not present in the frozen Picard theorem.
 
 
     \begin{figure}[h!]
@@ -163,83 +156,6 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
     where $h\coloneqq 1/(N_v - 1)$ is average length of
     the line segments, and $C = 2^{b+1} N_0^s$
     is independent of $N_v$.
-
-    In interpreting the results in the figures,
-    it is useful to compare them with the best-approximation
-    orders suggested by the discrete spaces
-    $Q_h = \mathcal{X}_{d-1}^2 \times \mathcal{X}_d^2 \times \mathbb{R}$
-    and $W_h = (S_h^d)^2$.
-    Let $\mathcal{P}_d: L^2\left(0, 1\right) \to \mathcal{X}_d$ be the
-    $L^2$-orthogonal projection,
-    \[
-        \int_0^1 \left(v - \mathcal{P}_d v\right) \widehat{v}_h \, dy = 0,
-        \quad \forall \widehat{v}_h \in \mathcal{X}_d,
-    \]
-    for any $v\in L^2\left(0, 1\right)$.
-    Standard approximation theory yields
-    \begin{equation}
-        \label{eq:75}
-        \|v - \mathcal{P}_d v\|_{L^2}
-        \le C h^{d+1} \|v\|_{H^{d+1}},
-    \end{equation}
-    for some constant $C$ independent of $h$ and $v$.
-
-    Thus, if $P^k, \Pi^k \in H^{d}\left(0, 1\right)$
-    and $V_P^k, V_\Pi^k \in H^{d+1}\left(0, 1\right)$,
-    then
-    \[
-        \inf_{\hat{q}_h^\star \in Q_h} \|q^k - \hat{q}_h^\star\|_Q
-        \le \|P^k - \mathcal{P}_{d-1} P^k\|_{L^2}
-        + \|\Pi^k - \mathcal{P}_{d-1} \Pi^k\|_{L^2}
-        + \|V_P^k - \mathcal{P}_d V_P^k\|_{L^2}
-        + \|V_\Pi^k - \mathcal{P}_d V_\Pi^k\|_{L^2},
-    \]
-    and therefore
-    \[
-        \inf_{\hat{q}_h^\star \in Q_h} \|q^k - \hat{q}_h^\star\|_Q
-        \le C_1^k h^{d} \left(
-            \|P^k\|_{H^{d}} + \|\Pi^k\|_{H^{d}}
-        \right)
-        + C_2^k h^{d+1}\left(
-            \|V_P^k\|_{H^{d+1}} + \|V_\Pi^k\|_{H^{d+1}}
-        \right),
-    \]
-    where the term $\|\Theta^k - \Theta_h^k\|$ is omitted since $\Theta^k \in \mathbb{R}$.
-
-    Next, let $I_d: H^{d+1}\left(0, 1\right) \to S_h^d$
-    be the standard nodal interpolation operator.
-    Standard interpolation theory yields
-    \begin{equation}
-        \label{eq:78}
-        \|v - I_d v\|_{H^1}
-        \le C h^{d} \|v\|_{H^{d+1}},
-    \end{equation}
-    for any $v\in H^{d+1}\left(0, 1\right)$,
-    with a constant $C$ independent of $h$ and $v$.
-    Hence, if $\left(N^\mathrm{N}\right)^k, \left(N^\mathrm{W}\right)^k \in H^{d+1}\left(0, 1\right)$,
-    \begin{equation}
-        \label{eq:79}
-        \inf_{\hat{w}_h^\star \in W_h}
-        \|w^k - \hat{w}_h^\star\|_{H^1(0,1)^2}
-        \le C_3^k h^d\left(
-            \|\left(N^\mathrm{N}\right)^k\|_{H^{d+1}} + \|\left(N^\mathrm{W}\right)^k\|_{H^{d+1}}
-        \right).
-    \end{equation}
-    The one-dimensional trace inequality also gives
-    \begin{equation}
-        \label{eq:80}
-        \left|\left(N^\mathrm{N}\right)^{k}\left(1\right) - N_h^{\mathrm{N},k}\left(1\right)\right|,
-        \left|\left(N^\mathrm{W}\right)^{k}\left(1\right) - N_h^{\mathrm{W},k}\left(1\right)\right|
-        = O\left(h^d\right).
-    \end{equation}
-    These endpoint quantities determine the outlet flow rates through the outlet-flow equations in the main manuscript.
-    Consequently, once the linearized discrete solve is stable on a given Newton step,
-    the natural target rate for the primary variables and outlet traces is $O\left(h^d\right)$.
-
-    If the adjacent-level differences are already measuring the asymptotic
-    discretization error, the analysis above indicates that
-    the estimated rate at which $E_2$
-    goes to zero, $s$, should be comparable to $d$.
 
     Fig.~\ref{fig:d1} shows a stable first-order regime for $d=1$ under the
     selected C2 dry-end capped VGM gas mobility.
@@ -436,88 +352,6 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
     corresponding high-degree slope estimates together with the diagnostics
     described above.
 
-
-    \section{Gas-Mobility Model Selection Diagnostics}
-    \label{sec:si-gas-mobility-selection}
-
-    This section records the model-selection diagnostics used for the gas
-    mobility in the one-dimensional flow-cell computations. The VGM liquid
-    mobility and capillary pressure from the main manuscript are retained because they
-    describe the measured saturation and capillary response of the porous
-    spacer. For the gas endpoint, we use a VGM-derived nonwetting mobility with
-    empirical exponent $b_\text{G}=-0.18$, so that
-    $b_\text{G}+2m=1$ and the wet endpoint has finite nonzero order.
-    The raw VGM curve with this negative exponent is not globally admissible:
-    it overshoots above one near the dry endpoint. The selected law repairs that
-    local dry-end defect by replacing the raw curve on
-    $0\le s\le s_\text{c}$, $s_\text{c}=0.15$, with the $C^2$ cap
-    \[
-        \lambda_\text{G}(s)
-        =
-        \begin{cases}
-        1-Ah(s/s_\text{c}), & 0\le s\le s_\text{c},\\[3pt]
-        \lambda_\text{raw}(s), & s_\text{c}\le s\le 1,
-        \end{cases}
-        \qquad
-        \lambda_\text{raw}(s)
-        =
-        (1-s)^{-0.18}(1-s^{1/m})^{2m}.
-    \]
-    Here $A=1-\lambda_\text{raw}(s_\text{c})$ and
-    $h(x)=c_3x^3+c_4x^4+c_5x^5$ is chosen to match value, first derivative,
-    and second derivative at $s=s_\text{c}$.
-
-    The dry cap is monotone because
-    \[
-        h'(x)=x^2 q(x),
-        \qquad
-        q_{\min}=2.038413731895176
-        \quad\text{at }x=0.
-    \]
-    Thus $h'(x)\ge0$ on $0\le x\le1$, and since $A>0$ the capped branch is
-    nonincreasing. The cap matches the raw VGM branch to roundoff at the splice:
-    the value, first-derivative, and second-derivative residuals are
-    $0$, $-2.22\times10^{-16}$, and $-7.11\times10^{-15}$, respectively.
-
-    Table~\ref{tab:gas-profile} summarizes the manuscript replacement evidence.
-    The rational gas law with $\lambda_{\text{G},b}=0.25$ is retained as the
-    internal baseline for objective comparison. The capped VGM objective is
-    $0.7268106201$, compared with $0.7100630148$ for the rational baseline, a
-    ratio of $1.0236$. This is within the $1.1$ fit-competitiveness threshold.
-    The capped VGM law also passes the physical admissibility screen, the staged
-    convergence screen, and the hard production convergence gate for
-    $d=1,2,3$. The $d=4$ production ladder is advisory for replacement and fails
-    because inverse recovery clipping is reported there.
-
-    \begin{table}[h]
-    \centering
-    \scriptsize
-    \begin{tabular}{lrrrrcc}
-        \hline
-        model & $K^\star$ & $\mathcal{Q}_\pi^\star$ &
-        objective & ratio & hard $d=1$--3 & advisory $d=4$ \\
-        \hline
-        capped VGM & 0.7329 & 0.7131 & 0.7268 & 1.0236 & pass & fail \\
-        rational baseline & 0.7671 & 0.7141 & 0.7101 & 1.0000 & baseline & baseline \\
-        \hline
-    \end{tabular}
-    \caption{
-        Gas-mobility replacement summary for the relative-w10 outlet-flow fit.
-        The capped VGM row uses $b_\text{G}=-0.18$ and $s_\text{c}=0.15$.
-        The rational row is an internal baseline for objective comparison, not
-        the selected manuscript closure.
-    }
-    \label{tab:gas-profile}
-    \end{table}
-
-    The stricter reviewer no-regression audit is intentionally not the
-    manuscript replacement criterion. That audit asks whether every staged and
-    production diagnostic is at least as strong as the rational baseline and
-    whether every clipping margin is no worse than the rational baseline. The
-    capped VGM candidate does not pass that stricter no-regression audit, so we
-    do not claim strict dominance over the rational law. The manuscript claim is
-    instead that the capped VGM law is physically admissible, VGM-derived,
-    fit-competitive, and passes the stated production gate for $d=1,2,3$.
 
     \section{Proofs and Auxiliary Results}
     \label{sec:si-well-posedness}
@@ -759,21 +593,6 @@ Two-Phase Flow in a Liquid-Swept Membrane Flow Cell}
         block operator is a bijective linear map between finite-dimensional
         normed spaces, its inverse is bounded, giving the stability estimate in
         the theorem.
-
-    \paragraph{Numerical linearization diagnostic.}
-        The assembled Newton singular-value diagnostic is reported with the
-        numerical diagnostics in Supplementary Section S1 and in the main
-        numerical section.
-
-    \subsection{Continuous analogue}
-    One can also formulate a frozen continuous generalized saddle-point problem
-    in natural $L^2$ and $H^1$ spaces and prove an analogous Picard
-    linearization result under sufficient trace, Poincar\'e, boundedness, and
-    positive-mobility assumptions, using the same generalized saddle-point
-    framework~\citep{Nicolaides1982,BernardiCanutoMaday1988,BoffiBrezziFortin2013}.
-    That continuous statement is not used as the numerical diagnostic here; the
-    computations are checked by the assembled discrete singular values of the
-    Newton systems actually solved.
 
 
 

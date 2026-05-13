@@ -72,6 +72,7 @@ COMPARE_DEFAULT_K = 3
 COMPARE_DEFAULT_REFINEMENT = 4
 COMPARE_DEFAULT_NUM_POINTS = 10
 COMPARE_DEFAULT_CONDITIONS_FILENAME = "sept3_conditions.csv"
+KIRCHHOFF_TRANSFORM_PLOT_FILENAME = "kirchhoff-transform-phi-psi.png"
 
 
 def _safe_token(text: str) -> str:
@@ -94,6 +95,10 @@ def normalize_gas_mobility(gas_mobility: str) -> str:
 
 def expected_convergence_refinements(refinement_min: int, refinement_max: int) -> tuple[int, ...]:
     return tuple(range(refinement_min, refinement_max))
+
+
+def kirchhoff_transform_plot_name() -> str:
+    return KIRCHHOFF_TRANSFORM_PLOT_FILENAME
 
 
 def convergence_suffix(
@@ -303,6 +308,52 @@ def convergence_bottom_velocity_name(
     )
     kind = mesh_kind_for_varphi(varphi) if mesh_kind is None else mesh_kind
     return f"output-flowcell-phi={varphi:0.2f}-k={k}-{kind}{suffix}-velocity-bottom.png"
+
+
+def convergence_water_derivative_norm_name(
+    *,
+    varphi: float,
+    k: int,
+    N: int,
+    refinement_min: int,
+    refinement_max: int,
+    error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
+    formulation: str = CONVERGENCE_DEFAULT_FORMULATION,
+    kirchhoff_inverse_surrogate: str = CONVERGENCE_DEFAULT_KIRCHHOFF_INVERSE_SURROGATE,
+    gas_mobility: str = CONVERGENCE_DEFAULT_GAS_MOBILITY,
+    lambda_g_b: float = CONVERGENCE_DEFAULT_LAMBDA_G_B,
+    gas_m: float = CONVERGENCE_DEFAULT_GAS_M,
+    raw_vgm_b: float = CONVERGENCE_DEFAULT_RAW_VGM_B,
+    raw_vgm_cap_s_c: float = CONVERGENCE_DEFAULT_RAW_VGM_CAP_S_C,
+    gas_power: float = CONVERGENCE_DEFAULT_GAS_POWER,
+    liquid_mobility: str = CONVERGENCE_DEFAULT_LIQUID_MOBILITY,
+    liquid_power: float = CONVERGENCE_DEFAULT_LIQUID_POWER,
+    capillary_model: str = CONVERGENCE_DEFAULT_CAPILLARY_MODEL,
+    capillary_bc_beta: float = CONVERGENCE_DEFAULT_CAPILLARY_BC_BETA,
+    cgw_gradient_model: str = CONVERGENCE_DEFAULT_CGW_GRADIENT_MODEL,
+    mesh_kind: str | None = None,
+) -> str:
+    suffix = convergence_suffix(
+        N=N,
+        refinement_min=refinement_min,
+        refinement_max=refinement_max,
+        error_mode=error_mode,
+        formulation=formulation,
+        kirchhoff_inverse_surrogate=kirchhoff_inverse_surrogate,
+        gas_mobility=gas_mobility,
+        lambda_g_b=lambda_g_b,
+        gas_m=gas_m,
+        raw_vgm_b=raw_vgm_b,
+        raw_vgm_cap_s_c=raw_vgm_cap_s_c,
+        gas_power=gas_power,
+        liquid_mobility=liquid_mobility,
+        liquid_power=liquid_power,
+        capillary_model=capillary_model,
+        capillary_bc_beta=capillary_bc_beta,
+        cgw_gradient_model=cgw_gradient_model,
+    )
+    kind = mesh_kind_for_varphi(varphi) if mesh_kind is None else mesh_kind
+    return f"output-flowcell-phi={varphi:0.2f}-k={k}-{kind}{suffix}-water-derivative-norm.png"
 
 
 def convergence_fit_diagnostics_name(

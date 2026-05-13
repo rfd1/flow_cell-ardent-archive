@@ -50,6 +50,8 @@ from flowcell_1d.legacy_1d_artifacts import (  # noqa: E402
     convergence_csv_name,
     convergence_fit_diagnostics_name,
     convergence_plot_name,
+    convergence_water_derivative_norm_name,
+    kirchhoff_transform_plot_name,
 )
 from flowcell_1d.kirchhoff_transform import KirchhoffTransform  # noqa: E402
 from flowcell_1d.units import (  # noqa: E402
@@ -304,6 +306,7 @@ def _expected_convergence_pngs() -> set[str]:
         }
         names.add(convergence_plot_name(**kwargs))
         names.add(convergence_bottom_velocity_name(**kwargs))
+        names.add(convergence_water_derivative_norm_name(**kwargs))
     return names
 
 
@@ -328,7 +331,7 @@ def _expected_convergence_csvs(*, include_diagnostics: bool = False) -> set[str]
 
 
 def _expected_generated_pngs() -> set[str]:
-    return _expected_convergence_pngs() | {PARAMETER_FIGURE}
+    return _expected_convergence_pngs() | {PARAMETER_FIGURE, kirchhoff_transform_plot_name()}
 
 
 def _image_pixels(path: Path) -> np.ndarray:
@@ -658,6 +661,27 @@ def _regenerate_parameter_figure(simulation_dir: Path, output_dir: Path) -> list
     return [CheckResult("PASS", "parameter-identification regeneration", f"wrote {PARAMETER_FIGURE}")]
 
 
+def _regenerate_kirchhoff_transform_figure(
+    simulation_dir: Path,
+    output_dir: Path,
+) -> list[CheckResult]:
+    plot_module = _load_module(
+        "verify_plot_kirchhoff_transform",
+        PROJECT_ROOT / "scripts/plot_kirchhoff_transform.py",
+    )
+    plot_module.build_kirchhoff_transform_plot(
+        output_dir=output_dir,
+        simulation_dir=simulation_dir,
+    )
+    return [
+        CheckResult(
+            "PASS",
+            "Kirchhoff transform regeneration",
+            f"wrote {kirchhoff_transform_plot_name()}",
+        )
+    ]
+
+
 def _compare_regenerated_figures(generated_dir: Path, figure_dir: Path) -> list[CheckResult]:
     results: list[CheckResult] = []
     for name in sorted(_expected_generated_pngs()):
@@ -805,7 +829,7 @@ def _csv_bool(value: object) -> bool:
 def _check_gas_profile_table(tex: str, simulation_dir: Path) -> list[CheckResult]:
     block = _extract_table_block(tex, "tab:gas-profile")
     if block is None:
-        return [CheckResult("FAIL", "gas-profile table", "could not locate table block")]
+        return [CheckResult("WARN", "gas-profile table", "not present in current manuscript")]
     table_rows = []
     for match in GAS_PROFILE_ROW_RE.finditer(block):
         table_rows.append(
@@ -983,6 +1007,7 @@ def _run_checks(args: argparse.Namespace) -> list[CheckResult]:
             else:
                 # Still try the parameter figure: it is independent of the convergence CSVs.
                 results.extend(_regenerate_parameter_figure(simulation_dir, generated_dir))
+            results.extend(_regenerate_kirchhoff_transform_figure(simulation_dir, generated_dir))
             results.extend(_compare_regenerated_figures(generated_dir, figure_dir))
             if args.keep_generated:
                 args.keep_generated.mkdir(parents=True, exist_ok=True)

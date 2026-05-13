@@ -19,6 +19,7 @@ from flowcell_1d.legacy_1d_artifacts import (
     convergence_csv_name,
     convergence_fit_diagnostics_name,
     convergence_plot_name,
+    convergence_water_derivative_norm_name,
 )
 
 
@@ -140,6 +141,14 @@ def test_build_manuscript_plots_writes_figures_and_diagnostics(monkeypatch, tmp_
         refinement_max=10,
         **MANUSCRIPT_GAS_NAME_KWARGS,
     )).exists()
+    assert (figure_dir / convergence_water_derivative_norm_name(
+        varphi=0.10,
+        k=1,
+        N=8,
+        refinement_min=3,
+        refinement_max=10,
+        **MANUSCRIPT_GAS_NAME_KWARGS,
+    )).exists()
     diagnostics_path = simulation_dir / convergence_fit_diagnostics_name(
         varphi=0.10,
         k=1,
@@ -149,9 +158,10 @@ def test_build_manuscript_plots_writes_figures_and_diagnostics(monkeypatch, tmp_
         **MANUSCRIPT_GAS_NAME_KWARGS,
     )
     diagnostics = pd.read_csv(diagnostics_path)
-    assert set(diagnostics["field"]) == {"P", "Pi", "Vp", "Vpi", "Ug", "Ul", "dUg", "dUl", "E_Ugbot"}
+    assert set(diagnostics["field"]) == {"P", "Pi", "Vp", "Vpi", "Ug", "Ul", "dUg", "E_Ugbot", "Ul_norm"}
     expected_columns = {
         "fit_status",
+        "fit_window_policy",
         "r_squared",
         "rate_ci_low",
         "rate_ci_high",
@@ -160,27 +170,45 @@ def test_build_manuscript_plots_writes_figures_and_diagnostics(monkeypatch, tmp_
         "local_rate_min",
         "local_rate_max",
         "local_rate_median",
+        "full_window_fit_status",
+        "full_window_num_points_fit",
+        "full_window_display_rate",
+        "full_window_slope_error",
+        "full_window_r_squared",
+        "full_window_rate_ci_low",
+        "full_window_rate_ci_high",
+        "full_window_fit_refinement_min",
+        "full_window_fit_refinement_max",
+        "full_window_local_rate_min",
+        "full_window_local_rate_max",
+        "full_window_local_rate_median",
     }
     assert expected_columns.issubset(diagnostics.columns)
-    # The liquid-gradient adjacent-level diagnostic for dUl ((N^W)') is
-    # no longer suppressed; it is reported with its quality diagnostics.
-    assert diagnostics["fit_displayed"].all()
+    assert set(diagnostics["fit_window_policy"]) == {"latest_4_retained_points"}
+    displayed_rows = diagnostics[diagnostics["field"] != "Ul_norm"]
+    assert displayed_rows["fit_displayed"].all()
     assert (~diagnostics["precision_limited"]).all()
     assert diagnostics["r_squared"].between(0.0, 1.0).all()
-    dul_row = diagnostics[diagnostics["field"] == "dUl"].iloc[0]
-    assert float(dul_row["display_rate"]) < 0.0
-    assert "nonpositive_rate" in str(dul_row["fit_status"])
+    ul_norm_row = diagnostics[diagnostics["field"] == "Ul_norm"].iloc[0]
+    assert not bool(ul_norm_row["fit_displayed"])
+    assert int(ul_norm_row["num_points_fit"]) == 4
+    assert float(ul_norm_row["fit_refinement_min"]) == 6.0
+    assert float(ul_norm_row["fit_refinement_max"]) == 9.0
+    assert int(ul_norm_row["full_window_num_points_fit"]) == 7
+    assert float(ul_norm_row["full_window_fit_refinement_min"]) == 3.0
+    assert float(ul_norm_row["full_window_fit_refinement_max"]) == 9.0
 
     call_by_field = {str(call["field"]): call for call in plot_calls}
     assert call_by_field["Ug"]["label"] == "$N^\\mathrm{N}$"
     assert call_by_field["Ul"]["label"] == "$N^\\mathrm{W}$"
     assert call_by_field["dUg"]["label"] == "$\\left(N^\\mathrm{N}\\right)^\\prime$"
-    assert call_by_field["dUl"]["label"] == "$\\left(N^\\mathrm{W}\\right)^\\prime$"
+    assert "dUl" not in call_by_field
+    assert call_by_field["Ul_norm"]["label"] == "$\\left\\|\\left(N^\\mathrm{W}\\right)^\\prime\\right\\|_{L^2}$"
     assert call_by_field["E_Ugbot"]["label"] == "$N^\\mathrm{N}(0)$"
     assert call_by_field["P"]["show_r_squared"] is True
     assert call_by_field["Ug"]["show_r_squared"] is True
     assert call_by_field["dUg"]["show_r_squared"] is True
-    assert call_by_field["dUl"]["show_r_squared"] is False
+    assert call_by_field["Ul_norm"]["show_r_squared"] is False
     assert call_by_field["E_Ugbot"]["show_r_squared"] is True
 
 
@@ -217,6 +245,7 @@ def test_build_manuscript_plots_threads_capped_vgm_filename_parameters(monkeypat
 
     assert (figure_dir / convergence_plot_name(**kwargs)).exists()
     assert (figure_dir / convergence_bottom_velocity_name(**kwargs)).exists()
+    assert (figure_dir / convergence_water_derivative_norm_name(**kwargs)).exists()
     assert (simulation_dir / convergence_fit_diagnostics_name(**kwargs)).exists()
 
 
@@ -307,6 +336,44 @@ def test_build_manuscript_plots_marks_precision_limited_series(monkeypatch, tmp_
     assert bool(pi_row["fit_displayed"])
 
 
+def test_fit_refinement_series_defaults_to_latest_four_retained_points() -> None:
+    module = _load_module("test_plot_flowcell_1d_latest_four_fit", "scripts/plot_flowcell_1d.py")
+    refinement = np.arange(3, 10, dtype=float)
+    values = 2.0 ** (8.0 - 0.5 * refinement)
+    values[-4:] = 2.0 ** (8.0 - 1.25 * refinement[-4:])
+
+    decision = module._fit_refinement_series(refinement, values)
+
+    assert decision.fit_displayed
+    assert decision.num_points_fit == 4
+    assert decision.fit_refinement_min == 6.0
+    assert decision.fit_refinement_max == 9.0
+    assert decision.full_window_num_points_fit == 7
+    assert decision.full_window_fit_refinement_min == 3.0
+    assert decision.full_window_fit_refinement_max == 9.0
+    assert decision.display_rate == pytest.approx(1.25)
+    assert decision.full_window_display_rate != pytest.approx(decision.display_rate)
+
+
+def test_fit_refinement_series_selects_latest_four_after_precision_trimming() -> None:
+    module = _load_module("test_plot_flowcell_1d_latest_four_after_trim", "scripts/plot_flowcell_1d.py")
+    refinement = np.arange(3, 10, dtype=float)
+    values = 2.0 ** (8.0 - refinement)
+    values[-1] = 1.0e-16
+
+    decision = module._fit_refinement_series(refinement, values)
+
+    assert decision.fit_displayed
+    assert decision.precision_limited
+    assert str(decision.precision_limit_reason).startswith("abs_floor@r=9")
+    assert decision.num_points_fit == 4
+    assert decision.fit_refinement_min == 5.0
+    assert decision.fit_refinement_max == 8.0
+    assert decision.full_window_num_points_fit == 6
+    assert decision.full_window_fit_refinement_min == 3.0
+    assert decision.full_window_fit_refinement_max == 8.0
+
+
 def test_build_manuscript_plots_trims_terminal_precision_floor(monkeypatch, tmp_path) -> None:
     module = _load_module("test_plot_flowcell_1d_floor_trim", "scripts/plot_flowcell_1d.py")
     simulation_dir = tmp_path / "sim"
@@ -343,7 +410,8 @@ def test_build_manuscript_plots_trims_terminal_precision_floor(monkeypatch, tmp_
     assert "precision_limited" in str(p_row["fit_status"])
     assert "trimmed" in str(p_row["fit_status"])
     assert str(p_row["precision_limit_reason"]).startswith("abs_floor@r=")
-    assert int(p_row["num_points_fit"]) == 6
+    assert int(p_row["num_points_fit"]) == 4
+    assert int(p_row["full_window_num_points_fit"]) == 6
     assert 0.0 <= float(p_row["r_squared"]) <= 1.0
 
 

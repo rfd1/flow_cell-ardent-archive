@@ -14,6 +14,8 @@ from flowcell_1d.legacy_1d_artifacts import (
     convergence_csv_name,
     convergence_fit_diagnostics_name,
     convergence_plot_name,
+    convergence_water_derivative_norm_name,
+    kirchhoff_transform_plot_name,
 )
 
 
@@ -67,6 +69,14 @@ def test_default_adjacent_level_convergence_names_stay_unsuffixed() -> None:
         refinement_min=3,
         refinement_max=10,
     ) == "output-flowcell-phi=0.10-k=3-unstructured-velocity-bottom.png"
+    assert convergence_water_derivative_norm_name(
+        varphi=0.10,
+        k=3,
+        N=8,
+        refinement_min=3,
+        refinement_max=10,
+    ) == "output-flowcell-phi=0.10-k=3-unstructured-water-derivative-norm.png"
+    assert kirchhoff_transform_plot_name() == "kirchhoff-transform-phi-psi.png"
 
 
 def test_fixed_reference_convergence_names_are_suffixed() -> None:

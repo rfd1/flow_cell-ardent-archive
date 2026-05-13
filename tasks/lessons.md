@@ -38,3 +38,5 @@
 - When sweeping raw VGM gas laws, keep the nonwetting connectivity exponent separate from the rational gas-law parameter; do not route raw-law diagnostics through `lambda_g_b`, endpoint tails, linearized VGM variants, or high-saturation continuations.
 - When interpreting constitutive-model gates, distinguish the binary gate result from the scientific convergence story; inspect per-degree rates before saying a candidate "didn't work," especially when only one degree or a clipping diagnostic drives the failure.
 - When a user asks where a previously discussed constitutive construction lives in code, answer that construction directly; do not pivot to the currently selected manuscript paragraph if it concerns a different mechanism.
+- When moving convergence-rate values from figure annotations into a manuscript table, include the same uncertainty/fit-quality information; otherwise adjacent degree comparisons can overstate trends that are not supported by broad fit intervals.
+- When describing numerical tabulation artifacts, distinguish exact mathematical duplicates from entries that coincide only to floating-point resolution.

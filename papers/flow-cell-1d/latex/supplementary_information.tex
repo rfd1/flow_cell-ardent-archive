@@ -51,13 +51,30 @@
     gas-mobility model-selection checks, and auxiliary proof material referenced
     by the main manuscript.
 
-    \section{Mesh-Refinement and Linearization Diagnostics}
+    \section{Kirchhoff Transform, Mesh-Refinement, and Linearization Diagnostics}
+    Figure~\ref{fig:kirchhoff-transform} shows the numerical Kirchhoff map
+    $\Phi_h$ and the tabulated inverse $\Psi_h$ used in the computations.
+    The full interval $I_s=[10^{-8},1]$ is shown together with a
+    high-saturation view of the region where the computed solutions lie.
+
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[width=0.9\textwidth]{kirchhoff-transform-phi-psi.png}
+        \caption{
+            Numerical Kirchhoff map $\Phi_h$ and monotone tabulated inverse
+            $\Psi_h$ used in the active computations. The lower panels zoom
+            into the saturated-end region; the shaded band marks the saturation
+            range observed in the manuscript convergence artifacts.
+        }
+        \label{fig:kirchhoff-transform}
+    \end{figure}
+
     To assess mesh sensitivity of the numerical solution,
     we performed a mesh-refinement analysis.
-    The refinement ladders were chosen by varying the base mesh count $N_0$
+    The refinement sequences were chosen by varying the base mesh count $N_0$
     and the lower and upper refinement levels so that all quantities retain a
     reportable slope estimate.
-    The solved ladders use $(N_0,j)=(8,3,\ldots,10)$ for $d=1$,
+    The solved refinement sequences use $(N_0,j)=(8,3,\ldots,10)$ for $d=1$,
     $(8,1,\ldots,8)$ for $d=2$, $(2,2,\ldots,8)$ for $d=3$,
     and $(8,0,\ldots,5)$ for $d=4$.
     Each mesh was generated with the standard refinement; i.e.,
@@ -76,16 +93,25 @@
     % obtained on the mesh refined 8 times.
     To investigate the dependence of the numerical solution on the
     amount of refinement, we estimated the adjacent-level difference in
-    the $L^2$ norm between successive levels in each refinement ladder,
+    the $L^2$ norm between successive levels in each refinement sequence,
     via
     \[
         \|X_j - X_{j+1}\|_{L^2\left(0, 1\right)},
     \]
-    for each $X \in \{P, \Pi, V_P, V_\Pi, N^\mathrm{W}, N^\mathrm{N}, \left(N^\mathrm{W}\right)^\prime, \left(N^\mathrm{N}\right)^\prime\}$,
+    for each
+    $X \in \{P, \Pi, V_P, V_\Pi, N^\mathrm{W}, N^\mathrm{N},
+    \left(N^\mathrm{N}\right)^\prime\}$,
     where $X_j$ is the numerical solution
     obtained on the mesh refined $j$
     times, and $X_{j+1}$ is the numerical solution
     obtained on the next refinement level.
+    The model implies $\left(N^\mathrm{W}\right)^\prime=0$, so
+    adjacent-level differences in $\left(N^\mathrm{W}\right)^\prime$ are
+    excluded from these rate estimates because they measure numerical
+    zero-minus-zero artifacts rather than convergence of a physical quantity.
+    Instead, Supplementary Figs.~\ref{fig:d1-water-derivative-norm}--%
+    \ref{fig:d4-water-derivative-norm} report
+    $\|\left(N_h^\mathrm{W}\right)^\prime\|_{L^2}$ itself.
 
 
     \begin{figure}[h!]
@@ -97,7 +123,7 @@
             refinements for finite element degree $d=1$ and the selected C2
             dry-end capped VGM gas mobility. Slope annotations give the
             least-squares rate estimate; for $d=1$ and $d=2$ the annotations
-            also show $R^2$ except for $\left(N^\mathrm{W}\right)^\prime$.
+            also show $R^2$.
             The number of vertices doubles with each refinement.
         }
         \label{fig:d1}
@@ -147,7 +173,7 @@
     with fit-quality diagnostics recorded in the accompanying computational
     artifacts.
     The $R^2$ values are shown directly in the $d=1$ and $d=2$ figures for
-    all quantities except $\left(N^\mathrm{W}\right)^\prime$.
+    the plotted adjacent-level quantities.
     Since the number of vertices $N_v = N_0 2^{j+1} + 1$,
     it follows that
     \[
@@ -159,48 +185,44 @@
 
     Fig.~\ref{fig:d1} shows a stable first-order regime for $d=1$ under the
     selected C2 dry-end capped VGM gas mobility.
-    The reported slopes are approximately $1.00$ for $P$ and $\Pi$, $0.99$
-    for $V_\Pi$, and $1.00$ for $\left(N^\mathrm{N}\right)^\prime$.
-    The gas and liquid unknowns $N^\mathrm{N}$ and $N^\mathrm{W}$ have global
-    displayed slopes about $0.96$ and $0.96$, respectively.
-    The inlet nitrogen-flux error decays at about $0.97$ globally.
-    The slower primary-field rate is $V_P$, about $0.59$ on this ladder.
-    The liquid-gradient difference $\left(N^\mathrm{W}\right)^\prime$ has a
-    negative fitted slope, about $-1.00$, so it does not provide a convergent
-    adjacent-level signal even though the estimate is reported.
+    On the selected suffix window, the rates are $0.999$ for $P$, $0.999$ for
+    $\Pi$, $0.508$ for $V_P$, $0.999$ for $V_\Pi$, $1.076$ for
+    $N^\mathrm{N}$, $1.059$ for $N^\mathrm{W}$, $1.000$ for
+    $\left(N^\mathrm{N}\right)^\prime$, and $1.000$ for $N^\mathrm{N}(0)$.
 
-    For $d=2$, the reported slopes are low-order but consistently positive on
-    all plotted fields except $\left(N^\mathrm{W}\right)^\prime$, although
-    several fits are flagged by the recorded fit diagnostics.
-    In particular, $P$ and $\Pi$ decay at about $1.40$ and $1.41$, $V_P$ and
-    $V_\Pi$ at about $1.40$ and $1.29$, $N^\mathrm{N}$ at about $1.96$,
-    $N^\mathrm{W}$ at about $0.99$, and the inlet nitrogen-flux error at
-    about $1.97$.
-    The liquid-gradient estimate is again negative, about $-0.98$.
-
-    For $d=3$ and $d=4$, all slopes are also reported, but the fit diagnostics
-    show that several estimates have low $R^2$, wide confidence intervals, or
-    unstable adjacent-step rates.
-    The selected $d=3$ ladder uses $N_0=2$ and $j=2,\ldots,8$; it gives
-    slopes about $1.04$ for $P$, $1.03$ for $\Pi$, $1.23$ for $V_P$,
-    $1.12$ for $V_\Pi$, $2.98$ for $N^\mathrm{N}$, $1.02$ for
-    $N^\mathrm{W}$, $1.20$ for $\left(N^\mathrm{N}\right)^\prime$,
-    $-1.04$ for $\left(N^\mathrm{W}\right)^\prime$, and $3.35$ for
+    For $d=2$, the selected suffix-window rates are low-order but consistently
+    positive on the plotted adjacent-level fields. In particular, the rates are
+    $1.402$ for $P$, $1.395$ for $\Pi$, $1.618$ for $V_P$, $1.597$ for
+    $V_\Pi$, $2.018$ for $N^\mathrm{N}$, $1.393$ for $N^\mathrm{W}$,
+    $1.393$ for $\left(N^\mathrm{N}\right)^\prime$, and $1.994$ for
     $N^\mathrm{N}(0)$.
-    The selected $d=4$ ladder uses $N_0=8$ and $j=0,\ldots,5$; the
-    corresponding slopes are about $1.10$, $1.09$, $1.48$, $1.36$, $1.66$,
-    $1.09$, $1.32$, $-0.96$, and $1.37$ for those same quantities.
-    The $d=4$ solve is advisory for model replacement because the inverse
-    recovery diagnostic reports clipping on that ladder. These high-degree
-    numbers should be read together with the displayed and recorded fit-quality
-    diagnostics rather than as clean asymptotic-rate measurements.
+
+    For $d=3$ and $d=4$, all selected suffix rates are also reported, but the
+    fit diagnostics show that several estimates have low $R^2$, wide
+    confidence intervals, endpoint effects, or unstable adjacent-step rates.
+    The selected $d=3$ refinement sequence uses $N_0=2$; it gives rates
+    $1.133$ for $P$, $1.118$ for $\Pi$, $1.839$ for $V_P$, $1.797$ for
+    $V_\Pi$, $2.188$ for $N^\mathrm{N}$, $1.548$ for $N^\mathrm{W}$,
+    $1.555$ for $\left(N^\mathrm{N}\right)^\prime$, and $2.990$ for
+    $N^\mathrm{N}(0)$.
+    The $N^\mathrm{N}$ rate for $d=3$ is flagged because its fit has
+    $R^2=0.899$, a wide confidence interval, and unstable local rates; the
+    finest $N^\mathrm{N}$ differences are residual-scale, so no additional
+    refinement was pursued.
+    The selected $d=4$ refinement sequence gives advisory rates $1.314$,
+    $1.314$, $1.579$, $1.508$, $1.291$, $1.314$, $1.358$, and $3.958$ for
+    $P$, $\Pi$, $V_P$, $V_\Pi$, $N^\mathrm{N}$, $N^\mathrm{W}$,
+    $\left(N^\mathrm{N}\right)^\prime$, and $N^\mathrm{N}(0)$, respectively.
+    These $d=4$ rates are supplement-only advisory diagnostics because
+    endpoint, inverse-recovery, and floating-point floor effects contaminate
+    several estimates.
 
     Overall, the outlet-relevant variables show stable low-order
     self-convergence in the calibration regime. Derivative diagnostics not used
     directly in the parameter fit are less robust and are reported separately.
-    The nonconvergent liquid-gradient difference therefore limits derivative
-    interpretation, but it does not by itself invalidate the outlet-flow
-    calibration, whose objective depends on the outlet values of
+    The excluded liquid-gradient adjacent-level differences therefore do not
+    enter the rate claims. They also do not by themselves invalidate the
+    outlet-flow calibration, whose objective depends on the outlet values of
     $N^\mathrm{N}$ and $N^\mathrm{W}$ through the outlet-flow equations in the
     main manuscript. The selected capped VGM law is monotone and nonnegative,
     and it yields defensible pressure, mobility, and outlet-flow convergence
@@ -328,6 +350,54 @@
         \label{fig:d4-velocity}
     \end{figure}
 
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=1-unstructured-gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15-water-derivative-norm.png}
+        \caption{
+            Norm diagnostic
+            $\|\left(N_h^\mathrm{W}\right)^\prime\|_{L^2}$ for finite
+            element degree $d=1$. This reports the size of the water-flux
+            derivative itself, which the model predicts to vanish.
+        }
+        \label{fig:d1-water-derivative-norm}
+    \end{figure}
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=2-unstructured-rmin=1-rmax=8-gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15-water-derivative-norm.png}
+        \caption{
+            Norm diagnostic
+            $\|\left(N_h^\mathrm{W}\right)^\prime\|_{L^2}$ from
+            Fig.~\ref{fig:d1-water-derivative-norm} for finite element degree
+            $d=2$.
+        }
+        \label{fig:d2-water-derivative-norm}
+    \end{figure}
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=3-unstructured-N=2-rmin=2-rmax=8-gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15-water-derivative-norm.png}
+        \caption{
+            Norm diagnostic
+            $\|\left(N_h^\mathrm{W}\right)^\prime\|_{L^2}$ from
+            Fig.~\ref{fig:d1-water-derivative-norm} for finite element degree
+            $d=3$.
+        }
+        \label{fig:d3-water-derivative-norm}
+    \end{figure}
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=4-unstructured-rmin=0-rmax=5-gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15-water-derivative-norm.png}
+        \caption{
+            Norm diagnostic
+            $\|\left(N_h^\mathrm{W}\right)^\prime\|_{L^2}$ from
+            Fig.~\ref{fig:d1-water-derivative-norm} for finite element degree
+            $d=4$.
+        }
+        \label{fig:d4-water-derivative-norm}
+    \end{figure}
+
     Another important aspect of the numerical
     simulations is the ability of the numerical 
     solution to conserve mass.
@@ -345,12 +415,13 @@
     how $N^\mathrm{N}\left(0\right)$ changes with
     increasing refinement in
     Fig.~\ref{fig:d1-velocity} for $d=1$.
-    The figure illustrates that $N_h^\mathrm{N}\left(0\right)$ decays at an
-    observed rate of about $0.95$ for $d=1$, and
-    Fig.~\ref{fig:d2-velocity} gives an observed rate about $1.94$ for $d=2$.
+    The figure illustrates that $N_h^\mathrm{N}\left(0\right)$ decays at a
+    selected suffix-window rate of $1.000$ for $d=1$, and
+    Fig.~\ref{fig:d2-velocity} gives the corresponding selected rate
+    $1.994$ for $d=2$.
     Figs.~\ref{fig:d3-velocity} and~\ref{fig:d4-velocity} report the
-    corresponding high-degree slope estimates together with the diagnostics
-    described above.
+    corresponding high-degree slope estimates, $2.990$ and $3.958$,
+    respectively, as supplementary/advisory diagnostics.
 
 
     \section{Proofs and Auxiliary Results}

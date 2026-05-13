@@ -3,15 +3,16 @@
 # latex/supplementary_information.tex.
 #
 # This is the manuscript-facing workflow, not the legacy broad suite. It writes
-# the selected C2 dry-end capped VGM convergence figures, sigma-min summaries,
-# capped parameter-identification artifacts, copied model-selection evidence,
-# and the PDFs.
+# the selected C2 dry-end capped VGM convergence figures, the Kirchhoff
+# transform plot, sigma-min summaries, capped parameter-identification
+# artifacts, copied model-selection evidence, and the PDFs.
 #
 # Useful controls:
 #   FORCE=1 ./scripts/run_flow_cell_1d_manuscript_artifacts.sh
 #   RUN_CONVERGENCE=0 ./scripts/run_flow_cell_1d_manuscript_artifacts.sh
 #   RUN_MODEL_SELECTION=0 ./scripts/run_flow_cell_1d_manuscript_artifacts.sh
 #   RUN_PARAMID=0 ./scripts/run_flow_cell_1d_manuscript_artifacts.sh
+#   RUN_TRANSFORM=0 ./scripts/run_flow_cell_1d_manuscript_artifacts.sh
 #   RUN_LATEX=0 ./scripts/run_flow_cell_1d_manuscript_artifacts.sh
 #   RUN_VERIFY=0 ./scripts/run_flow_cell_1d_manuscript_artifacts.sh
 set -euo pipefail
@@ -32,6 +33,7 @@ FORCE="${FORCE:-0}"
 RUN_CONVERGENCE="${RUN_CONVERGENCE:-1}"
 RUN_MODEL_SELECTION="${RUN_MODEL_SELECTION:-1}"
 RUN_PARAMID="${RUN_PARAMID:-1}"
+RUN_TRANSFORM="${RUN_TRANSFORM:-1}"
 RUN_LATEX="${RUN_LATEX:-1}"
 RUN_VERIFY="${RUN_VERIFY:-1}"
 SIGMA_LABEL="${SIGMA_LABEL:-manuscript-kirchhoff-capped-vgm-bm0p18-sc0p15-phi010}"
@@ -167,6 +169,11 @@ for N_value, sigma_rows in sorted(sigma_rows_by_N.items()):
     )
     print(f"[manuscript-artifacts] wrote {summary_path}", flush=True)
 PY
+fi
+
+if [[ "$RUN_TRANSFORM" = "1" ]]; then
+    remove_if_force "$FIG_DIR/kirchhoff-transform-phi-psi.png"
+    python3 -u scripts/plot_kirchhoff_transform.py
 fi
 
 if [[ "$RUN_MODEL_SELECTION" = "1" ]]; then

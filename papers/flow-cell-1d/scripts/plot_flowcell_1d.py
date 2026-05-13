@@ -39,6 +39,7 @@ from flowcell_1d.legacy_1d_artifacts import (
     convergence_csv_name,
     convergence_fit_diagnostics_name,
     convergence_plot_name,
+    convergence_water_derivative_norm_name,
     expected_convergence_refinements,
 )
 from flowcell_1d.plot_convergence import calculate_slope_error
@@ -75,6 +76,18 @@ class _FitDecision:
     local_rate_min: float | None
     local_rate_max: float | None
     local_rate_median: float | None
+    full_window_fit_status: str
+    full_window_num_points_fit: int
+    full_window_display_rate: float | None
+    full_window_slope_error: float | None
+    full_window_r_squared: float | None
+    full_window_rate_ci_low: float | None
+    full_window_rate_ci_high: float | None
+    full_window_fit_refinement_min: float | None
+    full_window_fit_refinement_max: float | None
+    full_window_local_rate_min: float | None
+    full_window_local_rate_max: float | None
+    full_window_local_rate_median: float | None
 
 
 def _get_refinement_levels(df: pd.DataFrame) -> np.ndarray:
@@ -231,42 +244,74 @@ def _trim_terminal_rate_outliers(
     return fit_end
 
 
-def _fit_refinement_series(refinement: np.ndarray, values: np.ndarray) -> _FitDecision:
-    reasons: list[str] = []
-    fit_end, precision_limited = _initial_fit_end(refinement, values, reasons)
-    fit_end = _trim_terminal_rate_outliers(refinement, values, fit_end, reasons)
+def _empty_fit_decision(
+    *,
+    fit_displayed: bool,
+    precision_limited: bool,
+    precision_limit_reason: str,
+    fit_status: str,
+    num_points_fit: int,
+) -> _FitDecision:
+    return _FitDecision(
+        fit_displayed=fit_displayed,
+        precision_limited=precision_limited,
+        precision_limit_reason=precision_limit_reason,
+        fit_status=fit_status,
+        num_points_fit=num_points_fit,
+        display_rate=None,
+        slope_error=None,
+        r_squared=None,
+        rate_ci_low=None,
+        rate_ci_high=None,
+        fit_refinement_min=None,
+        fit_refinement_max=None,
+        local_rate_min=None,
+        local_rate_max=None,
+        local_rate_median=None,
+        full_window_fit_status=fit_status,
+        full_window_num_points_fit=num_points_fit,
+        full_window_display_rate=None,
+        full_window_slope_error=None,
+        full_window_r_squared=None,
+        full_window_rate_ci_low=None,
+        full_window_rate_ci_high=None,
+        full_window_fit_refinement_min=None,
+        full_window_fit_refinement_max=None,
+        full_window_local_rate_min=None,
+        full_window_local_rate_max=None,
+        full_window_local_rate_median=None,
+    )
 
-    if fit_end < MIN_POINTS_FOR_SLOPE and values.size >= MIN_POINTS_FOR_SLOPE:
-        _append_reason(reasons, "restored_full_window_for_reporting")
-        fit_end = int(values.size)
 
-    if fit_end < MIN_POINTS_FOR_SLOPE:
-        return _FitDecision(
-            fit_displayed=False,
-            precision_limited=precision_limited,
-            precision_limit_reason=";".join(reasons),
-            fit_status="not_reported_too_few_points",
-            num_points_fit=max(0, int(fit_end)),
-            display_rate=None,
-            slope_error=None,
-            r_squared=None,
-            rate_ci_low=None,
-            rate_ci_high=None,
-            fit_refinement_min=None,
-            fit_refinement_max=None,
-            local_rate_min=None,
-            local_rate_max=None,
-            local_rate_median=None,
-        )
+def _fit_metrics(
+    refinement: np.ndarray,
+    values: np.ndarray,
+    *,
+    precision_limited: bool,
+    reasons: list[str],
+) -> dict[str, object]:
+    if values.size < MIN_POINTS_FOR_SLOPE:
+        return {
+            "fit_status": "not_reported_too_few_points",
+            "num_points_fit": max(0, int(values.size)),
+            "display_rate": None,
+            "slope_error": None,
+            "r_squared": None,
+            "rate_ci_low": None,
+            "rate_ci_high": None,
+            "fit_refinement_min": None,
+            "fit_refinement_max": None,
+            "local_rate_min": None,
+            "local_rate_max": None,
+            "local_rate_median": None,
+        }
 
-    fit_refinement = refinement[:fit_end]
-    fit_values = values[:fit_end]
-    fit_log_values = np.log2(fit_values)
-    fit = linregress(fit_refinement, fit_log_values)
+    fit_log_values = np.log2(values)
+    fit = linregress(refinement, fit_log_values)
     display_rate = float(-fit.slope)
-    slope_error = float(calculate_slope_error(fit_refinement, fit_log_values, fit.slope, fit.intercept))
+    slope_error = float(calculate_slope_error(refinement, fit_log_values, fit.slope, fit.intercept))
     r_squared = float(np.clip(fit.rvalue * fit.rvalue, 0.0, 1.0))
-    local_rates = _local_rates(fit_values)
+    local_rates = _local_rates(values)
     local_rate_min = float(np.min(local_rates)) if local_rates.size else None
     local_rate_max = float(np.max(local_rates)) if local_rates.size else None
     local_rate_median = float(np.median(local_rates)) if local_rates.size else None
@@ -287,29 +332,94 @@ def _fit_refinement_series(refinement: np.ndarray, values: np.ndarray) -> _FitDe
         quality_flags.append("unstable_local_rates")
     if precision_limited:
         quality_flags.append("precision_limited")
-    if fit_end < MIN_FIT_POINTS:
+    if values.size < MIN_FIT_POINTS:
         quality_flags.append("few_points")
     if reasons:
         quality_flags.append("trimmed")
 
     fit_status = "reported" if not quality_flags else "reported_" + ";".join(quality_flags)
+    return {
+        "fit_status": fit_status,
+        "num_points_fit": int(values.size),
+        "display_rate": display_rate,
+        "slope_error": slope_error,
+        "r_squared": r_squared,
+        "rate_ci_low": float(display_rate - slope_error),
+        "rate_ci_high": float(display_rate + slope_error),
+        "fit_refinement_min": float(refinement[0]),
+        "fit_refinement_max": float(refinement[-1]),
+        "local_rate_min": local_rate_min,
+        "local_rate_max": local_rate_max,
+        "local_rate_median": local_rate_median,
+    }
+
+
+def _fit_refinement_series(
+    refinement: np.ndarray,
+    values: np.ndarray,
+    *,
+    display_fit: bool = True,
+) -> _FitDecision:
+    reasons: list[str] = []
+    fit_end, precision_limited = _initial_fit_end(refinement, values, reasons)
+    fit_end = _trim_terminal_rate_outliers(refinement, values, fit_end, reasons)
+
+    if fit_end < MIN_POINTS_FOR_SLOPE:
+        return _empty_fit_decision(
+            fit_displayed=False,
+            precision_limited=precision_limited,
+            precision_limit_reason=";".join(reasons),
+            fit_status="not_reported_too_few_points",
+            num_points_fit=max(0, int(fit_end)),
+        )
+
+    retained_refinement = refinement[:fit_end]
+    retained_values = values[:fit_end]
+    selected_start = max(0, retained_values.size - MIN_FIT_POINTS)
+    fit_refinement = retained_refinement[selected_start:]
+    fit_values = retained_values[selected_start:]
+    selected = _fit_metrics(
+        fit_refinement,
+        fit_values,
+        precision_limited=precision_limited,
+        reasons=reasons,
+    )
+    full_window = _fit_metrics(
+        retained_refinement,
+        retained_values,
+        precision_limited=precision_limited,
+        reasons=reasons,
+    )
+    selected_rate = selected["display_rate"]
 
     return _FitDecision(
-        fit_displayed=bool(np.isfinite(display_rate)),
+        fit_displayed=bool(display_fit and selected_rate is not None and np.isfinite(selected_rate)),
         precision_limited=precision_limited,
         precision_limit_reason=";".join(reasons),
-        fit_status=fit_status,
-        num_points_fit=int(fit_end),
-        display_rate=display_rate,
-        slope_error=slope_error,
-        r_squared=r_squared,
-        rate_ci_low=float(display_rate - slope_error),
-        rate_ci_high=float(display_rate + slope_error),
-        fit_refinement_min=float(fit_refinement[0]),
-        fit_refinement_max=float(fit_refinement[-1]),
-        local_rate_min=local_rate_min,
-        local_rate_max=local_rate_max,
-        local_rate_median=local_rate_median,
+        fit_status=str(selected["fit_status"]),
+        num_points_fit=int(selected["num_points_fit"]),
+        display_rate=selected["display_rate"],
+        slope_error=selected["slope_error"],
+        r_squared=selected["r_squared"],
+        rate_ci_low=selected["rate_ci_low"],
+        rate_ci_high=selected["rate_ci_high"],
+        fit_refinement_min=selected["fit_refinement_min"],
+        fit_refinement_max=selected["fit_refinement_max"],
+        local_rate_min=selected["local_rate_min"],
+        local_rate_max=selected["local_rate_max"],
+        local_rate_median=selected["local_rate_median"],
+        full_window_fit_status=str(full_window["fit_status"]),
+        full_window_num_points_fit=int(full_window["num_points_fit"]),
+        full_window_display_rate=full_window["display_rate"],
+        full_window_slope_error=full_window["slope_error"],
+        full_window_r_squared=full_window["r_squared"],
+        full_window_rate_ci_low=full_window["rate_ci_low"],
+        full_window_rate_ci_high=full_window["rate_ci_high"],
+        full_window_fit_refinement_min=full_window["fit_refinement_min"],
+        full_window_fit_refinement_max=full_window["fit_refinement_max"],
+        full_window_local_rate_min=full_window["local_rate_min"],
+        full_window_local_rate_max=full_window["local_rate_max"],
+        full_window_local_rate_median=full_window["local_rate_median"],
     )
 
 
@@ -326,6 +436,7 @@ def _build_series_diagnostic(
         "error_mode": error_mode,
         "comparison_refinement": comparison_refinement,
         "fit_displayed": decision.fit_displayed,
+        "fit_window_policy": f"latest_{MIN_FIT_POINTS}_retained_points",
         "precision_limited": decision.precision_limited,
         "precision_limit_reason": decision.precision_limit_reason,
         "fit_status": decision.fit_status,
@@ -341,6 +452,18 @@ def _build_series_diagnostic(
         "local_rate_min": decision.local_rate_min,
         "local_rate_max": decision.local_rate_max,
         "local_rate_median": decision.local_rate_median,
+        "full_window_fit_status": decision.full_window_fit_status,
+        "full_window_num_points_fit": decision.full_window_num_points_fit,
+        "full_window_display_rate": decision.full_window_display_rate,
+        "full_window_slope_error": decision.full_window_slope_error,
+        "full_window_r_squared": decision.full_window_r_squared,
+        "full_window_rate_ci_low": decision.full_window_rate_ci_low,
+        "full_window_rate_ci_high": decision.full_window_rate_ci_high,
+        "full_window_fit_refinement_min": decision.full_window_fit_refinement_min,
+        "full_window_fit_refinement_max": decision.full_window_fit_refinement_max,
+        "full_window_local_rate_min": decision.full_window_local_rate_min,
+        "full_window_local_rate_max": decision.full_window_local_rate_max,
+        "full_window_local_rate_median": decision.full_window_local_rate_median,
     }
 
 
@@ -357,6 +480,7 @@ def _plot_series(
     error_mode: str,
     comparison_refinement: str,
     show_r_squared: bool = False,
+    display_fit: bool = True,
 ) -> dict[str, object]:
     refinement = np.asarray(refinement, dtype=float)
     values = np.asarray(values, dtype=float)
@@ -366,7 +490,7 @@ def _plot_series(
     if plot_values.size == 0:
         raise ValueError(f"Field {field} does not contain any positive finite values to plot.")
 
-    decision = _fit_refinement_series(plot_refinement, plot_values)
+    decision = _fit_refinement_series(plot_refinement, plot_values, display_fit=display_fit)
     ax.plot(plot_refinement, plot_values, marker, mfc="None", color=color, label=label)
     if decision.fit_displayed:
         assert decision.display_rate is not None
@@ -405,10 +529,10 @@ def _plot_pair(
     *,
     ax,
     df: pd.DataFrame,
-    columns: tuple[str, str],
-    labels: tuple[str, str],
-    colors: tuple[str, str],
-    annotations: tuple[tuple[float, float], tuple[float, float]],
+    columns: tuple[str, ...],
+    labels: tuple[str, ...],
+    colors: tuple[str, ...],
+    annotations: tuple[tuple[float, float], ...],
     error_mode: str,
     show_r_squared_fields: frozenset[str] = frozenset(),
     absolute: bool = False,
@@ -420,7 +544,7 @@ def _plot_pair(
         columns,
         labels,
         colors,
-        ("o", "x"),
+        ("o", "x", "^", "s"),
         annotations,
     ):
         raw_values = df[column].to_numpy(dtype=float)
@@ -481,6 +605,42 @@ def plot_bottom_velocity(
     ax.set_yscale("log", base=2)
     ax.set_xlabel("Number of standard refinements, $r$")
     ax.set_ylabel("$|N_h^\\mathrm{N}(0)|$")
+    ax.grid()
+    fig.subplots_adjust(left=0.18, bottom=0.12, top=0.96, right=0.96)
+    output = FIGURE_DIR / output_name
+    fig.savefig(output, dpi=300, transparent=True)
+    plt.close(fig)
+    print(f"[plot] wrote {output}", flush=True)
+    return diagnostic
+
+
+def plot_water_derivative_norm(
+    df: pd.DataFrame,
+    *,
+    error_mode: str,
+    output_name: str,
+) -> dict[str, object]:
+    refinement = _get_refinement_levels(df)
+    values = df["Ul_norm"].to_numpy(dtype=float)
+    fig, ax = plt.subplots(figsize=(5.0, 5.0))
+    diagnostic = _plot_series(
+        ax=ax,
+        refinement=refinement,
+        values=values,
+        field="Ul_norm",
+        label="$\\left\\|\\left(N^\\mathrm{W}\\right)^\\prime\\right\\|_{L^2}$",
+        color="C1",
+        marker="o",
+        annotation_xy=(0.18, 0.18),
+        error_mode=error_mode,
+        comparison_refinement=_comparison_refinement_token(df),
+        show_r_squared=False,
+        display_fit=False,
+    )
+    ax.legend()
+    ax.set_yscale("log", base=2)
+    ax.set_xlabel("Number of standard refinements, $r$")
+    ax.set_ylabel("$\\left\\|\\left(N^\\mathrm{W}\\right)^\\prime\\right\\|_{L^2}$")
     ax.grid()
     fig.subplots_adjust(left=0.18, bottom=0.12, top=0.96, right=0.96)
     output = FIGURE_DIR / output_name
@@ -572,10 +732,10 @@ def build_manuscript_plots(
         diagnostics.extend(_plot_pair(
             ax=axs[1, 1],
             df=df,
-            columns=("dUg", "dUl"),
-            labels=("$\\left(N^\\mathrm{N}\\right)^\\prime$", "$\\left(N^\\mathrm{W}\\right)^\\prime$"),
-            colors=("C0", "C1"),
-            annotations=((0.12, 0.18), (0.12, 0.42)),
+            columns=("dUg",),
+            labels=("$\\left(N^\\mathrm{N}\\right)^\\prime$",),
+            colors=("C0",),
+            annotations=((0.12, 0.18),),
             error_mode=error_mode,
             show_r_squared_fields=r_squared_fields,
         ))
@@ -615,6 +775,24 @@ def build_manuscript_plots(
             k=k,
             error_mode=error_mode,
             output_name=convergence_bottom_velocity_name(
+                varphi=varphi,
+                k=k,
+                N=N,
+                refinement_min=refinement_min,
+                refinement_max=refinement_max,
+                error_mode=error_mode,
+                formulation=formulation,
+                gas_mobility=gas_mobility,
+                lambda_g_b=lambda_g_b,
+                raw_vgm_b=raw_vgm_b,
+                raw_vgm_cap_s_c=raw_vgm_cap_s_c,
+                cgw_gradient_model=cgw_gradient_model,
+            ),
+        ))
+        diagnostics.append(plot_water_derivative_norm(
+            df,
+            error_mode=error_mode,
+            output_name=convergence_water_derivative_norm_name(
                 varphi=varphi,
                 k=k,
                 N=N,

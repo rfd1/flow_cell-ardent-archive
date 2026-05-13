@@ -17,9 +17,9 @@ FORCE=1 ./scripts/run_flow_cell_1d_manuscript_artifacts.sh
 make verify-artifacts
 ```
 
-The script writes the selected C2 dry-end capped VGM convergence ladders and
-bottom-flux figures referenced by `latex/supplementary_information.tex`, the
-sigma-min summary CSVs, the final capped relative-w10
+The script writes the selected C2 dry-end capped VGM convergence ladders,
+Kirchhoff-transform plot, and bottom-flux figures referenced by
+`latex/supplementary_information.tex`, the sigma-min summary CSVs, the final capped relative-w10
 parameter-identification CSV/figure, copied capped model-selection evidence,
 and the PDFs. It finishes by running `scripts/verify_manuscript_artifacts.py`.
 

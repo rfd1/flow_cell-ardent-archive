@@ -35,7 +35,12 @@ def test_expected_generated_names_match_current_manuscript_contract() -> None:
         "output-flowcell-phi=0.10-k=4-unstructured-rmin=0-rmax=5-"
         "gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15-velocity-bottom.png"
     ) in names
-    assert len(names) == 9
+    assert (
+        "output-flowcell-phi=0.10-k=4-unstructured-rmin=0-rmax=5-"
+        "gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15-water-derivative-norm.png"
+    ) in names
+    assert "kirchhoff-transform-phi-psi.png" in names
+    assert len(names) == 14
 
 
 def test_parameter_table_parser_accepts_clear_pressure_and_capillary_labels() -> None:
@@ -128,6 +133,10 @@ def test_convergence_regeneration_uses_scratch_simulation_dir(monkeypatch, tmp_p
                 "png",
                 encoding="utf-8",
             )
+            (fake_module.FIGURE_DIR / module.convergence_water_derivative_norm_name(**case)).write_text(
+                "png",
+                encoding="utf-8",
+            )
 
         fake_module = SimpleNamespace(
             SIMULATION_DIR=Path("unset"),
@@ -142,6 +151,33 @@ def test_convergence_regeneration_uses_scratch_simulation_dir(monkeypatch, tmp_p
 
     assert [result.status for result in results] == ["PASS"]
     assert not list(source_dir.glob("*fit-diagnostics.csv"))
+
+
+def test_kirchhoff_transform_regeneration_uses_plot_script(monkeypatch, tmp_path) -> None:
+    module = _load_module()
+    simulation_dir = tmp_path / "sim"
+    output_dir = tmp_path / "figures"
+    simulation_dir.mkdir()
+    output_dir.mkdir()
+    calls = []
+
+    def fake_load_module(_module_name: str, _path: Path):
+        def build_kirchhoff_transform_plot(*, output_dir, simulation_dir):
+            calls.append((output_dir, simulation_dir))
+            (output_dir / module.kirchhoff_transform_plot_name()).write_text(
+                "png",
+                encoding="utf-8",
+            )
+
+        return SimpleNamespace(build_kirchhoff_transform_plot=build_kirchhoff_transform_plot)
+
+    monkeypatch.setattr(module, "_load_module", fake_load_module)
+
+    results = module._regenerate_kirchhoff_transform_figure(simulation_dir, output_dir)
+
+    assert [result.status for result in results] == ["PASS"]
+    assert calls == [(output_dir, simulation_dir)]
+    assert (output_dir / "kirchhoff-transform-phi-psi.png").exists()
 
 
 def test_parameter_fit_source_is_compared_to_inline_values(tmp_path) -> None:
@@ -198,6 +234,16 @@ def test_gas_profile_table_is_compared_to_profile_csv(tmp_path) -> None:
     results = module._check_gas_profile_table(tex, simulation_dir)
 
     assert [result.status for result in results] == ["PASS"]
+
+
+def test_missing_gas_profile_table_is_optional(tmp_path) -> None:
+    module = _load_module()
+    simulation_dir = tmp_path / "sim"
+    simulation_dir.mkdir()
+
+    results = module._check_gas_profile_table("No model-selection table here.", simulation_dir)
+
+    assert [(result.status, result.name) for result in results] == [("WARN", "gas-profile table")]
 
 
 def test_convergence_smoke_checks_saturation_outlets_and_sigma(tmp_path) -> None:

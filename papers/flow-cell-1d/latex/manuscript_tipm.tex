@@ -1083,18 +1083,21 @@ imply convergence of the nonlinear Picard iteration.
     $D$ remains finite and positive on the saturated-end continuation used in
     the computations.
 
-
     In computations, the restricted inverse $\Psi=(\Phi|_{I_s})^{-1}$ from
     Section~\ref{sec:variational-form} is represented by a monotone tabulated
     inverse associated with the interval
     $I_{s}=[s_{\min},1]$, with $s_{\min}=10^{-8}$.  The values of the
     numerical Kirchhoff map are first computed on a dense grid
     $s_j\in I_{s}$, giving inverse data $z_j=\Phi_h(s_j)$ and
-    $s_j=\Psi_h(z_j)$ on $I_{z}=[\Phi_h(s_{\min}),0]$. Duplicate
-    transformed values caused by floating-point resolution are removed so that
-    the inverse table is strictly monotone in $z$.
+    $s_j=\Psi_h(z_j)$ on $I_{z}=[\Phi_h(s_{\min}),0]$. Although the saturation
+    grid values $s_j$ are distinct, some adjacent computed values
+    $z_j=\Phi_h(s_j)$ coincide after floating-point rounding; one
+    representative pair is retained so that the inverse table is strictly
+    monotone in $z$. Supplementary Fig. S1 plots the resulting $\Phi_h$ and
+    $\Psi_h$, including the high-saturation region occupied by the computed
+    solutions.
 
-    At each Newton assembly, the current transformed gaps
+    At each Newton assembly, the transformed gaps
     \[
         z_h=\Pi_h-P_h,
         \qquad
@@ -1140,6 +1143,48 @@ imply convergence of the nonlinear Picard iteration.
         \end{tabular}
         \label{tbl:1}
     \end{table}
+
+    To assess mesh sensitivity of the numerical solution,
+    we performed a mesh-refinement analysis
+    using the parameters depicted in Table~\ref{tbl:1}.
+    In particular, a given mesh with $N=N_0$
+    was refined $j=m$ to $n$ times by bisecting each line segment in half.
+    The difference in the $L^2$ norm between
+    Numerical solutions obtained with $j$ and $j+1$, $j < n$,
+    refinements
+    are compared via
+    \[
+        \|X_j - X_{j+1}\|_{L^2\left(0, 1\right)},
+    \]
+    for each
+    $X \in \{P, \Pi, N^\mathrm{W}, N^\mathrm{N}\}$,
+    where $X_j$ is the numerical solution
+    obtained on the mesh refined $j$
+    times, and $X_{j+1}$ is the numerical solution
+    obtained on the next refinement level.
+    For each plotted quantity we report the least-squares slope estimate in
+    the model
+    \[
+        \log_2\left(E_2\right) \approx -sj + b,
+    \]
+    with fit-quality diagnostics recorded in the accompanying computational
+    artifacts.
+    The $R^2$ values are shown directly in the $d=1$ and $d=2$ figures for
+    the plotted adjacent-level quantities.
+    Since the number of vertices $N_v = N_0 2^{j+1} + 1$,
+    it follows that
+    \[
+        E_2 \approx C h^{s},
+    \]
+    where $h\coloneqq 1/(N_v - 1)$ is average length of
+    the line segments, and $C = 2^{b+1} N_0^s$
+    is independent of $N_v$.
+    We also compared
+    \[
+        \lvert N^\mathrm{N}_j\left(0\right)\rvert^2
+    \]
+    as a function of $j$; the value of this quantity
+    illustrates the global mass balance error.
 
     Once the nonlinear solve has converged, the outlet quantities are evaluated
     from the numerical solution
@@ -1195,16 +1240,60 @@ imply convergence of the nonlinear Picard iteration.
     nonsingularity diagnostic for the linear systems actually solved.
 
     Mesh sensitivity was assessed with adjacent-level self-convergence studies
-    on refinement ladders for finite element degrees $d=1,2,3$, and 4. The
-    detailed ladders, including pressure, transformed-potential, flux, and
-    flux-derivative diagnostics, are reported in Supplementary Section S1 and
-    Supplementary Figs. S1--S8. The calibration-relevant conclusion is that the
-    outlet quantities $N^\mathrm{N}(1)$ and $N^\mathrm{W}(1)$ show stable
-    low-order self-convergence in the reported regime, while derivative
-    diagnostics not used in the fit are less robust.
+    on refinement sequences for finite element degrees $d=1,2,3$, and 4. The
+    detailed mesh-refinement studies, including pressure,
+    transformed-potential, flux, and flux-derivative diagnostics, are reported
+    in Supplementary Section S1 and Supplementary Figs. S2--S13. The
+    calibration-relevant conclusion is that the outlet quantities
+    $N^\mathrm{N}(1)$ and $N^\mathrm{W}(1)$ show stable low-order
+    self-convergence in the reported regime, while derivative diagnostics not
+    used in the fit are less robust.
+
+    \begin{table}[h]
+        \centering
+        \scriptsize
+        \setlength{\tabcolsep}{3pt}
+        \begin{tabular}{c|c|c|c|c|c|c|c}
+            $d$ & $N_0$ & selected refinement window(s) & $P$ & $\Pi$ &
+            $N^\mathrm{N}$ & $N^\mathrm{W}$ & $N^\mathrm{N}(0)$ \\
+            \hline
+            1 & 8 & 6--9 &
+            $0.999{\pm}0.000$ & $0.999{\pm}0.000$ &
+            $1.076{\pm}0.139$ & $1.059{\pm}0.112$ &
+            $1.000{\pm}0.000$ \\
+            2 & 8 & 4--7 &
+            $1.402{\pm}0.212$ & $1.395{\pm}0.218$ &
+            $2.018{\pm}0.006$ & $1.393{\pm}0.231$ &
+            $1.994{\pm}0.004$ \\
+            3 & 2 & 3--6; 4--7$^\dagger$ &
+            $1.133{\pm}0.399$ & $1.118{\pm}0.409$ &
+            $2.188{\pm}1.651^\ast$ & $1.548{\pm}0.452$ &
+            $2.990{\pm}0.011$ \\
+        \end{tabular}
+        \caption{
+            Selected adjacent-level self-convergence rates for the
+            calibration-relevant mesh-refinement studies. Entries are fitted
+            rates plus/minus the confidence half-width shown in the figure
+            annotations. The inlet nitrogen flux $N^\mathrm{N}(0)$ is included
+            as a global mass-conservation diagnostic. For $d=3$, the pressure
+            fits have broad intervals; these data should therefore not be read
+            as evidence that the pressure rate decreases monotonically with
+            degree. The $d=3$ value for $N^\mathrm{N}$ is lower confidence
+            because its fit has $R^2=0.899$, a wide confidence interval, and
+            unstable local rates; the finest differences are at residual scale,
+            so no additional refinement was pursued. The $d=3$ pressure entries
+            use $j=3,\ldots,6$, while the flux entries use $j=4,\ldots,7$.
+        }
+        \label{tab:selected-refinement-rates}
+    \end{table}
+
+    The $d=4$ refinement experiment is kept out of
+    Table~\ref{tab:selected-refinement-rates} and treated as
+    supplement-only, advisory evidence because endpoint, recovery, and
+    floating-point floor effects contaminate several of its diagnostics.
 
     We recorded the smallest singular value of each assembled Newton
-    linearization along the refinement ladders. Supplementary Table S1 reports
+    linearization along the refinement sequences. Supplementary Table S1 reports
     the full $\sigma_{\min}$ table. Across all recorded configurations, the assembled
     matrices remained nonsingular in floating-point arithmetic, supporting the
     finite-dimensional diagnostic used for the Newton solves. The gas-mobility

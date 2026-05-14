@@ -56,6 +56,7 @@ def test_parameter_table_parser_accepts_clear_pressure_and_capillary_labels() ->
         $m$ & 0.59 \\
         $b_\text{G}$ & $-0.18$ \\
         $s_\text{c}$ & 0.15 \\
+        $s_\ell$ & 0.995 \\
     """
 
     values = module._extract_parameter_table(tex)
@@ -69,6 +70,7 @@ def test_parameter_table_parser_accepts_clear_pressure_and_capillary_labels() ->
     assert values["nu"] == (24.0761, "24.0761")
     assert values["raw_vgm_b"] == (-0.18, "$-0.18$")
     assert values["raw_vgm_cap_s_c"] == (0.15, "0.15")
+    assert values["s_star"] == (0.995, "0.995")
 
 
 def test_sigma_table_parser_reads_scientific_notation() -> None:

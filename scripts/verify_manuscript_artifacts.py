@@ -390,6 +390,7 @@ def _extract_parameter_table(tex: str) -> dict[str, tuple[float, str]]:
         r"$\varphi$": "varphi",
         r"$s_\star$": "s_star",
         r"$s_\text{L}^\star$": "s_star",
+        r"$s_\ell$": "s_star",
     }
     values: dict[str, tuple[float, str]] = {}
     for line in tex.splitlines():

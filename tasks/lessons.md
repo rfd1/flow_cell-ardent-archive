@@ -40,3 +40,12 @@
 - When a user asks where a previously discussed constitutive construction lives in code, answer that construction directly; do not pivot to the currently selected manuscript paragraph if it concerns a different mechanism.
 - When moving convergence-rate values from figure annotations into a manuscript table, include the same uncertainty/fit-quality information; otherwise adjacent degree comparisons can overstate trends that are not supported by broad fit intervals.
 - When describing numerical tabulation artifacts, distinguish exact mathematical duplicates from entries that coincide only to floating-point resolution.
+- When describing boundary-flux diagnostics in a weak finite element manuscript, avoid unqualified exact-trace claims; state strong-form zero-trace conclusions only under the regularity needed for that trace interpretation.
+- When explaining the inlet nitrogen diagnostic, spell out the chain: weakly enforced $s(0)=1$ through $P(0)=\Pi(0)$, gas-mobility degeneracy $\lambda_G(1)=0$, and the resulting $N_h^N(0)$ term in the integrated nitrogen balance.
+- When convergence-rate tables already include confidence half-widths, keep caption caveats concise; avoid repeating detailed fit-quality diagnostics unless a symbol or decision needs explanation.
+- When updating manuscript-agent instructions, keep them compact and authorial: require claim/evidence/limitation checks and post-draft flow review without turning `AGENTS.md` into a journal checklist.
+- When a manuscript already defines symbols for numerical quantities, reuse those symbols in nearby prose instead of introducing new descriptive compound labels that a reviewer may expect to be separately defined.
+- In the main manuscript, avoid sending readers to vague "computational artifacts" or unnamed fit-quality diagnostics when a manuscript table already contains the needed fit levels, rates, and uncertainty summaries.
+- After removing an opaque manuscript reference, reread the adjacent sentences for the same problem; do not leave a nearby fit-diagnostic sentence that still points away from the table the reader needs.
+- Do not mention supplementary diagnostics such as \(R^2\) in the main manuscript before introducing what those supplementary diagnostics are; prefer the main tables unless the extra diagnostic is essential to the claim.
+- Before describing an admissibility line search in manuscript prose, verify that the exact manuscript artifact driver enables the corresponding solver guard; otherwise state only the active line-search/tolerance settings.

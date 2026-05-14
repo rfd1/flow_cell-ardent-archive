@@ -96,6 +96,8 @@
     the $L^2$ norm between successive levels in each refinement sequence,
     via
     \[
+        E_{2,j}(X)
+        \coloneqq
         \|X_j - X_{j+1}\|_{L^2\left(0, 1\right)},
     \]
     for each
@@ -127,8 +129,8 @@
         \caption{
             Adjacent-level $L^2$ differences for pressure variables, flux
             variables, and flux derivatives as a function of standard
-            refinements for finite element degree $d=1$ and the selected C2
-            dry-end capped VGM gas mobility. Slope annotations give the
+            refinements for finite element degree $d=1$ and the selected
+            $C^2$ dry-end-capped VGM gas mobility. Slope annotations give the
             least-squares rate estimate; for $d=1$ and $d=2$ the annotations
             also show $R^2$.
             The number of vertices doubles with each refinement.
@@ -175,31 +177,35 @@
     For each plotted quantity we report the least-squares slope estimate in
     the model
     \[
-        \log_2\left(E_2\right) \approx -sj + b,
+        \log_2\left(E_{2,j}\right) \approx -sj + b,
     \]
     with fit-quality diagnostics recorded in the accompanying computational
-    artifacts.
+    artifacts. The reported fit levels are the retained refinement indices used
+    in this least-squares fit; by default the plotting workflow uses the four
+    finest retained adjacent-level differences after precision-floor or
+    terminal-outlier trimming, while preserving diagnostics for all retained
+    points in the fit-diagnostic CSV files.
     The $R^2$ values are shown directly in the $d=1$ and $d=2$ figures for
     the plotted adjacent-level quantities.
     Since the number of vertices $N_v = N_0 2^{j+1} + 1$,
     it follows that
     \[
-        E_2 \approx C h^{s},
+        E_{2,j} \approx C h^{s},
     \]
     where $h\coloneqq 1/(N_v - 1)$ is average length of
-    the line segments, and $C = 2^{b+1} N_0^s$
+    the line segments, and $C = 2^{b+s} N_0^s$
     is independent of $N_v$.
 
     Fig.~\ref{fig:d1} shows a stable first-order regime for $d=1$ under the
-    selected C2 dry-end capped VGM gas mobility.
-    On the selected suffix window, the rates are $0.999$ for $P$, $0.999$ for
+    selected $C^2$ dry-end-capped VGM gas mobility.
+    On the reported fit levels, the rates are $0.999$ for $P$, $0.999$ for
     $\Pi$, $0.508$ for $V_P$, $0.999$ for $V_\Pi$, $1.076$ for
     $N^\mathrm{N}$, $1.059$ for $N^\mathrm{W}$, $1.000$ for
     $\left(N^\mathrm{N}\right)^\prime$, and $1.000$ for $N^\mathrm{N}(0)$.
     The endpoint rates are $1.076$ for $N^\mathrm{N}(1)$ and $1.059$ for
     $N^\mathrm{W}(1)$.
 
-    For $d=2$, the selected suffix-window rates are low-order but consistently
+    For $d=2$, the reported fit-level rates are low-order but consistently
     positive on the plotted adjacent-level fields. In particular, the rates are
     $1.402$ for $P$, $1.395$ for $\Pi$, $1.618$ for $V_P$, $1.597$ for
     $V_\Pi$, $2.018$ for $N^\mathrm{N}$, $1.393$ for $N^\mathrm{W}$,
@@ -208,7 +214,7 @@
     The endpoint rates are $2.020$ for $N^\mathrm{N}(1)$ and $1.393$ for
     $N^\mathrm{W}(1)$.
 
-    For $d=3$ and $d=4$, all selected suffix rates are also reported, but the
+    For $d=3$ and $d=4$, all reported fit-level rates are also shown, but the
     fit diagnostics show that several estimates have low $R^2$, wide
     confidence intervals, endpoint effects, or unstable adjacent-step rates.
     The selected $d=3$ refinement sequence uses $N_0=2$; it gives rates
@@ -431,8 +437,8 @@
     increasing refinement in
     Fig.~\ref{fig:d1-velocity} for $d=1$.
     The figure illustrates that $N_h^\mathrm{N}\left(0\right)$ decays at a
-    selected suffix-window rate of $1.000$ for $d=1$, and
-    Fig.~\ref{fig:d2-velocity} gives the corresponding selected rate
+    reported fit-level rate of $1.000$ for $d=1$, and
+    Fig.~\ref{fig:d2-velocity} gives the corresponding reported rate
     $1.994$ for $d=2$.
     Figs.~\ref{fig:d3-velocity} and~\ref{fig:d4-velocity} report the
     corresponding high-degree slope estimates, $2.990$ and $3.958$,

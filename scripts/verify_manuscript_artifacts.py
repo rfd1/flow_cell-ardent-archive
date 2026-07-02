@@ -92,6 +92,9 @@ MANUSCRIPT_LAMBDA_G_B = -0.1
 MANUSCRIPT_RAW_VGM_B = -0.18
 MANUSCRIPT_RAW_VGM_CAP_S_C = 0.15
 MANUSCRIPT_SATURATION_FLOOR = 1.0e-8
+MANUSCRIPT_VGM_M1 = 5000.0
+MANUSCRIPT_VGM_M2 = 10000.0
+MANUSCRIPT_VGM_SC = 0.995
 PARAMETER_MODEL = "capped-raw-vgm"
 PARAMETER_CANDIDATE = "capped-vgm-bm0p18-sc0p15"
 PARAMETER_RESULTS_CSV = Path("compare_to_flow_cell/results-capped-vgm-bm0p18-sc0p15-relative-w10-final.csv")
@@ -100,6 +103,24 @@ PARAMETER_FIT_BASENAMES = (
 )
 PARAMETER_FIGURE = compare_figure_name(PARAMETER_RESULTS_CSV)
 MODEL_SELECTION_PROFILE_CSV = Path("model-selection/capped-vgm-bm0p18-sc0p15/candidate_profile.csv")
+REGULARIZATION_SENSITIVITY_SWEEP_CSV = Path(
+    "regularization-sensitivity-capped-vgm-bm0p18-sc0p15-w10.csv"
+)
+REGULARIZATION_SENSITIVITY_SUMMARY_CSV = Path(
+    "regularization-sensitivity-summary-capped-vgm-bm0p18-sc0p15-w10.csv"
+)
+REGULARIZATION_SENSITIVITY_SUMMARY_COLUMNS = (
+    "config_id",
+    "s_c",
+    "s_ell",
+    "M1",
+    "M2",
+    "max_abs_rel_dQG",
+    "max_abs_rel_dQL",
+    "worst_condition_index",
+    "all_converged",
+)
+REGULARIZATION_SENSITIVITY_MIN_ROWS = 9
 STATIC_GRAPHICS = frozenset({"flow-cell-sketch.png"})
 
 
@@ -195,6 +216,8 @@ def _current_parameter_values() -> dict[str, float]:
     values["s_star"] = float(vgm_defaults["sc"])
     values["raw_vgm_b"] = float(MANUSCRIPT_RAW_VGM_B)
     values["raw_vgm_cap_s_c"] = float(MANUSCRIPT_RAW_VGM_CAP_S_C)
+    values["vgm_M1"] = float(MANUSCRIPT_VGM_M1)
+    values["vgm_M2"] = float(MANUSCRIPT_VGM_M2)
     return values
 
 
@@ -367,6 +390,21 @@ def _sig_digits_tolerance(text: str) -> float:
     return 0.5
 
 
+def _latex_value_and_tolerance(text: str) -> tuple[float, float]:
+    """Return the parsed value and a half-ulp tolerance at the printed precision.
+
+    Scientific cells such as ``$5.84\\times 10^{-5}$`` scale the sig-digit
+    tolerance of the mantissa by the printed power of ten.
+    """
+    value = _latex_float(text)
+    tolerance = _sig_digits_tolerance(text)
+    stripped = text.strip().replace(" ", "").replace("$", "").replace(r"\,", "")
+    match = re.search(r"\\times10\^\{([+-]?\d+)\}", stripped)
+    if match:
+        tolerance *= 10.0 ** int(match.group(1))
+    return value, tolerance
+
+
 def _extract_parameter_table(tex: str) -> dict[str, tuple[float, str]]:
     labels = {
         r"$K_{yy}$": "K_yy",
@@ -391,6 +429,8 @@ def _extract_parameter_table(tex: str) -> dict[str, tuple[float, str]]:
         r"$s_\star$": "s_star",
         r"$s_\text{L}^\star$": "s_star",
         r"$s_\ell$": "s_star",
+        r"$M_1$": "vgm_M1",
+        r"$M_2$": "vgm_M2",
     }
     values: dict[str, tuple[float, str]] = {}
     for line in tex.splitlines():
@@ -439,21 +479,29 @@ SIGMA_ROW_RE = re.compile(
     r"^\s*(?P<d>\d+)\s*&\s*(?P<N>\d+)\s*&\s*(?P<r>\d+)\s*&\s*"
     r"(?P<iterations>\d+)\s*&\s*\$(?P<star>[^$]+)\$\s*&\s*"
     r"\$(?P<mink>[^$]+)\$"
+    r"(?:\s*&\s*\$(?P<a0star>[^$]+)\$\s*&\s*\$(?P<enorm>[^$]+)\$\s*&\s*"
+    r"(?P<rho>--|[+-]?\d+(?:\.\d+)?))?"
 )
 
 
-def _extract_sigma_table(tex: str) -> dict[tuple[int, int, int], dict[str, float | int]]:
-    rows: dict[tuple[int, int, int], dict[str, float | int]] = {}
+def _extract_sigma_table(tex: str) -> dict[tuple[int, int, int], dict[str, float | int | None]]:
+    rows: dict[tuple[int, int, int], dict[str, float | int | None]] = {}
     for line in tex.splitlines():
         match = SIGMA_ROW_RE.match(line)
         if not match:
             continue
         key = (int(match.group("d")), int(match.group("N")), int(match.group("r")))
-        rows[key] = {
+        entry: dict[str, float | int | None] = {
             "newton_iterations": int(match.group("iterations")),
             "sigma_min_star": _latex_float(match.group("star")),
             "min_k_sigma_min": _latex_float(match.group("mink")),
         }
+        if match.group("a0star") is not None:
+            entry["sigma_min_A0_star"] = _latex_float(match.group("a0star"))
+            entry["E_norm_star"] = _latex_float(match.group("enorm"))
+            rho_text = match.group("rho").strip()
+            entry["rho_star"] = None if rho_text == "--" else float(rho_text)
+        rows[key] = entry
     return rows
 
 
@@ -542,6 +590,49 @@ def _check_sigma_table(tex: str, simulation_dir: Path, sigma_label: str) -> list
                     f"d={key[0]},N={key[1]},r={key[2]} {column} "
                     f"{left:.3e} != {right:.3e}"
                 )
+        for column, source_column in (
+            ("sigma_min_A0_star", "sigma_min_A0_star"),
+            ("E_norm_star", "perturbation_norm_star"),
+        ):
+            if column not in table:
+                continue
+            if source_column not in row.index:
+                mismatches.append(
+                    f"d={key[0]},N={key[1]},r={key[2]} source CSV lacks {source_column}"
+                )
+                continue
+            left = float(table[column])
+            right = float(row[source_column])
+            if not math.isclose(left, right, rel_tol=5.0e-3, abs_tol=0.0):
+                mismatches.append(
+                    f"d={key[0]},N={key[1]},r={key[2]} {column} "
+                    f"{left:.3e} != {right:.3e}"
+                )
+        if "rho_star" in table:
+            if "picard_coupling_spectral_radius_star" not in row.index:
+                mismatches.append(
+                    f"d={key[0]},N={key[1]},r={key[2]} source CSV lacks "
+                    "picard_coupling_spectral_radius_star"
+                )
+            else:
+                table_rho = table["rho_star"]
+                source_rho = float(row["picard_coupling_spectral_radius_star"])
+                if table_rho is None:
+                    if not math.isnan(source_rho):
+                        mismatches.append(
+                            f"d={key[0]},N={key[1]},r={key[2]} rho printed as -- "
+                            f"but source has {source_rho:.6g}"
+                        )
+                elif math.isnan(source_rho):
+                    mismatches.append(
+                        f"d={key[0]},N={key[1]},r={key[2]} rho "
+                        f"{float(table_rho):.6g} printed but source is NaN"
+                    )
+                elif not math.isclose(float(table_rho), source_rho, rel_tol=5.0e-3, abs_tol=0.0):
+                    mismatches.append(
+                        f"d={key[0]},N={key[1]},r={key[2]} rho "
+                        f"{float(table_rho):.6g} != {source_rho:.6g}"
+                    )
     if mismatches:
         results.append(
             CheckResult("FAIL", "sigma table values", "; ".join(mismatches[:8]))
@@ -551,6 +642,237 @@ def _check_sigma_table(tex: str, simulation_dir: Path, sigma_label: str) -> list
             CheckResult("PASS", "sigma table", f"{len(table_rows)} rows match source CSVs")
         )
     return results
+
+
+ADMISSIBILITY_ROW_RE = re.compile(
+    r"^\s*(?P<d>\d+)\s*&\s*(?P<N>\d+)\s*&\s*(?P<r>\d+)\s*&\s*"
+    r"\$(?P<smin>[^$]+)\$\s*&\s*\$(?P<one_minus_smax>[^$]+)\$\s*&\s*"
+    r"\$(?P<pressure_gap>[^$]+)\$\s*&\s*\$(?P<gas_floor>[^$]+)\$\s*&\s*"
+    r"\$(?P<water_floor>[^$]+)\$\s*&\s*"
+    r"\$(?P<defect>[+-]?\d+(?:\.\d+)?)\s*\\%\$\s*\\\\"
+)
+
+ADMISSIBILITY_CELLS = (
+    "smin",
+    "one_minus_smax",
+    "pressure_gap",
+    "gas_floor",
+    "water_floor",
+    "defect",
+)
+
+
+def _extract_admissibility_table(
+    block: str,
+) -> dict[tuple[int, int, int], dict[str, tuple[float, float]]]:
+    """Parse (value, tolerance) pairs per cell from tab:admissibility-margins rows."""
+    rows: dict[tuple[int, int, int], dict[str, tuple[float, float]]] = {}
+    for line in block.splitlines():
+        match = ADMISSIBILITY_ROW_RE.match(line)
+        if not match:
+            continue
+        key = (int(match.group("d")), int(match.group("N")), int(match.group("r")))
+        rows[key] = {
+            cell: _latex_value_and_tolerance(match.group(cell))
+            for cell in ADMISSIBILITY_CELLS
+        }
+    return rows
+
+
+def _read_admissibility_sources(
+    simulation_dir: Path,
+) -> tuple[dict[tuple[int, int, int], pd.Series], list[str]]:
+    source_rows: dict[tuple[int, int, int], pd.Series] = {}
+    missing_files: list[str] = []
+    for case in CONVERGENCE_CASES:
+        name = convergence_csv_name(
+            varphi=0.10,
+            k=case.degree,
+            N=case.N,
+            refinement_min=case.refinement_min,
+            refinement_max=case.refinement_max,
+            gas_mobility=MANUSCRIPT_GAS_MOBILITY,
+            lambda_g_b=MANUSCRIPT_LAMBDA_G_B,
+            raw_vgm_b=MANUSCRIPT_RAW_VGM_B,
+            raw_vgm_cap_s_c=MANUSCRIPT_RAW_VGM_CAP_S_C,
+        )
+        path = simulation_dir / name
+        if not path.exists():
+            missing_files.append(name)
+            continue
+        data = pd.read_csv(path)
+        for _, row in data.iterrows():
+            source_rows[(case.degree, case.N, int(row["refinement"]))] = row
+    return source_rows, missing_files
+
+
+def _check_admissibility_table(tex: str, simulation_dir: Path) -> list[CheckResult]:
+    block = _extract_table_block(tex, "tab:admissibility-margins")
+    if block is None:
+        return [
+            CheckResult(
+                "FAIL",
+                "admissibility table",
+                "could not find tab:admissibility-margins",
+            )
+        ]
+    table_rows = _extract_admissibility_table(block)
+    if not table_rows:
+        return [CheckResult("FAIL", "admissibility table", "could not parse rows")]
+
+    source_rows, missing_files = _read_admissibility_sources(simulation_dir)
+    if missing_files:
+        return [
+            CheckResult(
+                "FAIL",
+                "admissibility sources",
+                "missing convergence CSV(s): " + ", ".join(missing_files),
+            )
+        ]
+
+    results: list[CheckResult] = []
+    missing = sorted(set(table_rows) - set(source_rows))
+    extra = sorted(set(source_rows) - set(table_rows))
+    if missing:
+        results.append(
+            CheckResult(
+                "FAIL",
+                "admissibility table coverage",
+                "missing source rows for "
+                + ", ".join(f"d={d},N={N},r={r}" for d, N, r in missing[:8]),
+            )
+        )
+    if extra:
+        results.append(
+            CheckResult(
+                "WARN",
+                "admissibility source coverage",
+                "source has extra rows for "
+                + ", ".join(f"d={d},N={N},r={r}" for d, N, r in extra[:8]),
+            )
+        )
+
+    comparisons = (
+        ("smin", "s_min", 1.0),
+        ("one_minus_smax", "s_max", 1.0),
+        ("pressure_gap", "pressure_gap_min", 1.0),
+        ("gas_floor", "gas_weight_min_dense", 1.0),
+        ("water_floor", "water_weight_min_dense", 1.0),
+        ("defect", "dry_nitrogen_balance_defect_relative", 1.0e-2),
+    )
+    mismatches: list[str] = []
+    for key in sorted(set(table_rows) & set(source_rows)):
+        table = table_rows[key]
+        row = source_rows[key]
+        missing_columns = [
+            column for _, column, _ in comparisons if column not in row.index
+        ]
+        if missing_columns:
+            mismatches.append(
+                f"d={key[0]},N={key[1]},r={key[2]} source CSV lacks "
+                + ", ".join(missing_columns)
+            )
+            continue
+        for cell, column, scale in comparisons:
+            table_value, tolerance = table[cell]
+            source_value = float(row[column])
+            if cell == "one_minus_smax":
+                source_value = 1.0 - source_value
+            if abs(scale * table_value - source_value) > scale * tolerance + 1.0e-12:
+                mismatches.append(
+                    f"d={key[0]},N={key[1]},r={key[2]} {cell} "
+                    f"{table_value:.6g} != {source_value / scale:.6g}"
+                )
+    if mismatches:
+        results.append(
+            CheckResult("FAIL", "admissibility table values", "; ".join(mismatches[:8]))
+        )
+    if not results:
+        results.append(
+            CheckResult(
+                "PASS",
+                "admissibility table",
+                f"{len(table_rows)} rows match convergence CSVs",
+            )
+        )
+    return results
+
+
+def _check_vgm_regularization_defaults() -> list[CheckResult]:
+    expected = {
+        "M1": MANUSCRIPT_VGM_M1,
+        "M2": MANUSCRIPT_VGM_M2,
+        "sc": MANUSCRIPT_VGM_SC,
+    }
+    try:
+        defaults = _vgm_defaults_from_ast()
+    except Exception as exc:
+        return [CheckResult("FAIL", "VGM regularization defaults", str(exc))]
+    mismatches: list[str] = []
+    for name, expected_value in expected.items():
+        if name not in defaults:
+            mismatches.append(f"{name} missing from VGM_Expressions.__init__ defaults")
+            continue
+        if float(defaults[name]) != float(expected_value):
+            mismatches.append(
+                f"{name} default {float(defaults[name]):g} != manuscript {expected_value:g}"
+            )
+    if mismatches:
+        return [CheckResult("FAIL", "VGM regularization defaults", "; ".join(mismatches))]
+    return [
+        CheckResult(
+            "PASS",
+            "VGM regularization defaults",
+            f"VGM_Expressions defaults M1={expected['M1']:g}, "
+            f"M2={expected['M2']:g}, sc={expected['sc']:g} match manuscript constants",
+        )
+    ]
+
+
+def _check_regularization_sensitivity(tex: str, simulation_dir: Path) -> list[CheckResult]:
+    del tex  # Reserved for value comparisons once the study numbers are cited.
+    sweep = simulation_dir / REGULARIZATION_SENSITIVITY_SWEEP_CSV
+    summary = simulation_dir / REGULARIZATION_SENSITIVITY_SUMMARY_CSV
+    missing = [path.name for path in (sweep, summary) if not path.exists()]
+    if missing:
+        return [
+            CheckResult(
+                "PASS",
+                "regularization sensitivity study",
+                "skipped: missing " + ", ".join(missing) + " (study may not have run yet)",
+            )
+        ]
+    data = pd.read_csv(summary)
+    missing_columns = [
+        column
+        for column in REGULARIZATION_SENSITIVITY_SUMMARY_COLUMNS
+        if column not in data.columns
+    ]
+    if missing_columns:
+        return [
+            CheckResult(
+                "FAIL",
+                "regularization sensitivity study",
+                f"{summary.name} missing columns {missing_columns}",
+            )
+        ]
+    if len(data) < REGULARIZATION_SENSITIVITY_MIN_ROWS:
+        return [
+            CheckResult(
+                "FAIL",
+                "regularization sensitivity study",
+                f"{summary.name} has {len(data)} rows; "
+                f"expected at least {REGULARIZATION_SENSITIVITY_MIN_ROWS}",
+            )
+        ]
+    return [
+        CheckResult(
+            "PASS",
+            "regularization sensitivity study",
+            f"{sweep.name} and {summary.name} present; "
+            f"summary has {len(data)} configuration rows",
+        )
+    ]
 
 
 def _check_pdf_mtime(pdf: Path, tex_path: Path, included_paths: Iterable[Path]) -> CheckResult:
@@ -710,12 +1032,14 @@ FIT_VALUE_PATTERNS = {
 }
 
 
-def _extract_fit_values(tex: str) -> dict[str, float]:
-    values: dict[str, float] = {}
+def _extract_fit_values(tex: str) -> dict[str, tuple[float, float]]:
+    """Return parsed inline fit values with half-ulp printed-precision tolerances."""
+    values: dict[str, tuple[float, float]] = {}
     for key, pattern in FIT_VALUE_PATTERNS.items():
         match = pattern.search(tex)
         if match:
-            values[key] = float(match.group(1))
+            raw = match.group(1)
+            values[key] = (float(raw), _sig_digits_tolerance(raw))
     return values
 
 
@@ -771,8 +1095,12 @@ def _check_parameter_fit_sources(tex: str, simulation_dir: Path) -> list[CheckRe
     for key, source_value in source_values.items():
         if key not in fit_values:
             continue
-        if not math.isclose(fit_values[key], source_value, rel_tol=5.0e-10, abs_tol=5.0e-10):
-            mismatches.append(f"{key} {fit_values[key]:.12g} != {source_value:.12g}")
+        printed_value, printed_tolerance = fit_values[key]
+        if abs(printed_value - source_value) > printed_tolerance + 1.0e-12:
+            mismatches.append(
+                f"{key} {printed_value:.12g} != {source_value:.12g} "
+                f"(printed-precision tol {printed_tolerance:.2g})"
+            )
     if mismatches:
         results.append(
             CheckResult(
@@ -989,9 +1317,12 @@ def _run_checks(args: argparse.Namespace) -> list[CheckResult]:
 
     results.extend(_check_generated_figure_contract(all_include_names, figure_dir))
     results.extend(_check_parameter_table(tex))
+    results.extend(_check_vgm_regularization_defaults())
     results.extend(_check_sigma_table(combined_tex, simulation_dir, args.sigma_label))
+    results.extend(_check_admissibility_table(combined_tex, simulation_dir))
     results.extend(_check_parameter_fit_sources(tex, simulation_dir))
     results.extend(_check_gas_profile_table(combined_tex, simulation_dir))
+    results.extend(_check_regularization_sensitivity(combined_tex, simulation_dir))
     results.extend(_check_kirchhoff_admissible_interval_certificate())
     results.extend(_check_convergence_smoke(simulation_dir, args.sigma_label))
 

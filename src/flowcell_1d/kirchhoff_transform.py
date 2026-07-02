@@ -132,6 +132,9 @@ class KirchhoffTransform:
         spline_certificate_tolerance: float = 1.0e-10,
         require_finite_endpoint: bool | None = None,
         inverse_surrogate: str = MANUSCRIPT_INVERSE_SURROGATE,
+        vgm_sc: float = 0.995,
+        vgm_m1: float = 5000.0,
+        vgm_m2: float = 10000.0,
     ) -> None:
         del z_cluster_power, gas_alpha, gas_chi, capillary_bc_beta
 
@@ -195,7 +198,14 @@ class KirchhoffTransform:
         if not np.isfinite(float(corey_b)):
             raise ValueError("corey_b must be finite")
 
-        self.vgm = VGM_Expressions(a=a, b=b, m=m, R=R)
+        if not 0.0 < float(vgm_sc) < 1.0:
+            raise ValueError("vgm_sc must lie in (0, 1)")
+        if not np.isfinite(float(vgm_m1)) or not np.isfinite(float(vgm_m2)):
+            raise ValueError("vgm_m1 and vgm_m2 must be finite")
+        self.vgm = VGM_Expressions(
+            a=a, b=b, m=m, R=R,
+            sc=float(vgm_sc), M1=float(vgm_m1), M2=float(vgm_m2),
+        )
         self.m_g = float(m if m_g is None else m_g)
         self.a = float(a)
         self.b = float(b)

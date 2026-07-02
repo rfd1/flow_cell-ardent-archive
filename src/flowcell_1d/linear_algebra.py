@@ -365,6 +365,114 @@ def _sparse_lu_normal_shift_invert_sigma_min(
     )
 
 
+def _dense_sigma_max(matrix: object) -> SigmaMinResult:
+    nrows, ncols = _shape(matrix)
+    dense = _as_dense(matrix)
+    frob = float(np.linalg.norm(dense, ord="fro"))
+    try:
+        singular_values = np.linalg.svd(dense, compute_uv=False)
+    except np.linalg.LinAlgError as exc:
+        return SigmaMinResult(
+            value=float("nan"),
+            method="dense_svd",
+            nrows=nrows,
+            ncols=ncols,
+            estimated_dense_bytes=_estimated_dense_bytes(nrows, ncols),
+            frobenius_norm=frob,
+            epsilon_threshold=_epsilon_threshold(frob),
+            converged=False,
+            message=str(exc),
+        )
+    value = float(singular_values[0]) if singular_values.size else float("nan")
+    return SigmaMinResult(
+        value=value,
+        method="dense_svd",
+        nrows=nrows,
+        ncols=ncols,
+        estimated_dense_bytes=_estimated_dense_bytes(nrows, ncols),
+        frobenius_norm=frob,
+        epsilon_threshold=_epsilon_threshold(frob),
+        converged=bool(np.isfinite(value)),
+    )
+
+
+def _svds_sigma_max(matrix: object, *, tol: float, max_it: int) -> SigmaMinResult:
+    nrows, ncols = _shape(matrix)
+    csr = _as_csr(matrix)
+    frob = _frobenius_norm(csr)
+    last_error = ""
+    for solver in ("propack", "arpack"):
+        try:
+            singular_values = sp.linalg.svds(
+                csr,
+                k=1,
+                which="LM",
+                return_singular_vectors=False,
+                solver=solver,
+                tol=tol,
+                maxiter=max_it,
+                random_state=0,
+            )
+        except Exception as exc:
+            last_error = f"{solver}: {exc}"
+            continue
+        value = float(np.max(np.abs(singular_values))) if singular_values.size else float("nan")
+        return SigmaMinResult(
+            value=value,
+            method=f"{solver}_lanczos_largest",
+            nrows=nrows,
+            ncols=ncols,
+            estimated_dense_bytes=_estimated_dense_bytes(nrows, ncols),
+            frobenius_norm=frob,
+            epsilon_threshold=_epsilon_threshold(frob),
+            converged=bool(np.isfinite(value)),
+            iterations=None,
+            nconv=1 if np.isfinite(value) else 0,
+        )
+    return SigmaMinResult(
+        value=float("nan"),
+        method="svds_lanczos_largest",
+        nrows=nrows,
+        ncols=ncols,
+        estimated_dense_bytes=_estimated_dense_bytes(nrows, ncols),
+        frobenius_norm=frob,
+        epsilon_threshold=_epsilon_threshold(frob),
+        converged=False,
+        iterations=None,
+        nconv=0,
+        message=last_error,
+    )
+
+
+def compute_sigma_max(
+    A: object,
+    *,
+    method: str = "auto",
+    dense_max_dofs: int = 2048,
+    dense_max_bytes: int = 256 * 1024**2,
+    tol: float = 1.0e-8,
+    max_it: int = 1000,
+) -> SigmaMinResult:
+    """Compute the largest singular value (spectral norm) of a matrix.
+
+    Accepts the same dense/scipy-sparse/PETSc inputs as
+    :func:`compute_sigma_min` and returns the same result dataclass so the
+    reproducibility metadata can be serialized with a caller-chosen prefix.
+    """
+
+    if method not in {"auto", "dense_svd", "svds_lanczos_largest"}:
+        raise ValueError(f"Unsupported sigma-max method {method!r}")
+    nrows, ncols = _shape(A)
+    dense_bytes = _estimated_dense_bytes(nrows, ncols)
+    if method == "dense_svd" or (
+        method == "auto"
+        and max(nrows, ncols) <= dense_max_dofs
+        and dense_bytes <= dense_max_bytes
+    ):
+        return _dense_sigma_max(A)
+    return _svds_sigma_max(A, tol=tol, max_it=max_it)
+
+
 def compute_sigma_min(
     A: object,
     *,

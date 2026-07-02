@@ -159,7 +159,9 @@ def _solve_outlet(
     params.scale()
     params.K_yy *= float(k_yy_scale)
     pi = params.pi * float(pi_scale)
-    characteristic_flux = pi * params.p_f * params.l_x * params.l_y
+    # Molar-rate unit Q_pi = pi * p_out * l_x * l_y (outlet-pressure
+    # normalized), matching run_legacy_1d and the manuscript scale.
+    characteristic_flux = pi * params.p_ref * params.l_x * params.l_y
     with _quiet_solver_output():
         solver = FlowCell(
             k=k,
@@ -1309,11 +1311,25 @@ def main() -> None:
     parser.add_argument("--rational-pi-bounds", type=float, nargs=2, dest="corey_pi_bounds", default=argparse.SUPPRESS)
     parser.add_argument("--vgm-k-bounds", type=float, nargs=2, default=(0.60, 1.05))
     parser.add_argument("--vgm-pi-bounds", type=float, nargs=2, default=(0.55, 0.85))
+    parser.add_argument("--capped-vgm-k-bounds", type=float, nargs=2, default=(0.60, 1.05))
+    parser.add_argument("--capped-vgm-pi-bounds", type=float, nargs=2, default=(0.55, 0.85))
     parser.add_argument(
         "--models",
-        choices=("both", "rational", "corey", "vgm"),
+        choices=("both", "rational", "corey", "vgm", "capped-vgm"),
         default="both",
         help="Which gas-mobility model(s) to refit.",
+    )
+    parser.add_argument(
+        "--raw-vgm-b",
+        type=float,
+        default=-0.18,
+        help="Capped raw-VGM gas-mobility exponent perturbation b for --models capped-vgm.",
+    )
+    parser.add_argument(
+        "--raw-vgm-cap-s-c",
+        type=float,
+        default=0.15,
+        help="Capped raw-VGM saturation cap s_c for --models capped-vgm.",
     )
     parser.add_argument(
         "--lambda-g-b",
@@ -1374,11 +1390,19 @@ def main() -> None:
         type=float,
         metavar=("K_YY_SCALE", "PI_SCALE"),
     )
+    parser.add_argument(
+        "--capped-vgm-start",
+        action="append",
+        nargs=2,
+        type=float,
+        metavar=("K_YY_SCALE", "PI_SCALE"),
+    )
     args = parser.parse_args()
 
     suffix = _suffix_token(args.output_suffix)
     run_rational = args.models in ("both", "rational", "corey")
     run_vgm = args.models in ("both", "vgm")
+    run_capped_vgm = args.models == "capped-vgm"
     if args.profile_lambda_g_b and args.models not in ("rational", "corey"):
         raise ValueError("--profile-lambda-g-b expects --models rational or --models corey")
     paths = {
@@ -1391,6 +1415,8 @@ def main() -> None:
         paths["rational_fit_json"] = SIM_DIR / f"fit-legacy-1d-rational-{suffix}.json"
     if run_vgm:
         paths["vgm_fit_json"] = SIM_DIR / f"fit-legacy-1d-vgm-{suffix}.json"
+    if run_capped_vgm:
+        paths["capped_vgm_fit_json"] = SIM_DIR / f"fit-legacy-1d-capped-vgm-{suffix}.json"
     if run_rational and run_vgm:
         paths["rational_smooth_csv"] = SIM_DIR / f"results-rational-{suffix}-smooth.csv"
         paths["vgm_smooth_csv"] = SIM_DIR / f"results-vgm-{suffix}-smooth.csv"
@@ -1405,8 +1431,13 @@ def main() -> None:
 
     rational_starts = _parse_starts(args.corey_start, DEFAULT_RATIONAL_STARTS)
     vgm_starts = _parse_starts(args.vgm_start, DEFAULT_VGM_STARTS)
+    capped_vgm_starts = _parse_starts(args.capped_vgm_start, DEFAULT_VGM_STARTS)
     rational_bounds = (tuple(float(v) for v in args.corey_k_bounds), tuple(float(v) for v in args.corey_pi_bounds))
     vgm_bounds = (tuple(float(v) for v in args.vgm_k_bounds), tuple(float(v) for v in args.vgm_pi_bounds))
+    capped_vgm_bounds = (
+        tuple(float(v) for v in args.capped_vgm_k_bounds),
+        tuple(float(v) for v in args.capped_vgm_pi_bounds),
+    )
     optimizer_options = _optimizer_options(
         method=args.optimizer_method,
         maxfev_per_start=args.maxfev_per_start,
@@ -1440,8 +1471,10 @@ def main() -> None:
     residual_rows = []
     rational_rows: list[dict[str, object]] = []
     vgm_rows: list[dict[str, object]] = []
+    capped_vgm_rows: list[dict[str, object]] = []
     rational_fit = None
     vgm_fit = None
+    capped_vgm_fit = None
 
     if run_rational:
         print("Running rational relative-w10 multi-start refit")
@@ -1496,6 +1529,34 @@ def main() -> None:
         residual_rows.extend(vgm_residuals)
         paths["vgm_fit_json"].write_text(json.dumps(vgm_fit, indent=2) + "\n")
 
+    if run_capped_vgm:
+        print("Running capped raw-VGM bounded relative-w10 multi-start refit")
+        capped_vgm_rows, capped_vgm_best, capped_vgm_residuals = _run_multistart(
+            model="capped-raw-vgm",
+            starts=capped_vgm_starts,
+            k_bounds=capped_vgm_bounds[0],
+            pi_bounds=capped_vgm_bounds[1],
+            optimizer_method=args.optimizer_method,
+            optimizer_options=optimizer_options,
+            p_fin=p_fin,
+            averaged=averaged,
+            k=args.k,
+            varphi=args.varphi,
+            num_refinements=args.num_refinements,
+            raw_vgm_b=args.raw_vgm_b,
+            raw_vgm_cap_s_c=args.raw_vgm_cap_s_c,
+        )
+        capped_vgm_fit = _fit_payload(
+            selected=capped_vgm_best,
+            k=args.k,
+            varphi=args.varphi,
+            num_refinements=args.num_refinements,
+        )
+        selected_rows.append({**capped_vgm_best, "selected": True})
+        all_start_rows.extend(capped_vgm_rows)
+        residual_rows.extend(capped_vgm_residuals)
+        paths["capped_vgm_fit_json"].write_text(json.dumps(capped_vgm_fit, indent=2) + "\n")
+
     _write_csv(paths["fit_results_csv"], selected_rows)
     _write_csv(paths["fit_starts_csv"], all_start_rows)
     _write_csv(paths["fit_residuals_csv"], residual_rows)
@@ -1540,6 +1601,16 @@ def main() -> None:
             "starts": vgm_starts,
             "selected": vgm_fit,
             "basin_summary": _basin_summary(vgm_rows),
+            "boundary_suspicious_threshold": VGM_BOUNDARY_SUSPICIOUS_DISTANCE,
+        }
+    if capped_vgm_fit is not None:
+        payload["capped_vgm"] = {
+            "bounds": {"k": list(capped_vgm_bounds[0]), "pi": list(capped_vgm_bounds[1])},
+            "starts": capped_vgm_starts,
+            "raw_vgm_b": float(args.raw_vgm_b),
+            "raw_vgm_cap_s_c": float(args.raw_vgm_cap_s_c),
+            "selected": capped_vgm_fit,
+            "basin_summary": _basin_summary(capped_vgm_rows),
             "boundary_suspicious_threshold": VGM_BOUNDARY_SUSPICIOUS_DISTANCE,
         }
     paths["fit_results_json"].write_text(json.dumps(payload, indent=2) + "\n")

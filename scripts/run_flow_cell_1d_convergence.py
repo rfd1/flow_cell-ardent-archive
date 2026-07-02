@@ -101,6 +101,7 @@ def _build_solver(
     varphi: float,
     jacobian_mass_shift: float = 0.0,
     sigma_min_diagnostics: bool = False,
+    banach_certificate_diagnostics: bool = False,
     sigma_min_method: str = "auto",
     sigma_min_dense_max_dofs: int = 2048,
     sigma_min_dense_max_bytes: int = 256 * 1024**2,
@@ -134,6 +135,9 @@ def _build_solver(
         varphi=varphi,
         structured=False,
         sigma_min_diagnostics=sigma_min_diagnostics,
+        banach_certificate_diagnostics=(
+            banach_certificate_diagnostics and sigma_min_diagnostics
+        ),
         sigma_min_method=sigma_min_method,
         sigma_min_dense_max_dofs=sigma_min_dense_max_dofs,
         sigma_min_dense_max_bytes=sigma_min_dense_max_bytes,
@@ -174,6 +178,7 @@ def _solve_level(
     varphi: float,
     initial_guess: tuple | None = None,
     sigma_min_diagnostics: bool = False,
+    banach_certificate_diagnostics: bool = False,
     sigma_min_method: str = "auto",
     sigma_min_dense_max_dofs: int = 2048,
     sigma_min_dense_max_bytes: int = 256 * 1024**2,
@@ -224,6 +229,7 @@ def _solve_level(
         k=k,
         varphi=varphi,
         sigma_min_diagnostics=sigma_min_diagnostics,
+        banach_certificate_diagnostics=banach_certificate_diagnostics,
         sigma_min_method=sigma_min_method,
         sigma_min_dense_max_dofs=sigma_min_dense_max_dofs,
         sigma_min_dense_max_bytes=sigma_min_dense_max_bytes,
@@ -265,6 +271,7 @@ def _solve_level(
             varphi=varphi,
             jacobian_mass_shift=NUMERIC_FACTORIZATION_RETRY_JACOBIAN_SHIFT,
             sigma_min_diagnostics=sigma_min_diagnostics,
+            banach_certificate_diagnostics=banach_certificate_diagnostics,
             sigma_min_method=sigma_min_method,
             sigma_min_dense_max_dofs=sigma_min_dense_max_dofs,
             sigma_min_dense_max_bytes=sigma_min_dense_max_bytes,
@@ -480,7 +487,61 @@ def _sigma_summary_row(
         "trace_count": int(len(entries)),
     }
     row.update(star_payload)
+    row.update(_banach_summary_fields(entries))
     return row
+
+
+def _banach_summary_fields(
+    entries: list[dict[str, object]],
+) -> dict[str, float | int | bool]:
+    """Summarize the frozen-Picard certificate fields if they were recorded.
+
+    Reports the converged-iterate (starred) values of sigma_min(A0), the
+    perturbation norm ||A1 - A0||_2, the additive Weyl lower bound, and the
+    multiplicative coupling diagnostics, plus the worst values over the
+    recorded Newton iterates.  Returns an empty dict when the certificate was
+    not captured.
+    """
+    certified = [e for e in entries if "banach_lower_bound" in e]
+    if not certified:
+        return {}
+
+    def _float(entry: dict[str, object], key: str) -> float:
+        try:
+            return float(entry.get(key, float("nan")))
+        except (TypeError, ValueError):
+            return float("nan")
+
+    star = certified[-1]
+    sigma_a0 = np.array([_float(e, "sigma_min_A0") for e in certified])
+    coupling = np.array(
+        [_float(e, "picard_coupling_spectral_radius") for e in certified]
+    )
+    bind_flags = [bool(e.get("bound_binds", False)) for e in certified]
+    fields: dict[str, float | int | bool] = {
+        "sigma_min_A0_star": _float(star, "sigma_min_A0"),
+        "perturbation_norm_star": _float(star, "perturbation_norm"),
+        "banach_lower_bound_star": _float(star, "banach_lower_bound"),
+        "bound_binds_star": bool(star.get("bound_binds", False)),
+        "picard_coupling_norm_star": _float(star, "picard_coupling_norm"),
+        "picard_coupling_spectral_radius_star": _float(
+            star, "picard_coupling_spectral_radius"
+        ),
+        "bound_binds_count": int(sum(bind_flags)),
+        "banach_trace_count": int(len(certified)),
+    }
+    finite_a0 = sigma_a0[np.isfinite(sigma_a0)]
+    if finite_a0.size:
+        fields["min_k_sigma_min_A0"] = float(np.min(finite_a0))
+    finite_coupling = coupling[np.isfinite(coupling)]
+    if finite_coupling.size:
+        fields["max_k_picard_coupling_spectral_radius"] = float(
+            np.max(finite_coupling)
+        )
+        fields["min_k_picard_coupling_spectral_radius"] = float(
+            np.min(finite_coupling)
+        )
+    return fields
 
 
 def _validate_sigma_summary_rows(rows: list[dict[str, float | int | str | bool]]) -> None:
@@ -622,6 +683,7 @@ def build_convergence_rows(
     refinement_max: int,
     error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
     sigma_min_diagnostics: bool = False,
+    banach_certificate_diagnostics: bool = False,
     sigma_min_refinement_max: int | None = None,
     sigma_min_method: str = "auto",
     sigma_min_dense_max_dofs: int = 2048,
@@ -668,6 +730,9 @@ def build_convergence_rows(
             varphi=varphi,
             initial_guess=previous_solution,
             sigma_min_diagnostics=record_sigma,
+            banach_certificate_diagnostics=(
+                banach_certificate_diagnostics and record_sigma
+            ),
             sigma_min_method=sigma_min_method,
             sigma_min_dense_max_dofs=sigma_min_dense_max_dofs,
             sigma_min_dense_max_bytes=sigma_min_dense_max_bytes,
@@ -802,6 +867,18 @@ def build_convergence_rows(
                 "E_NN_out": abs(float(observables.nn_out) - float(comparison_observables.nn_out)),
                 "E_NW_out": abs(float(observables.nw_out) - float(comparison_observables.nw_out)),
                 "Ul_norm": float(error_H1_refined(Ul, zero_ref)),
+                "pressure_gap_min": float(diagnostics.get("pressure_gap_min", np.nan)),
+                "gas_weight_min": float(diagnostics.get("gas_weight_min", np.nan)),
+                "water_weight_min": float(diagnostics.get("water_weight_min", np.nan)),
+                "gas_weight_min_dense": float(diagnostics.get("gas_weight_min_dense", np.nan)),
+                "water_weight_min_dense": float(diagnostics.get("water_weight_min_dense", np.nan)),
+                "humid_balance_defect": float(diagnostics.get("humid_balance_defect", np.nan)),
+                "dry_nitrogen_balance_defect": float(
+                    diagnostics.get("dry_nitrogen_balance_defect", np.nan)
+                ),
+                "dry_nitrogen_balance_defect_relative": float(
+                    diagnostics.get("dry_nitrogen_balance_defect_relative", np.nan)
+                ),
             }
         )
 
@@ -817,6 +894,7 @@ def write_convergence_csv(
     refinement_max: int,
     error_mode: str = CONVERGENCE_DEFAULT_ERROR_MODE,
     sigma_min_diagnostics: bool = False,
+    banach_certificate_diagnostics: bool = False,
     sigma_min_refinement_max: int | None = None,
     sigma_min_method: str = "auto",
     sigma_min_dense_max_dofs: int = 2048,
@@ -851,6 +929,7 @@ def write_convergence_csv(
         refinement_max=refinement_max,
         error_mode=error_mode,
         sigma_min_diagnostics=sigma_min_diagnostics,
+        banach_certificate_diagnostics=banach_certificate_diagnostics,
         sigma_min_refinement_max=sigma_min_refinement_max,
         sigma_min_method=sigma_min_method,
         sigma_min_dense_max_dofs=sigma_min_dense_max_dofs,
@@ -956,6 +1035,14 @@ def write_convergence_csv(
         "E_NN_out",
         "E_NW_out",
         "Ul_norm",
+        "pressure_gap_min",
+        "gas_weight_min",
+        "water_weight_min",
+        "gas_weight_min_dense",
+        "water_weight_min_dense",
+        "humid_balance_defect",
+        "dry_nitrogen_balance_defect",
+        "dry_nitrogen_balance_defect_relative",
     ]
     with output_path.open("w", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=fieldnames, lineterminator="\n")
@@ -991,6 +1078,16 @@ def main() -> None:
         "--sigma-min-diagnostics",
         action="store_true",
         help="Record smallest-singular-value diagnostics for convergence-study Newton linearizations.",
+    )
+    parser.add_argument(
+        "--banach-certificate",
+        action="store_true",
+        help=(
+            "Also assemble the frozen Picard matrix A0 at every recorded "
+            "Newton iterate and record sigma_min(A0), ||A1 - A0||_2, the "
+            "Weyl lower bound, and the multiplicative coupling diagnostics. "
+            "Requires --sigma-min-diagnostics."
+        ),
     )
     parser.add_argument(
         "--sigma-min-refinement-max",
@@ -1153,6 +1250,7 @@ def main() -> None:
             refinement_max=args.refinement_max,
             error_mode=args.error_mode,
             sigma_min_diagnostics=args.sigma_min_diagnostics,
+            banach_certificate_diagnostics=args.banach_certificate,
             sigma_min_refinement_max=args.sigma_min_refinement_max,
             sigma_min_method=args.sigma_min_method,
             sigma_min_dense_max_dofs=args.sigma_min_dense_max_dofs,

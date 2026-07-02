@@ -77,6 +77,7 @@ def test_solve_level_forwards_initial_guess_to_solver(monkeypatch) -> None:
         "varphi": 0.1,
         "structured": False,
         "sigma_min_diagnostics": False,
+        "banach_certificate_diagnostics": False,
         "sigma_min_method": "auto",
         "sigma_min_dense_max_dofs": 2048,
         "sigma_min_dense_max_bytes": 256 * 1024**2,

@@ -54,7 +54,7 @@ from flowcell_1d.kirchhoff_transform import (
     KirchhoffTransform,
 )
 from flowcell_1d.legacy_1d_artifacts import normalize_gas_mobility
-from flowcell_1d.linear_algebra import SigmaMinResult, compute_sigma_min
+from flowcell_1d.linear_algebra import SigmaMinResult, compute_sigma_max, compute_sigma_min
 from flowcell_1d.solver_diagnostics import IterationControls, OutletObservables
 from flowcell_1d.constitutive_variants import (
     CAPILLARY_MODELS,
@@ -229,6 +229,7 @@ class FlowCell:
                  sigma_min_dense_max_bytes: int = DEFAULT_SIGMA_MIN_DENSE_MAX_BYTES,
                  sigma_min_tol: float = DEFAULT_SIGMA_MIN_TOL,
                  sigma_min_max_it: int = DEFAULT_SIGMA_MIN_MAX_IT,
+                 banach_certificate_diagnostics: bool = False,
                  formulation: str = "kirchhoff",
                  gas_mobility: str = MANUSCRIPT_GAS_MOBILITY,
                  liquid_mobility: str = DEFAULT_LIQUID_MOBILITY,
@@ -246,6 +247,9 @@ class FlowCell:
                  kirchhoff_inverse_surrogate: str = MANUSCRIPT_INVERSE_SURROGATE,
                  kirchhoff_inverse_tangent_degree: int | None = None,
                  cgw_gradient_model: str = "full",
+                 vgm_sc: float = 0.995,
+                 vgm_m1: float = 5000.0,
+                 vgm_m2: float = 10000.0,
                  mesh_output_dir=None):
 
         # assert that varphi is consistent with N
@@ -345,6 +349,11 @@ class FlowCell:
         self.sigma_min_dense_max_bytes = int(sigma_min_dense_max_bytes)
         self.sigma_min_tol = float(sigma_min_tol)
         self.sigma_min_max_it = int(sigma_min_max_it)
+        self.banach_certificate_diagnostics = bool(banach_certificate_diagnostics)
+        if self.banach_certificate_diagnostics and not self.sigma_min_diagnostics:
+            raise ValueError(
+                "banach_certificate_diagnostics requires sigma_min_diagnostics=True"
+            )
         if formulation not in ("kirchhoff", "pressure-saturation"):
             raise ValueError(
                 f"formulation must be 'kirchhoff' or 'pressure-saturation', got {formulation!r}"
@@ -435,7 +444,13 @@ class FlowCell:
             self.mesh,
             default_scalar_type(self.jacobian_mass_shift)
         )
-        self.vgm = VGM_Expressions(R=R, m=m, a=a, b=b)
+        self.vgm_sc = float(vgm_sc)
+        self.vgm_m1 = float(vgm_m1)
+        self.vgm_m2 = float(vgm_m2)
+        self.vgm = VGM_Expressions(
+            R=R, m=m, a=a, b=b,
+            sc=self.vgm_sc, M1=self.vgm_m1, M2=self.vgm_m2,
+        )
         if self.gas_mobility == "vgm-tail":
             self.vgm_gas = VGM_Expressions(R=R, m=self.gas_m, a=a, b=b, sc_g=VGM_TAIL_SC_G, q=VGM_TAIL_Q)
         else:
@@ -499,6 +514,9 @@ class FlowCell:
                 capillary_model=self.capillary_model,
                 capillary_bc_beta=self.capillary_bc_beta,
                 inverse_surrogate=self.kirchhoff_inverse_surrogate,
+                vgm_sc=self.vgm_sc,
+                vgm_m1=self.vgm_m1,
+                vgm_m2=self.vgm_m2,
             )
 
         self.V_P = functionspace(self.mesh, ("DG", k - 1))
@@ -1287,6 +1305,11 @@ class FlowCell:
                 J,
                 role=self._sigma_min_capture_role or "newton_iterate",
             )
+            if (
+                self.banach_certificate_diagnostics
+                and self._frozen_problem is not None
+            ):
+                self._record_banach_certificate(problem, J)
 
     def _solver_options(self, line_search_type, max_it=1):
         petsc_options = {
@@ -1312,7 +1335,7 @@ class FlowCell:
             return self._express_in_variational_form_ps()
         return self._express_in_variational_form_kirchhoff()
 
-    def _express_in_variational_form_kirchhoff(self):
+    def _express_in_variational_form_kirchhoff(self, u=None):
         """Assemble entire problem in Kirchhoff (P, Pi) form."""
         (P, Vp, Ug, Pi, Vpi, Ul, Theta) = (
             Function(self.V_P),
@@ -1322,7 +1345,7 @@ class FlowCell:
             Function(self.V_Vpi),
             Function(self.V_Ul),
             Function(self.V_Theta)
-        )
+        ) if u is None else u
         (
             hat_p, hat_vp, hat_ug, hat_pi, hat_vpi, hat_ul, hat_theta
         ) = (
@@ -1366,6 +1389,210 @@ class FlowCell:
             hat_theta*(Ul - self.K_yy*lambda_w_theta*Vp)*self.dGt
         ]
         return F, (P, Vp, Ug, Pi, Vpi, Ul, Theta)
+
+    def _express_in_variational_form_kirchhoff_frozen(self, u):
+        """Frozen-coefficient (Picard) residual sharing the unknowns of ``u``.
+
+        The residual F0 agrees with the full Kirchhoff residual at the freeze
+        state, but every nonlinear coefficient is replaced by an externally
+        refreshed coefficient Function so that the block Jacobian of F0 is
+        exactly the frozen Picard matrix A0 of the manuscript linearization:
+
+        * the constitutive weights P*lambda_G, Lambda^W, and the outlet-trace
+          weight are frozen whole (no pressure or saturation sensitivity), and
+        * the membrane source P*(P_feed/(P - P_gw) - 1) is split affinely as
+          mu*(P_feed + P_gw - P) with mu = P/(P - P_gw) frozen, keeping a
+          reaction block that is linear in P with a positive frozen weight.
+
+        The Newton matrix then satisfies A1 = A0 + E where E collects exactly
+        the coefficient-derivative (chain-rule) blocks that Picard freezes.
+        """
+        assert self.formulation == "kirchhoff"
+        assert self._uses_dense_inverse_tangent(), (
+            "the frozen Picard matrix requires the dense-table inverse "
+            "surrogate so the freeze state matches the Newton anchors"
+        )
+        (P, Vp, Ug, Pi, Vpi, Ul, Theta) = u
+        (
+            hat_p, hat_vp, hat_ug, hat_pi, hat_vpi, hat_ul, hat_theta
+        ) = (
+            TestFunction(self.V_P),
+            TestFunction(self.V_Vp),
+            TestFunction(self.V_Ug),
+            TestFunction(self.V_Pi),
+            TestFunction(self.V_Vpi),
+            TestFunction(self.V_Ul),
+            TestFunction(self.V_Theta)
+        )
+
+        # Frozen coefficient fields: self._frozen_P copies the pressure at the
+        # freeze state, while s0_bulk / s0_trace are the dense-table anchors
+        # refreshed by _update_inverse_linearization at the same state.
+        mu_frozen = self._frozen_P/(self._frozen_P - self.P_gw)
+        gas_weight_frozen = self._frozen_P*self.get_lmgbar(self.s0_bulk)
+        water_weight_frozen = self.get_lambda_w(self.s0_bulk)
+        trace_weight_frozen = self.get_lambda_w(self.s0_trace)
+        if self.cgw_gradient_model == "neglected":
+            water_source_frozen = (
+                self.P_gw/(self._frozen_P - self.P_gw)
+            )*(self.P_feed + self.P_gw - P)
+        else:
+            water_source_frozen = self.zero
+
+        F0 = [
+            ufl.dot(ufl.grad(Ug), self.n_y)*hat_p*self.dx
+            - mu_frozen*(self.P_feed + self.P_gw - P)*hat_p*self.dx_active,
+
+            Ug*hat_vp*self.dx
+            - gas_weight_frozen*self.K_yy*Vp*hat_vp*self.dx,
+
+            Vp*hat_ug*self.dx
+            - P*ufl.dot(ufl.grad(hat_ug), self.n_y)*self.dx
+            + self.P_atm*hat_ug*self.dGt
+            - self.P_w*hat_ug*self.dGb,
+
+            ufl.dot(ufl.grad(Ul), self.n_y)*hat_pi*self.dx
+            + water_source_frozen*hat_pi*self.dx_active,
+
+            Ul*hat_vpi*self.dx
+            - self.K_yy*water_weight_frozen*Vpi*hat_vpi*self.dx,
+
+            Vpi*hat_ul*self.dx
+            - Pi*ufl.dot(ufl.grad(hat_ul), self.n_y)*self.dx
+            + Theta*hat_ul*self.dGt
+            - self.P_w*hat_ul*self.dGb,
+
+            hat_theta*(Ul - self.K_yy*trace_weight_frozen*Vp)*self.dGt
+        ]
+        return F0
+
+    def _refresh_frozen_state(self, u) -> None:
+        """Freeze the Picard coefficients at the state ``u``.
+
+        The dense-table anchors (s0_bulk, s0_trace) are refreshed by
+        _update_inverse_linearization, which the Jacobian callback always runs
+        first; here only the frozen pressure copy needs updating.
+        """
+        self._frozen_P.x.array[:] = u[0].x.array
+        self._frozen_P.x.scatter_forward()
+
+    def assemble_frozen_picard_matrix(self, u=None):
+        """Assemble the frozen Picard matrix A0 at the state ``u``.
+
+        Returns the assembled PETSc matrix owned by the internal frozen
+        problem; callers must copy it if they need it beyond the next call.
+        """
+        if self._frozen_problem is None:
+            raise RuntimeError(
+                "assemble_frozen_picard_matrix requires "
+                "banach_certificate_diagnostics=True at construction"
+            )
+        if u is None:
+            u = self.problem.u
+        assert u is self.problem.u, (
+            "the frozen residual shares the unknowns of self.problem"
+        )
+        self._update_inverse_linearization(u)
+        self._refresh_frozen_state(u)
+        A0 = self._frozen_problem.A
+        A0.zeroEntries()
+        multiphenicsx.fem.petsc.assemble_matrix(
+            A0,
+            self._frozen_problem.J,
+            [],
+            diag=1.0,
+            restriction=(self.restrictions, self.restrictions),
+        )
+        A0.assemble()
+        return A0
+
+    def assemble_frozen_picard_residual_norm(self, u=None) -> float:
+        """Max-norm of F0(u) - F(u); zero (to roundoff) by construction."""
+        if self._frozen_problem is None:
+            raise RuntimeError(
+                "assemble_frozen_picard_residual_norm requires "
+                "banach_certificate_diagnostics=True at construction"
+            )
+        if u is None:
+            u = self.problem.u
+        assert u is self.problem.u
+        self._update_inverse_linearization(u)
+        self._refresh_frozen_state(u)
+        difference = 0.0
+        for frozen_form, full_form in zip(
+            self._frozen_residual_forms, self._full_residual_forms
+        ):
+            frozen_vec = assemble_vector(dolfinx.fem.form(frozen_form))
+            full_vec = assemble_vector(dolfinx.fem.form(full_form))
+            frozen_vec.axpy(-1.0, full_vec)
+            difference = max(difference, float(frozen_vec.norm(PETSc.NormType.INFINITY)))
+            frozen_vec.destroy()
+            full_vec.destroy()
+        return difference
+
+    def _record_banach_certificate(self, problem, J) -> None:
+        """Record sigma_min(A0), ||A1 - A0||_2, and the Weyl lower bound.
+
+        Extends the payload just appended by _record_linearized_sigma_min so
+        the certificate rides the existing sigma-min trace bookkeeping.
+        """
+        if not self.linearized_sigma_min_results:
+            return
+        A0 = self.assemble_frozen_picard_matrix(problem.u)
+        perturbation = J.copy()
+        perturbation.axpy(
+            -1.0,
+            A0,
+            structure=PETSc.Mat.Structure.DIFFERENT_NONZERO_PATTERN,
+        )
+        sigma_min_a0 = compute_sigma_min(
+            A0,
+            method=self.sigma_min_method,
+            dense_max_dofs=self.sigma_min_dense_max_dofs,
+            dense_max_bytes=self.sigma_min_dense_max_bytes,
+            tol=self.sigma_min_tol,
+            max_it=self.sigma_min_max_it,
+        )
+        perturbation_norm = compute_sigma_max(
+            perturbation,
+            dense_max_dofs=self.sigma_min_dense_max_dofs,
+            dense_max_bytes=self.sigma_min_dense_max_bytes,
+            max_it=self.sigma_min_max_it,
+        )
+        payload = self.linearized_sigma_min_results[-1]
+        bound = float(sigma_min_a0.value) - float(perturbation_norm.value)
+        payload.update(sigma_min_a0.as_dict(prefix="sigma_min_A0"))
+        payload.update(perturbation_norm.as_dict(prefix="perturbation_norm"))
+        payload["banach_lower_bound"] = bound
+        payload["bound_binds"] = bool(np.isfinite(bound) and bound > 0.0)
+        payload["banach_includes_regularization"] = bool(
+            self._any_jacobian_regularization_active()
+        )
+        # Relative (multiplicative) coupling of the coefficient-derivative
+        # blocks: q = ||A0^{-1} E||_2 and the spectral radius of A0^{-1} E.
+        # These quantify how strongly the state sensitivity dominates the
+        # frozen Picard operator; dense-gated like the sigma-min diagnostics.
+        nrows = int(J.getSize()[0])
+        coupling_norm = float("nan")
+        coupling_radius = float("nan")
+        if nrows <= self.sigma_min_dense_max_dofs:
+            from flowcell_1d.linear_algebra import _as_dense
+
+            try:
+                a0_dense = _as_dense(A0)
+                e_dense = _as_dense(perturbation)
+                coupled = np.linalg.solve(a0_dense, e_dense)
+                coupling_norm = float(
+                    np.linalg.svd(coupled, compute_uv=False)[0]
+                )
+                coupling_radius = float(
+                    np.max(np.abs(np.linalg.eigvals(coupled)))
+                )
+            except np.linalg.LinAlgError:
+                pass
+        payload["picard_coupling_norm"] = coupling_norm
+        payload["picard_coupling_spectral_radius"] = coupling_radius
+        perturbation.destroy()
 
     def _express_in_variational_form_ps(self):
         """Assemble entire problem in pressure-saturation (P, s) form.
@@ -1437,6 +1664,29 @@ class FlowCell:
             self._solver_options("basic", max_it=1),
             petsc_options_prefix="flow_cell_basic_"
         )
+        self._frozen_problem = None
+        self._frozen_P = None
+        self._full_residual_forms = None
+        if self.banach_certificate_diagnostics:
+            if self.formulation != "kirchhoff" or not self._uses_dense_inverse_tangent():
+                raise ValueError(
+                    "banach_certificate_diagnostics requires the Kirchhoff "
+                    "formulation with the dense-table inverse surrogate"
+                )
+            self._frozen_P = Function(self.V_P)
+            self._refresh_frozen_state(self.problem.u)
+            F0 = self._express_in_variational_form_kirchhoff_frozen(self.problem.u)
+            self._full_residual_forms, _ = self._express_in_variational_form_kirchhoff(
+                u=self.problem.u
+            )
+            self._frozen_residual_forms = F0
+            self._frozen_problem = multiphenicsx.fem.petsc.NonlinearProblem(
+                F0, self.problem.u,
+                restriction=self.restrictions,
+                petsc_options=self._solver_options("basic", max_it=1),
+                kind='mpi',
+                petsc_options_prefix="flow_cell_frozen_",
+            )
         self._jacobian_regularization_form = self._compile_jacobian_regularization()
         self._configure_line_search_guard(self.problem)
         self._configure_line_search_guard(self.problem_newton)
@@ -1666,6 +1916,7 @@ class FlowCell:
         margins = {
             "pressure_gap_min": float(np.min(u[0].x.array) - self.P_gw.value),
             "saturation_min": float(np.min(saturation)),
+            "saturation_max": float(np.max(saturation)),
         }
         if self.formulation == "pressure-saturation":
             # In (P, s) form the "transform gap" is just s - s_floor.
@@ -1679,6 +1930,7 @@ class FlowCell:
                 np.min(trace_values - self.P_atm.value - self.kirchhoff.phi_floor)
             )
         margins["trace_min"] = float(np.min(trace_saturation))
+        margins["trace_max"] = float(np.max(trace_saturation))
         if self.enforce_saturation_upper_bound:
             margins["saturation_upper_margin"] = float(np.min((1.0 - self.saturation_floor) - saturation))
             if self.formulation == "pressure-saturation":
@@ -1716,6 +1968,90 @@ class FlowCell:
         )
         saturation.x.scatter_forward()
         return saturation
+
+    def admissibility_diagnostics(self, solution=None) -> dict[str, float]:
+        """Measured admissibility margins and balance defects at a state.
+
+        Returns the saturation range, outlet-trace saturation range, the
+        pressure gap min(P) - P_gw, and the frozen-coefficient floors
+        min K*P*lambda_G(s) (gas weight of the Picard block) and
+        min K*Lambda^W(s) (water weight).  Nodal floors are evaluated at the
+        degrees of freedom of P and Pi; the ``*_dense`` variants re-sample the
+        recovered saturation on the high-degree inverse anchor space and are
+        the defensible essential-infimum estimates.
+
+        For the Kirchhoff formulation the dictionary also reports the two
+        discrete balance defects of the humid-gas system: the identity the
+        assembled system satisfies by construction (``humid_balance_defect``)
+        and the residual of the exact dry-nitrogen balance
+        (``dry_nitrogen_balance_defect``), whose relative size quantifies the
+        neglected c_gw-gradient term in the gas equation.
+        """
+        if solution is None:
+            if not hasattr(self, "problem"):
+                raise RuntimeError(
+                    "Call assemble() and solve_iteratively() before requesting "
+                    "admissibility diagnostics"
+                )
+            solution = self.problem.u
+        P, _, Ug, Pi, _, Ul, Theta = solution
+        P_values = np.asarray(P.x.array, dtype=float)
+        saturation = self._recover_saturation_numeric(P.x.array, Pi.x.array)
+        trace_saturation = self._recover_trace_saturation_numeric(
+            self._active_trace_values(Theta)
+        )
+        K = float(self.K_yy.value)
+        gas_weight = K*P_values*self._get_lmgbar_numeric(saturation)
+        water_weight = K*self._get_lambda_w_numeric(saturation)
+        diagnostics = {
+            "saturation_min": float(np.min(saturation)),
+            "saturation_max": float(np.max(saturation)),
+            "trace_saturation_min": float(np.min(trace_saturation)),
+            "trace_saturation_max": float(np.max(trace_saturation)),
+            "pressure_gap_min": float(np.min(P_values) - self.P_gw.value),
+            "gas_weight_min": float(np.min(gas_weight)),
+            "water_weight_min": float(np.min(water_weight)),
+        }
+        if self.V_inverse_bulk is not None and self.formulation == "kirchhoff":
+            P_dense = Function(self.V_inverse_bulk)
+            z_dense = Function(self.V_inverse_bulk)
+            self._interpolate_inverse_anchor(P_dense, P)
+            self._interpolate_inverse_anchor(z_dense, Pi - P)
+            P_dense_values = np.asarray(P_dense.x.array, dtype=float)
+            saturation_dense = self.kirchhoff.psi_numeric(z_dense.x.array)
+            gas_weight_dense = (
+                K*P_dense_values*self._get_lmgbar_numeric(saturation_dense)
+            )
+            water_weight_dense = K*self._get_lambda_w_numeric(saturation_dense)
+            diagnostics.update({
+                "saturation_min_dense": float(np.min(saturation_dense)),
+                "saturation_max_dense": float(np.max(saturation_dense)),
+                "gas_weight_min_dense": float(np.min(gas_weight_dense)),
+                "water_weight_min_dense": float(np.min(water_weight_dense)),
+            })
+        if self.formulation == "kirchhoff":
+            humid_source = assemble_scalar(form(
+                P*(self.P_feed/(P - self.P_gw) - self.one)*self.dx_active
+            ))
+            dry_source = assemble_scalar(form(
+                (self.P_feed + self.P_gw - P)*self.dx_active
+            ))
+            gas_out = assemble_scalar(form(Ug*self.dGt))
+            gas_in = assemble_scalar(form(Ug*self.dGb))
+            dry_out = assemble_scalar(form(
+                ((P - self.P_gw)/P)*Ug*self.dGt
+            ))
+            dry_in = assemble_scalar(form(
+                ((P - self.P_gw)/P)*Ug*self.dGb
+            ))
+            diagnostics.update({
+                "humid_balance_defect": float(gas_out - gas_in - humid_source),
+                "dry_nitrogen_balance_defect": float(dry_out - dry_in - dry_source),
+                "dry_nitrogen_balance_defect_relative": float(
+                    (dry_out - dry_in - dry_source)/dry_source
+                ),
+            })
+        return diagnostics
 
     def _state_is_admissible(self, u):
         margins = self._state_margins_from_fields(u)
@@ -2211,14 +2547,16 @@ class FlowCell:
     def compute_dimensionless_outlet_velocities(self, Ug, Ul):
         self.NN_out = assemble_scalar(form(Ug*self.dGt))
         self.NW_out = assemble_scalar(form(Ul*self.dGt))
-        self.Ug_out = assemble_scalar(form(
-            (self.P_atm/(self.P_atm - self.P_gw))*Ug*self.dGt
-        ))
+        # Ug is the total humid-gas molar flux, so the measured outlet gas
+        # flow is its outlet trace directly.  The collected liquid excludes
+        # the water vapor carried out by the gas at the outlet composition
+        # c_gw = P_gw/P_atm.
+        self.Ug_out = assemble_scalar(form(Ug*self.dGt))
         if self.cgw_gradient_model == "neglected":
             self.Ul_out = assemble_scalar(form(Ul*self.dGt))
         else:
             self.Ul_out = assemble_scalar(form(
-                (Ul - self.P_gw/(self.P_atm - self.P_gw)*Ug)*self.dGt
+                (Ul - self.P_gw/self.P_atm*Ug)*self.dGt
             ))
 
     def compute_s_out(self, Theta):
@@ -2272,6 +2610,7 @@ class FlowCell:
             "snes_reason": snes_reason,
             "fallback_to_full_newton": False,
             **observables.as_dict(),
+            **self.admissibility_diagnostics(solution=solution),
         }
 
     def compute_stream_info(self, s, Pg, k_yy,

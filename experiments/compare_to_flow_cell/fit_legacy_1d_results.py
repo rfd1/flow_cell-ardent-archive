@@ -227,7 +227,9 @@ def objective(
             return penalty
 
         pi = params.pi * pi_scale
-        characteristic_flux = pi * params.p_f * params.l_x * params.l_y
+        # Molar-rate unit Q_pi = pi * p_out * l_x * l_y (outlet-pressure
+        # normalized), matching run_legacy_1d and the manuscript scale.
+        characteristic_flux = pi * params.p_ref * params.l_x * params.l_y
         u_water_dimensionless = u_w / characteristic_flux
         u_gas_dimensionless = u_g / characteristic_flux
         solver.compute_dimensionless_outlet_velocities(ug, ul)

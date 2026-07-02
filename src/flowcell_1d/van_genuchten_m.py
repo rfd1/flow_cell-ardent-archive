@@ -120,7 +120,7 @@ def negative_lmlpcp_pp_below_cut(s, a, m, R):
 
 class VGM_Expressions:
     def __init__(self, a=0.5, b=0.5, m=0.59, R=0.0089, sc=0.995, q=0.5,
-                 sc_g=0.3):
+                 sc_g=0.3, M1=5000.0, M2=10000.0):
         self.a = a
         self.b = b
         self.m = m
@@ -129,9 +129,14 @@ class VGM_Expressions:
         self.sc_g = sc_g
         self.q = q
 
-        # estimate M1
-        self.M1 = 5000  #lm_l_primeprime_below_cut(sc, self.a, self.m)
-        self.M2 = 10000  #negative_lmlpcp_pp_below_cut(sc, self.a, self.m, self.R)
+        # Imposed endpoint curvatures of the saturated-end continuations:
+        # M1 = lambda_L''(1) for the quartic liquid-mobility continuation and
+        # M2 = D''(1) for the cubic capillary-diffusion continuation.  The
+        # defaults reproduce the historical hard-coded values; estimate_M1 and
+        # estimate_M2 give the one-sided extrapolation estimates from the
+        # junction s = sc that motivate their order of magnitude.
+        self.M1 = float(M1)
+        self.M2 = float(M2)
 
         self.ps_coeffs_ascending = self.get_coeffs_lml()
         self.qs_coeffs_ascending = self.get_coeffs_negativelmlpcp()
@@ -150,15 +155,34 @@ class VGM_Expressions:
         self.qs = np.poly1d(self.qs_coeffs_desc)
         self.rs = np.poly1d(self.rs_coeffs_desc)
 
-    # def estimate_M1(self):
-    #     fpstar = lm_l_prime_below_cut(self.sc, self.a, self.m)
-    #     fppstar = lm_l_primeprime_below_cut(self.sc, self.a, self.m)
-    #     return 2.*fppstar*(1. - self.sc) + fpstar
+    def estimate_M1(self):
+        """Heuristic one-sided extrapolation from the junction (provenance only).
 
-    # def estimate_M2(self):
-    #     fpstar = negative_lmlpcp_p_below_cut(self.sc, self.a, self.m, self.R)
-    #     fppstar = negative_lmlpcp_pp_below_cut(self.sc, self.a, self.m, self.R)
-    #     return 2.*fppstar*(1. - self.sc) + fpstar
+        Note this estimates an endpoint-slope-like quantity, not the imposed
+        curvature; the manuscript-facing justification for M1 compares it with
+        the raw junction curvature lambda_L''(sc) instead.
+        """
+        fpstar = lm_l_prime_below_cut(self.sc, self.a, self.m)
+        fppstar = lm_l_primeprime_below_cut(self.sc, self.a, self.m)
+        return 2.*fppstar*(1. - self.sc) + fpstar
+
+    def estimate_M2(self):
+        """Heuristic one-sided junction extrapolation (provenance only)."""
+        fpstar = negative_lmlpcp_p_below_cut(self.sc, self.a, self.m, self.R)
+        fppstar = negative_lmlpcp_pp_below_cut(self.sc, self.a, self.m, self.R)
+        return 2.*fppstar*(1. - self.sc) + fpstar
+
+    def junction_curvatures(self):
+        """Raw VGM curvatures at the continuation junction s = sc.
+
+        Returns (lambda_L''(sc), D''(sc)); the imposed endpoint curvatures
+        M1 and M2 are chosen of the same order as these values, replacing the
+        divergent raw tails on (sc, 1].
+        """
+        return (
+            lm_l_primeprime_below_cut(self.sc, self.a, self.m),
+            negative_lmlpcp_pp_below_cut(self.sc, self.a, self.m, self.R),
+        )
 
     def get_coeffs_lml(self):
         sc = self.sc

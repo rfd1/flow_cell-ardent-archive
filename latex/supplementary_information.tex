@@ -1,4 +1,4 @@
-\documentclass[twoside]{article}
+\documentclass{article}
 
 \usepackage{amsmath,amsfonts,mathtools,amssymb}
 \usepackage{graphicx}
@@ -19,7 +19,9 @@
 \newtheorem{lemma}{Lemma}
 \newtheorem{theorem}{Theorem}
 \newtheorem{corollary}{Corollary}
+\newtheorem{proposition}{Proposition}
 \renewcommand{\thelemma}{S\arabic{lemma}}
+\renewcommand{\theproposition}{S\arabic{section}.\arabic{proposition}}
 
 \renewcommand{\thesection}{S\arabic{section}}
 \renewcommand{\thesubsection}{S\arabic{section}.\arabic{subsection}}
@@ -32,7 +34,7 @@
     Reduction, Mixed Finite Elements, and Calibration
 }
 \author{
-    Robert DeJaco\textsuperscript{1},
+    Robert F. DeJaco\textsuperscript{1},
     Brandon Burghardt\textsuperscript{1},
     Ryan Evans\textsuperscript{2}, \\
     Anthony J. Kearsley\textsuperscript{2},
@@ -101,8 +103,8 @@
         \|X_j - X_{j+1}\|_{L^2\left(0, 1\right)},
     \]
     for each
-    $X \in \{P, \Pi, V_P, V_\Pi, N^\mathrm{W}, N^\mathrm{N},
-    \left(N^\mathrm{N}\right)^\prime\}$,
+    $X \in \{P, \Pi, V_P, V_\Pi, N^\mathrm{W}, N^\mathrm{G},
+    \left(N^\mathrm{G}\right)^\prime\}$,
     where $X_j$ is the numerical solution
     obtained on the mesh refined $j$
     times, and $X_{j+1}$ is the numerical solution
@@ -115,9 +117,9 @@
     \ref{fig:d4-water-derivative-norm} report
     $\|\left(N_h^\mathrm{W}\right)^\prime\|_{L^2}$ itself.
     For the boundary and outlet quantities used in the main text, we also
-    fit $\lvert N_h^\mathrm{N}(0)\rvert$ and the adjacent-level endpoint
+    fit $\lvert N_h^\mathrm{G}(0)\rvert$ and the adjacent-level endpoint
     differences
-    $\lvert N^\mathrm{N}_j(1)-N^\mathrm{N}_{j+1}(1)\rvert$ and
+    $\lvert N^\mathrm{G}_j(1)-N^\mathrm{G}_{j+1}(1)\rvert$ and
     $\lvert N^\mathrm{W}_j(1)-N^\mathrm{W}_{j+1}(1)\rvert$.
     These endpoint-observable fits are included in the computational
     fit-diagnostic CSV files and summarized in the main manuscript table.
@@ -200,18 +202,18 @@
     selected $C^2$ dry-end-capped VGM gas mobility.
     On the reported fit levels, the rates are $0.999$ for $P$, $0.999$ for
     $\Pi$, $0.508$ for $V_P$, $0.999$ for $V_\Pi$, $1.076$ for
-    $N^\mathrm{N}$, $1.059$ for $N^\mathrm{W}$, $1.000$ for
-    $\left(N^\mathrm{N}\right)^\prime$, and $1.000$ for $N^\mathrm{N}(0)$.
-    The endpoint rates are $1.076$ for $N^\mathrm{N}(1)$ and $1.059$ for
+    $N^\mathrm{G}$, $1.059$ for $N^\mathrm{W}$, $1.000$ for
+    $\left(N^\mathrm{G}\right)^\prime$, and $1.000$ for $N^\mathrm{G}(0)$.
+    The endpoint rates are $1.076$ for $N^\mathrm{G}(1)$ and $1.059$ for
     $N^\mathrm{W}(1)$.
 
     For $d=2$, the reported fit-level rates are low-order but consistently
     positive on the plotted adjacent-level fields. In particular, the rates are
     $1.402$ for $P$, $1.395$ for $\Pi$, $1.618$ for $V_P$, $1.597$ for
-    $V_\Pi$, $2.018$ for $N^\mathrm{N}$, $1.393$ for $N^\mathrm{W}$,
-    $1.393$ for $\left(N^\mathrm{N}\right)^\prime$, and $1.994$ for
-    $N^\mathrm{N}(0)$.
-    The endpoint rates are $2.020$ for $N^\mathrm{N}(1)$ and $1.393$ for
+    $V_\Pi$, $2.018$ for $N^\mathrm{G}$, $1.393$ for $N^\mathrm{W}$,
+    $1.393$ for $\left(N^\mathrm{G}\right)^\prime$, and $1.994$ for
+    $N^\mathrm{G}(0)$.
+    The endpoint rates are $2.020$ for $N^\mathrm{G}(1)$ and $1.393$ for
     $N^\mathrm{W}(1)$.
 
     For $d=3$ and $d=4$, all reported fit-level rates are also shown, but the
@@ -219,20 +221,20 @@
     confidence intervals, endpoint effects, or unstable adjacent-step rates.
     The selected $d=3$ refinement sequence uses $N_0=2$; it gives rates
     $1.133$ for $P$, $1.118$ for $\Pi$, $1.835$ for $V_P$, $1.799$ for
-    $V_\Pi$, $2.188$ for $N^\mathrm{N}$, $1.548$ for $N^\mathrm{W}$,
-    $1.555$ for $\left(N^\mathrm{N}\right)^\prime$, and $2.990$ for
-    $N^\mathrm{N}(0)$.
-    The $N^\mathrm{N}$ rate for $d=3$ is flagged because its fit has
+    $V_\Pi$, $2.188$ for $N^\mathrm{G}$, $1.548$ for $N^\mathrm{W}$,
+    $1.555$ for $\left(N^\mathrm{G}\right)^\prime$, and $2.990$ for
+    $N^\mathrm{G}(0)$.
+    The $N^\mathrm{G}$ rate for $d=3$ is flagged because its fit has
     $R^2=0.899$, a wide confidence interval, and unstable local rates; the
-    finest $N^\mathrm{N}$ differences are residual-scale, so no additional
+    finest $N^\mathrm{G}$ differences are residual-scale, so no additional
     refinement was pursued.
-    The endpoint rates are $2.091$ for $N^\mathrm{N}(1)$ and $1.548$ for
-    $N^\mathrm{W}(1)$; the $N^\mathrm{N}(1)$ fit is also low-confidence.
+    The endpoint rates are $2.091$ for $N^\mathrm{G}(1)$ and $1.548$ for
+    $N^\mathrm{W}(1)$; the $N^\mathrm{G}(1)$ fit is also low-confidence.
     The selected $d=4$ refinement sequence gives advisory rates $1.314$,
     $1.314$, $1.582$, $1.515$, $1.291$, $1.314$, $1.358$, and $3.958$ for
-    $P$, $\Pi$, $V_P$, $V_\Pi$, $N^\mathrm{N}$, $N^\mathrm{W}$,
-    $\left(N^\mathrm{N}\right)^\prime$, and $N^\mathrm{N}(0)$, respectively.
-    The advisory endpoint rates are $1.292$ for $N^\mathrm{N}(1)$ and $1.314$
+    $P$, $\Pi$, $V_P$, $V_\Pi$, $N^\mathrm{G}$, $N^\mathrm{W}$,
+    $\left(N^\mathrm{G}\right)^\prime$, and $N^\mathrm{G}(0)$, respectively.
+    The advisory endpoint rates are $1.292$ for $N^\mathrm{G}(1)$ and $1.314$
     for $N^\mathrm{W}(1)$.
     These $d=4$ rates are supplement-only advisory diagnostics because
     endpoint, inverse-recovery, and floating-point floor effects contaminate
@@ -244,70 +246,87 @@
     The excluded liquid-gradient adjacent-level differences therefore do not
     enter the rate claims. They also do not by themselves invalidate the
     outlet-flow calibration, whose objective depends on the outlet values of
-    $N^\mathrm{N}$ and $N^\mathrm{W}$ through the outlet-flow equations in the
+    $N^\mathrm{G}$ and $N^\mathrm{W}$ through the outlet-flow equations in the
     main manuscript. The selected capped VGM law is monotone and nonnegative,
     and it yields defensible pressure, mobility, and outlet-flow convergence
     signals in the reported regime.
 
-    To characterize the empirical conditioning of the Newton linearization
-    across the convergence study, we recorded
-    $\sigma_{\min}(A_{1,h}^k)$ at every Newton iterate of every solve, where
-    $A_{1,h}^k$ is the assembled discrete Newton operator at iterate $k$.
-    Two summary statistics are reported in Table~\ref{tab:sigma-min}:
-    $\sigma_{\min}^\star \coloneqq \sigma_{\min}(A_{1,h}^\star)$ at the
-    converged iterate, and $\min_k \sigma_{\min}(A_{1,h}^k)$, the worst case
-    across the iteration.
-    The former characterizes the conditioning of the linearization at the
-    discrete solution; the latter checks, within the assembled floating-point
-    diagnostics, that every Newton system visited by the line search was
-    nonsingular.
+    The finest level of each refinement sequence serves only as the
+    comparison solution for the finest adjacent-level difference; the
+    per-solve linearization and admissibility diagnostics below therefore
+    cover the 25 configurations up to the second-finest level of each
+    sequence.
+
+    To connect the frozen-linearization theorem of the main text with the
+    Newton systems actually solved, we recorded, at every Newton iterate
+    $k$ of every solve, the smallest singular value
+    $\sigma_{\min}(A_{1,h}^k)$ of the assembled Newton matrix, the smallest
+    singular value $\sigma_{\min}(A_{0,h})$ of the frozen matrix assembled
+    at the same state, the perturbation norm
+    $\|E_h\|_2 = \|A_{1,h}^k - A_{0,h}\|_2$, and, on systems small enough
+    for dense linear algebra, the relative coupling
+    $\|A_{0,h}^{-1}E_h\|_2$ and its spectral radius
+    $\varrho(A_{0,h}^{-1}E_h)$; the spectral radius is tabulated below and
+    both are recorded in the artifact files.
+    Table~\ref{tab:sigma-min} reports, per configuration, the Newton
+    iteration count, $\sigma_{\min}^\star \coloneqq
+    \sigma_{\min}(A_{1,h}^\star)$ at the converged iterate, the worst case
+    $\min_k \sigma_{\min}(A_{1,h}^k)$ across the iteration, and the
+    converged-state values $\sigma_{\min}(A_{0,h}^\star)$,
+    $\|E_h^\star\|_2$, and $\varrho(A_{0,h}^{-1}E_h)^\star$.
 
     \begin{table}[p]
     \centering
     \scriptsize
-    \begin{tabular}{cccccc}
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{ccccccccc}
         \hline
         $d$ & $N_0$ & $j$ & Newton iterations &
         $\sigma_{\min}(A_{1,h}^\star)$ &
-        $\min_k \sigma_{\min}(A_{1,h}^k)$ \\
+        $\min_k \sigma_{\min}(A_{1,h}^k)$ &
+        $\sigma_{\min}(A_{0,h}^\star)$ &
+        $\|E_h^\star\|_2$ &
+        $\varrho(A_{0,h}^{-1}E_h)^\star$ \\
         \hline
-        1 & 8 & 3 & 22 & $1.24\times 10^{-7}$ & $6.31\times 10^{-8}$ \\
-        1 & 8 & 4 & 2 & $4.17\times 10^{-8}$ & $3.52\times 10^{-8}$ \\
-        1 & 8 & 5 & 2 & $1.32\times 10^{-8}$ & $1.14\times 10^{-8}$ \\
-        1 & 8 & 6 & 2 & $3.88\times 10^{-9}$ & $3.44\times 10^{-9}$ \\
-        1 & 8 & 7 & 2 & $1.05\times 10^{-9}$ & $9.77\times 10^{-10}$ \\
-        1 & 8 & 8 & 2 & $2.70\times 10^{-10}$ & $2.63\times 10^{-10}$ \\
-        1 & 8 & 9 & 2 & $6.81\times 10^{-11}$ & $6.81\times 10^{-11}$ \\
-        2 & 8 & 1 & 16 & $7.82\times 10^{-8}$ & $6.78\times 10^{-8}$ \\
-        2 & 8 & 2 & 2 & $2.48\times 10^{-8}$ & $2.48\times 10^{-8}$ \\
-        2 & 8 & 3 & 2 & $7.98\times 10^{-9}$ & $7.97\times 10^{-9}$ \\
-        2 & 8 & 4 & 2 & $2.51\times 10^{-9}$ & $2.51\times 10^{-9}$ \\
-        2 & 8 & 5 & 2 & $7.58\times 10^{-10}$ & $7.58\times 10^{-10}$ \\
-        2 & 8 & 6 & 2 & $2.17\times 10^{-10}$ & $2.17\times 10^{-10}$ \\
-        2 & 8 & 7 & 2 & $5.90\times 10^{-11}$ & $5.90\times 10^{-11}$ \\
-        3 & 2 & 2 & 13 & $2.20\times 10^{-7}$ & $2.15\times 10^{-7}$ \\
-        3 & 2 & 3 & 2 & $7.75\times 10^{-8}$ & $7.75\times 10^{-8}$ \\
-        3 & 2 & 4 & 2 & $2.70\times 10^{-8}$ & $2.70\times 10^{-8}$ \\
-        3 & 2 & 5 & 2 & $9.17\times 10^{-9}$ & $9.17\times 10^{-9}$ \\
-        3 & 2 & 6 & 2 & $3.01\times 10^{-9}$ & $3.01\times 10^{-9}$ \\
-        3 & 2 & 7 & 2 & $9.41\times 10^{-10}$ & $9.41\times 10^{-10}$ \\
-        4 & 8 & 0 & 14 & $1.05\times 10^{-7}$ & $1.01\times 10^{-7}$ \\
-        4 & 8 & 1 & 2 & $3.58\times 10^{-8}$ & $3.58\times 10^{-8}$ \\
-        4 & 8 & 2 & 2 & $1.18\times 10^{-8}$ & $1.18\times 10^{-8}$ \\
-        4 & 8 & 3 & 2 & $3.68\times 10^{-9}$ & $3.68\times 10^{-9}$ \\
-        4 & 8 & 4 & 2 & $1.08\times 10^{-9}$ & $1.08\times 10^{-9}$ \\
+        1 & 8 & 3 & 22 & $1.24\times 10^{-7}$ & $6.31\times 10^{-8}$ & $1.90\times 10^{-7}$ & $5.78\times 10^{3}$ & 113.1 \\
+        1 & 8 & 4 & 2 & $4.17\times 10^{-8}$ & $3.52\times 10^{-8}$ & $4.79\times 10^{-8}$ & $5.81\times 10^{3}$ & -- \\
+        1 & 8 & 5 & 2 & $1.32\times 10^{-8}$ & $1.14\times 10^{-8}$ & $1.20\times 10^{-8}$ & $5.82\times 10^{3}$ & -- \\
+        1 & 8 & 6 & 2 & $3.88\times 10^{-9}$ & $3.44\times 10^{-9}$ & $2.99\times 10^{-9}$ & $5.83\times 10^{3}$ & -- \\
+        1 & 8 & 7 & 2 & $1.05\times 10^{-9}$ & $9.77\times 10^{-10}$ & $7.47\times 10^{-10}$ & $5.83\times 10^{3}$ & -- \\
+        1 & 8 & 8 & 2 & $2.70\times 10^{-10}$ & $2.63\times 10^{-10}$ & $1.87\times 10^{-10}$ & $5.83\times 10^{3}$ & -- \\
+        1 & 8 & 9 & 2 & $6.81\times 10^{-11}$ & $6.81\times 10^{-11}$ & $4.67\times 10^{-11}$ & $5.83\times 10^{3}$ & -- \\
+        2 & 8 & 1 & 16 & $7.82\times 10^{-8}$ & $6.78\times 10^{-8}$ & $2.31\times 10^{-7}$ & $5.83\times 10^{3}$ & 120.3 \\
+        2 & 8 & 2 & 2 & $2.48\times 10^{-8}$ & $2.48\times 10^{-8}$ & $5.36\times 10^{-8}$ & $5.82\times 10^{3}$ & 122.5 \\
+        2 & 8 & 3 & 2 & $7.98\times 10^{-9}$ & $7.97\times 10^{-9}$ & $1.28\times 10^{-8}$ & $5.82\times 10^{3}$ & 124.3 \\
+        2 & 8 & 4 & 2 & $2.51\times 10^{-9}$ & $2.51\times 10^{-9}$ & $3.13\times 10^{-9}$ & $5.83\times 10^{3}$ & -- \\
+        2 & 8 & 5 & 2 & $7.58\times 10^{-10}$ & $7.58\times 10^{-10}$ & $7.71\times 10^{-10}$ & $5.83\times 10^{3}$ & -- \\
+        2 & 8 & 6 & 2 & $2.17\times 10^{-10}$ & $2.17\times 10^{-10}$ & $1.91\times 10^{-10}$ & $5.83\times 10^{3}$ & -- \\
+        2 & 8 & 7 & 2 & $5.90\times 10^{-11}$ & $5.90\times 10^{-11}$ & $4.74\times 10^{-11}$ & $5.83\times 10^{3}$ & -- \\
+        3 & 2 & 2 & 13 & $2.20\times 10^{-7}$ & $2.15\times 10^{-7}$ & $7.02\times 10^{-7}$ & $5.81\times 10^{3}$ & 119.8 \\
+        3 & 2 & 3 & 2 & $7.75\times 10^{-8}$ & $7.75\times 10^{-8}$ & $1.79\times 10^{-7}$ & $5.82\times 10^{3}$ & 121.6 \\
+        3 & 2 & 4 & 2 & $2.70\times 10^{-8}$ & $2.70\times 10^{-8}$ & $4.51\times 10^{-8}$ & $5.83\times 10^{3}$ & 123.1 \\
+        3 & 2 & 5 & 2 & $9.17\times 10^{-9}$ & $9.17\times 10^{-9}$ & $1.13\times 10^{-8}$ & $5.83\times 10^{3}$ & -- \\
+        3 & 2 & 6 & 2 & $3.01\times 10^{-9}$ & $3.01\times 10^{-9}$ & $2.82\times 10^{-9}$ & $5.83\times 10^{3}$ & -- \\
+        3 & 2 & 7 & 2 & $9.41\times 10^{-10}$ & $9.41\times 10^{-10}$ & $7.02\times 10^{-10}$ & $5.83\times 10^{3}$ & -- \\
+        4 & 8 & 0 & 14 & $1.05\times 10^{-7}$ & $1.01\times 10^{-7}$ & $1.29\times 10^{-7}$ & $5.81\times 10^{3}$ & 122.0 \\
+        4 & 8 & 1 & 2 & $3.58\times 10^{-8}$ & $3.58\times 10^{-8}$ & $3.24\times 10^{-8}$ & $5.82\times 10^{3}$ & 123.6 \\
+        4 & 8 & 2 & 2 & $1.18\times 10^{-8}$ & $1.18\times 10^{-8}$ & $8.09\times 10^{-9}$ & $5.83\times 10^{3}$ & 125.0 \\
+        4 & 8 & 3 & 2 & $3.68\times 10^{-9}$ & $3.68\times 10^{-9}$ & $2.02\times 10^{-9}$ & $5.83\times 10^{3}$ & -- \\
+        4 & 8 & 4 & 2 & $1.08\times 10^{-9}$ & $1.08\times 10^{-9}$ & $5.02\times 10^{-10}$ & $5.83\times 10^{3}$ & -- \\
         \hline
     \end{tabular}
     \caption{
-        Smallest singular value of the assembled Newton linearization across
-        the convergence study.
+        Smallest singular values of the assembled Newton and frozen
+        linearizations across the convergence study, with the
+        coefficient-derivative perturbation norm and the relative coupling.
         The worst case across all Newton iterates ($\min_k$) checks
-        discrete invertibility at every recorded assembled iterate; the value at
-        the converged iterate ($\sigma_{\min}^\star$) characterizes the
-        conditioning of the linearization at the solution.
-        All 25 configurations exhibit $\sigma_{\min}^\star > 0$, empirically
-        supporting finite-dimensional nonsingularity of the assembled Newton
-        matrices for the floating-point threshold examined.
+        discrete invertibility at every recorded assembled iterate; the values
+        at the converged iterate ($\star$) characterize the linearizations at
+        the solution. The spectral radius $\varrho(A_{0,h}^{-1}E_h)$ is computed by
+        dense linear algebra and reported only for systems with at most 2048
+        degrees of freedom (dashes otherwise).
+        All 25 configurations exhibit $\sigma_{\min}(A_{1,h}^\star) > 0$ and
+        $\sigma_{\min}(A_{0,h}^\star) > 0$.
     }
     \label{tab:sigma-min}
     \end{table}
@@ -329,13 +348,99 @@
     $\sigma_{\min}^\star$ exceeding the floating-point floor by more than four
     orders of magnitude in the worst case at $(d,N_0,j) = (1,8,9)$.
 
+    The frozen-matrix columns quantify the relation between the certified
+    frozen problem and the Newton systems. The frozen floor
+    $\sigma_{\min}(A_{0,h}^\star)$ is positive at every configuration,
+    decays under refinement at the same empirical rate as
+    $\sigma_{\min}^\star$, and stays within a factor of about $0.5$--$3.2$
+    of it. The perturbation norm $\|E_h^\star\|_2$ is essentially mesh- and
+    degree-independent, between $5.78\times10^{3}$ and $5.83\times10^{3}$
+    across the study, so the additive Weyl bound
+    $\sigma_{\min}(A_{1,h})\ge\sigma_{\min}(A_{0,h})-\|E_h\|_2$ never binds
+    in this regime. The multiplicative criterion fails as well: where it
+    was measured, the spectral radius $\varrho(A_{0,h}^{-1}E_h)^\star$ lies
+    between $113$ and $125$, it grows mildly along each Newton path, and
+    the operator norm $\|A_{0,h}^{-1}E_h\|_2$ --- the quantity the Banach
+    criterion requires below unity --- is of order $10^{5}$.
+    The coefficient-derivative blocks therefore dominate the frozen
+    operator by at least two orders of magnitude in the relative operator
+    norm, uniformly across the refinement ladders --- the quantitative
+    signature of the strong coefficient nonlinearity near full saturation
+    that motivates the use of a full Newton method rather than a
+    frozen-coefficient fixed-point iteration.
+
+    Table~\ref{tab:admissibility-margins} reports the measured
+    admissibility margins at the converged state of every configuration:
+    the recovered saturation range, the pressure gap, the coefficient
+    floors of the frozen weights sampled on the high-degree inverse anchor
+    space, and the relative defect of the exact dry-nitrogen budget that
+    quantifies the neglected composition-gradient term of the gas balance.
+    The computed saturations approach full saturation at the inlet
+    ($1-\max s_h$ decreases with both mesh and order refinement), so the
+    gas-coefficient floor, which is proportional to $1-\max s_h$ through
+    the linear endpoint decay of the capped gas mobility, decreases
+    correspondingly, while the water-coefficient floor and the pressure gap
+    are resolution-independent. The dry-nitrogen defect converges to
+    $-2.52\%$ of the membrane source at the baseline conditions.
+
+    \begin{table}[p]
+    \centering
+    \scriptsize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{ccccccccc}
+        \hline
+        $d$ & $N_0$ & $j$ & $\min s_h$ & $1-\max s_h$ &
+        $\min (P_h - P_\text{G}^\text{w})$ &
+        $\min K\Lambda_\text{G}$ & $\min K\Lambda^\mathrm{W}$ &
+        dry-$\mathrm{N}_2$ defect \\
+        \hline
+        1 & 8 & 3 & $0.9790$ & $5.84\times 10^{-5}$ & $1.0118$ & $0.0023$ & $100.7$ & $-2.38\%$ \\
+        1 & 8 & 4 & $0.9787$ & $2.94\times 10^{-5}$ & $0.9887$ & $0.0012$ & $100.4$ & $-2.45\%$ \\
+        1 & 8 & 5 & $0.9785$ & $1.47\times 10^{-5}$ & $0.9771$ & $5.81\times 10^{-4}$ & $100.2$ & $-2.49\%$ \\
+        1 & 8 & 6 & $0.9784$ & $7.35\times 10^{-6}$ & $0.9712$ & $2.91\times 10^{-4}$ & $100.1$ & $-2.50\%$ \\
+        1 & 8 & 7 & $0.9784$ & $3.67\times 10^{-6}$ & $0.9683$ & $1.45\times 10^{-4}$ & $100.1$ & $-2.51\%$ \\
+        1 & 8 & 8 & $0.9783$ & $1.84\times 10^{-6}$ & $0.9669$ & $7.26\times 10^{-5}$ & $100.0$ & $-2.52\%$ \\
+        1 & 8 & 9 & $0.9783$ & $9.18\times 10^{-7}$ & $0.9661$ & $3.63\times 10^{-5}$ & $100.0$ & $-2.52\%$ \\
+        2 & 8 & 1 & $0.9783$ & $4.46\times 10^{-6}$ & $0.9670$ & $1.76\times 10^{-4}$ & $100.0$ & $-2.52\%$ \\
+        2 & 8 & 2 & $0.9783$ & $1.12\times 10^{-6}$ & $0.9659$ & $4.45\times 10^{-5}$ & $100.0$ & $-2.52\%$ \\
+        2 & 8 & 3 & $0.9783$ & $2.88\times 10^{-7}$ & $0.9656$ & $1.14\times 10^{-5}$ & $100.0$ & $-2.52\%$ \\
+        2 & 8 & 4 & $0.9783$ & $7.29\times 10^{-8}$ & $0.9655$ & $2.88\times 10^{-6}$ & $100.0$ & $-2.52\%$ \\
+        2 & 8 & 5 & $0.9783$ & $1.84\times 10^{-8}$ & $0.9654$ & $7.26\times 10^{-7}$ & $100.0$ & $-2.52\%$ \\
+        2 & 8 & 6 & $0.9783$ & $4.60\times 10^{-9}$ & $0.9654$ & $1.82\times 10^{-7}$ & $100.0$ & $-2.52\%$ \\
+        2 & 8 & 7 & $0.9783$ & $1.15\times 10^{-9}$ & $0.9654$ & $4.56\times 10^{-8}$ & $100.0$ & $-2.52\%$ \\
+        3 & 2 & 2 & $0.9783$ & $4.94\times 10^{-7}$ & $0.9658$ & $1.95\times 10^{-5}$ & $100.0$ & $-2.52\%$ \\
+        3 & 2 & 3 & $0.9783$ & $6.58\times 10^{-8}$ & $0.9655$ & $2.60\times 10^{-6}$ & $100.0$ & $-2.52\%$ \\
+        3 & 2 & 4 & $0.9783$ & $8.50\times 10^{-9}$ & $0.9655$ & $3.36\times 10^{-7}$ & $100.0$ & $-2.52\%$ \\
+        3 & 2 & 5 & $0.9783$ & $1.08\times 10^{-9}$ & $0.9654$ & $4.27\times 10^{-8}$ & $100.0$ & $-2.52\%$ \\
+        3 & 2 & 6 & $0.9783$ & $1.35\times 10^{-10}$ & $0.9654$ & $5.35\times 10^{-9}$ & $100.0$ & $-2.52\%$ \\
+        3 & 2 & 7 & $0.9783$ & $1.70\times 10^{-11}$ & $0.9654$ & $6.72\times 10^{-10}$ & $100.0$ & $-2.52\%$ \\
+        4 & 8 & 0 & $0.9783$ & $2.28\times 10^{-9}$ & $0.9656$ & $9.03\times 10^{-8}$ & $100.0$ & $-2.52\%$ \\
+        4 & 8 & 1 & $0.9783$ & $1.41\times 10^{-10}$ & $0.9655$ & $5.58\times 10^{-9}$ & $100.0$ & $-2.52\%$ \\
+        4 & 8 & 2 & $0.9783$ & $1.11\times 10^{-11}$ & $0.9655$ & $4.38\times 10^{-10}$ & $100.0$ & $-2.52\%$ \\
+        4 & 8 & 3 & $0.9783$ & $5.81\times 10^{-13}$ & $0.9654$ & $2.30\times 10^{-11}$ & $100.0$ & $-2.52\%$ \\
+        4 & 8 & 4 & $0.9783$ & $2.67\times 10^{-13}$ & $0.9654$ & $1.06\times 10^{-11}$ & $100.0$ & $-2.52\%$ \\
+        \hline
+    \end{tabular}
+    \caption{
+        Measured admissibility margins at the converged state of each
+        configuration of the convergence study: recovered saturation range,
+        pressure gap, frozen coefficient floors sampled on the high-degree
+        inverse anchor space, and the relative dry-nitrogen budget defect
+        that measures the neglected composition-gradient term in the gas
+        balance. Positive coefficient floors verify the hypotheses of the
+        admissible-reference-state assumption of the main text on the
+        computed states.
+    }
+    \label{tab:admissibility-margins}
+    \end{table}
+
     \begin{figure}[h]
         \centering
         \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=1-unstructured-gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15-velocity-bottom.png}
         \caption{
-            Inlet nitrogen-flux diagnostic $N_h^\mathrm{N}(0)$ for finite
+            Inlet gas-flux diagnostic $N_h^\mathrm{G}(0)$ for finite
             element degree $d=1$. Decay toward zero indicates recovery of the
-            physical no-nitrogen-inlet condition despite weak enforcement of
+            physical no-gas-inlet condition despite weak enforcement of
             the transformed inlet constraints.
         }
         \label{fig:d1-velocity}
@@ -345,7 +450,7 @@
         \centering
         \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=2-unstructured-rmin=1-rmax=8-gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15-velocity-bottom.png}
         \caption{
-            Inlet nitrogen-flux diagnostic from
+            Inlet gas-flux diagnostic from
             Fig.~\ref{fig:d1-velocity} for finite element degree $d=2$.
         }
         \label{fig:d2-velocity}
@@ -355,7 +460,7 @@
         \centering
         \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=3-unstructured-N=2-rmin=2-rmax=8-gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15-velocity-bottom.png}
         \caption{
-            Inlet nitrogen-flux diagnostic from
+            Inlet gas-flux diagnostic from
             Fig.~\ref{fig:d1-velocity} for finite element degree $d=3$.
         }
         \label{fig:d3-velocity}
@@ -365,7 +470,7 @@
         \centering
         \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=4-unstructured-rmin=0-rmax=5-gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15-velocity-bottom.png}
         \caption{
-            Inlet nitrogen-flux diagnostic from
+            Inlet gas-flux diagnostic from
             Fig.~\ref{fig:d1-velocity} for finite element degree $d=4$.
         }
         \label{fig:d4-velocity}
@@ -422,21 +527,21 @@
     Another important aspect of the numerical
     simulations is the ability of the numerical 
     solution to conserve mass.
-    Since $N_h^\mathrm{N}, N_h^\mathrm{W} \in S_h^d$,
+    Since $N_h^\mathrm{G}, N_h^\mathrm{W} \in S_h^d$,
     normal flux continuity is built into the approximation, and the balance
     equations enforce conservation in the discrete weak sense.
-    However, $N^\mathrm{N}\left(0\right)$ is not necessarily
+    However, $N^\mathrm{G}\left(0\right)$ is not necessarily
     zero in the numerical solution
     since the transformed inlet conditions $P=P_\text{in}$ and $\Pi=P_\text{in}$
     are only weakly enforced.
     As a result, the numerical approximation
-    may lead to additional nitrogen entering
+    may lead to additional gas entering
     the flow cell at $Y=0$.
     To investigate this, we also examined
-    how $N^\mathrm{N}\left(0\right)$ changes with
+    how $N^\mathrm{G}\left(0\right)$ changes with
     increasing refinement in
     Fig.~\ref{fig:d1-velocity} for $d=1$.
-    The figure illustrates that $N_h^\mathrm{N}\left(0\right)$ decays at a
+    The figure illustrates that $N_h^\mathrm{G}\left(0\right)$ decays at a
     reported fit-level rate of $1.000$ for $d=1$, and
     Fig.~\ref{fig:d2-velocity} gives the corresponding reported rate
     $1.994$ for $d=2$.
@@ -444,6 +549,331 @@
     corresponding high-degree slope estimates, $2.990$ and $3.958$,
     respectively, as supplementary/advisory diagnostics.
 
+
+    \section{Constitutive Closure Admissibility and Endpoint Asymptotics}
+    \label{sec:si-constitutive}
+
+    This section records the endpoint behavior of the raw van
+    Genuchten--Mualem (VGM) closures used in the main text, the
+    mathematical admissibility intervals for the connectivity exponents,
+    the endpoint protection of the Kirchhoff denominator, and the
+    construction of the wet-end continuation with its imposed curvatures.
+    Throughout, $s\in[0,1]$ is the effective liquid saturation,
+    $\theta\coloneqq 1-s$ is the effective gas saturation, and the
+    manuscript parameter values are $a=1/2$, $m=0.59$, and
+    $b_\mathrm{G}=-0.18$.
+
+    \subsection{Endpoint asymptotics of the raw VGM closures}
+    \label{sec:si-endpoint-asymptotics}
+    The raw closures of the main text
+    are~\citep{vanGenuchten1980,Mualem1976}
+    \[
+        \lambda_\mathrm{L}^\mathrm{VGM}(s)
+        =
+        s^a\left[1-A(s)^m\right]^2,
+        \qquad
+        p_\mathrm{c}^\mathrm{VGM}(s)
+        =
+        p_e\left(s^{-1/m}-1\right)^{1-m},
+        \qquad
+        \lambda_\mathrm{G}^\mathrm{VGM}(s)
+        =
+        \theta^{b}A(s)^{2m},
+    \]
+    where $A(s)\coloneqq 1-s^{1/m}$, $0<m<1$, and $b$ is the nonwetting
+    connectivity exponent (set to $b_\mathrm{G}$ in the computations).
+    Expanding $s^{1/m}=(1-\theta)^{1/m}$ about $\theta=0$ gives
+    \[
+        A(s)=\frac{\theta}{m}+O(\theta^2),
+        \qquad
+        s^{-1/m}-1=\frac{\theta}{m}+O(\theta^2),
+    \]
+    and hence
+    \[
+        \lambda_\mathrm{L}^\mathrm{VGM}(s)
+        =
+        1-2m^{-m}\theta^{m}+O(\theta),
+        \qquad
+        \left(\lambda_\mathrm{L}^\mathrm{VGM}\right)^\prime(s)
+        \sim
+        2m^{1-m}\theta^{m-1}.
+    \]
+    The liquid mobility is continuous at $s=1$, but its derivative is
+    singular for $m<1$. For the capillary pressure,
+    \[
+        p_\mathrm{c}^\mathrm{VGM}(s)
+        =
+        p_e m^{-(1-m)}\theta^{1-m}\left(1+O(\theta)\right),
+        \qquad
+        \left(p_\mathrm{c}^\mathrm{VGM}\right)^\prime(s)
+        =
+        -p_e(1-m)m^{-(1-m)}\theta^{-m}\left(1+O(\theta)\right),
+    \]
+    so the capillary-diffusion factor
+    $D^\mathrm{VGM}\coloneqq
+    -\lambda_\mathrm{L}^\mathrm{VGM}
+    \left(p_\mathrm{c}^\mathrm{VGM}\right)^\prime$ obeys
+    \[
+        D^\mathrm{VGM}(s)
+        \sim
+        p_e(1-m)m^{-(1-m)}\theta^{-m}
+        \qquad\text{as }\theta\to0.
+    \]
+    The singularity is integrable because $m<1$, so the Kirchhoff map
+    remains well defined up to $s=1$, but $D^\mathrm{VGM}$ and its
+    derivatives are unbounded there. This is a poor coefficient class for
+    a Newton assembly that repeatedly evaluates $D$ and $D^\prime$ in the
+    high-saturation region the computed states occupy
+    (Table~\ref{tab:admissibility-margins}), and it is why the closure is
+    completed by the explicit wet-end continuation of
+    Section~\ref{sec:si-continuation}.
+
+    The raw gas mobility has the wet-end expansion
+    \[
+        \lambda_\mathrm{G}^\mathrm{VGM}(s)
+        =
+        m^{-2m}\theta^{\,b+2m}\left(1+O(\theta)\right),
+    \]
+    so the single exponent
+    \[
+        q_\mathrm{G}\coloneqq b+2m
+    \]
+    controls the wet-end value and derivatives:
+    \[
+        \lambda_\mathrm{G}^\mathrm{VGM}=O(\theta^{q_\mathrm{G}}),
+        \qquad
+        \left(\lambda_\mathrm{G}^\mathrm{VGM}\right)^\prime
+        =O(\theta^{q_\mathrm{G}-1}),
+        \qquad
+        \left(\lambda_\mathrm{G}^\mathrm{VGM}\right)^{\prime\prime}
+        =O(\theta^{q_\mathrm{G}-2}).
+    \]
+    With $m=0.59$, the conventional VGM choice
+    $b=1/2$~\citep{Fischer1997} gives $q_\mathrm{G}=1.68$: the gas
+    mobility then has zero endpoint slope while its curvature is still
+    singular, an awkward combination for the high-saturation computation.
+    The manuscript choice $b_\mathrm{G}=1-2m=-0.18$ gives
+    $q_\mathrm{G}=1$, that is, linear endpoint decay with a finite,
+    nonzero slope.
+
+    \subsection{Admissibility intervals for the exponents}
+    \label{sec:si-admissibility}
+    The literature treats both exponents as empirical
+    connectivity/tortuosity parameters rather than material constants:
+    $a=1/2$ is Mualem's average over many
+    soils~\citep{Mualem1976,Fischer1997}, fitted wetting-phase
+    connectivity exponents are predominantly
+    negative~\citep{SchaapLeij2000,Rockhold2015PNNL}, and the nonwetting
+    exponent $b$ is a fitting parameter whose prediction without gas
+    permeability data remains weak~\citep{Fischer1997,Dury1999}. The
+    equations themselves impose the following admissibility intervals.
+
+    \begin{proposition}[Admissible exponent intervals]
+        \label{prop:admissible-exponents}
+        Let $0<m<1$, $\theta=1-s$, and, on $(0,1)$,
+        \[
+            \lambda_\mathrm{L}(s)=s^a\left[1-(1-s^{1/m})^m\right]^2,
+            \qquad
+            \lambda_\mathrm{G}(s)=\theta^{b}(1-s^{1/m})^{2m},
+            \qquad
+            q_\mathrm{G}=b+2m.
+        \]
+        \begin{enumerate}
+            \item[(i)] As $s\to0^+$,
+            $\lambda_\mathrm{L}(s)=m^2s^{a+2/m}(1+o(1))$; hence
+            $\lambda_\mathrm{L}$ extends continuously to $[0,1]$ with
+            $\lambda_\mathrm{L}(0)=0$ if and only if $a>-2/m$, and in that
+            case $\lambda_\mathrm{L}$ is strictly increasing on $(0,1)$.
+            \item[(ii)] $\lambda_\mathrm{G}$ extends continuously with
+            $\lambda_\mathrm{G}(1)=0$ if and only if $b>-2m$, and then
+            $\lambda_\mathrm{G}^{(k)}(s)=O(\theta^{q_\mathrm{G}-k})$ as
+            $s\to1^-$ for $k=1,2$; in particular
+            $\lambda_\mathrm{G}^{\prime\prime}$ is bounded at $s=1$ if
+            and only if $q_\mathrm{G}\ge2$.
+            \item[(iii)] $\lambda_\mathrm{G}$ is nonincreasing on all of
+            $[0,1]$ if and only if $b\ge0$; for $b<0$ it exceeds its
+            normalization $\lambda_\mathrm{G}(0)=1$ on a dry-end
+            neighborhood.
+        \end{enumerate}
+    \end{proposition}
+    \begin{proof}[Proof sketch]
+        Near $s=0$, $1-(1-s^{1/m})^m=ms^{1/m}+O(s^{2/m})$ gives the
+        asymptotics in (i), and the two-sided failure at $a\le-2/m$
+        (bounded nonzero limit at equality, divergence below) delimits the
+        interval. Monotonicity follows from the log-derivative
+        \[
+            \frac{d}{ds}\log\lambda_\mathrm{L}
+            =
+            \frac{1}{s}
+            \left[
+                a+\frac{2s^{1/m}(1-s^{1/m})^{m-1}}{1-(1-s^{1/m})^m}
+            \right]:
+        \]
+        writing $z=1-s^{1/m}$, concavity of $z\mapsto z^m$ gives
+        $1-z^m\le m(1-z)z^{m-1}$, so the bracket is bounded below by
+        $a+2/m>0$. For (ii), the expansion $A(s)=\theta/m+O(\theta^2)$
+        with $A^\prime$, $A^{\prime\prime}$ bounded near $s=1$ gives
+        $\lambda_\mathrm{G}=m^{-2m}\theta^{q_\mathrm{G}}(1+O(\theta))$
+        and the stated derivative orders by term-by-term differentiation
+        of $\theta^bA^{2m}$. For (iii),
+        \[
+            \frac{d}{ds}\log\lambda_\mathrm{G}
+            =
+            -\frac{b}{\theta}
+            -\frac{2s^{1/m-1}}{1-s^{1/m}};
+        \]
+        for $b\ge0$ both terms are nonpositive on $(0,1)$, while for
+        $b<0$ the second term vanishes as $s\to0^+$ (since $m<1$) and the
+        first tends to $-b>0$, so $\lambda_\mathrm{G}$ initially
+        increases from $\lambda_\mathrm{G}(0)=1$.
+    \end{proof}
+
+    With $m=0.59$ the thresholds are $a>-2/m\approx-3.39$, $b>-2m=-1.18$,
+    and, for bounded curvature, $b\ge2-2m=0.82$; the Mualem default
+    $a=1/2$ is comfortably admissible. Within the monotone raw-VGM class,
+    the conventional value $b=1/2$ gives $q_\mathrm{G}=1.68$ (zero
+    endpoint slope, singular curvature), the smallest bounded-curvature
+    choice is $b=0.82$ (quadratic endpoint decay), and the
+    Brooks--Corey/Burdine-style value $b=2$ gives
+    $q_\mathrm{G}=3.18$~\citep{brookscorey1966,Fischer1997}. No
+    nonnegative $b$ reaches the linear endpoint: $q_\mathrm{G}=1$
+    requires $b=1-2m=-0.18<0$, which by (iii) sacrifices dry-end
+    monotonicity. The local $C^2$ dry-end cap of the main text is the
+    natural repair: it acts only on $0\le s\le s_\mathrm{c}=0.15$,
+    outside the humidified operating regime, and restores
+    $\lambda_\mathrm{G}(0)=1$, monotonicity, and boundedness while
+    leaving the wet-end structure $q_\mathrm{G}=1$ of the raw law
+    untouched. Negative fitted connectivity exponents are not foreign to
+    the conductivity literature~\citep{SchaapLeij2000,Rockhold2015PNNL},
+    but $b_\mathrm{G}=-0.18$ should be read as an empirical shape
+    parameter selected for its endpoint order, not as a
+    retention-derived constant.
+
+    \subsection{Endpoint protection of the Kirchhoff denominator}
+    \label{sec:si-kirchhoff-denominator}
+    The Kirchhoff map of the main text has derivative
+    \[
+        \Phi^\prime(s)
+        =
+        \frac{\nu D(s)}{\Lambda^\mathrm{W}(s)},
+        \qquad
+        \Lambda^\mathrm{W}(s)
+        =
+        P_\mathrm{G}^\mathrm{w}\lambda_\mathrm{G}(s)
+        +\nu\lambda_\mathrm{L}(s).
+    \]
+    Because $\lambda_\mathrm{G}(0)=1$, $\lambda_\mathrm{L}(0)=0$ and
+    $\lambda_\mathrm{G}(1)=0$, $\lambda_\mathrm{L}(1)=1$, the denominator
+    has the endpoint values
+    \[
+        \Lambda^\mathrm{W}(0)=P_\mathrm{G}^\mathrm{w}=0.0346,
+        \qquad
+        \Lambda^\mathrm{W}(1)=\nu=24.08
+    \]
+    at the manuscript parameters. The water coefficient therefore never
+    degenerates at either endpoint: one mobility hands the floor to the
+    other, and positivity on the interior follows because the mobilities
+    are nonnegative and not simultaneously zero in the two-phase regime.
+    In particular, as $s\to1^-$ the denominator tends to $\nu$, so the
+    wet-end singularity of $\Phi^\prime$ is carried by the
+    capillary-diffusion factor $D$ alone. Regularizing
+    $\lambda_\mathrm{L}$ and $D$ on the wet end is thus exactly what is
+    needed to control $\Phi^\prime$ and the inverse tangent
+    $\Psi^\prime=\Lambda^\mathrm{W}/(\nu D)$ used by the Newton assembly;
+    no separate treatment of the denominator is required.
+
+    \subsection{Wet-end continuation and the imposed curvatures}
+    \label{sec:si-continuation}
+    For $s_\ell\le s\le1$ with $s_\ell=0.995$, the computed model
+    replaces $\lambda_\mathrm{L}^\mathrm{VGM}$ and $D^\mathrm{VGM}$ by
+    the polynomials
+    \[
+        \ell(s)=a_0+a_1s+a_2s^2+a_3s^3+a_4s^4,
+        \qquad
+        d(s)=d_0+d_1s+d_2s^2+d_3s^3.
+    \]
+    The quartic $\ell$ is determined by five conditions: it matches the
+    value, first derivative, and second derivative of
+    $\lambda_\mathrm{L}^\mathrm{VGM}$ at $s_\ell$, and satisfies
+    $\ell(1)=1$ and $\ell^{\prime\prime}(1)=M_1=5000$. The cubic $d$ is
+    determined by four: it matches the value, first derivative, and
+    second derivative of $D^\mathrm{VGM}$ at $s_\ell$, and satisfies
+    $d^{\prime\prime}(1)=M_2=10000$. Both extended closures are $C^2$
+    across the junction by construction, and the resulting
+    $\lambda_\mathrm{L}$ is monotone with $D$ finite and positive up to
+    $s=1$.
+
+    The magnitudes of the imposed endpoint curvatures are set by the raw
+    junction curvatures. At $s_\ell=0.995$,
+    \[
+        \left(\lambda_\mathrm{L}^\mathrm{VGM}\right)^{\prime\prime}
+        (s_\ell)
+        =1.204\times10^{3},
+        \qquad
+        \left(D^\mathrm{VGM}\right)^{\prime\prime}(s_\ell)
+        =3.863\times10^{3},
+    \]
+    whereas the raw curvatures would diverge like $\theta^{m-2}$ and
+    $\theta^{-m-2}$ as $\theta\to0$
+    (Section~\ref{sec:si-endpoint-asymptotics}). The imposed values
+    $M_1=5000$ and $M_2=10000$ exceed the junction curvatures by factors
+    of about $4.2$ and $2.6$: the continuation carries the curvature
+    growth of the raw laws moderately past the junction, rather than
+    freezing it at the junction value or letting it diverge. The
+    parameters $s_\mathrm{c}$, $s_\ell$, $M_1$, and $M_2$ are exposed in
+    the computations, so their influence on the calibrated observables
+    can be measured directly rather than argued; the next subsection
+    reports that study.
+
+    \subsection{Sensitivity of calibrated observables to the
+    regularization parameters}
+    \label{sec:si-regularization-sensitivity}
+    At the fitted calibration point, the three averaged operating conditions
+    were re-solved with each regularization parameter varied one at a time
+    about the baseline
+    $(s_\text{c}, s_\ell, M_1, M_2) = (0.15,\, 0.995,\, 5000,\, 10000)$.
+    Table~\ref{tab:regularization-sensitivity} reports the largest relative
+    change of the calibrated outlet flows over the three conditions for each
+    variant. The dry-end cap position does not affect the observables at
+    all, because the computed saturations remain above $0.978$ and the cap
+    acts only below $s_\text{c}$. The imposed endpoint curvatures shift the
+    observables by at most $0.02\%$ under halving or doubling, and the
+    continuation threshold shifts them by at most $0.73\%$ when moved to
+    $s_\ell = 0.99$; all shifts are well below the
+    calibration residuals of Section~6 of the main text. The variant
+    $s_\ell = 0.999$ is rejected at construction: with the imposed
+    curvatures held fixed, the tabulated inverse fails its monotonicity
+    certificate, which bounds the usable continuation range from above.
+
+    \begin{table}[h]
+    \centering
+    \small
+    \begin{tabular}{lcccccc}
+        \hline
+        variant & $s_\text{c}$ & $s_\ell$ & $M_1$ & $M_2$ &
+        $\max_i |\Delta Q_\mathrm{G}|/Q_\mathrm{G}$ &
+        $\max_i |\Delta Q_\mathrm{L}|/Q_\mathrm{L}$ \\
+        \hline
+        baseline & 0.15 & 0.995 & 5000 & 10000 & --- & --- \\
+        $s_\text{c}=0.10$ & 0.10 & 0.995 & 5000 & 10000 & $0$ & $0$ \\
+        $s_\text{c}=0.20$ & 0.20 & 0.995 & 5000 & 10000 & $0$ & $0$ \\
+        $s_\ell=0.99$ & 0.15 & 0.99 & 5000 & 10000 & $7.3\times10^{-3}$ & $4.1\times10^{-3}$ \\
+        $s_\ell=0.999$ & 0.15 & 0.999 & 5000 & 10000 &
+        \multicolumn{2}{c}{rejected by the inverse certificate} \\
+        $M_1=2500$ & 0.15 & 0.995 & 2500 & 10000 & $2.3\times10^{-5}$ & $8.1\times10^{-5}$ \\
+        $M_1=10000$ & 0.15 & 0.995 & 10000 & 10000 & $4.6\times10^{-5}$ & $1.6\times10^{-4}$ \\
+        $M_2=5000$ & 0.15 & 0.995 & 5000 & 5000 & $1.0\times10^{-4}$ & $6.2\times10^{-5}$ \\
+        $M_2=20000$ & 0.15 & 0.995 & 5000 & 20000 & $2.1\times10^{-4}$ & $1.2\times10^{-4}$ \\
+        \hline
+    \end{tabular}
+    \caption{
+        One-at-a-time sensitivity of the calibrated outlet flows to the
+        constitutive regularization parameters, evaluated at the fitted
+        point over the three averaged operating conditions. Entries are the
+        largest relative changes with respect to the baseline configuration.
+    }
+    \label{tab:regularization-sensitivity}
+    \end{table}
 
     \section{Proofs and Auxiliary Results}
     \label{sec:si-well-posedness}
@@ -471,7 +901,7 @@
         so $\beta j/2^{i+1}\in\mathcal{D}$ lies within $\epsilon$ of $X_0$.
     \end{proof}
 
-    The proof of the Picard linearization theorem uses two finite-dimensional
+    The proof of the frozen-linearization theorem uses two finite-dimensional
     ingredients: the coupling inf-sup conditions and a kernel stability estimate
     for the frozen Kirchhoff block. We record both details here.
 
@@ -492,12 +922,12 @@
         \]
     \end{lemma}
     \begin{proof}
-        For $w_h=(N_h^\mathrm{N},N_h^\mathrm{W})\in W_h$, choose
+        For $w_h=(N_h^\mathrm{G},N_h^\mathrm{W})\in W_h$, choose
         \[
             q_h^b(w_h)=\left(
-                (N_h^\mathrm{N})^\prime,
+                (N_h^\mathrm{G})^\prime,
                 (N_h^\mathrm{W})^\prime,
-                -N_h^\mathrm{N},
+                -N_h^\mathrm{G},
                 -N_h^\mathrm{W},
                 -N_h^\mathrm{W}(1)
             \right).
@@ -515,18 +945,18 @@
         For $b_c$, choose
         \[
             q_{c,h}(w_h)=\left(
-                (N_h^\mathrm{N})^\prime,
+                (N_h^\mathrm{G})^\prime,
                 (N_h^\mathrm{W})^\prime,
-                -N_h^\mathrm{N},
+                -N_h^\mathrm{G},
                 -N_h^\mathrm{W},
-                cN_h^\mathrm{N}(1)-N_h^\mathrm{W}(1)
+                cN_h^\mathrm{G}(1)-N_h^\mathrm{W}(1)
             \right).
         \]
         Then
         \[
             b_c(w_h,q_{c,h}(w_h))
             =\|w_h\|_{W_h}^2
-            +\left|cN_h^\mathrm{N}(1)-N_h^\mathrm{W}(1)\right|^2
+            +\left|cN_h^\mathrm{G}(1)-N_h^\mathrm{W}(1)\right|^2
             =\|q_{c,h}(w_h)\|_{Q_h}^2,
         \]
         which yields the second bound.
@@ -548,31 +978,37 @@
             \left\{\widehat q_h\in Q_h:\ b_c(w_h,\widehat q_h)=0
             \quad\forall\,w_h\in W_h\right\}.
         \]
-        Suppose the frozen coefficients in $a_{0,h}$ are bounded below by
-        positive constants:
+        Suppose the frozen reaction and coefficient weights in $a_{0,h}$
+        are bounded below by positive constants,
         \[
-            \operatorname*{ess\,inf}_{(0,1)}
-            K\Lambda_\text{G}^\mathrm{N}(\bar P_h,\bar\Pi_h)>0,
+            \operatorname*{ess\,inf}_{(0,1)}\bar\mu_h>0,
             \qquad
             \operatorname*{ess\,inf}_{(0,1)}
-            K\Lambda^\mathrm{W}(\bar P_h,\bar\Pi_h)>0.
+            K\Lambda_\text{G}(\bar P_h,\bar\Pi_h)>0,
+            \qquad
+            \operatorname*{ess\,inf}_{(0,1)}
+            K\Lambda^\mathrm{W}(\bar P_h,\bar\Pi_h)>0,
         \]
-        Then there exists $\alpha_{c,h}(\bar q_h)>0$ such that
+        and the frozen outlet trace weight
+        $K\Lambda^\mathrm{W}(\bar s_{\Theta,h})$ is finite.
+        Then there exists $\alpha_{0,h}(\bar q_h)>0$ such that
         \[
             \inf_{\substack{q_h\in\mathcal K_b\\q_h\ne0}}
-            \sup_{\substack{\widehat q_h\in\mathcal K_c\\\widehat q_h\ne0}}
+            \sup_{\substack{\widehat q_h\in\mathcal K_0\\\widehat q_h\ne0}}
             \frac{a_{0,h}(q_h,\widehat q_h)}
             {\|q_h\|_{Q_h}\|\widehat q_h\|_{Q_h}}
-            \ge \alpha_{c,h}(\bar q_h).
+            \ge \alpha_{0,h}(\bar q_h).
         \]
     \end{lemma}
     \begin{proof}
+        Throughout, $\mathcal K_0$ denotes $\mathcal K_c$ with $c=0$; this
+        is the kernel appearing in the frozen problem of the main text.
         It is enough to show that the left kernel of $a_{0,h}$ on
-        $\mathcal K_b\times\mathcal K_c$ is trivial. Indeed,
+        $\mathcal K_b\times\mathcal K_0$ is trivial. Indeed,
         Lemma~\ref{lem:discrete-b-infsup} implies that the constraint maps
-        associated with $b$ and $b_c$ both have full rank $\dim W_h$, so
+        associated with $b$ and $b_0$ both have full rank $\dim W_h$, so
         \[
-            \dim\mathcal K_b=\dim\mathcal K_c=\dim Q_h-\dim W_h.
+            \dim\mathcal K_b=\dim\mathcal K_0=\dim Q_h-\dim W_h.
         \]
         A bilinear form between finite-dimensional spaces of the same
         dimension with trivial left kernel is nonsingular, and compactness of
@@ -585,7 +1021,7 @@
         and assume
         \[
             a_{0,h}(q_h,\widehat q_h)=0
-            \qquad\forall\,\widehat q_h\in\mathcal K_c.
+            \qquad\forall\,\widehat q_h\in\mathcal K_0.
         \]
         First set
         \[
@@ -593,19 +1029,22 @@
         \]
         Since $q_h\in\mathcal K_b$, the gas constraint gives
         \[
-            -(V_{P,h},N_h^\mathrm{N})
-            +(P_h,(N_h^\mathrm{N})^\prime)=0
-            \qquad\forall\,N_h^\mathrm{N}\in S_h^d,
+            -(V_{P,h},N_h^\mathrm{G})
+            +(P_h,(N_h^\mathrm{G})^\prime)=0
+            \qquad\forall\,N_h^\mathrm{G}\in S_h^d,
         \]
         and the water and trace components of $\widehat q_h^P$ vanish. Hence
-        $\widehat q_h^P\in\mathcal K_c$. Testing with $\widehat q_h^P$ gives
+        $\widehat q_h^P\in\mathcal K_0$. Because the trace component of
+        $\widehat q_h^P$ is zero, the frozen outlet trace term of $a_{0,h}$
+        does not contribute, and testing with $\widehat q_h^P$ gives
         \[
             0=a_{0,h}(q_h,\widehat q_h^P)
-            =\int_0^\varphi P_h^2\,dy
-            +\left(K\Lambda_\text{G}^\mathrm{N}(\bar P_h,\bar\Pi_h)
+            =\int_0^\varphi \bar\mu_h P_h^2\,dy
+            +\left(K\Lambda_\text{G}(\bar P_h,\bar\Pi_h)
             V_{P,h},V_{P,h}\right).
         \]
-        Positivity of the frozen gas weight implies
+        Positivity of the frozen reaction weight $\bar\mu_h$ and of the
+        frozen gas weight implies
         \[
             V_{P,h}=0,
             \qquad
@@ -613,26 +1052,19 @@
         \]
         Returning to the gas constraint, and using that every element of
         $\mathcal{X}_{d-1}$ is the derivative of some function in $S_h^d$,
-        we choose $(N_h^\mathrm{N})^\prime=P_h$ and obtain $P_h=0$ on
+        we choose $(N_h^\mathrm{G})^\prime=P_h$ and obtain $P_h=0$ on
         $(0,1)$.
 
-        It remains to eliminate the water variables. Because
-        $S_h^d\subset\mathcal{X}_d$ and the $L^2$ inner product is
-        nondegenerate on $S_h^d$, there exists
-        $G_{\Theta,h}\in S_h^d\subset\mathcal{X}_d$ such that
+        It remains to eliminate the water variables. Define
         \[
-            (G_{\Theta,h},N_h^\mathrm{N})
-            =c\,\Theta_h N_h^\mathrm{N}(1)
-            \qquad\forall\,N_h^\mathrm{N}\in S_h^d.
+            \widehat q_h^W=(0,\Pi_h,0,V_{\Pi,h},\Theta_h).
         \]
-        Define
-        \[
-            \widehat q_h^W=(0,\Pi_h,G_{\Theta,h},V_{\Pi,h},\Theta_h).
-        \]
-        The chosen lift cancels the asymmetric trace term in $b_c$, while the
-        remaining water constraint is the one satisfied by
-        $q_h\in\mathcal K_b$; hence $\widehat q_h^W\in\mathcal K_c$. Since
-        $V_{P,h}=0$, testing with $\widehat q_h^W$ gives
+        Its only nonzero pairings in $b(\widehat q_h^W,w_h)$ are the water
+        constraint terms, which vanish because $q_h\in\mathcal K_b$; hence
+        $\widehat q_h^W\in\mathcal K_0$. Since $V_{P,h}=0$, the frozen
+        outlet trace term
+        $K\Lambda^\mathrm{W}(\bar s_{\Theta,h})V_{P,h}(1)\Theta_h$
+        vanishes, and testing with $\widehat q_h^W$ gives
         \[
             0=a_{0,h}(q_h,\widehat q_h^W)
             =\left(K\Lambda^\mathrm{W}(\bar P_h,\bar\Pi_h)
@@ -650,9 +1082,12 @@
     \end{proof}
 
     \paragraph{Continuity of the frozen forms.}
-        Under the admissibility and pressure bounds in the Picard
-        linearization theorem, the frozen coefficients in $a_{0,h}$ are
-        bounded above and below by positive constants. Cauchy--Schwarz gives
+        Under the admissibility assumptions of the main text, the frozen
+        reaction weight $\bar\mu_h$, the frozen coefficient weights, and
+        the frozen outlet trace weight in $a_{0,h}$ are essentially
+        bounded. Cauchy--Schwarz for the volume terms and continuity of
+        point evaluation on the finite-dimensional spaces for the trace
+        term give
         \[
             \left|a_{0,h}(q_h,\widehat q_h)\right|
             \le C_{a,h}(\bar q_h)\|q_h\|_{Q_h}\|\widehat q_h\|_{Q_h}.
@@ -670,16 +1105,21 @@
         depend on the fixed mesh and on the frozen state, which is sufficient
         for the finite-dimensional result used in the main text.
 
-    \paragraph{Proof of the discrete Picard linearization theorem.}
-        The two-phase bound, $K>0$, and the lower bound on
-        $\bar P_h-P_\text{G}^\text{w}$ imply that
-        $K\Lambda_\text{G}^\mathrm{N}(\bar P_h,\bar\Pi_h)$ and
-        $K\Lambda^\mathrm{W}(\bar P_h,\bar\Pi_h)$ satisfy the positive
-        lower-bound assumptions of Lemma~\ref{lem:discrete-kernel-stability}.
-        Lemma~\ref{lem:discrete-b-infsup} supplies the two coupling inf-sup
-        estimates, and Lemma~\ref{lem:discrete-kernel-stability} supplies the
+    \paragraph{Proof of the discrete frozen-linearization theorem.}
+        The admissible-reference-state assumption of the main text supplies
+        the hypotheses of Lemma~\ref{lem:discrete-kernel-stability}
+        directly: the pressure-gap floor makes $\bar\mu_h$ positive and
+        essentially bounded, the coefficient floors are exactly the
+        essential lower bounds on
+        $K\Lambda_\text{G}(\bar P_h,\bar\Pi_h)$ and
+        $K\Lambda^\mathrm{W}(\bar P_h,\bar\Pi_h)$, and the constitutive
+        admissibility assumption makes the frozen outlet trace weight
+        finite.
+        Lemma~\ref{lem:discrete-b-infsup} supplies the coupling inf-sup
+        estimates for $b$ and $b_0$, and
+        Lemma~\ref{lem:discrete-kernel-stability} supplies the
         kernel stability estimate for $a_{0,h}$ on
-        $\mathcal K_b\times\mathcal K_{\rho_0}$. The finite-dimensional
+        $\mathcal K_b\times\mathcal K_{0}$. The finite-dimensional
         generalized saddle-point theorem for asymmetric mixed systems then
         gives a unique solution for every $(L_h,R_h)$. Since the resulting
         block operator is a bijective linear map between finite-dimensional

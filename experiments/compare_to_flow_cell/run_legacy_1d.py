@@ -226,6 +226,12 @@ def main() -> None:
         "s out": np.zeros((len(p_ws),)),
         "Vg out mixed": np.zeros((len(p_ws),)),
         "Vl out mixed": np.zeros((len(p_ws),)),
+        "s min": np.full((len(p_ws),), np.nan),
+        "s max": np.full((len(p_ws),), np.nan),
+        "pressure gap min": np.full((len(p_ws),), np.nan),
+        "gas weight min": np.full((len(p_ws),), np.nan),
+        "water weight min": np.full((len(p_ws),), np.nan),
+        "dry N balance defect rel": np.full((len(p_ws),), np.nan),
     }
 
     for index, p_w in enumerate(p_ws):
@@ -264,6 +270,19 @@ def main() -> None:
             data["Vl bot"][index] = np.nan
             data["Vg out mixed"][index] = solver.Ug_out * characteristic_flux
             data["Vl out mixed"][index] = solver.Ul_out * characteristic_flux
+            margins = solver.admissibility_diagnostics()
+            data["s min"][index] = margins["saturation_min"]
+            data["s max"][index] = margins["saturation_max"]
+            data["pressure gap min"][index] = margins["pressure_gap_min"]
+            data["gas weight min"][index] = margins.get(
+                "gas_weight_min_dense", margins["gas_weight_min"]
+            )
+            data["water weight min"][index] = margins.get(
+                "water_weight_min_dense", margins["water_weight_min"]
+            )
+            data["dry N balance defect rel"][index] = margins.get(
+                "dry_nitrogen_balance_defect_relative", np.nan
+            )
         except AssertionError:
             data["Vg out"][index] = np.nan
             data["Vl out"][index] = np.nan

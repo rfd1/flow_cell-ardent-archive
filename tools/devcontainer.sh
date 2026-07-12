@@ -13,13 +13,20 @@ set -euo pipefail
 # Usage:
 #   tools/devcontainer.sh up               build if needed, start, post-start setup
 #   tools/devcontainer.sh build            (re)build the image
-#   tools/devcontainer.sh exec CMD [ARG..] run a command in the workspace folder
+#   tools/devcontainer.sh exec CMD [ARG..] run a command in the container
 #   tools/devcontainer.sh shell            interactive bash in the container
 #   tools/devcontainer.sh down             stop and remove the container
 #   tools/devcontainer.sh status           show daemon / image / container state
+#
+# `exec` and `shell` keep the caller's working directory when it lies inside
+# the checkout (the overlay in docker-compose.cli.yml mounts the checkout at
+# its host path), so relative and absolute repo paths mean the same thing on
+# both sides. For per-command transparent forwarding of python3/pytest/make/…
+# see .devcontainer/cli-bin/.
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 COMPOSE_FILE="${REPO_ROOT}/.devcontainer/docker-compose.yml"
+CLI_OVERLAY_FILE="${REPO_ROOT}/.devcontainer/docker-compose.cli.yml"
 EXTRA_CERTS_DIR="${REPO_ROOT}/.devcontainer/extra-certs"
 
 # Keep in sync with .devcontainer/devcontainer.json.
@@ -59,7 +66,39 @@ in_sandbox() {
 }
 
 compose() {
-    docker compose -f "${COMPOSE_FILE}" -p "${PROJECT}" "$@"
+    local files=(-f "${COMPOSE_FILE}")
+    # Mount the checkout at its host path too (see docker-compose.cli.yml),
+    # unless that would collide with the canonical workspace mount.
+    if [[ "${REPO_ROOT}" != "${WORKSPACE_FOLDER}" ]]; then
+        files+=(-f "${CLI_OVERLAY_FILE}")
+    fi
+    FLOWCELL_REPO_ROOT="${REPO_ROOT}" \
+        docker compose "${files[@]}" -p "${PROJECT}" "$@"
+}
+
+# Working directory to use inside the container: the caller's cwd when it is
+# inside the checkout (identically mounted there), the workspace folder
+# otherwise.
+container_workdir() {
+    case "${PWD}/" in
+        "${REPO_ROOT}"/*) printf '%s' "${PWD}" ;;
+        *) printf '%s' "${WORKSPACE_FOLDER}" ;;
+    esac
+}
+
+# Forward the environment variables the repo's Makefile/scripts understand
+# (FORCE=1 make …, FLOWCELL_1D_* toggles, LaTeX output knobs, …) across the
+# docker exec boundary. Deliberately a whitelist: forwarding e.g. PYTHONPATH
+# or PETSC_* wholesale would clobber the image's own solver environment.
+collect_env_flags() {
+    local -n _flags=$1
+    local name
+    for name in $(compgen -e); do
+        case "${name}" in
+            FORCE|FLOWCELL_*|LATEX*|SIGMA_LABEL|DOC|SI_DOC|HDF5_USE_FILE_LOCKING|MPLBACKEND|PYTEST_ADDOPTS|OMP_NUM_THREADS)
+                _flags+=(-e "${name}=${!name}") ;;
+        esac
+    done
 }
 
 docker_ready() {
@@ -67,28 +106,16 @@ docker_ready() {
 }
 
 configure_registry_mirror() {
-    python3 - "${REGISTRY_MIRROR}" <<'PY'
-import json
-import os
-import sys
-
-path = "/etc/docker/daemon.json"
-mirror = sys.argv[1]
-config = {}
-if os.path.exists(path):
-    with open(path) as fh:
-        try:
-            config = json.load(fh)
-        except ValueError:
-            config = {}
-mirrors = config.setdefault("registry-mirrors", [])
-if mirror not in mirrors:
-    mirrors.append(mirror)
-os.makedirs(os.path.dirname(path), exist_ok=True)
-with open(path, "w") as fh:
-    json.dump(config, fh, indent=2)
-    fh.write("\n")
-PY
+    # Deliberately plain bash (no python3: that may itself be a shim into the
+    # container this script is bootstrapping). The daemon.json in the sandbox
+    # is only ever written by us, so the two simple cases suffice.
+    local path=/etc/docker/daemon.json
+    if [[ ! -e "${path}" ]]; then
+        mkdir -p /etc/docker
+        printf '{\n  "registry-mirrors": ["%s"]\n}\n' "${REGISTRY_MIRROR}" > "${path}"
+    elif ! grep -qF "${REGISTRY_MIRROR}" "${path}"; then
+        log "WARNING: ${path} exists without ${REGISTRY_MIRROR}; not touching it. Image pulls may be blocked by the sandbox egress policy."
+    fi
 }
 
 ensure_docker_daemon() {
@@ -146,11 +173,14 @@ build_image() {
 }
 
 post_start() {
-    # Mirror of "postStartCommand" in .devcontainer/devcontainer.json.
-    local user_flags=()
+    # Mirror of "postStartCommand" in .devcontainer/devcontainer.json, for
+    # both paths the checkout is mounted at.
+    local user_flags=() dir
     [[ -n "$(exec_user)" ]] && user_flags=(--user "$(exec_user)")
-    compose exec -T "${user_flags[@]}" "${SERVICE}" bash -c \
-        "git config --global --get-all safe.directory 2>/dev/null | grep -qx '${WORKSPACE_FOLDER}' || git config --global --add safe.directory '${WORKSPACE_FOLDER}'"
+    for dir in "${WORKSPACE_FOLDER}" "${REPO_ROOT}"; do
+        compose exec -T "${user_flags[@]}" "${SERVICE}" bash -c \
+            "git config --global --get-all safe.directory 2>/dev/null | grep -qx '${dir}' || git config --global --add safe.directory '${dir}'"
+    done
 }
 
 cmd_up() {
@@ -183,7 +213,8 @@ cmd_exec() {
     local flags=()
     [[ -t 0 && -t 1 ]] || flags+=(-T)
     [[ -n "$(exec_user)" ]] && flags+=(--user "$(exec_user)")
-    compose exec "${flags[@]}" -w "${WORKSPACE_FOLDER}" "${SERVICE}" "$@"
+    collect_env_flags flags
+    compose exec "${flags[@]}" -w "$(container_workdir)" "${SERVICE}" "$@"
 }
 
 cmd_shell() {
@@ -192,7 +223,8 @@ cmd_shell() {
         die "no TTY available; use: tools/devcontainer.sh exec bash -c '...'"
     local flags=()
     [[ -n "$(exec_user)" ]] && flags+=(--user "$(exec_user)")
-    compose exec "${flags[@]}" -w "${WORKSPACE_FOLDER}" "${SERVICE}" bash -l
+    collect_env_flags flags
+    compose exec "${flags[@]}" -w "$(container_workdir)" "${SERVICE}" bash -l
 }
 
 cmd_down() {

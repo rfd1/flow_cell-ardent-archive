@@ -1,0 +1,8 @@
+# Overlay applied by tools/devcontainer.sh (not by VS Code): additionally
+# bind-mount the checkout at its host path, so commands forwarded into the
+# container (see .devcontainer/cli-bin/) keep working directories and
+# absolute paths that agree between host and container.
+services:
+  app:
+    volumes:
+      - "${FLOWCELL_REPO_ROOT:?set by tools/devcontainer.sh}:${FLOWCELL_REPO_ROOT:?set by tools/devcontainer.sh}:cached"

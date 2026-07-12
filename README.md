@@ -36,22 +36,39 @@ The `.devcontainer/` image (DOLFINx v0.10.0 + PETSc + multiphenicsx + TeX
 Live) is also usable from a plain terminal: `tools/devcontainer.sh` drives
 the same `docker-compose.yml` service that VS Code attaches to.
 
+For a VS-Code-terminal-like experience, put the forwarding shims on PATH:
+
+    export PATH="$PWD/.devcontainer/cli-bin:$PATH"
+
+then `python`/`python3`, `pytest`, `pip`, `mpirun`, `flake8`, `make`,
+`latexmk`, `latexdiff`, `gmsh`, and `ipython` invoked from anywhere inside
+the checkout transparently run inside the devcontainer (starting it on
+demand), with the working directory preserved — the container mounts the
+checkout at its host path in addition to `/workspace-flowcell`. Outside the
+checkout the same commands fall back to the host tools. Environment
+variables the repo's tooling understands (`FORCE`, `FLOWCELL_*`, `LATEX*`,
+`SIGMA_LABEL`, `DOC`, `SI_DOC`, …) are forwarded across the container
+boundary; export others via `tools/devcontainer.sh exec bash -c 'VAR=… cmd'`.
+
+The wrapper itself:
+
 - `./tools/devcontainer.sh up`: build the image if needed and start the
   container.
-- `./tools/devcontainer.sh exec CMD [ARGS...]`: run a command in
-  `/workspace-flowcell` (this repo, bind-mounted), e.g.
-  `./tools/devcontainer.sh exec pytest tests/unit -q`. Commands run as the
-  `vscode` user, or as `root` when the checkout is root-owned (CI-like
-  sandboxes); override with `DEVCONTAINER_EXEC_USER`.
+- `./tools/devcontainer.sh exec CMD [ARGS...]`: run one command in the
+  container, e.g. `./tools/devcontainer.sh exec pytest tests/unit -q`.
+  Commands run as the `vscode` user, or as `root` when the checkout is
+  root-owned (CI-like sandboxes); override with `DEVCONTAINER_EXEC_USER`.
 - `./tools/devcontainer.sh shell`: interactive shell in the container.
 - `./tools/devcontainer.sh status` / `down`: inspect or stop it.
 
 Claude Code on the web sessions bring the container up automatically through
-the `.claude/hooks/session-start.sh` SessionStart hook. Inside that sandbox
-the script also bootstraps Docker itself: it starts `dockerd`, pulls through
-`mirror.gcr.io` (the egress policy blocks Docker Hub's blob CDN), and stages
-the sandbox's TLS-interception CA into `.devcontainer/extra-certs/` so image
-builds can reach apt, PyPI, and GitHub.
+the `.claude/hooks/session-start.sh` SessionStart hook, and get the shims on
+PATH, so `python3 -c 'import dolfinx'` or `pytest tests/unit -q` work
+directly there. Inside that sandbox the script also bootstraps Docker
+itself: it starts `dockerd`, pulls through `mirror.gcr.io` (the egress
+policy blocks Docker Hub's blob CDN), and stages the sandbox's
+TLS-interception CA into `.devcontainer/extra-certs/` so image builds can
+reach apt, PyPI, and GitHub.
 
 Manuscript Artifact Workflow
 ----------------------------

@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Transparent devcontainer forwarding: each symlink next to this script
+# (python3, pytest, make, ...) runs the tool of the same name inside the
+# repo's devcontainer when the current directory lies inside the checkout,
+# and falls back to the host tool otherwise. Put this directory early on
+# PATH (the Claude Code session hook does) to get VS-Code-like
+# "terminal inside the container" behavior from any shell:
+#
+#   export PATH="/path/to/flow_cell/.devcontainer/cli-bin:$PATH"
+#
+# The devcontainer mounts the checkout at its host path (see
+# docker-compose.cli.yml), so working directories and repo paths mean the
+# same thing on both sides of the forward.
+
+tool="$(basename "$0")"
+shim_dir="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+repo_root="$(cd "${shim_dir}/../.." && pwd)"
+
+if [[ "${tool}" == "run-in-devcontainer" ]]; then
+    echo "usage: invoke via one of the tool symlinks in $(dirname "$0") (python3, pytest, make, ...)" >&2
+    exit 64
+fi
+
+# Forward when inside the checkout — unless this shell already runs inside a
+# container, where there is no nested docker to exec into.
+if [[ ! -e /.dockerenv && "${PWD}/" == "${repo_root}"/* ]]; then
+    exec "${repo_root}/tools/devcontainer.sh" exec "${tool}" "$@"
+fi
+
+# Otherwise run the host tool, skipping this shim directory on PATH.
+IFS=: read -ra path_entries <<< "${PATH}"
+for entry in "${path_entries[@]}"; do
+    [[ -z "${entry}" || "${entry}" == "${shim_dir}" ]] && continue
+    candidate="${entry}/${tool}"
+    if [[ -x "${candidate}" && ! "${candidate}" -ef "${shim_dir}/${tool}" ]]; then
+        exec "${candidate}" "$@"
+    fi
+done
+echo "${tool}: not found on the host, and \$PWD is outside ${repo_root} so the devcontainer was not used" >&2
+exit 127

@@ -20,9 +20,25 @@ this repo (including Claude Code on the web, where there is no bind-mounted mark
 
 ## Updating
 
-Re-copy `plugin/{skills/revise-for-review/SKILL.md,scripts,knowledge,references,commands,templates}`
-from a fresh `rfd1/revision-skills` checkout into this directory (flattening `skills/revise-for-review/SKILL.md`
-to `./SKILL.md`), then re-apply the one-line fallback edit above.
+Edits to the plugin are made in the `rfd1/revision-skills` repo (the canonical source).
+To pull an update into this repo, run the sync script from the repo root against a local
+`revision-skills` checkout (pull it first so it's current):
+
+```bash
+(cd ../revision-skills && git pull)          # or wherever your clone lives
+scripts/sync-revise-skill.sh ../revision-skills
+git diff --staged -- .claude/skills/revise-for-review   # review, then commit & push
+```
+
+The script re-copies `plugin/{skills/revise-for-review/SKILL.md, scripts, knowledge,
+references, commands, templates}` into this directory (flattening `SKILL.md` to `./SKILL.md`)
+and re-applies the one-line fallback edit automatically. It is idempotent; it does not touch
+this `VENDORED.md`. Then `git pull` where you run Claude Code — an existing skill reloads live,
+so no container rebuild is needed unless the update introduced a new system dependency (a
+Dockerfile change).
+
+(If the script errors that it can't find the fallback sentence, the upstream "Where files
+live" section changed — update the pattern in `scripts/sync-revise-skill.sh`.)
 
 Repo-local knowledge the skill accrues at review time (`.claude/review-config.yaml`,
 `.claude/review-notes.md`, `.claude/writing-knowledge.md`, `.claude/review-contributions.md`,

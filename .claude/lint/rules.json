@@ -1,0 +1,6 @@
+{
+  "_comment": "This repo's notation rules, merged AFTER the shipped CORE rules by style_lint.py (--rules .claude/lint/rules.json). Same schema as the core file: each tex/md rule is {id, message, regex, tier}; tier is 'gate' (default; fails the lint) or 'review' (reported only). The regex is a Python re pattern and, because this is JSON, every backslash is DOUBLED relative to the Python pattern -- e.g. a regex matching the literal control word \\lambda is written \"\\\\\\\\lambda\". Add repo notation rules as review runs surface them, and mirror each active rule's intent as a bracketed [rule-id] in CLAUDE.md's house-style section.",
+  "tex_rules": [],
+  "md_rules": [],
+  "md_pkg_macros": []
+}

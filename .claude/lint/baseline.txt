@@ -1,0 +1,7 @@
+# style_lint baseline: known gate-violation debt (count<TAB>path<TAB>rule).
+# Regenerate with:
+#   python .claude/skills/revise-for-review/scripts/style_lint.py <roots> \
+#     --rules .claude/lint/rules.json --baseline .claude/lint/baseline.txt --update-baseline
+# Burn down per-document during revise-for-review; counts only shrink.
+# Starts empty: a fresh repo has no recorded debt. Run --update-baseline once to record
+# any pre-existing violations so a gate check is green, then shrink them.

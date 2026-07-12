@@ -1,0 +1,50 @@
+# .claude/review-config.yaml  (seeded by revise-for-review setup)
+#
+# Per-repo contract for the revise-for-review skill. It is read at the start of every
+# run; the document under review is classified by matching its path against each class's
+# `recognize.path_glob`, and the matched class supplies build / output_pdf / lint /
+# audience_default / render_gate. The skill interprets this file (no parser runs), so
+# comments are welcome.
+#
+# NOTE: this repo runs revise-for-review as a *vendored project skill*
+# (.claude/skills/revise-for-review/), so ${CLAUDE_PLUGIN_ROOT} is unset and the linter
+# is referenced by its in-repo path below rather than via ${CLAUDE_PLUGIN_ROOT}.
+
+version: 1
+
+# Ground-truth order when docs / code / prose disagree (used by §4 verification).
+# Full hierarchy is in CLAUDE.md; the provenance rule is AGENTS.md §8.
+truth_source_hierarchy: "CLAUDE.md#truth-source-hierarchy"
+
+# Default lint a class inherits when it doesn't set its own. The shipped portable linter,
+# vendored in this repo. Run from the project root so the relative paths resolve.
+default_lint: "python .claude/skills/revise-for-review/scripts/style_lint.py {file} --rules .claude/lint/rules.json --baseline .claude/lint/baseline.txt --no-baseline --review"
+
+# Token substitutions available in build / output_pdf / lint:
+#   {file}    full path of the document under review (e.g. latex/manuscript_tipm.tex)
+#   {docname} basename without extension (e.g. manuscript_tipm)
+
+classes:
+  # Journal manuscript + its supplementary information -> Transport in Porous Media.
+  # Both build via scripts/build_paper.sh into artifacts/papers/<name>.pdf
+  # (LATEX_OUT_DIR defaults to artifacts/papers). Equivalent Make targets:
+  # `make latex` (manuscript) and `make latex-si` (SI).
+  - name: manuscript
+    recognize:
+      path_glob: "latex/{manuscript_tipm,supplementary_information}.tex"
+    build: "./scripts/build_paper.sh {file}"
+    output_pdf: "artifacts/papers/{docname}.pdf"
+    audience_default: transport-in-porous-media
+    render_gate: prose-anchor
+    notes_ref: ".claude/review-notes.md#manuscript"
+
+  # Internal theory / implementation notes (relative_mobility_theory_note,
+  # kirchhoff_inverse_implementation_note) -> engineering co-workers.
+  - name: note
+    recognize:
+      path_glob: "latex/*_note.tex"
+    build: "./scripts/build_paper.sh {file}"
+    output_pdf: "artifacts/papers/{docname}.pdf"
+    audience_default: internal-engineering
+    render_gate: prose-anchor
+    notes_ref: ".claude/review-notes.md#note"

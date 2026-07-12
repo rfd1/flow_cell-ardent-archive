@@ -1366,10 +1366,10 @@ class FlowCell:
         water_source = self.get_cgw_gradient_neglected_water_source(P)
         F = [
             ufl.dot(ufl.grad(Ug), self.n_y)*hat_p*self.dx
-            - P*(self.P_feed/(P - self.P_gw) - self.one)*hat_p*self.dx_active,
+            - (self.P_feed + self.P_gw - P)*hat_p*self.dx_active,
 
             Ug*hat_vp*self.dx
-            - P*lambda_g*self.K_yy*Vp*hat_vp*self.dx,
+            - (P - self.P_gw)*lambda_g*self.K_yy*Vp*hat_vp*self.dx,
 
             Vp*hat_ug*self.dx
             - P*ufl.dot(ufl.grad(hat_ug), self.n_y)*self.dx
@@ -1398,11 +1398,12 @@ class FlowCell:
         refreshed coefficient Function so that the block Jacobian of F0 is
         exactly the frozen Picard matrix A0 of the manuscript linearization:
 
-        * the constitutive weights P*lambda_G, Lambda^W, and the outlet-trace
-          weight are frozen whole (no pressure or saturation sensitivity), and
-        * the membrane source P*(P_feed/(P - P_gw) - 1) is split affinely as
-          mu*(P_feed + P_gw - P) with mu = P/(P - P_gw) frozen, keeping a
-          reaction block that is linear in P with a positive frozen weight.
+        * the constitutive weights (P - P_gw)*lambda_G, Lambda^W, and the
+          outlet-trace weight are frozen whole (no pressure or saturation
+          sensitivity), and
+        * the dry-nitrogen membrane source (P_feed + P_gw - P) is already
+          affine in P, so the reaction block carries unit weight and F0
+          coincides with F in that row (no frozen splitting factor).
 
         The Newton matrix then satisfies A1 = A0 + E where E collects exactly
         the coefficient-derivative (chain-rule) blocks that Picard freezes.
@@ -1428,8 +1429,9 @@ class FlowCell:
         # Frozen coefficient fields: self._frozen_P copies the pressure at the
         # freeze state, while s0_bulk / s0_trace are the dense-table anchors
         # refreshed by _update_inverse_linearization at the same state.
-        mu_frozen = self._frozen_P/(self._frozen_P - self.P_gw)
-        gas_weight_frozen = self._frozen_P*self.get_lmgbar(self.s0_bulk)
+        gas_weight_frozen = (
+            self._frozen_P - self.P_gw
+        )*self.get_lmgbar(self.s0_bulk)
         water_weight_frozen = self.get_lambda_w(self.s0_bulk)
         trace_weight_frozen = self.get_lambda_w(self.s0_trace)
         if self.cgw_gradient_model == "neglected":
@@ -1441,7 +1443,7 @@ class FlowCell:
 
         F0 = [
             ufl.dot(ufl.grad(Ug), self.n_y)*hat_p*self.dx
-            - mu_frozen*(self.P_feed + self.P_gw - P)*hat_p*self.dx_active,
+            - (self.P_feed + self.P_gw - P)*hat_p*self.dx_active,
 
             Ug*hat_vp*self.dx
             - gas_weight_frozen*self.K_yy*Vp*hat_vp*self.dx,
@@ -1630,10 +1632,10 @@ class FlowCell:
 
         F = [
             ufl.dot(ufl.grad(Ug), self.n_y)*vg*self.dx
-            - P*(self.P_feed/(P - self.P_gw) - self.one)*vg*self.dx_active,
+            - (self.P_feed + self.P_gw - P)*vg*self.dx_active,
 
             Ug*tg*self.dx
-            - P*lambda_g*self.K_yy*Vg*tg*self.dx,
+            - (P - self.P_gw)*lambda_g*self.K_yy*Vg*tg*self.dx,
 
             Vg*lmd_g*self.dx
             - P*ufl.dot(ufl.grad(lmd_g), self.n_y)*self.dx
@@ -1974,18 +1976,19 @@ class FlowCell:
 
         Returns the saturation range, outlet-trace saturation range, the
         pressure gap min(P) - P_gw, and the frozen-coefficient floors
-        min K*P*lambda_G(s) (gas weight of the Picard block) and
+        min K*(P - P_gw)*lambda_G(s) (gas weight of the Picard block) and
         min K*Lambda^W(s) (water weight).  Nodal floors are evaluated at the
         degrees of freedom of P and Pi; the ``*_dense`` variants re-sample the
         recovered saturation on the high-degree inverse anchor space and are
         the defensible essential-infimum estimates.
 
         For the Kirchhoff formulation the dictionary also reports the two
-        discrete balance defects of the humid-gas system: the identity the
-        assembled system satisfies by construction (``humid_balance_defect``)
-        and the residual of the exact dry-nitrogen balance
-        (``dry_nitrogen_balance_defect``), whose relative size quantifies the
-        neglected c_gw-gradient term in the gas equation.
+        discrete gas-balance defects: the dry-nitrogen identity the assembled
+        system satisfies by construction (``dry_nitrogen_balance_defect``,
+        machine precision because constants lie in the P test space) and the
+        derived humid-gas budget (``humid_balance_defect``), obtained by
+        reweighting the nitrogen flux with the outlet/inlet composition
+        factor P/(P - P_gw); the latter is informational only.
         """
         if solution is None:
             if not hasattr(self, "problem"):
@@ -2001,7 +2004,9 @@ class FlowCell:
             self._active_trace_values(Theta)
         )
         K = float(self.K_yy.value)
-        gas_weight = K*P_values*self._get_lmgbar_numeric(saturation)
+        gas_weight = K*(
+            P_values - self.P_gw.value
+        )*self._get_lmgbar_numeric(saturation)
         water_weight = K*self._get_lambda_w_numeric(saturation)
         diagnostics = {
             "saturation_min": float(np.min(saturation)),
@@ -2019,9 +2024,9 @@ class FlowCell:
             self._interpolate_inverse_anchor(z_dense, Pi - P)
             P_dense_values = np.asarray(P_dense.x.array, dtype=float)
             saturation_dense = self.kirchhoff.psi_numeric(z_dense.x.array)
-            gas_weight_dense = (
-                K*P_dense_values*self._get_lmgbar_numeric(saturation_dense)
-            )
+            gas_weight_dense = K*(
+                P_dense_values - self.P_gw.value
+            )*self._get_lmgbar_numeric(saturation_dense)
             water_weight_dense = K*self._get_lambda_w_numeric(saturation_dense)
             diagnostics.update({
                 "saturation_min_dense": float(np.min(saturation_dense)),
@@ -2030,25 +2035,32 @@ class FlowCell:
                 "water_weight_min_dense": float(np.min(water_weight_dense)),
             })
         if self.formulation == "kirchhoff":
-            humid_source = assemble_scalar(form(
-                P*(self.P_feed/(P - self.P_gw) - self.one)*self.dx_active
-            ))
             dry_source = assemble_scalar(form(
                 (self.P_feed + self.P_gw - P)*self.dx_active
             ))
+            humid_source = assemble_scalar(form(
+                P*(self.P_feed/(P - self.P_gw) - self.one)*self.dx_active
+            ))
             gas_out = assemble_scalar(form(Ug*self.dGt))
             gas_in = assemble_scalar(form(Ug*self.dGb))
-            dry_out = assemble_scalar(form(
-                ((P - self.P_gw)/P)*Ug*self.dGt
+            humid_out = assemble_scalar(form(
+                (P/(P - self.P_gw))*Ug*self.dGt
             ))
-            dry_in = assemble_scalar(form(
-                ((P - self.P_gw)/P)*Ug*self.dGb
+            humid_in = assemble_scalar(form(
+                (P/(P - self.P_gw))*Ug*self.dGb
             ))
             diagnostics.update({
-                "humid_balance_defect": float(gas_out - gas_in - humid_source),
-                "dry_nitrogen_balance_defect": float(dry_out - dry_in - dry_source),
+                "humid_balance_defect": float(
+                    humid_out - humid_in - humid_source
+                ),
+                "humid_balance_defect_relative": float(
+                    (humid_out - humid_in - humid_source)/humid_source
+                ),
+                "dry_nitrogen_balance_defect": float(
+                    gas_out - gas_in - dry_source
+                ),
                 "dry_nitrogen_balance_defect_relative": float(
-                    (dry_out - dry_in - dry_source)/dry_source
+                    (gas_out - gas_in - dry_source)/dry_source
                 ),
             })
         return diagnostics
@@ -2392,171 +2404,22 @@ class FlowCell:
         self._store_snes_history(self.problem, include_well_posedness=True)
         return self.problem.u
 
-    def assemble_alpha_Vg(self, old_values):
-        s_k = old_values[3]
-        P_k = old_values[0]
-        alpha_5k_inv = self.one / (self.K_yy * P_k * self.get_lmgbar(s_k))
-
-        self.indicator_0toy = Function(functionspace(self.mesh, ("DG", 0)))
-        eta = TestFunction(self.indicator_0toy.function_space)
-
-        self.bottom_integral_a5ki = form(alpha_5k_inv*self.indicator_0toy*self.dx)
-        self.top_integral_a5ki = form(alpha_5k_inv*(self.one - self.indicator_0toy)*self.dx)
-        self.alpha_Vg_cell_form = form(alpha_5k_inv * eta * self.dx)
-
-        tdim = self.mesh.topology.dim
-        self.mesh.topology.create_connectivity(tdim, 0)
-        cell_to_vertices = self.mesh.topology.connectivity(tdim, 0)
-        num_cells = self.mesh.topology.index_map(tdim).size_local
-        self.alpha_Vg_cell_dofs = np.zeros(num_cells, dtype=np.int32)
-        self.alpha_Vg_cell_ymins = np.zeros(num_cells, dtype=float)
-        self.alpha_Vg_cell_ymaxs = np.zeros(num_cells, dtype=float)
-
-        for cell in range(num_cells):
-            vertices = cell_to_vertices.links(cell)
-            y_coords = self.mesh.geometry.x[vertices, 1]
-            self.alpha_Vg_cell_dofs[cell] = self.indicator_0toy.function_space.dofmap.cell_dofs(cell)[0]
-            self.alpha_Vg_cell_ymins[cell] = np.min(y_coords)
-            self.alpha_Vg_cell_ymaxs[cell] = np.max(y_coords)
-
-    def eval_alpha_Vg(self):
-        cell_vector = assemble_vector(self.alpha_Vg_cell_form)
-        cell_vector.ghostUpdate(
-            addv=PETSc.InsertMode.ADD_VALUES,
-            mode=PETSc.ScatterMode.REVERSE,
-        )
-
-        cell_integrals = np.asarray(
-            cell_vector.array[self.alpha_Vg_cell_dofs],
-            dtype=float,
-        )
-        cell_order = np.argsort(self.alpha_Vg_cell_ymins, kind="mergesort")
-        cell_ymins = self.alpha_Vg_cell_ymins[cell_order]
-        cell_ymaxs = self.alpha_Vg_cell_ymaxs[cell_order]
-        cell_integrals = cell_integrals[cell_order]
-        total_integral = float(np.sum(cell_integrals))
-        indicator = np.zeros_like(cell_integrals)
-
-        coords = self.V_Ug.tabulate_dof_coordinates()[:, 1]
-        integral = 0.0
-        for j, y_j in enumerate(coords):
-            if j == 0:
-                continue
-
-            bottom_end = np.searchsorted(cell_ymaxs, y_j, side="right")
-            top_start = np.searchsorted(cell_ymins, y_j, side="left")
-            indicator[:bottom_end] = 1.0
-            indicator[top_start:] = 0.0
-            bottom_value = float(np.dot(indicator, cell_integrals))
-            top_value = total_integral - bottom_value
-            dy = y_j - coords[j - 1]
-            integral += min(bottom_value, top_value) * dy
-
-        return float(integral)
-
-    def eval_alpha_Vs(self, s_k):
-        lm_l__bar, Dbar = self.get_lmlbar_and_D(s_k)
-
-        # form alpha_k^9
-        alpha_9k = self.v*self.K_yy*Dbar
-        
-        one_minus_x = Function(functionspace(self.mesh, ("CG", self.k + 3)))
-        one_minus_x.interpolate(lambda x: 1. - x[1])
-
-        alpha_Vs_inv = assemble_scalar(
-            form(
-                one_minus_x/alpha_9k * self.dx
-            )
-        )
-        return 1./alpha_Vs_inv
-
-    def eval_coeffs(self, s_k, P_k, Vg_k, alpha_Vgk, alpha_Vsk, C_p=1./np.pi):
-        lm_l__bar, _ = self.get_lmlbar_and_D(s_k)
-
-        lambda_g_prime = self._get_lmgbar_prime_numeric(s_k.x.array)
-        P_klmgprime = P_k.x.array*lambda_g_prime
-
-        # alpha4k = self.K_yy*P_k*Vg_k*lambda_g_prime
-        # alpha6k = -self.P_gw/(P_k - self.P_gw)/(P_k - self.P_gw)
-        P_gw = self.P_gw.value
-        P_atm = self.P_atm.value
-        alpha6k_Linfty = P_gw*self.P_feed.value/(P_atm - P_gw)/(P_atm - P_gw)
-        Vg_dg = Function(self.V_P)
-        Vg_dg.interpolate(Vg_k)
-        alpha4k_Linfty = self.K_yy.value * np.max(
-            np.abs(
-                Vg_dg.x.array*P_klmgprime
-            )
-        )
-
-        coeffs = [
-            0.5*(alpha_Vgk - alpha4k_Linfty/2./C_p - alpha6k_Linfty/2.),
-            0.5*(alpha_Vsk - alpha4k_Linfty/2./C_p - alpha6k_Linfty/2.),
-        ]
-        return coeffs
-
-    def assess_wp_t2k(self, s, P, Vs, Vg, s_k=None, P_k=None, Vg_k=None):
-        # Check if the problem is well-posed (e.g., unique solution exists)
-        # This could involve checking the coercivity of the bilinear form, etc.
-        # Note: if *_k are not provided, we set current values to them *
-        if s_k is None:
-            s_k = s
-        if P_k is None:
-            P_k = P
-        if Vg_k is None:
-            Vg_k = Vg
-        lm_l__bar, _ = self.get_lmlbar_and_D(s_k)
-
-        lambda_g = self.get_lmgbar(s_k)
-        lambda_g_prime = ufl.diff(lambda_g, s_k)
-
-        alpha7k = self.v*self.K_yy*lm_l__bar
-        alpha4k = self.K_yy*P_k*Vg_k*lambda_g_prime
-        alpha3k = self.K_yy*lambda_g*Vg_k
-
-        result = assemble_scalar(form(
-            (alpha3k*P*Vg + alpha4k*s*Vg + alpha7k*Vs*Vg)*self.dx
-        ))
-        return result
-
-    def assess_wp_t1k(self, s, P, Vs, Vg_k, s_k=None, P_k=None, Vs_k=None):
-        # Check if the problem is well-posed (e.g., unique solution exists)
-        # This could involve checking the coercivity of the bilinear form, etc.
-        # Note: if *_k are not provided, we set current values to them *
-
-        if s_k is None:
-            s_k = s
-        if P_k is None:
-            P_k = P
-        if Vs_k is None:
-            Vs_k = Vs
-
-        lm_l__bar, Dbar = self.get_lmlbar_and_D(s_k)
-        alpha_8k = self.v*self.K_yy*(
-            ufl.diff(lm_l__bar, s_k)*Vg_k + ufl.diff(Dbar, s_k)*Vs_k
-        )
-        alpha_6k = -self.P_gw*self.P_feed/(P_k - self.P_gw)/(P_k - self.P_gw)
-
-        result = assemble_scalar(form(
-            alpha_6k*P*s*self.dx_active
-            + alpha_8k*Vs*s*self.dx
-        ))
-
-        return result
-
     def compute_dimensionless_outlet_velocities(self, Ug, Ul):
         self.NN_out = assemble_scalar(form(Ug*self.dGt))
         self.NW_out = assemble_scalar(form(Ul*self.dGt))
-        # Ug is the total humid-gas molar flux, so the measured outlet gas
-        # flow is its outlet trace directly.  The collected liquid excludes
-        # the water vapor carried out by the gas at the outlet composition
+        # Ug is the dry-nitrogen molar flux, so the measured total humid-gas
+        # outlet flow carries the outlet composition prefactor
+        # P_atm/(P_atm - P_gw).  The collected liquid excludes the water
+        # vapor carried out by the gas at the outlet composition
         # c_gw = P_gw/P_atm.
-        self.Ug_out = assemble_scalar(form(Ug*self.dGt))
+        self.Ug_out = assemble_scalar(form(
+            (self.P_atm/(self.P_atm - self.P_gw))*Ug*self.dGt
+        ))
         if self.cgw_gradient_model == "neglected":
             self.Ul_out = assemble_scalar(form(Ul*self.dGt))
         else:
             self.Ul_out = assemble_scalar(form(
-                (Ul - self.P_gw/self.P_atm*Ug)*self.dGt
+                (Ul - self.P_gw/(self.P_atm - self.P_gw)*Ug)*self.dGt
             ))
 
     def compute_s_out(self, Theta):
@@ -2750,7 +2613,7 @@ class FlowCell:
     def get_mass_balance_error_mixed(self, Ul, Ug, Pg, *unused_legacy_args):
         del unused_legacy_args
         gas_exiting = assemble_scalar(form(Ug*self.dGt))
-        f_active = Pg*(self.P_feed/(Pg - self.P_gw) - self.one)
+        f_active = self.P_feed + self.P_gw - Pg
         gas_entering = assemble_scalar(form(
             f_active*self.dx_active
         ))

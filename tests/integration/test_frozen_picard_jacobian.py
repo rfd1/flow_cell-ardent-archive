@@ -69,6 +69,7 @@ def test_frozen_picard_residual_and_banach_certificate():
         "gas_weight_min",
         "water_weight_min",
         "humid_balance_defect",
+        "humid_balance_defect_relative",
         "dry_nitrogen_balance_defect",
         "dry_nitrogen_balance_defect_relative",
     ):
@@ -76,12 +77,22 @@ def test_frozen_picard_residual_and_banach_certificate():
     assert 0.0 < diagnostics["saturation_min"] < 1.0
     assert diagnostics["gas_weight_min"] > 0.0
     assert diagnostics["water_weight_min"] > 0.0
-    assert diagnostics["humid_balance_defect"] == pytest.approx(0.0, abs=1.0e-10)
-    assert 1.0e-4 < abs(diagnostics["dry_nitrogen_balance_defect_relative"]) < 0.1
+    # The dry-nitrogen budget is the identity the assembled system satisfies
+    # by construction (constants lie in the P test space); the derived
+    # humid-gas budget differs by the composition reweighting, O(c_gw).
+    assert diagnostics["dry_nitrogen_balance_defect"] == pytest.approx(
+        0.0, abs=1.0e-10
+    )
+    assert 1.0e-4 < abs(diagnostics["humid_balance_defect_relative"]) < 0.1
 
     observables = flow_cell.outlet_observables(solution=solution)
-    assert observables.ug_out == pytest.approx(observables.nn_out, rel=1.0e-12)
+    p_gw = flow_cell.P_gw.value
+    p_atm = flow_cell.P_atm.value
+    # Ug_out is the total humid-gas outlet flow: the dry nitrogen flux
+    # NN_out carries the outlet composition prefactor P_atm/(P_atm - P_gw).
+    expected_ug_out = observables.nn_out*p_atm/(p_atm - p_gw)
+    assert observables.ug_out == pytest.approx(expected_ug_out, rel=1.0e-12)
     expected_ul_out = observables.nw_out - (
-        flow_cell.P_gw.value/flow_cell.P_atm.value
+        p_gw/(p_atm - p_gw)
     )*observables.nn_out
     assert observables.ul_out == pytest.approx(expected_ul_out, rel=1.0e-12)

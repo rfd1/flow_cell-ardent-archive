@@ -213,12 +213,12 @@ def test_build_manuscript_plots_writes_figures_and_diagnostics(monkeypatch, tmp_
     assert float(ul_norm_row["full_window_fit_refinement_max"]) == 9.0
 
     call_by_field = {str(call["field"]): call for call in plot_calls}
-    assert call_by_field["Ug"]["label"] == "$N^\\mathrm{G}$"
+    assert call_by_field["Ug"]["label"] == "$N^\\mathrm{N}$"
     assert call_by_field["Ul"]["label"] == "$N^\\mathrm{W}$"
-    assert call_by_field["dUg"]["label"] == "$\\left(N^\\mathrm{G}\\right)^\\prime$"
+    assert call_by_field["dUg"]["label"] == "$\\left(N^\\mathrm{N}\\right)^\\prime$"
     assert "dUl" not in call_by_field
     assert call_by_field["Ul_norm"]["label"] == "$\\left\\|\\left(N^\\mathrm{W}\\right)^\\prime\\right\\|_{L^2}$"
-    assert call_by_field["E_Ugbot"]["label"] == "$N^\\mathrm{G}(0)$"
+    assert call_by_field["E_Ugbot"]["label"] == "$N^\\mathrm{N}(0)$"
     assert call_by_field["P"]["show_r_squared"] is True
     assert call_by_field["Ug"]["show_r_squared"] is True
     assert call_by_field["dUg"]["show_r_squared"] is True

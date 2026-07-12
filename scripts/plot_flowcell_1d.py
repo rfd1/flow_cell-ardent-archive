@@ -593,7 +593,7 @@ def plot_bottom_velocity(
         refinement=refinement,
         values=values,
         field="E_Ugbot",
-        label="$N^\\mathrm{G}(0)$",
+        label="$N^\\mathrm{N}(0)$",
         color="C3",
         marker="o",
         annotation_xy=(0.18, 0.18),
@@ -604,7 +604,7 @@ def plot_bottom_velocity(
     ax.legend()
     ax.set_yscale("log", base=2)
     ax.set_xlabel("Number of standard refinements, $r$")
-    ax.set_ylabel("$|N_h^\\mathrm{G}(0)|$")
+    ax.set_ylabel("$|N_h^\\mathrm{N}(0)|$")
     ax.grid()
     fig.subplots_adjust(left=0.18, bottom=0.12, top=0.96, right=0.96)
     output = FIGURE_DIR / output_name
@@ -753,7 +753,7 @@ def build_manuscript_plots(
             ax=axs[1, 0],
             df=df,
             columns=("Ug", "Ul"),
-            labels=("$N^\\mathrm{G}$", "$N^\\mathrm{W}$"),
+            labels=("$N^\\mathrm{N}$", "$N^\\mathrm{W}$"),
             colors=("C0", "C1"),
             annotations=((0.12, 0.18), (0.12, 0.42)),
             error_mode=error_mode,
@@ -763,7 +763,7 @@ def build_manuscript_plots(
             ax=axs[1, 1],
             df=df,
             columns=("dUg",),
-            labels=("$\\left(N^\\mathrm{G}\\right)^\\prime$",),
+            labels=("$\\left(N^\\mathrm{N}\\right)^\\prime$",),
             colors=("C0",),
             annotations=((0.12, 0.18),),
             error_mode=error_mode,

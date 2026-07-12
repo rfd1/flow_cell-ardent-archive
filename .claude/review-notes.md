@@ -32,14 +32,38 @@ Organize by **document class** (headings match each class's `notes_ref` in
   `latex/references.bib`, `SUBMISSION_CHECKLIST.md`. Treat old `papers/flow-cell-1d/…`
   paths as stale unless the user confirms a separate checkout is in scope.
 - **Standing structural decisions:** (2026-07-12 run) Constitutive-closure
-  hypotheses are ASSUMED once in the dimensional section (Assumption 1,
-  `ass:closures`, Section 2) and DERIVED in the scaled section — never
-  re-assumed (user direction on Rob's comment 6). The outlet trace row keeps
-  the division-free `V_P(1)` form (eq:36e) with its nondegeneracy note. The
+  hypotheses are ASSUMED once in the dimensional section (`ass:closures`,
+  Section 2) and DERIVED in the scaled section — never
+  re-assumed (user direction on Rob's comment 6). The two-phase operating
+  regime is its own numbered assumption (`ass:regime`, placed before
+  `ass:closures`; user direction 2026-07-12), so the displayed numbers are
+  regime = 1, closures = 2, reference state = 3; always cite assumptions by
+  label, never by displayed number (the humidity bound stays the displayed
+  equation `eq:gas-mixture`). The outlet trace row is the ρ-coupled flux form
+  `Θ̂ρ(Θ)N^N(1) − Θ̂N^W(1) = 0` (eq:36e; user decision 2026-07-12 REVERSING the
+  earlier V_P(1) choice): V_P ∈ X_d has no continuous trace, so the outlet
+  relation is imposed through the flux traces in S_h^d ⊂ H¹; the Θ-coupling
+  lives in the `b_c` family (full problem c = ρ(Θ), frozen problem c = ρ̄),
+  not in `a`, and Assumption `ass:reference` carries a trace-saturation gap
+  (ρ̄ finite ⟺ s̄_Θ < 1; measured s_Θ ≈ 0.978, ρ̄ ≈ 4.4e2). Solver-level
+  aids behind reported numbers must be DISCLOSED in the manuscript (Rob,
+  2026-07-12): the calibration/sensitivity solves' single aid, the
+  coarse-mesh warm-start retry (mesh continuation), is stated in
+  `sec:solver`, with the note that the mesh-refinement study needs no such
+  retry. The Jacobian-only outlet η-shift was REMOVED from the fit path
+  (Rob, later 2026-07-12): it never rescued a stalled solve (the retry
+  did), the mesh study always ran shift-free, and all fit/sensitivity
+  conditions converge without it; the FlowCell adaptive machinery stays
+  dormant for exploratory scripts. The
   displayed terminology is "regularization" (not "continuation"); the SI label
   `sec:si-continuation` stays frozen. Funding + Competing Interests are
   mandatory for Springer/TIPM and must never be deleted from
   "Statements and Declarations".
+- **House style (Rob, 2026-07-12):** a `$$…$$`/display equation may open
+  mid-sentence; the sentence's punctuation is set at the end of the
+  mathematics, inside the display (e.g. `…\lambda_G(\Psi(\Pi-P)).$$`). The
+  vendored linter's `inline-display` rule only covers `.md` files, so this
+  is swept by judgment in `.tex`.
 - **Recurring P7 corrections:** keep calibration distinct from validation,
   self-convergence distinct from a proof, and singular-value diagnostics distinct from
   nonlinear guarantees (AGENTS.md §8). Every number/figure/table value must trace to

@@ -201,46 +201,48 @@
     Fig.~\ref{fig:d1} shows a stable first-order regime for $d=1$ under the
     selected $C^2$ dry-end-capped VGM gas mobility.
     On the reported fit levels, the rates are $0.999$ for $P$, $0.999$ for
-    $\Pi$, $0.517$ for $V_P$, $0.998$ for $V_\Pi$, $1.001$ for
-    $N^\mathrm{N}$, $0.999$ for $N^\mathrm{W}$, $1.000$ for
-    $\left(N^\mathrm{N}\right)^\prime$, and $1.001$ for $N^\mathrm{N}(0)$.
-    The endpoint rates are $1.001$ for $N^\mathrm{N}(1)$ and $0.999$ for
+    $\Pi$, $0.504$ for $V_P$, $0.999$ for $V_\Pi$, $1.074$ for
+    $N^\mathrm{N}$, $1.071$ for $N^\mathrm{W}$, $1.000$ for
+    $\left(N^\mathrm{N}\right)^\prime$, and $0.996$ for $N^\mathrm{N}(0)$.
+    The endpoint rates are $1.074$ for $N^\mathrm{N}(1)$ and $1.071$ for
     $N^\mathrm{W}(1)$.
 
-    For $d=2$, the reported fit-level rates are low-order but consistently
-    positive on the plotted adjacent-level fields. In particular, the rates are
-    $1.402$ for $P$, $1.395$ for $\Pi$, $1.623$ for $V_P$, $1.599$ for
-    $V_\Pi$, $2.019$ for $N^\mathrm{N}$, $1.391$ for $N^\mathrm{W}$,
-    $1.390$ for $\left(N^\mathrm{N}\right)^\prime$, and $1.994$ for
+    For $d=2$, the reported pressures and fluxes are nearly second order,
+    while the expanded gradients converge more slowly. In particular, the
+    rates are
+    $1.937$ for $P$, $2.000$ for $\Pi$, $1.642$ for $V_P$, $1.634$ for
+    $V_\Pi$, $1.992$ for $N^\mathrm{N}$, $1.992$ for $N^\mathrm{W}$,
+    $1.994$ for $\left(N^\mathrm{N}\right)^\prime$, and $1.993$ for
     $N^\mathrm{N}(0)$.
-    The endpoint rates are $2.021$ for $N^\mathrm{N}(1)$ and $1.391$ for
+    The endpoint rates are $1.992$ for $N^\mathrm{N}(1)$ and $1.992$ for
     $N^\mathrm{W}(1)$.
 
     For $d=3$ and $d=4$, all reported fit-level rates are also shown, but the
     fit diagnostics show that several estimates have low $R^2$, wide
     confidence intervals, endpoint effects, or unstable adjacent-step rates.
     The selected $d=3$ refinement sequence uses $N_0=2$; it gives rates
-    $1.133$ for $P$, $1.117$ for $\Pi$, $1.837$ for $V_P$, $1.800$ for
-    $V_\Pi$, $2.171$ for $N^\mathrm{N}$, $1.549$ for $N^\mathrm{W}$,
-    $1.555$ for $\left(N^\mathrm{N}\right)^\prime$, and $2.991$ for
+    $1.879$ for $P$, $2.009$ for $\Pi$, $0.731$ for $V_P$, $1.782$ for
+    $V_\Pi$, $3.001$ for $N^\mathrm{N}$, $3.209$ for $N^\mathrm{W}$,
+    $2.894$ for $\left(N^\mathrm{N}\right)^\prime$, and $2.995$ for
     $N^\mathrm{N}(0)$.
-    The $N^\mathrm{N}$ rate for $d=3$ is flagged because its fit has
-    $R^2=0.894$, a wide confidence interval, and unstable local rates; the
-    finest $N^\mathrm{N}$ differences are residual-scale, so no additional
-    refinement was pursued.
-    The endpoint rates are $2.069$ for $N^\mathrm{N}(1)$ and $1.549$ for
-    $N^\mathrm{W}(1)$; the $N^\mathrm{N}(1)$ fit is also low-confidence.
-    The selected $d=4$ refinement sequence gives advisory rates $1.314$,
-    $1.315$, $1.583$, $1.515$, $1.291$, $1.314$, $1.355$, and $4.381$ for
+    The $P$ and $V_\Pi$ fits for $d=3$ are flagged for unstable local
+    rates, and the $V_P$ fit has low $R^2$ on a trimmed window; the flux
+    fits are clean.
+    The endpoint rates are $3.001$ for $N^\mathrm{N}(1)$ and $3.209$ for
+    $N^\mathrm{W}(1)$.
+    The selected $d=4$ refinement sequence gives advisory rates $1.439$,
+    $1.550$, $1.400$, $1.346$, $3.952$, $0.008$, $3.421$, and $4.018$ for
     $P$, $\Pi$, $V_P$, $V_\Pi$, $N^\mathrm{N}$, $N^\mathrm{W}$,
     $\left(N^\mathrm{N}\right)^\prime$, and $N^\mathrm{N}(0)$, respectively.
-    The advisory endpoint rates are $1.291$ for $N^\mathrm{N}(1)$ and $1.314$
-    for $N^\mathrm{W}(1)$.
+    The advisory endpoint rates are $3.936$ for $N^\mathrm{N}(1)$ and $0.008$
+    for $N^\mathrm{W}(1)$; the $d=4$ water-flux differences sit at the
+    residual and floating-point floor ($R^2\approx0$), so those two entries
+    carry no rate information.
     These $d=4$ rates are supplement-only advisory diagnostics because
     endpoint, inverse-recovery, and floating-point floor effects contaminate
     several estimates.
 
-    Overall, the outlet-relevant variables show stable low-order
+    Overall, the outlet-relevant variables show stable
     self-convergence in the calibration regime. Derivative diagnostics not used
     directly in the parameter fit are less robust and are reported separately.
     The excluded liquid-gradient adjacent-level differences therefore do not
@@ -289,31 +291,31 @@
         $\|E_h^\star\|_2$ &
         $\varrho(A_{0,h}^{-1}E_h)^\star$ \\
         \hline
-        1 & 8 & 3 & 20 & $1.25\times 10^{-7}$ & $6.22\times 10^{-8}$ & $1.92\times 10^{-7}$ & $5.80\times 10^{3}$ & 113.1 \\
-        1 & 8 & 4 & 2 & $4.11\times 10^{-8}$ & $3.51\times 10^{-8}$ & $4.74\times 10^{-8}$ & $5.83\times 10^{3}$ & -- \\
-        1 & 8 & 5 & 3 & $1.29\times 10^{-8}$ & $1.12\times 10^{-8}$ & $1.18\times 10^{-8}$ & $5.84\times 10^{3}$ & -- \\
-        1 & 8 & 6 & 2 & $3.84\times 10^{-9}$ & $3.39\times 10^{-9}$ & $2.97\times 10^{-9}$ & $5.85\times 10^{3}$ & -- \\
-        1 & 8 & 7 & 2 & $1.04\times 10^{-9}$ & $9.67\times 10^{-10}$ & $7.40\times 10^{-10}$ & $5.85\times 10^{3}$ & -- \\
-        1 & 8 & 8 & 2 & $2.67\times 10^{-10}$ & $2.61\times 10^{-10}$ & $1.85\times 10^{-10}$ & $5.86\times 10^{3}$ & -- \\
-        1 & 8 & 9 & 2 & $6.75\times 10^{-11}$ & $6.75\times 10^{-11}$ & $4.63\times 10^{-11}$ & $5.86\times 10^{3}$ & -- \\
-        2 & 8 & 1 & 16 & $7.73\times 10^{-8}$ & $6.70\times 10^{-8}$ & $2.29\times 10^{-7}$ & $5.85\times 10^{3}$ & 120.4 \\
-        2 & 8 & 2 & 2 & $2.46\times 10^{-8}$ & $2.45\times 10^{-8}$ & $5.31\times 10^{-8}$ & $5.84\times 10^{3}$ & 122.6 \\
-        2 & 8 & 3 & 2 & $7.89\times 10^{-9}$ & $7.89\times 10^{-9}$ & $1.27\times 10^{-8}$ & $5.85\times 10^{3}$ & 124.3 \\
-        2 & 8 & 4 & 2 & $2.49\times 10^{-9}$ & $2.49\times 10^{-9}$ & $3.11\times 10^{-9}$ & $5.85\times 10^{3}$ & -- \\
-        2 & 8 & 5 & 2 & $7.51\times 10^{-10}$ & $7.51\times 10^{-10}$ & $7.65\times 10^{-10}$ & $5.86\times 10^{3}$ & -- \\
-        2 & 8 & 6 & 2 & $2.15\times 10^{-10}$ & $2.15\times 10^{-10}$ & $1.89\times 10^{-10}$ & $5.86\times 10^{3}$ & -- \\
-        2 & 8 & 7 & 2 & $5.85\times 10^{-11}$ & $5.85\times 10^{-11}$ & $4.70\times 10^{-11}$ & $5.86\times 10^{3}$ & -- \\
-        3 & 2 & 2 & 13 & $2.17\times 10^{-7}$ & $2.13\times 10^{-7}$ & $6.96\times 10^{-7}$ & $5.84\times 10^{3}$ & 119.9 \\
-        3 & 2 & 3 & 2 & $7.67\times 10^{-8}$ & $7.67\times 10^{-8}$ & $1.77\times 10^{-7}$ & $5.84\times 10^{3}$ & 121.6 \\
-        3 & 2 & 4 & 2 & $2.67\times 10^{-8}$ & $2.67\times 10^{-8}$ & $4.47\times 10^{-8}$ & $5.85\times 10^{3}$ & 123.2 \\
-        3 & 2 & 5 & 2 & $9.07\times 10^{-9}$ & $9.07\times 10^{-9}$ & $1.12\times 10^{-8}$ & $5.85\times 10^{3}$ & -- \\
-        3 & 2 & 6 & 2 & $2.98\times 10^{-9}$ & $2.98\times 10^{-9}$ & $2.79\times 10^{-9}$ & $5.86\times 10^{3}$ & -- \\
-        3 & 2 & 7 & 2 & $9.32\times 10^{-10}$ & $9.32\times 10^{-10}$ & $6.96\times 10^{-10}$ & $5.86\times 10^{3}$ & -- \\
-        4 & 8 & 0 & 15 & $1.03\times 10^{-7}$ & $1.03\times 10^{-7}$ & $1.28\times 10^{-7}$ & $5.84\times 10^{3}$ & 122.1 \\
-        4 & 8 & 1 & 2 & $3.54\times 10^{-8}$ & $3.54\times 10^{-8}$ & $3.21\times 10^{-8}$ & $5.85\times 10^{3}$ & 123.6 \\
-        4 & 8 & 2 & 2 & $1.16\times 10^{-8}$ & $1.16\times 10^{-8}$ & $8.02\times 10^{-9}$ & $5.85\times 10^{3}$ & 125.0 \\
-        4 & 8 & 3 & 2 & $3.64\times 10^{-9}$ & $3.64\times 10^{-9}$ & $2.00\times 10^{-9}$ & $5.86\times 10^{3}$ & -- \\
-        4 & 8 & 4 & 2 & $1.07\times 10^{-9}$ & $1.07\times 10^{-9}$ & $4.98\times 10^{-10}$ & $5.86\times 10^{3}$ & -- \\
+        1 & 8 & 3 & 35 & $1.22\times 10^{-7}$ & $8.62\times 10^{-8}$ & $1.88\times 10^{-7}$ & $3.37\times 10^{4}$ & 115.0 \\
+        1 & 8 & 4 & 4 & $4.08\times 10^{-8}$ & $3.48\times 10^{-8}$ & $4.71\times 10^{-8}$ & $3.38\times 10^{4}$ & -- \\
+        1 & 8 & 5 & 3 & $1.29\times 10^{-8}$ & $1.12\times 10^{-8}$ & $1.18\times 10^{-8}$ & $3.38\times 10^{4}$ & -- \\
+        1 & 8 & 6 & 3 & $3.80\times 10^{-9}$ & $3.39\times 10^{-9}$ & $2.95\times 10^{-9}$ & $3.38\times 10^{4}$ & -- \\
+        1 & 8 & 7 & 3 & $1.03\times 10^{-9}$ & $9.62\times 10^{-10}$ & $7.37\times 10^{-10}$ & $3.38\times 10^{4}$ & -- \\
+        1 & 8 & 8 & 3 & $2.66\times 10^{-10}$ & $2.60\times 10^{-10}$ & $1.84\times 10^{-10}$ & $3.38\times 10^{4}$ & -- \\
+        1 & 8 & 9 & 2 & $6.76\times 10^{-11}$ & $6.76\times 10^{-11}$ & $4.63\times 10^{-11}$ & $3.38\times 10^{4}$ & -- \\
+        2 & 8 & 1 & 28 & $7.73\times 10^{-8}$ & $6.98\times 10^{-8}$ & $2.29\times 10^{-7}$ & $3.38\times 10^{4}$ & 120.1 \\
+        2 & 8 & 2 & 2 & $2.46\times 10^{-8}$ & $2.45\times 10^{-8}$ & $5.31\times 10^{-8}$ & $3.38\times 10^{4}$ & 122.4 \\
+        2 & 8 & 3 & 2 & $7.89\times 10^{-9}$ & $7.89\times 10^{-9}$ & $1.27\times 10^{-8}$ & $3.38\times 10^{4}$ & 124.2 \\
+        2 & 8 & 4 & 1 & $2.49\times 10^{-9}$ & $2.49\times 10^{-9}$ & $3.11\times 10^{-9}$ & $3.38\times 10^{4}$ & -- \\
+        2 & 8 & 5 & 1 & $7.51\times 10^{-10}$ & $7.51\times 10^{-10}$ & $7.65\times 10^{-10}$ & $3.38\times 10^{4}$ & -- \\
+        2 & 8 & 6 & 1 & $2.15\times 10^{-10}$ & $2.15\times 10^{-10}$ & $1.89\times 10^{-10}$ & $3.38\times 10^{4}$ & -- \\
+        2 & 8 & 7 & 1 & $5.85\times 10^{-11}$ & $5.85\times 10^{-11}$ & $4.70\times 10^{-11}$ & $3.38\times 10^{4}$ & -- \\
+        3 & 2 & 2 & 19 & $2.17\times 10^{-7}$ & $2.14\times 10^{-7}$ & $6.98\times 10^{-7}$ & $3.38\times 10^{4}$ & 119.7 \\
+        3 & 2 & 3 & 2 & $7.66\times 10^{-8}$ & $7.66\times 10^{-8}$ & $1.78\times 10^{-7}$ & $3.38\times 10^{4}$ & 121.5 \\
+        3 & 2 & 4 & 1 & $2.67\times 10^{-8}$ & $2.67\times 10^{-8}$ & $4.47\times 10^{-8}$ & $3.38\times 10^{4}$ & 123.1 \\
+        3 & 2 & 5 & 1 & $9.07\times 10^{-9}$ & $9.07\times 10^{-9}$ & $1.12\times 10^{-8}$ & $3.38\times 10^{4}$ & -- \\
+        3 & 2 & 6 & 1 & $2.98\times 10^{-9}$ & $2.98\times 10^{-9}$ & $2.79\times 10^{-9}$ & $3.38\times 10^{4}$ & -- \\
+        3 & 2 & 7 & 1 & $9.32\times 10^{-10}$ & $9.32\times 10^{-10}$ & $6.96\times 10^{-10}$ & $3.38\times 10^{4}$ & -- \\
+        4 & 8 & 0 & 22 & $1.03\times 10^{-7}$ & $1.03\times 10^{-7}$ & $1.28\times 10^{-7}$ & $3.38\times 10^{4}$ & 121.9 \\
+        4 & 8 & 1 & 1 & $3.54\times 10^{-8}$ & $3.54\times 10^{-8}$ & $3.21\times 10^{-8}$ & $3.38\times 10^{4}$ & 123.5 \\
+        4 & 8 & 2 & 1 & $1.16\times 10^{-8}$ & $1.16\times 10^{-8}$ & $8.02\times 10^{-9}$ & $3.38\times 10^{4}$ & 124.9 \\
+        4 & 8 & 3 & 1 & $3.64\times 10^{-9}$ & $3.64\times 10^{-9}$ & $2.00\times 10^{-9}$ & $3.38\times 10^{4}$ & -- \\
+        4 & 8 & 4 & 1 & $1.07\times 10^{-9}$ & $1.07\times 10^{-9}$ & $4.98\times 10^{-10}$ & $3.38\times 10^{4}$ & -- \\
         \hline
     \end{tabular}
     \caption{
@@ -340,7 +342,7 @@
     windows shown in Supplementary Figs.~\ref{fig:d1}--\ref{fig:d4}; we do not characterize
     the asymptotic rate further.
     The Newton-iterate ratio $\min_k \sigma_{\min}^k / \sigma_{\min}^\star$
-    has median $1.000$ and minimum $0.498$ across the 25 configurations.
+    has median $1.000$ and minimum $0.706$ across the 25 configurations.
     The smallest ratio occurs on the coarsest recorded $d=1$ solve, while every recorded
     iterate remains above the floating-point threshold used in the computation.
     Together these observations empirically support finite-dimensional
@@ -353,14 +355,14 @@
     frozen problem and the Newton systems. The frozen floor
     $\sigma_{\min}(A_{0,h}^\star)$ is positive at every configuration,
     decays under refinement at the same empirical rate as
-    $\sigma_{\min}^\star$, and stays within a factor of about $0.5$--$3.2$
+    $\sigma_{\min}^\star$, and stays within a factor of about $0.46$--$3.2$
     of it. The perturbation norm $\|E_h^\star\|_2$ is essentially mesh- and
-    degree-independent, between $5.80\times10^{3}$ and $5.86\times10^{3}$
+    degree-independent, between $3.37\times10^{4}$ and $3.38\times10^{4}$
     across the study, so the additive Weyl bound
     $\sigma_{\min}(A_{1,h})\ge\sigma_{\min}(A_{0,h})-\|E_h\|_2$ never binds
     in this regime. The multiplicative criterion fails as well: where it
     was measured, the spectral radius $\varrho(A_{0,h}^{-1}E_h)^\star$ lies
-    between $113$ and $125$, it grows mildly along each Newton path, and
+    between $115$ and $125$, it grows mildly along each Newton path, and
     the operator norm $\|A_{0,h}^{-1}E_h\|_2$, the quantity the Banach
     criterion requires below unity, is of order $10^{5}$.
     The coefficient-derivative blocks therefore dominate the frozen
@@ -381,12 +383,10 @@
     the linear endpoint decay of the capped gas mobility, decreases
     correspondingly, while the water-coefficient floor and the pressure gap
     are resolution-independent. At the finest $d=4$ levels the distance
-    $1-\max s_h$ reaches the resolution limit of double precision; at
-    $(d,N_0,j)=(4,8,3)$ the recovered maximum saturation equals $1$ to
-    machine precision and the dense-sampled gas floor underflows to zero,
-    so the certificate at that configuration rests on the directly
-    measured $\sigma_{\min}(A_{0,h}^\star)>0$ of
-    Table~\ref{tab:sigma-min} rather than on the sampled floor.
+    $1-\max s_h$ approaches the resolution limit of double precision
+    ($5.42\times10^{-13}$ and $3.35\times10^{-13}$ at the two finest
+    levels), yet the sampled gas floor remains positive at every
+    configuration of the study.
     The dry-nitrogen budget identity of the
     assembled system holds to machine precision at every configuration,
     consistent with the exactness of the discrete gas balance.
@@ -401,31 +401,31 @@
         $\min (P_h - P_\text{G}^\text{w})$ &
         $\min K\Lambda_\text{G}^\mathrm{N}$ & $\min K\Lambda^\mathrm{W}$ \\
         \hline
-        1 & 8 & 3 & $0.9786$ & $5.95\times 10^{-5}$ & $1.0119$ & $0.0023$ & $100.3$ \\
-        1 & 8 & 4 & $0.9782$ & $2.94\times 10^{-5}$ & $0.9888$ & $0.0012$ & $99.9$ \\
-        1 & 8 & 5 & $0.9780$ & $1.46\times 10^{-5}$ & $0.9771$ & $5.73\times 10^{-4}$ & $99.7$ \\
-        1 & 8 & 6 & $0.9779$ & $7.36\times 10^{-6}$ & $0.9713$ & $2.88\times 10^{-4}$ & $99.7$ \\
-        1 & 8 & 7 & $0.9779$ & $3.67\times 10^{-6}$ & $0.9683$ & $1.44\times 10^{-4}$ & $99.6$ \\
-        1 & 8 & 8 & $0.9779$ & $1.84\times 10^{-6}$ & $0.9669$ & $7.20\times 10^{-5}$ & $99.6$ \\
-        1 & 8 & 9 & $0.9778$ & $9.18\times 10^{-7}$ & $0.9661$ & $3.60\times 10^{-5}$ & $99.6$ \\
-        2 & 8 & 1 & $0.9779$ & $4.46\times 10^{-6}$ & $0.9671$ & $1.75\times 10^{-4}$ & $99.6$ \\
-        2 & 8 & 2 & $0.9778$ & $1.12\times 10^{-6}$ & $0.9660$ & $4.41\times 10^{-5}$ & $99.5$ \\
-        2 & 8 & 3 & $0.9778$ & $2.88\times 10^{-7}$ & $0.9656$ & $1.13\times 10^{-5}$ & $99.5$ \\
-        2 & 8 & 4 & $0.9778$ & $7.29\times 10^{-8}$ & $0.9655$ & $2.86\times 10^{-6}$ & $99.5$ \\
-        2 & 8 & 5 & $0.9778$ & $1.84\times 10^{-8}$ & $0.9654$ & $7.19\times 10^{-7}$ & $99.6$ \\
-        2 & 8 & 6 & $0.9778$ & $4.60\times 10^{-9}$ & $0.9654$ & $1.80\times 10^{-7}$ & $99.6$ \\
-        2 & 8 & 7 & $0.9778$ & $1.15\times 10^{-9}$ & $0.9654$ & $4.52\times 10^{-8}$ & $99.6$ \\
-        3 & 2 & 2 & $0.9778$ & $4.96\times 10^{-7}$ & $0.9658$ & $1.94\times 10^{-5}$ & $99.5$ \\
-        3 & 2 & 3 & $0.9778$ & $6.61\times 10^{-8}$ & $0.9655$ & $2.59\times 10^{-6}$ & $99.5$ \\
-        3 & 2 & 4 & $0.9778$ & $8.53\times 10^{-9}$ & $0.9655$ & $3.34\times 10^{-7}$ & $99.5$ \\
-        3 & 2 & 5 & $0.9778$ & $1.08\times 10^{-9}$ & $0.9654$ & $4.25\times 10^{-8}$ & $99.6$ \\
-        3 & 2 & 6 & $0.9778$ & $1.36\times 10^{-10}$ & $0.9654$ & $5.34\times 10^{-9}$ & $99.6$ \\
-        3 & 2 & 7 & $0.9778$ & $1.70\times 10^{-11}$ & $0.9654$ & $6.66\times 10^{-10}$ & $99.6$ \\
-        4 & 8 & 0 & $0.9778$ & $2.31\times 10^{-9}$ & $0.9656$ & $9.03\times 10^{-8}$ & $99.5$ \\
-        4 & 8 & 1 & $0.9778$ & $1.40\times 10^{-10}$ & $0.9655$ & $5.49\times 10^{-9}$ & $99.5$ \\
-        4 & 8 & 2 & $0.9778$ & $1.07\times 10^{-11}$ & $0.9655$ & $4.18\times 10^{-10}$ & $99.5$ \\
-        4 & 8 & 3 & $0.9778$ & $0$ & $0.9654$ & $0$ & $99.6$ \\
-        4 & 8 & 4 & $0.9778$ & $1.70\times 10^{-13}$ & $0.9654$ & $6.67\times 10^{-12}$ & $99.6$ \\
+        1 & 8 & 3 & $0.9785$ & $5.85\times 10^{-5}$ & $1.0116$ & $0.0023$ & $100.1$ \\
+        1 & 8 & 4 & $0.9781$ & $2.92\times 10^{-5}$ & $0.9886$ & $0.0011$ & $99.8$ \\
+        1 & 8 & 5 & $0.9779$ & $1.46\times 10^{-5}$ & $0.9771$ & $5.73\times 10^{-4}$ & $99.7$ \\
+        1 & 8 & 6 & $0.9779$ & $7.31\times 10^{-6}$ & $0.9712$ & $2.87\times 10^{-4}$ & $99.6$ \\
+        1 & 8 & 7 & $0.9778$ & $3.66\times 10^{-6}$ & $0.9683$ & $1.43\times 10^{-4}$ & $99.6$ \\
+        1 & 8 & 8 & $0.9778$ & $1.83\times 10^{-6}$ & $0.9669$ & $7.16\times 10^{-5}$ & $99.6$ \\
+        1 & 8 & 9 & $0.9778$ & $9.19\times 10^{-7}$ & $0.9661$ & $3.60\times 10^{-5}$ & $99.6$ \\
+        2 & 8 & 1 & $0.9778$ & $4.46\times 10^{-6}$ & $0.9670$ & $1.75\times 10^{-4}$ & $99.6$ \\
+        2 & 8 & 2 & $0.9777$ & $1.12\times 10^{-6}$ & $0.9659$ & $4.41\times 10^{-5}$ & $99.5$ \\
+        2 & 8 & 3 & $0.9777$ & $2.88\times 10^{-7}$ & $0.9656$ & $1.13\times 10^{-5}$ & $99.5$ \\
+        2 & 8 & 4 & $0.9778$ & $7.23\times 10^{-8}$ & $0.9655$ & $2.83\times 10^{-6}$ & $99.5$ \\
+        2 & 8 & 5 & $0.9778$ & $1.83\times 10^{-8}$ & $0.9654$ & $7.16\times 10^{-7}$ & $99.5$ \\
+        2 & 8 & 6 & $0.9778$ & $4.59\times 10^{-9}$ & $0.9654$ & $1.80\times 10^{-7}$ & $99.5$ \\
+        2 & 8 & 7 & $0.9778$ & $1.15\times 10^{-9}$ & $0.9654$ & $4.51\times 10^{-8}$ & $99.6$ \\
+        3 & 2 & 2 & $0.9777$ & $4.96\times 10^{-7}$ & $0.9657$ & $1.94\times 10^{-5}$ & $99.5$ \\
+        3 & 2 & 3 & $0.9777$ & $6.60\times 10^{-8}$ & $0.9655$ & $2.59\times 10^{-6}$ & $99.5$ \\
+        3 & 2 & 4 & $0.9777$ & $8.53\times 10^{-9}$ & $0.9654$ & $3.34\times 10^{-7}$ & $99.5$ \\
+        3 & 2 & 5 & $0.9778$ & $1.08\times 10^{-9}$ & $0.9654$ & $4.25\times 10^{-8}$ & $99.5$ \\
+        3 & 2 & 6 & $0.9778$ & $1.37\times 10^{-10}$ & $0.9654$ & $5.36\times 10^{-9}$ & $99.5$ \\
+        3 & 2 & 7 & $0.9778$ & $1.69\times 10^{-11}$ & $0.9654$ & $6.61\times 10^{-10}$ & $99.6$ \\
+        4 & 8 & 0 & $0.9777$ & $2.30\times 10^{-9}$ & $0.9655$ & $9.03\times 10^{-8}$ & $99.4$ \\
+        4 & 8 & 1 & $0.9777$ & $1.42\times 10^{-10}$ & $0.9655$ & $5.58\times 10^{-9}$ & $99.5$ \\
+        4 & 8 & 2 & $0.9778$ & $9.72\times 10^{-12}$ & $0.9654$ & $3.81\times 10^{-10}$ & $99.5$ \\
+        4 & 8 & 3 & $0.9778$ & $5.42\times 10^{-13}$ & $0.9654$ & $2.13\times 10^{-11}$ & $99.5$ \\
+        4 & 8 & 4 & $0.9778$ & $3.35\times 10^{-13}$ & $0.9654$ & $1.31\times 10^{-11}$ & $99.6$ \\
         \hline
     \end{tabular}
     \caption{
@@ -434,9 +434,9 @@
         pressure gap, and frozen coefficient floors sampled on the
         high-degree inverse anchor space. Positive coefficient floors
         verify the hypotheses of the admissible-reference-state assumption
-        of the main text on the computed states; at $(d,N_0,j)=(4,8,3)$
-        the sampled floor underflows to zero because the recovered
-        maximum saturation equals $1$ to double precision.
+        of the main text on the computed states; at the finest $d=4$
+        levels the distance $1-\max s_h$ approaches the resolution limit
+        of double precision while the sampled floors remain positive.
     }
     \label{tab:admissibility-margins}
     \end{table}
@@ -872,8 +872,8 @@
         \multicolumn{2}{c}{rejected by the inverse certificate} \\
         $M_1=2500$ & 0.15 & 0.995 & 2500 & 10000 & $2.3\times10^{-5}$ & $8.6\times10^{-5}$ \\
         $M_1=10000$ & 0.15 & 0.995 & 10000 & 10000 & $4.6\times10^{-5}$ & $1.7\times10^{-4}$ \\
-        $M_2=5000$ & 0.15 & 0.995 & 5000 & 5000 & $1.1\times10^{-4}$ & $6.2\times10^{-5}$ \\
-        $M_2=20000$ & 0.15 & 0.995 & 5000 & 20000 & $2.1\times10^{-4}$ & $1.2\times10^{-4}$ \\
+        $M_2=5000$ & 0.15 & 0.995 & 5000 & 5000 & $1.0\times10^{-4}$ & $6.2\times10^{-5}$ \\
+        $M_2=20000$ & 0.15 & 0.995 & 5000 & 20000 & $2.5\times10^{-4}$ & $1.4\times10^{-4}$ \\
         \hline
     \end{tabular}
     \caption{
@@ -995,28 +995,25 @@
             K\Lambda_\text{G}^\mathrm{N}(\bar P_h,\bar\Pi_h)>0,
             \qquad
             \operatorname*{ess\,inf}_{(0,1)}
-            K\Lambda^\mathrm{W}(\bar P_h,\bar\Pi_h)>0,
+            K\Lambda^\mathrm{W}(\bar P_h,\bar\Pi_h)>0.
         \]
-        and the frozen outlet trace weight
-        $K\Lambda^\mathrm{W}(\bar s_{\Theta,h})$ is finite.
-        Then there exists $\alpha_{0,h}(\bar q_h)>0$ such that
+        Then, for every $c\in\mathbb{R}$, there exists
+        $\alpha_{c,h}(\bar q_h)>0$ such that
         \[
             \inf_{\substack{q_h\in\mathcal K_b\\q_h\ne0}}
-            \sup_{\substack{\widehat q_h\in\mathcal K_0\\\widehat q_h\ne0}}
+            \sup_{\substack{\widehat q_h\in\mathcal K_c\\\widehat q_h\ne0}}
             \frac{a_{0,h}(q_h,\widehat q_h)}
             {\|q_h\|_{Q_h}\|\widehat q_h\|_{Q_h}}
-            \ge \alpha_{0,h}(\bar q_h).
+            \ge \alpha_{c,h}(\bar q_h).
         \]
     \end{lemma}
     \begin{proof}
-        Throughout, $\mathcal K_0$ denotes $\mathcal K_c$ with $c=0$; this
-        is the kernel appearing in the frozen problem of the main text.
         It is enough to show that the left kernel of $a_{0,h}$ on
-        $\mathcal K_b\times\mathcal K_0$ is trivial. Indeed,
+        $\mathcal K_b\times\mathcal K_c$ is trivial. Indeed,
         Lemma~\ref{lem:discrete-b-infsup} implies that the constraint maps
-        associated with $b$ and $b_0$ both have full rank $\dim W_h$, so
+        associated with $b$ and $b_c$ both have full rank $\dim W_h$, so
         \[
-            \dim\mathcal K_b=\dim\mathcal K_0=\dim Q_h-\dim W_h.
+            \dim\mathcal K_b=\dim\mathcal K_c=\dim Q_h-\dim W_h.
         \]
         A bilinear form between finite-dimensional spaces of the same
         dimension with trivial left kernel is nonsingular, and compactness of
@@ -1029,7 +1026,7 @@
         and assume
         \[
             a_{0,h}(q_h,\widehat q_h)=0
-            \qquad\forall\,\widehat q_h\in\mathcal K_0.
+            \qquad\forall\,\widehat q_h\in\mathcal K_c.
         \]
         First set
         \[
@@ -1041,10 +1038,10 @@
             +(P_h,(N_h^\mathrm{N})^\prime)=0
             \qquad\forall\,N_h^\mathrm{N}\in S_h^d,
         \]
-        and the water and trace components of $\widehat q_h^P$ vanish. Hence
-        $\widehat q_h^P\in\mathcal K_0$. Because the trace component of
-        $\widehat q_h^P$ is zero, the frozen outlet trace term of $a_{0,h}$
-        does not contribute, and testing with $\widehat q_h^P$ gives
+        and the water and trace components of $\widehat q_h^P$ vanish, so
+        the $c$-weighted trace term of $b_c$ drops out as well. Hence
+        $\widehat q_h^P\in\mathcal K_c$, and testing with $\widehat q_h^P$
+        gives
         \[
             0=a_{0,h}(q_h,\widehat q_h^P)
             =\int_0^\varphi P_h^2\,dy
@@ -1063,16 +1060,23 @@
         we choose $(N_h^\mathrm{N})^\prime=P_h$ and obtain $P_h=0$ on
         $(0,1)$.
 
-        It remains to eliminate the water variables. Define
+        It remains to eliminate the water variables. Because
+        $S_h^d\subset\mathcal{X}_d$ and the $L^2$ inner product is
+        nondegenerate on $S_h^d$, there exists
+        $G_{\Theta,h}\in S_h^d\subset\mathcal{X}_d$ such that
         \[
-            \widehat q_h^W=(0,\Pi_h,0,V_{\Pi,h},\Theta_h).
+            (G_{\Theta,h},N_h^\mathrm{N})
+            =c\,\Theta_h N_h^\mathrm{N}(1)
+            \qquad\forall\,N_h^\mathrm{N}\in S_h^d.
         \]
-        Its only nonzero pairings in $b(\widehat q_h^W,w_h)$ are the water
-        constraint terms, which vanish because $q_h\in\mathcal K_b$; hence
-        $\widehat q_h^W\in\mathcal K_0$. Since $V_{P,h}=0$, the frozen
-        outlet trace term
-        $K\Lambda^\mathrm{W}(\bar s_{\Theta,h})V_{P,h}(1)\Theta_h$
-        vanishes, and testing with $\widehat q_h^W$ gives
+        Define
+        \[
+            \widehat q_h^W=(0,\Pi_h,G_{\Theta,h},V_{\Pi,h},\Theta_h).
+        \]
+        The chosen lift cancels the asymmetric trace term in $b_c$, while
+        the remaining water constraint is the one satisfied by
+        $q_h\in\mathcal K_b$; hence $\widehat q_h^W\in\mathcal K_c$. Since
+        $V_{P,h}=0$, testing with $\widehat q_h^W$ gives
         \[
             0=a_{0,h}(q_h,\widehat q_h^W)
             =\left(K\Lambda^\mathrm{W}(\bar P_h,\bar\Pi_h)
@@ -1091,11 +1095,9 @@
 
     \paragraph{Continuity of the frozen forms.}
         Under the admissibility assumptions of the main text, the frozen
-        coefficient weights and
-        the frozen outlet trace weight in $a_{0,h}$ are essentially
-        bounded, and the reaction weight is identically $1$. Cauchy--Schwarz for the volume terms and continuity of
-        point evaluation on the finite-dimensional spaces for the trace
-        term give
+        coefficient weights in $a_{0,h}$ are essentially bounded, and the
+        reaction weight is identically $1$. Cauchy--Schwarz for the volume
+        terms gives
         \[
             \left|a_{0,h}(q_h,\widehat q_h)\right|
             \le C_{a,h}(\bar q_h)\|q_h\|_{Q_h}\|\widehat q_h\|_{Q_h}.
@@ -1119,14 +1121,15 @@
         directly: the coefficient floors are exactly the
         essential lower bounds on
         $K\Lambda_\text{G}^\mathrm{N}(\bar P_h,\bar\Pi_h)$ and
-        $K\Lambda^\mathrm{W}(\bar P_h,\bar\Pi_h)$, and the constitutive
-        closure assumption makes the frozen outlet trace weight
-        finite.
+        $K\Lambda^\mathrm{W}(\bar P_h,\bar\Pi_h)$, and the finiteness of
+        the frozen outlet ratio $\bar\rho$ makes the frozen coupling
+        $b_{\bar\rho}$ a member of the $b_c$ family with the constant
+        $c=\bar\rho$.
         Lemma~\ref{lem:discrete-b-infsup} supplies the coupling inf-sup
-        estimates for $b$ and $b_0$, and
-        Lemma~\ref{lem:discrete-kernel-stability} supplies the
-        kernel stability estimate for $a_{0,h}$ on
-        $\mathcal K_b\times\mathcal K_{0}$. The finite-dimensional
+        estimates for $b$ and $b_{\bar\rho}$, and
+        Lemma~\ref{lem:discrete-kernel-stability} with $c=\bar\rho$
+        supplies the kernel stability estimate for $a_{0,h}$ on
+        $\mathcal K_b\times\mathcal K_{\bar\rho}$. The finite-dimensional
         generalized saddle-point theorem for asymmetric mixed systems then
         gives a unique solution for every $(L_h,R_h)$. Since the resulting
         block operator is a bijective linear map between finite-dimensional

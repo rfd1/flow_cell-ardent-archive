@@ -18,6 +18,8 @@ services:
     volumes:
       # This is where VS Code should expect to find your project's source code and the value of "workspaceFolder" in .devcontainer/devcontainer.json
       - ..:/workspace-flowcell:cached
+      # Persist ~/.claude (Claude Code auth + settings) across container rebuilds.
+      - claude-config:/home/vscode/.claude
 
       # Uncomment the next line to use Docker from inside the container. See https://aka.ms/vscode-remote/samples/docker-from-docker-compose for details.
       # - /var/run/docker.sock:/var/run/docker.sock 
@@ -33,3 +35,7 @@ services:
     #   - SYS_PTRACE
     # security_opt:
     #   - seccomp:unconfined
+
+# Named volume backing the persisted ~/.claude (see the app service's volumes above).
+volumes:
+  claude-config:

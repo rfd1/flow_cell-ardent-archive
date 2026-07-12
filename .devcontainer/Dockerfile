@@ -22,6 +22,7 @@ RUN apt-get update && \
       texlive-latex-extra \
       texlive-latex-recommended \
       texlive-pictures \
+      poppler-utils \
       xvfb curl && \
     rm -rf /var/lib/apt/lists/*
 ARG MULTIPHENICSX_REF=4dacb0432dc8b4620e6df858727617e9f1729981

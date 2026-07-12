@@ -21,7 +21,8 @@
 				"vscodevim.vim",
 				"mechatroner.rainbow-csv",
 				"njpwerner.autodocstring",
-				"ms-python.flake8"
+				"ms-python.flake8",
+				"anthropic.claude-code"
 			],
 		    "settings": {
 	            "files.eol": "\n",
@@ -40,6 +41,9 @@
 	// "shutdownAction": "none",
 	// Uncomment the next line to use 'postCreateCommand' to run commands after the container is created.
 	// "postCreateCommand": "uname -a",
+	// Give the vscode user ownership of the persisted ~/.claude volume (a fresh named
+	// volume mounts as root), so Claude Code can write its auth/settings there.
+	"postCreateCommand": "sudo chown -R vscode:vscode /home/vscode/.claude",
 	"postStartCommand": "git config --global --add safe.directory ${containerWorkspaceFolder}",
 	// Comment out to connect as root instead. To add a non-root user, see: https://aka.ms/vscode-remote/containers/non-root.
 	"remoteUser": "vscode"

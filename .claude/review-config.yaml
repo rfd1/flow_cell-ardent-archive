@@ -18,7 +18,7 @@ truth_source_hierarchy: "CLAUDE.md#truth-source-hierarchy"
 
 # Default lint a class inherits when it doesn't set its own. The shipped portable linter,
 # vendored in this repo. Run from the project root so the relative paths resolve.
-default_lint: "python .claude/skills/revise-for-review/scripts/style_lint.py {file} --rules .claude/lint/rules.json --baseline .claude/lint/baseline.txt --no-baseline --review"
+default_lint: "python3 .claude/skills/revise-for-review/scripts/style_lint.py {file} --rules .claude/lint/rules.json --baseline .claude/lint/baseline.txt --no-baseline --review"
 
 # Token substitutions available in build / output_pdf / lint:
 #   {file}    full path of the document under review (e.g. latex/manuscript_tipm.tex)

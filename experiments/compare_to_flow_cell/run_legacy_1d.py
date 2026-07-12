@@ -41,7 +41,6 @@ from flowcell_1d.paths import SIMULATION_ARTIFACTS_DIR, ensure_dir
 OUTPUT_DIR = ensure_dir(SIMULATION_ARTIFACTS_DIR / "flow-cell-1d" / "compare_to_flow_cell")
 DEFAULT_K_YY_SCALE = 0.76262665
 DEFAULT_PI_SCALE = 0.76627054
-DEFAULT_OUTLET_REGULARIZATION = 1.0e-4
 
 
 @contextmanager
@@ -241,25 +240,53 @@ def main() -> None:
         pi = params.pi * pi_scale
         characteristic_flux = characteristic_flux_scale(params, pi)
 
+        def build_solver(refinements):
+            built = FlowCell(
+                k=args.k,
+                varphi=args.varphi,
+                structured=False,
+                num_refinements=refinements,
+                parameter_update="fixed",
+                theta_fixed=1.0,
+                mu_fixed=0.0,
+                # Shift-free fit path: the mesh-continuation retry below is
+                # the only solver-level aid (same Newton path as the mesh
+                # study).
+                nu_fixed=0.0,
+                gas_mobility=gas_mobility,
+                lambda_g_b=lambda_g_b,
+                raw_vgm_b=raw_vgm_b,
+                raw_vgm_cap_s_c=raw_vgm_cap_s_c,
+                **params.make_kwargs(),
+            )
+            built.assemble()
+            return built
+
+        used_mesh_continuation = False
         try:
             with _quiet_solver_output():
-                solver = FlowCell(
-                    k=args.k,
-                    varphi=args.varphi,
-                    structured=False,
-                    num_refinements=args.num_refinements,
-                    parameter_update="fixed",
-                    theta_fixed=1.0,
-                    mu_fixed=0.0,
-                    nu_fixed=DEFAULT_OUTLET_REGULARIZATION,
-                    gas_mobility=gas_mobility,
-                    lambda_g_b=lambda_g_b,
-                    raw_vgm_b=raw_vgm_b,
-                    raw_vgm_cap_s_c=raw_vgm_cap_s_c,
-                    **params.make_kwargs(),
+                solver = build_solver(args.num_refinements)
+                try:
+                    _, _, ug, _, _, ul, theta = solver.solve_iteratively()
+                except AssertionError:
+                    # Cold Newton on the rho-coupled outlet trace row can
+                    # stall on the fine mesh at some conditions; retry from
+                    # the converged solution of the same system two
+                    # refinement levels coarser (mesh-continuation warm
+                    # start). The converged fine-mesh solution is unchanged.
+                    used_mesh_continuation = True
+                    coarse = build_solver(max(args.num_refinements - 2, 0))
+                    coarse_solution = coarse.solve_iteratively()
+                    solver = build_solver(args.num_refinements)
+                    _, _, ug, _, _, ul, theta = solver.solve_iteratively(
+                        initial_guess=coarse_solution
+                    )
+            if used_mesh_continuation:
+                print(
+                    "[legacy-1d] mesh-continuation retry used at "
+                    f"p_w={float(p_w):.6g} psig",
+                    flush=True,
                 )
-                solver.assemble()
-                _, _, ug, _, _, ul, theta = solver.solve_iteratively()
             solver.compute_dimensionless_outlet_velocities(ug, ul)
             solver.compute_s_out(theta)
 
@@ -284,6 +311,12 @@ def main() -> None:
                 "dry_nitrogen_balance_defect_relative", np.nan
             )
         except AssertionError:
+            print(
+                "[legacy-1d] solve FAILED (mesh-continuation retry "
+                f"{'exhausted' if used_mesh_continuation else 'not reached'}) "
+                f"at p_w={float(p_w):.6g} psig; recording NaN row",
+                flush=True,
+            )
             data["Vg out"][index] = np.nan
             data["Vl out"][index] = np.nan
             data["s out"][index] = np.nan

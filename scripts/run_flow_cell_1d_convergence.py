@@ -868,6 +868,12 @@ def build_convergence_rows(
                 "E_NW_out": abs(float(observables.nw_out) - float(comparison_observables.nw_out)),
                 "Ul_norm": float(error_H1_refined(Ul, zero_ref)),
                 "pressure_gap_min": float(diagnostics.get("pressure_gap_min", np.nan)),
+                "trace_gas_mobility_min": float(
+                    diagnostics.get("trace_gas_mobility_min", np.nan)
+                ),
+                "frozen_trace_ratio_max": float(
+                    diagnostics.get("frozen_trace_ratio_max", np.nan)
+                ),
                 "gas_weight_min": float(diagnostics.get("gas_weight_min", np.nan)),
                 "water_weight_min": float(diagnostics.get("water_weight_min", np.nan)),
                 "gas_weight_min_dense": float(diagnostics.get("gas_weight_min_dense", np.nan)),
@@ -1036,6 +1042,8 @@ def write_convergence_csv(
         "E_NW_out",
         "Ul_norm",
         "pressure_gap_min",
+        "trace_gas_mobility_min",
+        "frozen_trace_ratio_max",
         "gas_weight_min",
         "water_weight_min",
         "gas_weight_min_dense",

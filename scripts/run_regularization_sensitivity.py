@@ -44,7 +44,6 @@ DEFAULT_FIT_FILE = (
 )
 DEFAULT_CONDITIONS_FILE = PROJECT_ROOT / "data" / "compare_to_flow_cell" / "sept3_conditions.csv"
 DEFAULT_OUTPUT_DIR = SIMULATION_ARTIFACTS_DIR / "flow-cell-1d"
-DEFAULT_OUTLET_REGULARIZATION = 1.0e-4
 MANUSCRIPT_RAW_VGM_B = -0.18
 
 PARAMETER_NAMES = ("s_c", "s_ell", "M1", "M2")
@@ -176,27 +175,55 @@ def _solve_condition(
         "newton_iterations": 0,
         "converged": False,
     }
+    def build_solver(refinements: int) -> FlowCell:
+        built = FlowCell(
+            k=args.k,
+            varphi=args.varphi,
+            structured=False,
+            num_refinements=refinements,
+            parameter_update="fixed",
+            theta_fixed=1.0,
+            mu_fixed=0.0,
+            # Shift-free fit path: the mesh-continuation retry below is the
+            # only solver-level aid (same Newton path as the mesh study).
+            nu_fixed=0.0,
+            gas_mobility="capped-raw-vgm",
+            raw_vgm_b=MANUSCRIPT_RAW_VGM_B,
+            raw_vgm_cap_s_c=s_c,
+            vgm_sc=s_ell,
+            vgm_m1=m1,
+            vgm_m2=m2,
+            **params.make_kwargs(),
+        )
+        built.assemble()
+        return built
+
+    used_mesh_continuation = False
     try:
         with _quiet_solver_output():
-            solver = FlowCell(
-                k=args.k,
-                varphi=args.varphi,
-                structured=False,
-                num_refinements=args.num_refinements,
-                parameter_update="fixed",
-                theta_fixed=1.0,
-                mu_fixed=0.0,
-                nu_fixed=DEFAULT_OUTLET_REGULARIZATION,
-                gas_mobility="capped-raw-vgm",
-                raw_vgm_b=MANUSCRIPT_RAW_VGM_B,
-                raw_vgm_cap_s_c=s_c,
-                vgm_sc=s_ell,
-                vgm_m1=m1,
-                vgm_m2=m2,
-                **params.make_kwargs(),
+            solver = build_solver(args.num_refinements)
+            try:
+                _, _, ug, _, _, ul, theta = solver.solve_iteratively()
+            except AssertionError:
+                # Cold Newton on the rho-coupled outlet trace row can stall
+                # on the fine mesh at some conditions; retry from the
+                # converged solution of the same system two refinement
+                # levels coarser (mesh-continuation warm start). The
+                # converged fine-mesh solution is unchanged.
+                used_mesh_continuation = True
+                coarse = build_solver(max(args.num_refinements - 2, 0))
+                coarse_solution = coarse.solve_iteratively()
+                solver = build_solver(args.num_refinements)
+                _, _, ug, _, _, ul, theta = solver.solve_iteratively(
+                    initial_guess=coarse_solution
+                )
+        if used_mesh_continuation:
+            print(
+                f"[sensitivity] mesh-continuation retry used at "
+                f"s_c={s_c}, s_ell={s_ell}, M1={m1}, M2={m2}, "
+                f"p_w={float(p_w):.6g} psig",
+                flush=True,
             )
-            solver.assemble()
-            _, _, ug, _, _, ul, theta = solver.solve_iteratively()
         solver.compute_dimensionless_outlet_velocities(ug, ul)
         solver.compute_s_out(theta)
         margins = solver.admissibility_diagnostics()
@@ -211,7 +238,13 @@ def _solve_condition(
         row["newton_iterations"] = int(len(solver.iteration_history))
         row["converged"] = True
     except AssertionError:
-        pass
+        print(
+            f"[sensitivity] solve FAILED (mesh-continuation retry "
+            f"{'exhausted' if used_mesh_continuation else 'not reached'}) at "
+            f"s_c={s_c}, s_ell={s_ell}, M1={m1}, M2={m2}, "
+            f"p_w={float(p_w):.6g} psig; recording non-converged row",
+            flush=True,
+        )
     except (ValueError, RuntimeError) as error:
         # A construction failure (e.g. the inverse-spline monotonicity
         # certificate rejecting an inadmissible regularization combination)

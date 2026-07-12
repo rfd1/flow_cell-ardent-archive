@@ -1363,6 +1363,13 @@ class FlowCell:
         lambda_w = self.get_lambda_w(saturation)
         lambda_w_theta = self.get_lambda_w(saturation_out)
         lambda_g = self.get_lmgbar(saturation)
+        lambda_g_theta = self.get_lmgbar(saturation_out)
+        # Outlet trace ratio rho(Theta) = Lambda^W(s_Theta) /
+        # ((P_out - P_gw) * lambda_G(s_Theta)); finite iff the outlet trace
+        # saturation stays strictly below one (lambda_G(s_Theta) > 0).
+        trace_ratio = lambda_w_theta/(
+            (self.P_atm - self.P_gw)*lambda_g_theta
+        )
         water_source = self.get_cgw_gradient_neglected_water_source(P)
         F = [
             ufl.dot(ufl.grad(Ug), self.n_y)*hat_p*self.dx
@@ -1386,7 +1393,7 @@ class FlowCell:
             + Theta*hat_ul*self.dGt
             - self.P_w*hat_ul*self.dGb,
 
-            hat_theta*(Ul - self.K_yy*lambda_w_theta*Vp)*self.dGt
+            hat_theta*(Ul - trace_ratio*Ug)*self.dGt
         ]
         return F, (P, Vp, Ug, Pi, Vpi, Ul, Theta)
 
@@ -1398,9 +1405,11 @@ class FlowCell:
         refreshed coefficient Function so that the block Jacobian of F0 is
         exactly the frozen Picard matrix A0 of the manuscript linearization:
 
-        * the constitutive weights (P - P_gw)*lambda_G, Lambda^W, and the
-          outlet-trace weight are frozen whole (no pressure or saturation
-          sensitivity), and
+        * the constitutive weights (P - P_gw)*lambda_G and Lambda^W, and the
+          outlet trace ratio rho = Lambda^W / ((P_out - P_gw)*lambda_G) of
+          the Theta row, are frozen whole (no pressure or saturation
+          sensitivity), so the frozen Theta row is the linear b_c coupling
+          with c = rho_bar, and
         * the dry-nitrogen membrane source (P_feed + P_gw - P) is already
           affine in P, so the reaction block carries unit weight and F0
           coincides with F in that row (no frozen splitting factor).
@@ -1434,7 +1443,9 @@ class FlowCell:
             self._frozen_P - self.P_gw
         )*self.get_lmgbar(self.s0_bulk)
         water_weight_frozen = self.get_lambda_w(self.s0_bulk)
-        trace_weight_frozen = self.get_lambda_w(self.s0_trace)
+        trace_ratio_frozen = self.get_lambda_w(self.s0_trace)/(
+            (self.P_atm - self.P_gw)*self.get_lmgbar(self.s0_trace)
+        )
         if self.cgw_gradient_model == "neglected":
             water_source_frozen = (
                 self.P_gw/(self._frozen_P - self.P_gw)
@@ -1465,7 +1476,7 @@ class FlowCell:
             + Theta*hat_ul*self.dGt
             - self.P_w*hat_ul*self.dGb,
 
-            hat_theta*(Ul - self.K_yy*trace_weight_frozen*Vp)*self.dGt
+            hat_theta*(Ul - trace_ratio_frozen*Ug)*self.dGt
         ]
         return F0
 
@@ -1629,6 +1640,12 @@ class FlowCell:
         lm_l__bar, Dbar = self.get_lmlbar_and_D(s)
         lm_l__bar_T, _ = self.get_lmlbar_and_D(R)
         lambda_g = self.get_lmgbar(s)
+        # Outlet trace ratio: at the outlet Vs(1) = 0, so
+        # Ul(1) = nu*K*lm_l(R)*Vg(1) = rho(R)*Ug(1) with
+        # rho(R) = nu*lm_l(R)/((P_out - P_gw)*lambda_G(R)).
+        trace_ratio_T = self.v*lm_l__bar_T/(
+            (self.P_atm - self.P_gw)*self.get_lmgbar(R)
+        )
         water_source = self.get_cgw_gradient_neglected_water_source(P)
 
         F = [
@@ -1653,7 +1670,7 @@ class FlowCell:
             + R*lmd_l*self.dGt
             - self.one*lmd_l*self.dGb,
 
-            M*(Ul - self.v*self.K_yy*lm_l__bar_T*Vg)*self.dGt,
+            M*(Ul - trace_ratio_T*Ug)*self.dGt,
         ]
         return F, (P, Vg, Ug, s, Vs, Ul, R)
 
@@ -1764,7 +1781,24 @@ class FlowCell:
         # iterations on the legacy solve path.
         gradient_seed = 0.1 * self.P_feed.value
         Vp.interpolate(lambda x: np.full_like(x[1], gradient_seed))
-        Ug.x.array[:] = 0.0
+        if self.formulation == "pressure-saturation":
+            # The rho-coupled outlet trace row determines the trace R only
+            # through rho(R)*Ug(1); with the historical Ug = 0 seed the
+            # R-column of the first Newton Jacobian vanishes at the outlet
+            # and the coarse legacy (P, s) solve stalls. Seed the gas flux
+            # consistently with the pressure/saturation seed instead.
+            Ug.interpolate(
+                lambda x: (
+                    self.P_w.value
+                    - x[1]*(self.P_w.value - self.P_atm.value)
+                    - self.P_gw.value
+                )
+                * self._get_lmgbar_numeric(0.99 - 0.3*x[1])
+                * self.K_yy.value
+                * gradient_seed
+            )
+        else:
+            Ug.x.array[:] = 0.0
         Vpi.interpolate(lambda x: np.full_like(x[1], gradient_seed))
         Ul.interpolate(
             lambda x: self.K_yy.value
@@ -1976,6 +2010,8 @@ class FlowCell:
         """Measured admissibility margins and balance defects at a state.
 
         Returns the saturation range, outlet-trace saturation range, the
+        trace gas-mobility floor min lambda_G(s_Theta) and the frozen outlet
+        trace ratio max rho_bar (finiteness of the Theta-row coupling), the
         pressure gap min(P) - P_gw, and the frozen-coefficient floors
         min K*(P - P_gw)*lambda_G(s) (gas weight of the Picard block) and
         min K*Lambda^W(s) (water weight).  Nodal floors are evaluated at the
@@ -2009,11 +2045,21 @@ class FlowCell:
             P_values - self.P_gw.value
         )*self._get_lmgbar_numeric(saturation)
         water_weight = K*self._get_lambda_w_numeric(saturation)
+        # Measured finiteness of the outlet trace ratio rho: the gas
+        # mobility at the trace saturation must stay positive, and the
+        # frozen ratio rho_bar = Lambda^W(s_Theta)/((P_out - P_gw)*
+        # lambda_G(s_Theta)) must stay finite.
+        trace_gas_mobility = self._get_lmgbar_numeric(trace_saturation)
+        frozen_trace_ratio = self._get_lambda_w_numeric(trace_saturation)/(
+            (self.P_atm.value - self.P_gw.value)*trace_gas_mobility
+        )
         diagnostics = {
             "saturation_min": float(np.min(saturation)),
             "saturation_max": float(np.max(saturation)),
             "trace_saturation_min": float(np.min(trace_saturation)),
             "trace_saturation_max": float(np.max(trace_saturation)),
+            "trace_gas_mobility_min": float(np.min(trace_gas_mobility)),
+            "frozen_trace_ratio_max": float(np.max(frozen_trace_ratio)),
             "pressure_gap_min": float(np.min(P_values) - self.P_gw.value),
             "gas_weight_min": float(np.min(gas_weight)),
             "water_weight_min": float(np.min(water_weight)),

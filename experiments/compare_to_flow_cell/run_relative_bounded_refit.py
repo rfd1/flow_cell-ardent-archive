@@ -50,7 +50,6 @@ from flowcell_1d.vgm_gas_regularization import DEFAULT_ALPHA, DEFAULT_CHI
 
 SIM_DIR = ensure_dir(SIMULATION_ARTIFACTS_DIR / "flow-cell-1d" / "compare_to_flow_cell")
 FIGURE_DIR = ensure_dir(FIGURE_ARTIFACTS_DIR / "flow-cell-1d" / "compare_to_flow_cell")
-DEFAULT_OUTLET_REGULARIZATION = 1.0e-4
 GAS_WEIGHT = 10.0
 BOUND_EDGE_TOLERANCE = 1.0e-8
 VGM_BOUNDARY_SUSPICIOUS_DISTANCE = 0.02
@@ -162,16 +161,19 @@ def _solve_outlet(
     # Molar-rate unit Q_pi = pi * p_out * l_x * l_y (outlet-pressure
     # normalized), matching run_legacy_1d and the manuscript scale.
     characteristic_flux = pi * params.p_ref * params.l_x * params.l_y
-    with _quiet_solver_output():
-        solver = FlowCell(
+
+    def build_solver(refinements: int) -> FlowCell:
+        built = FlowCell(
             k=k,
             varphi=varphi,
             structured=False,
-            num_refinements=num_refinements,
+            num_refinements=refinements,
             parameter_update="fixed",
             theta_fixed=1.0,
             mu_fixed=0.0,
-            nu_fixed=DEFAULT_OUTLET_REGULARIZATION,
+            # Shift-free fit path: the mesh-continuation retry below is the
+            # only solver-level aid (same Newton path as the mesh study).
+            nu_fixed=0.0,
             gas_mobility=gas_mobility,
             liquid_mobility=liquid_mobility,
             liquid_power=liquid_power,
@@ -187,8 +189,34 @@ def _solve_outlet(
             capillary_bc_beta=capillary_bc_beta,
             **params.make_kwargs(),
         )
-        solver.assemble()
-        _, _, ug, _, _, ul, _ = solver.solve_iteratively()
+        built.assemble()
+        return built
+
+    used_mesh_continuation = False
+    with _quiet_solver_output():
+        solver = build_solver(num_refinements)
+        try:
+            _, _, ug, _, _, ul, _ = solver.solve_iteratively()
+        except AssertionError:
+            # Cold Newton on the rho-coupled outlet trace row can stall at
+            # some (k_yy_scale, p_w) trial points on the fine mesh. Retry
+            # from the converged solution of the same system two refinement
+            # levels coarser (mesh-continuation warm start); the converged
+            # fine-mesh solution is unchanged.
+            used_mesh_continuation = True
+            coarse = build_solver(max(num_refinements - 2, 0))
+            coarse_solution = coarse.solve_iteratively()
+            solver = build_solver(num_refinements)
+            _, _, ug, _, _, ul, _ = solver.solve_iteratively(
+                initial_guess=coarse_solution
+            )
+    if used_mesh_continuation:
+        print(
+            "[refit] mesh-continuation retry used at "
+            f"k_yy_scale={k_yy_scale:.6g}, p_w={p_w:.6g} psig, "
+            f"k={k}, r={num_refinements}",
+            flush=True,
+        )
     solver.compute_dimensionless_outlet_velocities(ug, ul)
     return {
         "Ug_out": float(solver.Ug_out),

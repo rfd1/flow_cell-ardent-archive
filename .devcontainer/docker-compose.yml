@@ -14,12 +14,19 @@ services:
       - DISPLAY=host.docker.internal:0.0
       - LIBGL_ALWAYS_INDIRECT=1
       - QT_X11_NO_MITSHM=1
+      # Default target for `make check-skill` / `make update-skill` inside the container
+      # (points at the read-only revision-skills mount below).
+      - REVISION_SKILLS=/opt/revision-skills
 
     volumes:
       # This is where VS Code should expect to find your project's source code and the value of "workspaceFolder" in .devcontainer/devcontainer.json
       - ..:/workspace-flowcell:cached
       # Persist ~/.claude (Claude Code auth + settings) across container rebuilds.
       - claude-config:/home/vscode/.claude
+      # Read-only mount of your host rfd1/revision-skills clone (a sibling of this repo),
+      # so the revise-for-review skill sync can run inside the container. Adjust the source
+      # path if your clone is not a sibling of flow_cell. See PRIVATE-INSTALL.md B1.
+      - ../../revision-skills:/opt/revision-skills:ro
 
       # Uncomment the next line to use Docker from inside the container. See https://aka.ms/vscode-remote/samples/docker-from-docker-compose for details.
       # - /var/run/docker.sock:/var/run/docker.sock 

@@ -19,6 +19,10 @@ __pycache__/
 !.claude/review-contributions.md
 !.claude/lint/
 
+# A revision-skills clone belongs OUTSIDE this repo (mounted into the devcontainer at
+# /opt/revision-skills). Guard against accidentally committing one placed inside flow_cell.
+/revision-skills/
+
 build/
 dist/
 *.egg-info/

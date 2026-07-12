@@ -11,6 +11,13 @@ __pycache__/
 !.claude/skills/
 .claude/skills/*
 !.claude/skills/revise-for-review/
+# revise-for-review per-repo knowledge (seeded by its setup; commit these so the
+# skill's cross-run convergence persists in the repo)
+!.claude/review-config.yaml
+!.claude/review-notes.md
+!.claude/writing-knowledge.md
+!.claude/review-contributions.md
+!.claude/lint/
 
 build/
 dist/

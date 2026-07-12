@@ -36,7 +36,7 @@
     \textsuperscript{2}National Institute of Standards and Technology, \\
     Gaithersburg, MD \\
     Corresponding author email: \texttt{rdejaco@ardenttechnologies.com} \\
-    Corresponding author ORCID: 0000-0000-0000-0000 %% TODO(author): confirm ORCID
+    Corresponding author ORCID: 0000-0001-9925-5748
 }
 \date{}
 
@@ -44,9 +44,10 @@
     \maketitle 
 
     \begin{abstract}
-    Permeate-side liquid flow with gas-separation membranes can improve
-    module performance, but it creates partially miscible gas-liquid flow in a
-    permeate channel filled with a fibrous porous spacer.
+    Flow liquid water along the channel
+    to which gas permeates (the permeate channel) can improve
+    membrane module performance, but it creates partially miscible gas-liquid flow
+    through a fibrous porous spacer.
     Gas enters through the membrane while liquid water flows along the permeate
     channel, causing the gas fraction to increase downstream and coupling local
     flow rates to pressure through gas compressibility.
@@ -64,7 +65,8 @@
     is proven uniquely solvable at every admissible state; the Newton
     matrices used in the computations differ from the frozen matrices
     exactly by coefficient-derivative blocks, and the frozen
-    solvability floors, the perturbation, and the strength of that coupling
+    solvability floors \comment{This is unformal language, I don't think people
+    know what precisely it is}, the perturbation \comment{not clear what the perturbation is}, and the strength of that coupling
     are measured along the computations. In the calibration regime, outlet-relevant variables show
     stable low-order self-convergence.
     Fitting the dimensionless permeability through the spacer and the permeance
@@ -94,7 +96,9 @@
     Gas mixtures can be separated at high throughput and purity with
     nonporous membranes that preferentially transport one component of a
     mixture~\citep{Bernardo2009MembraneGasSeparationReview}. Recent work has
-    shown that permeate-side liquid-water humidification can improve the
+    shown that permeate-side liquid-water humidification
+    along the side of the membrane to which gas permeates,
+    or the permeate side, can improve the
     performance of selected membranes for specific separations~\citep{Lopez2026WaterMembrane,Loprete2021HumidifyingFTM,Majumdar2022HumidificationSelectivePermeation,DeJaco2025}.
     When applied in spiral-wound modules~\citep{DaConceicao2023GasSeparationMembraneModuleModeling},
     this operating mode requires liquid flow through the spacer-filled permeate
@@ -118,13 +122,14 @@
     a-posteriori-quantified modeling step. A
     reflection argument shows that, under uniqueness and regularity
     assumptions, the two-dimensional problem reduces to a one-dimensional
-    channel problem independent of the transverse permeability. We then solve
+    problem independent of the transverse permeability. We then solve
     the reduced system with an expanded mixed finite-element formulation so that
     pressure, a Kirchhoff-transformed water potential, and the phase flow rates
     are all primary discrete variables. The nonlinear outlet condition is
     represented with an auxiliary trace variable, leading to a nonlinear
     generalized saddle-point problem with state-dependent coefficients. We
     prove a finite-dimensional solvability result for the frozen
+    \comment{Too long of a sentence here, this needs to be two sentences}
     linearization under explicit admissibility assumptions, construct the
     constitutive closures so that those assumptions hold on the computed
     states, and connect the result to the practical solver through an exact
@@ -138,6 +143,9 @@
     and the permeance through the membrane. The comparison is a
     calibration against the available operating conditions rather than a
     held-out validation experiment.
+    \comment{This is a bit of an awkard sentence that
+    ends on a low point, please refrase or add another sentence to end
+    on a stronger note.}
 
     \section{Experimental Apparatus and Mathematical Model}
     \label{sec:model}
@@ -151,10 +159,10 @@
         \includegraphics[width=0.5\textwidth]{flow-cell-sketch.png}
         \caption{
             Sketch of the experimental apparatus.
-            The spacer, shown by the recessed central channel, sits between the
+            The spacer is placed inside the recess between the
             bottom plate and the membrane. Gas permeates through the active
-            membrane region, while the coated membrane region is impermeable;
-            water enters upstream and the two phases leave through the outlet.
+            membrane region (chartreuse yellow, $0<y<\phi$), while the coated membrane region is impermeable.
+            Water enters upstream and the two phases leave through the outlet.
         }
         \label{fig:flow-cell}
     \end{figure}
@@ -197,8 +205,9 @@
     We also view the
     spacer-filled channel as an effective homogeneous
     anisotropic porous medium with principal directions
-    aligned with the coordinate axes, so that $\mat{k}$ is
-    taken diagonal.
+    aligned with the coordinate axes.
+    The permeability tensor is then $\mat{k} = \mathrm{diag}\left(k_{xx}, k_{yy}\right)$,
+    where $k_{xx}$ and $k_{yy}$ are positive constants.
 
     The velocities of the gas and liquid
     are expressed in terms of the gas pressure,
@@ -210,25 +219,23 @@
         \label{eq:1}
         \vect{u}_\text{G} = - \frac{\lambda_\text{G}\left(s\right)}{\mu_\text{G}}\mat{k}\nabla_{x,y} p_\text{G},
     \end{equation}
-    and
+    $\left(\nabla_{x,y} p_g \coloneqq \left(\frac{\partial p_g}{\partial x}, \frac{\partial p_g}{\partial y}\right)^\top\right)$ and
     \begin{equation}
         \label{eq:2}
         \vect{u}_\text{L} = - \frac{\lambda_\text{L}\left(s\right)}{\mu_\text{L}}\mat{k}\nabla_{x,y} p_\text{L}\left(p_\text{G}, s\right),
     \end{equation}
     respectively.
-    Here and below, $\nabla_{x,y}$ denotes the gradient with respect to the dimensional coordinates
-    $\left(x, y\right)$.
     In~\eqref{eq:1} and~\eqref{eq:2}, $\lambda_\text{G}\left(s\right)$
     and $\lambda_\text{L}\left(s\right)$ provide the \textit{relative mobility}~\citep{Helmig1997}
     of the gas and liquid, respectively,
     at effective liquid saturation $s$.
     The functions $\lambda_\text{G}$ and $\lambda_\text{L}$
-    are assumed to belong to $C^2\left(0, 1\right)$ and
-    are strictly decreasing and increasing, respectively,
+    are assumed to belong to $C^2\left(0, 1\right)$;
+    are strictly decreasing and increasing, respectively;
     and are normalized so that
     $\lambda_\text{G}\left(0\right) = \lambda_\text{L}\left(1\right) = 1,$
     $\lambda_\text{G}\left(1\right) = \lambda_\text{L}\left(0\right) = 0.$
-    We will assume that $0 < s < 1$,
+    We will also assume that $0 < s < 1$,
     consistent with the fact that all of our measurements involve
     two phases exiting the spacer channel.
     The analytical expressions
@@ -236,6 +243,7 @@
     are presented in Section~\ref{sec:numerical}; the structural
     requirements they must satisfy are collected in
     Assumption~\ref{ass:closures} of Section~\ref{sec:scaling}.
+    \comment{This is a bit of an awkward statement/connection.}
     On the inlet $\Gamma_\mathrm{in}^\mathrm{phys} \coloneqq [0, \ell_x]\times \{0\}$,
     the condition $s=1$ in~\eqref{eqs:BC1} below
     is understood only as a boundary condition.
@@ -421,8 +429,9 @@
     \[
         \mat{K} = \left(\frac{p_\mathrm{out}}{RT\mu_\text{G}}\right)\frac{h}{\ell_\text{y}^2 \pi}\mat{k},
         \qquad
-        \nu = \frac{\mu_\text{G}/\left(p_\mathrm{out}/\left(RT\right)\right)}{\mu_\text{L}/d_\text{L}}.
+        \nu = \frac{\mu_\text{G}/\left(p_\mathrm{out}/\left(RT\right)\right)}{\mu_\text{L}/d_\text{L}},
     \]
+    (where $\pi$ again represents the permeance of Nitrogen through the membrane).
     In a manner similar to prior global-pressure analyses~\citep{Arbogast1992,Amaziane2010,CaoPop2016},
     we utilize the Kirchhoff map
     \[
@@ -458,6 +467,10 @@
     here so that the concrete closures constructed in
     Section~\ref{sec:numerical} can be verified against them directly.
     \begin{assumption}[Constitutive closure admissibility]
+        \comment{in this block we can actually just write the assumptions
+        on relative mobility and capillary pressure outwrite, no need to refer to another section.
+        we also aready stated it before in the "Since $P_G^w > 0$..." paragraph above,
+        . We need to reorganize this so we state the assumptino in one place and the implications elsewhere.}
         \label{ass:closures}
         The relative mobilities and capillary pressure satisfy
         $\lambda_\mathrm{G},\lambda_\mathrm{L},p_\mathrm{c}\in C^2(0,1)$
@@ -522,6 +535,8 @@
     where we use the composed shorthand
     $\Lambda^\mathrm{W}\left(P,\Pi\right)
     \coloneqq \Lambda^\mathrm{W}\left(\Psi\left(\Pi-P\right)\right)$.
+    \comment{$\Lambda^\mathrm{W}$ is 
+    not used in the equation above.}
     Note that the assumption~\eqref{eq:gas-mixture}
     can be restated as $P > P_\text{G}^\text{w}$,
     which makes the source coefficient
@@ -602,6 +617,7 @@
         piecewise-smooth data of this type, the assumed regularity is
         consistent with the elliptic theory
         in~\citep{Groger1989,Dauge1992,HallerDintelmannMeyerRehbergSchiela2009,HallerDintelmannJonssonKneesRehberg2016}.
+        \comment{How is this helpful? What is the addition here?--don't edit text just explain to me in chat.}
         Then, for each non-negative integer $i$,
         \begin{equation}
             \label{eq:26}
@@ -724,7 +740,8 @@
     The solution of~\eqref{eqs:33} and~\eqref{eqs:34}
     is independent of $K_{xx}$.
     The expanded variables in~\eqref{eq:33c} and~\eqref{eq:34c}
-    are introduced to facilitate nonlinear solution as a part
+    are introduced to facilitate 
+    iterative solution of the nonlinear system as a part
     of the mixed expanded finite element method discussed below.
     Using $P\left(1\right)=P_\text{out}$, the corresponding dimensionless
     outlet flow rates, obtained by normalizing
@@ -737,6 +754,7 @@
     is the outlet trace of $N_y^\mathrm{G}$ itself, and the collected liquid
     excludes the water vapor carried out by the gas at the outlet
     composition $c_\text{G}^\text{w} = P_\text{G}^\text{w}/P_\text{out}$:
+    \comment{is this the correct usage of a semicolone here?}
     \begin{equation}
         \label{eq:35}
         \frac{\mathcal{V}_\text{G}}{\pi p_\mathrm{out}\ell_x\ell_y}
@@ -913,6 +931,10 @@
     and the latter is the discrete form assembled in the computations; it
     couples the trace test function to the expanded gradient variable
     rather than to the flux unknown.
+    \comment{Too much english here--we are essentially re-explaining
+    the equation with english. If there is something that is not
+    clear in the equation, make a statement like "Note that...".
+    Otherwise, everythings should be clear from the mathematics.}
 
     Upon summing~\eqref{eqs:36} and utilizing~\eqref{eq:constr},
     we arrive at the nonlinear saddle-point problem:
@@ -1511,9 +1533,7 @@ The connection to the practical solver is exact at the algebraic level.
 
     In addition to field-norm differences, we track the inlet gas flux
     diagnostic
-    \[
-        \lvert N^\mathrm{G}_j\left(0\right)\rvert
-    \]
+    $    \lvert N^\mathrm{G}_j\left(0\right)\rvert$
     as a function of refinement. Because constants belong to the discrete
     test space for $P$, the assembled system satisfies the humid-gas budget
     identity
@@ -1727,7 +1747,7 @@ The connection to the practical solver is exact at the algebraic level.
     Computationally, \eqref{eq:81} is minimized by a bounded reduced scalar
 search: writing $F(K,\mathcal{Q}_\pi)$ for the objective in
 \eqref{eq:81}, the flow-scale parameter is optimized for each fixed $K$,
-and the resulting reduced objective is then minimized over $K$.
+and the resulting reduced objective is then minimized over $K$,
 \[
     \mathcal{Q}_\pi^\star(K)
     =
@@ -1791,7 +1811,7 @@ and the resulting reduced objective is then minimized over $K$.
     machine precision, because the computed saturations never enter the dry
     range. Halving or doubling the imposed endpoint curvatures $M_1$ and
     $M_2$ shifts the outlet flows by at most $0.02\%$, and moving the
-    continuation threshold to $s_\ell=0.99$ shifts them by at most
+    continuation threshold to $s_\ell=0.99$ \comment{isn't it more of a regularization threshold or bound threshold? I dont think we do continuation} shifts them by at most
     $0.73\%$---well below the calibration residuals.
     The variant $s_\ell=0.999$ is rejected at construction by the
     monotonicity certificate of the tabulated Kirchhoff inverse, which
@@ -1863,14 +1883,8 @@ and the resulting reduced objective is then minimized over $K$.
 
     \section*{Statements and Declarations}
 
-    \textbf{Funding:} This work was supported by Ardent Process
-    Technologies. %% TODO(author): confirm funding statement, add grant numbers if applicable.
 
-    \textbf{Competing Interests:} R.F.D., B.B., and L.L. are employees of
-    Ardent Process Technologies, which develops membrane separation
-    technologies. R.E. and A.J.K. declare no competing
-    interests. %% TODO(author): confirm.
-
+    \comment{CHeck if these sections are actually used in transport in porous media}
     \textbf{Author Contributions:} R.F.D.: conceptualization, methodology,
     software, formal analysis, investigation, writing---original draft.
     B.B.: investigation, resources. R.E.: formal analysis,

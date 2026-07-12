@@ -10,10 +10,17 @@ ENV CMAKE_PREFIX_PATH=/dolfinx-env:/usr/local/dolfinx-real/lib/cmake/dolfinx:/us
 ENV PYTHONNOUSERSITE=1
 
 USER root
+# Trust any extra CA certificates staged under .devcontainer/extra-certs/
+# (e.g. the TLS-intercepting egress gateway in Claude Code on the web
+# sandboxes; see tools/devcontainer.sh). The directory contains no *.crt
+# files in a normal checkout, so this is a no-op for local builds.
+COPY .devcontainer/extra-certs/ /usr/local/share/ca-certificates/devcontainer-extra/
+RUN update-ca-certificates
+
 # Install plotting and test dependencies used by the repo.
 # The base dolfinx image already provides the PETSc/SLEPc Python stack used by the solver.
 RUN apt-get update && \
-    /dolfinx-env/bin/pip install pyvista sympy pytest scipy pandas matplotlib && \
+    /dolfinx-env/bin/pip install pyvista sympy pytest scipy pandas matplotlib flake8 && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       latexdiff \
       latexmk \

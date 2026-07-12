@@ -29,6 +29,30 @@ Common Commands
 - `make update-artifacts`: regenerate the manuscript-facing artifact bundle.
 - `make suite-dry-run`: print the legacy broad 1D reproduction workflow without solver work.
 
+Devcontainer Without VS Code
+----------------------------
+
+The `.devcontainer/` image (DOLFINx v0.10.0 + PETSc + multiphenicsx + TeX
+Live) is also usable from a plain terminal: `tools/devcontainer.sh` drives
+the same `docker-compose.yml` service that VS Code attaches to.
+
+- `./tools/devcontainer.sh up`: build the image if needed and start the
+  container.
+- `./tools/devcontainer.sh exec CMD [ARGS...]`: run a command in
+  `/workspace-flowcell` (this repo, bind-mounted), e.g.
+  `./tools/devcontainer.sh exec pytest tests/unit -q`. Commands run as the
+  `vscode` user, or as `root` when the checkout is root-owned (CI-like
+  sandboxes); override with `DEVCONTAINER_EXEC_USER`.
+- `./tools/devcontainer.sh shell`: interactive shell in the container.
+- `./tools/devcontainer.sh status` / `down`: inspect or stop it.
+
+Claude Code on the web sessions bring the container up automatically through
+the `.claude/hooks/session-start.sh` SessionStart hook. Inside that sandbox
+the script also bootstraps Docker itself: it starts `dockerd`, pulls through
+`mirror.gcr.io` (the egress policy blocks Docker Hub's blob CDN), and stages
+the sandbox's TLS-interception CA into `.devcontainer/extra-certs/` so image
+builds can reach apt, PyPI, and GitHub.
+
 Manuscript Artifact Workflow
 ----------------------------
 

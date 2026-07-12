@@ -648,8 +648,7 @@ ADMISSIBILITY_ROW_RE = re.compile(
     r"^\s*(?P<d>\d+)\s*&\s*(?P<N>\d+)\s*&\s*(?P<r>\d+)\s*&\s*"
     r"\$(?P<smin>[^$]+)\$\s*&\s*\$(?P<one_minus_smax>[^$]+)\$\s*&\s*"
     r"\$(?P<pressure_gap>[^$]+)\$\s*&\s*\$(?P<gas_floor>[^$]+)\$\s*&\s*"
-    r"\$(?P<water_floor>[^$]+)\$\s*&\s*"
-    r"\$(?P<defect>[+-]?\d+(?:\.\d+)?)\s*\\%\$\s*\\\\"
+    r"\$(?P<water_floor>[^$]+)\$\s*\\\\"
 )
 
 ADMISSIBILITY_CELLS = (
@@ -658,7 +657,6 @@ ADMISSIBILITY_CELLS = (
     "pressure_gap",
     "gas_floor",
     "water_floor",
-    "defect",
 )
 
 
@@ -758,7 +756,6 @@ def _check_admissibility_table(tex: str, simulation_dir: Path) -> list[CheckResu
         ("pressure_gap", "pressure_gap_min", 1.0),
         ("gas_floor", "gas_weight_min_dense", 1.0),
         ("water_floor", "water_weight_min_dense", 1.0),
-        ("defect", "dry_nitrogen_balance_defect_relative", 1.0e-2),
     )
     mismatches: list[str] = []
     for key in sorted(set(table_rows) & set(source_rows)):

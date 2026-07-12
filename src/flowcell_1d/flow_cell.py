@@ -1406,7 +1406,8 @@ class FlowCell:
           coincides with F in that row (no frozen splitting factor).
 
         The Newton matrix then satisfies A1 = A0 + E where E collects exactly
-        the coefficient-derivative (chain-rule) blocks that Picard freezes.
+        the coefficient-derivative (product- and chain-rule) blocks that
+        Picard freezes.
         """
         assert self.formulation == "kirchhoff"
         assert self._uses_dense_inverse_tangent(), (

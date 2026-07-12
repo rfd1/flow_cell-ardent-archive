@@ -127,11 +127,11 @@ def test_sigma_table_check_fails_when_frozen_columns_disagree(tmp_path) -> None:
     )
 
 
-def test_admissibility_row_parser_reads_plain_scientific_and_percent_cells() -> None:
+def test_admissibility_row_parser_reads_plain_and_scientific_cells() -> None:
     module = _load_module()
     block = r"""
-        1 & 8 & 3 & $0.9790$ & $5.84\times 10^{-5}$ & $1.0118$ & $0.0023$ & $100.7$ & $-2.38\%$ \\
-        4 & 8 & 4 & $0.9783$ & $2.67\times 10^{-13}$ & $0.9654$ & $1.06\times 10^{-11}$ & $100.0$ & $-2.52\%$ \\
+        1 & 8 & 3 & $0.9790$ & $5.84\times 10^{-5}$ & $1.0118$ & $0.0023$ & $100.7$ \\
+        4 & 8 & 4 & $0.9783$ & $2.67\times 10^{-13}$ & $0.9654$ & $1.06\times 10^{-11}$ & $100.0$ \\
     """
 
     rows = module._extract_admissibility_table(block)
@@ -144,7 +144,6 @@ def test_admissibility_row_parser_reads_plain_scientific_and_percent_cells() -> 
     assert first["gas_floor"][0] == pytest.approx(0.0023)
     assert first["water_floor"][0] == pytest.approx(100.7)
     assert first["water_floor"][1] == pytest.approx(0.05)
-    assert first["defect"][0] == pytest.approx(-2.38)
     last = rows[(4, 8, 4)]
     assert last["one_minus_smax"][0] == pytest.approx(2.67e-13)
     assert last["gas_floor"][0] == pytest.approx(1.06e-11)
@@ -190,11 +189,11 @@ def test_admissibility_table_check_compares_convergence_csvs(tmp_path) -> None:
     keys = _write_admissibility_sources(module, simulation_dir)
     rows = "\n".join(
         rf"{d} & {N} & {r} & $0.9790$ & $5.84\times 10^{{-5}}$ & $1.0118$ & "
-        rf"$0.0023$ & $100.7$ & $-2.38\%$ \\"
+        rf"$0.0023$ & $100.7$ \\"
         for d, N, r in keys
     )
     tex = (
-        "\\begin{tabular}{ccccccccc}\n"
+        "\\begin{tabular}{cccccccc}\n"
         + rows
         + "\n\\end{tabular}\n\\label{tab:admissibility-margins}\n"
     )
@@ -214,10 +213,10 @@ def test_admissibility_table_check_flags_value_mismatch(tmp_path) -> None:
         pgap = "$1.5000$" if index == 0 else "$1.0118$"
         rows.append(
             rf"{d} & {N} & {r} & $0.9790$ & $5.84\times 10^{{-5}}$ & {pgap} & "
-            rf"$0.0023$ & $100.7$ & $-2.38\%$ \\"
+            rf"$0.0023$ & $100.7$ \\"
         )
     tex = (
-        "\\begin{tabular}{ccccccccc}\n"
+        "\\begin{tabular}{cccccccc}\n"
         + "\n".join(rows)
         + "\n\\end{tabular}\n\\label{tab:admissibility-margins}\n"
     )

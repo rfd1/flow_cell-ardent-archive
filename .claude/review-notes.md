@@ -16,16 +16,30 @@ Organize by **document class** (headings match each class's `notes_ref` in
 
 - **Audience / target venue:** Transport in Porous Media (Springer). Active submission
   target per `AGENTS.md` §8.
-- **Purpose pattern (default):** _(not yet captured — fill on the first run)_
+- **Purpose pattern (default):** (i) model + apparatus, (ii) 2D→1D reduction,
+  (iii) expanded mixed FEM + frozen-linearization well-posedness with measured
+  certificates, (iv) constructed closures discharging the assumptions,
+  (v) calibration to flow-cell data. _(Captured 2026-07-12, first run.)_
 - **Page / length limit:** none enforced (journal has no hard page cap).
 - **Build / output caveats:** builds via `./scripts/build_paper.sh {file}` →
   `artifacts/papers/{docname}.pdf` (`LATEX_OUT_DIR` defaults to `artifacts/papers`).
   Equivalent Make targets: `make latex` (manuscript), `make latex-si` (SI). The §7 render
-  gate needs `pdftotext` (poppler-utils); the build needs `pdflatex`+`bibtex`. Canonical
+  gate needs `pdftotext` (poppler-utils); the build needs `pdflatex`+`bibtex`.
+  When regenerating artifacts mid-revision (manuscript uncompilable or its numbers still
+  stale), run `FORCE=1 RUN_LATEX=0 RUN_VERIFY=0 ./scripts/run_flow_cell_1d_manuscript_artifacts.sh`
+  — the script's default latex+verify stages would otherwise fail spuriously (2026-07-12). Canonical
   sources: `latex/manuscript_tipm.tex`, `latex/supplementary_information.tex`,
   `latex/references.bib`, `SUBMISSION_CHECKLIST.md`. Treat old `papers/flow-cell-1d/…`
   paths as stale unless the user confirms a separate checkout is in scope.
-- **Standing structural decisions:** _(none captured yet)_
+- **Standing structural decisions:** (2026-07-12 run) Constitutive-closure
+  hypotheses are ASSUMED once in the dimensional section (Assumption 1,
+  `ass:closures`, Section 2) and DERIVED in the scaled section — never
+  re-assumed (user direction on Rob's comment 6). The outlet trace row keeps
+  the division-free `V_P(1)` form (eq:36e) with its nondegeneracy note. The
+  displayed terminology is "regularization" (not "continuation"); the SI label
+  `sec:si-continuation` stays frozen. Funding + Competing Interests are
+  mandatory for Springer/TIPM and must never be deleted from
+  "Statements and Declarations".
 - **Recurring P7 corrections:** keep calibration distinct from validation,
   self-convergence distinct from a proof, and singular-value diagnostics distinct from
   nonlinear guarantees (AGENTS.md §8). Every number/figure/table value must trace to
@@ -53,7 +67,10 @@ so §4 verifies against the record instead of re-deriving the question.
 
 | Symbol / quantity | Truth source (file:line) | Value / note | Resolved |
 |---|---|---|---|
-| _(none captured yet)_ | | | |
+| Gas balance form (dry N₂) | `src/flowcell_1d/flow_cell.py` `_express_in_variational_form_kirchhoff` | source `(P_feed+P_gw−P)`, weight `(P−P_gw)λ_G K`; frozen reaction weight ≡ 1 (no μ̄) | 2026-07-12 |
+| Fit values K*, Q_π* | `artifacts/simulations/flow-cell-1d/compare_to_flow_cell/fit-legacy-1d-capped-vgm-*-relative-w10-final.json` | K*=0.72876, Q_π*=0.71860, objective 0.71570 | 2026-07-12 |
+| Manuscript inline fit phrasings | `scripts/verify_manuscript_artifacts.py` `FIT_VALUE_PATTERNS` | pins "K^\star=", "\mathcal{Q}_\pi^\star=", "gas term in \eqref{eq:81}", "water term is", "objective value is" — do not reword | 2026-07-12 |
+| Admissibility table contract | `scripts/verify_manuscript_artifacts.py` `ADMISSIBILITY_ROW_RE` | 8 columns (defect column removed with the dry switch); fixtures mirror it | 2026-07-12 |
 
 ## Open questions (deferred, multi-run)
 

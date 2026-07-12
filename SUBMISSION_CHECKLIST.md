@@ -15,8 +15,12 @@ Manuscript package: `latex/manuscript_tipm.tex`
 - [x] Confidential markings removed from the submission source.
 - [x] Table of contents removed from the submission source.
 - [x] `twoside` dropped from both document classes.
-- [ ] ORCID iDs: placeholder for the corresponding author needs the real iD;
+- [x] ORCID iDs: corresponding-author iD entered (0000-0001-9925-5748);
       co-author iDs optional but recommended.
+- [x] Funding and Competing Interests statements restored after review
+      (mandatory under Springer/TIPM "Statements and Declarations";
+      submissions without them are returned as incomplete). The same
+      information must also be entered in Editorial Manager at submission.
 - [ ] Figures legible at final journal size and not reliant only on color.
 - [ ] Supplementary files identified (supplementary_information.pdf is the
       single supplementary file; confirm designation at submission).
@@ -29,9 +33,11 @@ Manuscript package: `latex/manuscript_tipm.tex`
   a revision if the journal requires it. The bibliography still uses
   `plainnat`; switch to a Springer author-year `.bst` (e.g. `spbasic`) if
   requested at submission.
-- Funding, competing interests, author contributions, data availability, code
-  availability, and the corresponding-author ORCID are placeholders marked
-  `%% TODO(author)` in the Statements and Declarations section.
+- Funding, competing interests, author contributions, data availability, and
+  code availability carry `%% TODO(author)` confirmation comments in the
+  Statements and Declarations section; the corresponding-author ORCID is
+  entered. The manuscript and code now use the exact dry-N2 gas balance
+  (2026-07-12); the latexdiff base for the review round is `bd1104e`.
 - Figure legibility and supplementary-file designation require human review
   before submission.
 - The historical fit CSVs `fit-results-rational-*`/`fit-results-relative-*`

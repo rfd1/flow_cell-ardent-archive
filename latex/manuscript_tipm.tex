@@ -44,7 +44,7 @@
     \maketitle 
 
     \begin{abstract}
-    Flow liquid water along the channel
+    Flowing liquid water along the channel
     to which gas permeates (the permeate channel) can improve
     membrane module performance, but it creates partially miscible gas-liquid flow
     through a fibrous porous spacer.
@@ -53,9 +53,8 @@
     flow rates to pressure through gas compressibility.
     We develop a quantitative model that connects
     these effects to outlet gas and water measurements. The formulation begins
-    with a two-dimensional porous-medium model, tracks the total humid-gas
-    flow with a quantified simplification of the vapor-composition gradient,
-    and uses reflection symmetry to
+    with a two-dimensional porous-medium model stated in the dry-nitrogen
+    and water fluxes, and uses reflection symmetry to
     reduce it to one dimension when the solution is unique and sufficiently
     regular. The reduced problem is solved with an expanded mixed finite-element
     method that approximates pressure, a Kirchhoff-transformed water potential,
@@ -64,15 +63,14 @@
     a nonlinear generalized saddle-point problem whose frozen linearization
     is proven uniquely solvable at every admissible state; the Newton
     matrices used in the computations differ from the frozen matrices
-    exactly by coefficient-derivative blocks, and the frozen
-    solvability floors \comment{This is unformal language, I don't think people
-    know what precisely it is}, the perturbation \comment{not clear what the perturbation is}, and the strength of that coupling
-    are measured along the computations. In the calibration regime, outlet-relevant variables show
+    exactly by coefficient-derivative blocks, and the smallest singular
+    values of both, together with the size of that difference, are
+    measured along the computations. In the calibration regime, outlet-relevant variables show
     stable low-order self-convergence.
     Fitting the dimensionless permeability through the spacer and the permeance
     through the membrane to three averaged experimental operating conditions
     gives maximum relative residuals
-    of $6.69\%$ for gas and $5.86\%$ for water.
+    of $6.57\%$ for gas and $5.92\%$ for water.
     These results demonstrate
     calibrated reproduction of measured outlet responses
     and provide a basis for parameter identification in
@@ -88,7 +86,7 @@
         \item Symmetry reduces the channel model from two dimensions to one.
         \item Mixed finite elements compute gas pressure, complementary pressure, and phase flow rates.
         \item Experimental outlet data calibrate spacer and membrane transport parameters.
-        \item Frozen-linearization floors and Newton coupling are measured across the study.
+        \item Smallest singular values of the frozen and Newton matrices are measured across the study.
     \end{itemize}
 
 
@@ -117,9 +115,9 @@
     nitrogen is not.
 
     The next steps connect the model to computation and experiment. The gas
-    phase is tracked through the total humid-gas flow rate, with the
-    vapor-composition gradient neglected in the gas balance as an explicit,
-    a-posteriori-quantified modeling step. A
+    phase is tracked through the dry-nitrogen flow rate, for which the
+    membrane source is affine in the gas pressure and the gas balance
+    carries no compositional modeling step. A
     reflection argument shows that, under uniqueness and regularity
     assumptions, the two-dimensional problem reduces to a one-dimensional
     problem independent of the transverse permeability. We then solve
@@ -129,23 +127,23 @@
     represented with an auxiliary trace variable, leading to a nonlinear
     generalized saddle-point problem with state-dependent coefficients. We
     prove a finite-dimensional solvability result for the frozen
-    \comment{Too long of a sentence here, this needs to be two sentences}
-    linearization under explicit admissibility assumptions, construct the
-    constitutive closures so that those assumptions hold on the computed
-    states, and connect the result to the practical solver through an exact
-    algebraic decomposition: each Newton matrix is the frozen matrix plus
-    the coefficient-derivative blocks, and we measure the frozen
-    solvability floors, the perturbation, and their ratio along every
-    solve, together with self-convergence
-    rates for the outlet-relevant variables. Finally, we compare simulated
+    linearization under explicit admissibility assumptions, and we
+    construct the constitutive closures so that those assumptions hold on
+    the computed states. An exact algebraic decomposition connects the
+    result to the practical solver: each Newton matrix is the frozen
+    matrix plus the coefficient-derivative blocks, and along every solve
+    we measure the smallest singular values of both matrices, the norm of
+    that difference, and self-convergence rates for the outlet-relevant
+    variables. Finally, we compare simulated
     outlet gas and water flow rates with averaged experimental outlet
     measurements to identify the dimensionless permeability through the spacer
     and the permeance through the membrane. The comparison is a
     calibration against the available operating conditions rather than a
-    held-out validation experiment.
-    \comment{This is a bit of an awkard sentence that
-    ends on a low point, please refrase or add another sentence to end
-    on a stronger note.}
+    held-out validation experiment. The result is nevertheless a complete
+    and transferable chain from model statement to measured outlet data:
+    an exact discrete formulation, solvability certificates evaluated on
+    the computed states, and a calibration procedure that connects both
+    to experiment.
 
     \section{Experimental Apparatus and Mathematical Model}
     \label{sec:model}
@@ -161,7 +159,7 @@
             Sketch of the experimental apparatus.
             The spacer is placed inside the recess between the
             bottom plate and the membrane. Gas permeates through the active
-            membrane region (chartreuse yellow, $0<y<\phi$), while the coated membrane region is impermeable.
+            membrane region (chartreuse yellow, $0<y<\varphi\,\ell_y$), while the coated membrane region is impermeable.
             Water enters upstream and the two phases leave through the outlet.
         }
         \label{fig:flow-cell}
@@ -219,7 +217,7 @@
         \label{eq:1}
         \vect{u}_\text{G} = - \frac{\lambda_\text{G}\left(s\right)}{\mu_\text{G}}\mat{k}\nabla_{x,y} p_\text{G},
     \end{equation}
-    $\left(\nabla_{x,y} p_g \coloneqq \left(\frac{\partial p_g}{\partial x}, \frac{\partial p_g}{\partial y}\right)^\top\right)$ and
+    $\left(\nabla_{x,y} p_\text{G} \coloneqq \left(\frac{\partial p_\text{G}}{\partial x}, \frac{\partial p_\text{G}}{\partial y}\right)^\top\right)$ and
     \begin{equation}
         \label{eq:2}
         \vect{u}_\text{L} = - \frac{\lambda_\text{L}\left(s\right)}{\mu_\text{L}}\mat{k}\nabla_{x,y} p_\text{L}\left(p_\text{G}, s\right),
@@ -229,21 +227,9 @@
     and $\lambda_\text{L}\left(s\right)$ provide the \textit{relative mobility}~\citep{Helmig1997}
     of the gas and liquid, respectively,
     at effective liquid saturation $s$.
-    The functions $\lambda_\text{G}$ and $\lambda_\text{L}$
-    are assumed to belong to $C^2\left(0, 1\right)$;
-    are strictly decreasing and increasing, respectively;
-    and are normalized so that
-    $\lambda_\text{G}\left(0\right) = \lambda_\text{L}\left(1\right) = 1,$
-    $\lambda_\text{G}\left(1\right) = \lambda_\text{L}\left(0\right) = 0.$
-    We will also assume that $0 < s < 1$,
+    We will assume that $0 < s < 1$,
     consistent with the fact that all of our measurements involve
     two phases exiting the spacer channel.
-    The analytical expressions
-    used for $\lambda_\alpha$, $\alpha = \text{G, L}$,
-    are presented in Section~\ref{sec:numerical}; the structural
-    requirements they must satisfy are collected in
-    Assumption~\ref{ass:closures} of Section~\ref{sec:scaling}.
-    \comment{This is a bit of an awkward statement/connection.}
     On the inlet $\Gamma_\mathrm{in}^\mathrm{phys} \coloneqq [0, \ell_x]\times \{0\}$,
     the condition $s=1$ in~\eqref{eqs:BC1} below
     is understood only as a boundary condition.
@@ -259,10 +245,29 @@
         p_\text{c}\left(s\right) = p_\text{G} - p_\text{L},
     \end{equation}
     a known function of effective liquid saturation $s$.
-    We assume $p_\text{c}$ is strictly
-    decreasing, belongs to $C^2\left(0, 1\right)$,
-    and is normalized to
-    satisfy $p_\text{c}\left(1\right) = 0$.
+    The structural requirements on the three constitutive closures are
+    collected in the following assumption; every later property of the
+    scaled coefficients is derived from it.
+    \begin{assumption}[Constitutive closures]
+        \label{ass:closures}
+        The relative mobilities satisfy
+        $\lambda_\mathrm{G},\lambda_\mathrm{L}
+        \in C^2\left(0,1\right)\cap C\left[0,1\right]$;
+        $\lambda_\mathrm{G}$ is strictly decreasing and
+        $\lambda_\mathrm{L}$ is strictly increasing; and they are
+        normalized so that
+        $\lambda_\mathrm{G}\left(0\right) = \lambda_\mathrm{L}\left(1\right) = 1$
+        and
+        $\lambda_\mathrm{G}\left(1\right) = \lambda_\mathrm{L}\left(0\right) = 0$.
+        The capillary pressure satisfies
+        $p_\mathrm{c}\in C^2\left(\left(0,1\right]\right)$ with
+        $p_\mathrm{c}\left(1\right) = 0$ and
+        $p_\mathrm{c}^\prime < 0$ on $\left(0,1\right]$.
+    \end{assumption}
+    The analytical closures used for $\lambda_\mathrm{G}$,
+    $\lambda_\mathrm{L}$, and $p_\mathrm{c}$ are constructed in
+    Section~\ref{sec:numerical}, where Assumption~\ref{ass:closures} is
+    verified for them directly.
     Using~\eqref{eq:3},~\eqref{eq:2} can be expressed as
     \begin{equation}
         \label{eq:4}
@@ -431,7 +436,7 @@
         \qquad
         \nu = \frac{\mu_\text{G}/\left(p_\mathrm{out}/\left(RT\right)\right)}{\mu_\text{L}/d_\text{L}},
     \]
-    (where $\pi$ again represents the permeance of Nitrogen through the membrane).
+    (where $\pi$ again represents the permeance of nitrogen through the membrane).
     In a manner similar to prior global-pressure analyses~\citep{Arbogast1992,Amaziane2010,CaoPop2016},
     we utilize the Kirchhoff map
     \[
@@ -448,102 +453,58 @@
     \[
         \Pi \coloneqq P + \Phi\left(s\right).
     \]
-    Since $P_\text{G}^\text{w}>0$, $\nu>0$, and the relative mobilities are
-    nonnegative and not simultaneously zero in the two-phase regime,
-    $\Lambda^\mathrm{W}(s)>0$ for $0<s<1$. Thus, on any compact admissible
-    saturation interval $I_s=[s_-,s_+]\subset(0,1]$ containing the solution
-    range and on which the constitutive functions have the stated regularity,
-    the map $\Phi$ is strictly increasing. We define the inverse
+    The properties of the scaled coefficients now follow from
+    Assumption~\ref{ass:closures}. Since $P_\text{G}^\text{w}>0$ and
+    $\nu>0$, and since $\lambda_\mathrm{G}$ and $\lambda_\mathrm{L}$ are
+    continuous on $[0,1]$ and never simultaneously zero there,
+    $\Lambda^\mathrm{W}$ is continuous and positive on $[0,1]$, with
+    endpoint values $\Lambda^\mathrm{W}(0)=P_\mathrm{G}^\mathrm{w}$ and
+    $\Lambda^\mathrm{W}(1)=\nu$; it is therefore bounded below by a
+    positive constant on all of $[0,1]$. Moreover
+    $\Phi^\prime\left(s\right)
+    = -\nu\lambda_\text{L}\left(s\right)
+    P_\text{c}^\prime\left(s\right)/\Lambda^\mathrm{W}\left(s\right) > 0$
+    on $\left(0,1\right]$, so on any compact admissible saturation
+    interval $I_s=[s_-,s_+]\subset(0,1]$ containing the solution range,
+    $\Phi$ is strictly increasing with derivative bounded away from zero.
+    We define the inverse
     \[
         \Psi\left(\eta\right)
         \coloneqq \left(\Phi|_{I_s}\right)^{-1}\left(\eta\right),
         \qquad \eta\in \Phi(I_s),
     \]
-    so that $s = \Psi\left(\Pi - P\right)$. If $1\in I_s$, the endpoint
-    value $\Psi(0)=1$ is understood by continuous extension.
+    so that $s = \Psi\left(\Pi - P\right)$; then $\Psi$ and
+    $\Psi^\prime = 1/\left(\Phi^\prime\circ\Psi\right)$ are bounded on
+    $\Phi(I_s)$. If $1\in I_s$, the endpoint value $\Psi(0)=1$ is
+    understood by continuous extension.
 
-    The analysis and the computations below rest on a small set of
-    structural requirements on the constitutive closures. We collect them
-    here so that the concrete closures constructed in
-    Section~\ref{sec:numerical} can be verified against them directly.
-    \begin{assumption}[Constitutive closure admissibility]
-        \comment{in this block we can actually just write the assumptions
-        on relative mobility and capillary pressure outwrite, no need to refer to another section.
-        we also aready stated it before in the "Since $P_G^w > 0$..." paragraph above,
-        . We need to reorganize this so we state the assumptino in one place and the implications elsewhere.}
-        \label{ass:closures}
-        The relative mobilities and capillary pressure satisfy
-        $\lambda_\mathrm{G},\lambda_\mathrm{L},p_\mathrm{c}\in C^2(0,1)$
-        with the monotonicity and normalization stated in
-        Section~\ref{sec:model}; the water coefficient
-        $\Lambda^\mathrm{W}(s) = P_\mathrm{G}^\mathrm{w}\lambda_\mathrm{G}(s)
-        + \nu\lambda_\mathrm{L}(s)$ is bounded below by a positive constant
-        on the closed interval $[0,1]$ (its endpoint values are
-        $\Lambda^\mathrm{W}(0)=P_\mathrm{G}^\mathrm{w}$ and
-        $\Lambda^\mathrm{W}(1)=\nu$, so this is a requirement on the
-        interior); and, on the compact admissible interval $I_s$, the map
-        $\Phi$ is strictly increasing with $\Psi$ and $\Psi^\prime$ bounded
-        on $\Phi(I_s)$.
-    \end{assumption}
-
-    The gas phase is tracked through the total humid-gas molar flow rate,
-    which is the quantity transported by the Darcy velocity at the full gas
-    molar density. In dimensionless form,
-    \begin{equation}
-        \label{eq:humid-flux}
-        \vect{N}^\mathrm{G} = -\Lambda_\text{G}\left(P,\Pi\right)\mat{K}\nabla P,
-        \qquad
-        \Lambda_\text{G}\left(P,\Pi\right)
-        \coloneqq
-        P\,\lambda_\text{G}\left(\Psi\left(\Pi-P\right)\right),
-    \end{equation}
-    and the nitrogen balance~\eqref{eq:6} reads
-    \begin{equation}
-        \label{eq:dry-balance}
-        \nabla\cdot\left(\left(1 - c_\text{G}^\text{w}\right)\vect{N}^\mathrm{G}\right)
-        = \mathbf{1}_{\{Y \le \varphi\}}\left(P_+ - P\right),
-        \qquad
-        c_\text{G}^\text{w} = \frac{P_\text{G}^\text{w}}{P}.
-    \end{equation}
-    Here $\mathbf{1}_{\{Y \le \varphi\}}$ is the indicator function
-    that is equal to 1 if $Y \le \varphi$ and 0 otherwise.
-    Expanding the divergence in~\eqref{eq:dry-balance} gives
-    $\nabla\cdot\vect{N}^\mathrm{G}
-    = \left(1-c_\text{G}^\text{w}\right)^{-1}
-    \mathbf{1}_{\{Y \le \varphi\}}\left(P_+-P\right)
-    + \left(1-c_\text{G}^\text{w}\right)^{-1}
-    \vect{N}^\mathrm{G}\cdot\nabla c_\text{G}^\text{w}$.
-    We neglect the composition-gradient term
-    $\left(1-c_\text{G}^\text{w}\right)^{-1}\vect{N}^\mathrm{G}\cdot\nabla
-    c_\text{G}^\text{w}$ in the gas balance: the vapor fraction satisfies
-    $c_\text{G}^\text{w} \le P_\text{G}^\text{w}/P_\text{out} = 0.035$ in the
-    operating regime, and the resulting defect in the exact nitrogen budget
-    is measured directly on the computed solutions and reported in
-    Section~\ref{sec:numerical}. The gas balance used from here on is
-    therefore
+    The two-dimensional strong form of the nitrogen balance~\eqref{eq:6}
+    becomes
     \begin{subequations}
         \label{eq:20}
         \begin{align}
-            \nabla \cdot\vect{N}^\mathrm{G} =&
+            \nabla \cdot\vect{N}^\mathrm{N} =&
             \mathbf{1}_{\{Y \le \varphi\}}
-            \frac{P}{P - P_\text{G}^\text{w}}
             \left(P_+ - P\right), \\
-            \vect{N}^\mathrm{G} =& -\Lambda_\text{G}\left(P,\Pi\right)\mat{K}\nabla P,
+            \vect{N}^\mathrm{N} =& -\Lambda_\text{G}^\mathrm{N}\left(P,\Pi\right)\mat{K}\nabla P,
         \end{align}
     \end{subequations}
     for each $\left(X, Y\right) \in \Omega$,
-    where we use the composed shorthand
-    $\Lambda^\mathrm{W}\left(P,\Pi\right)
-    \coloneqq \Lambda^\mathrm{W}\left(\Psi\left(\Pi-P\right)\right)$.
-    \comment{$\Lambda^\mathrm{W}$ is 
-    not used in the equation above.}
+    where $\vect{N}^\mathrm{N}$ represents the molar flow rate of nitrogen
+    and
+    $\Lambda_\text{G}^\mathrm{N}\left(P,\Pi\right)
+    \coloneqq
+    \left(P - P_\text{G}^\text{w}\right)\lambda_\text{G}\left(\Psi\left(\Pi-P\right)\right)$.
+    Here $\mathbf{1}_{\{Y \le \varphi\}}$ is the indicator function
+    that is equal to 1 if $Y \le \varphi$ and 0 otherwise.
     Note that the assumption~\eqref{eq:gas-mixture}
     can be restated as $P > P_\text{G}^\text{w}$,
-    which makes the source coefficient
-    $P/\left(P - P_\text{G}^\text{w}\right)$ in~\eqref{eq:20} finite and
-    positive, and implies that $\Lambda_\mathrm{G} > 0$
+    which implies that $\Lambda_\mathrm{G}^\mathrm{N} > 0$
     if $ 0 < \Psi\left(\Pi - P\right) < 1$.
-    The water balance Equation~\eqref{eq:7} becomes
+    The water balance Equation~\eqref{eq:7} becomes, with the composed
+    shorthand
+    $\Lambda^\mathrm{W}\left(P,\Pi\right)
+    \coloneqq \Lambda^\mathrm{W}\left(\Psi\left(\Pi-P\right)\right)$,
     \begin{subequations}
         \label{eq:21}
         \begin{align}
@@ -556,7 +517,7 @@
     Since $\Phi\left(1\right)=0$, the boundary conditions become
     \begin{equation}
         \label{eq:22}
-        \vect{N}^\text{G}\cdot\vect{n} = \vect{N}^\text{W}\cdot \vect{n} = 0,
+        \vect{N}^\mathrm{N}\cdot\vect{n} = \vect{N}^\text{W}\cdot \vect{n} = 0,
     \end{equation}
     on $\Gamma_\text{wall} = \{0, \beta\}\times(0, 1)$ and
     \begin{subequations}
@@ -565,7 +526,7 @@
             \Pi\left(X, 0\right) =& P_\text{in}, & P\left(X, 0\right) =& P_\text{in}, &\text{on }&\Gamma_\mathrm{in},\label{eq:23a}\\
             P\left(X, 1\right) =& P_\text{out}, &
             \vect{N}^\text{W}\left(X, 1\right)\cdot\vect{n} =&
-            \rho\left(\Pi\left(X,1\right)\right)\vect{N}^\mathrm{G}\cdot\vect{n},&\text{on }&\Gamma_\mathrm{out},\label{eq:23b}
+            \rho\left(\Pi\left(X,1\right)\right)\vect{N}^\mathrm{N}\cdot\vect{n},&\text{on }&\Gamma_\mathrm{out},\label{eq:23b}
         \end{align}
     \end{subequations}
     where, for outlet values $\vartheta$ satisfying
@@ -579,7 +540,7 @@
                 \Lambda^\mathrm{W}\left(\Psi\left(\vartheta - P_\text{out}\right)\right)
                 }
                 {
-                \Lambda_\text{G}\left(P_\text{out},\vartheta\right)
+                \Lambda_\text{G}^\mathrm{N}\left(P_\text{out},\vartheta\right)
                 }.
     \end{equation}
     The outlet flux relation in~\eqref{eq:23b} restates the saturation
@@ -608,7 +569,7 @@
         and~\eqref{eqs:23} admits a unique solution for every
         horizontal permeability coefficient $K_{xx}>0$, with
         $P,\Pi\in C^1\left(\overline{\Omega}\right)$ and
-        $\vect{N}^\mathrm{G}, \vect{N}^\mathrm{W}
+        $\vect{N}^\mathrm{N}, \vect{N}^\mathrm{W}
         \in C\left(\overline{\Omega}\right)^2$, with the fluxes
         $C^1$ on the two open strips $0<Y<\varphi$ and $\varphi<Y<1$,
         continuous normal traces across $Y=\varphi$, and the balances holding
@@ -617,11 +578,10 @@
         piecewise-smooth data of this type, the assumed regularity is
         consistent with the elliptic theory
         in~\citep{Groger1989,Dauge1992,HallerDintelmannMeyerRehbergSchiela2009,HallerDintelmannJonssonKneesRehberg2016}.
-        \comment{How is this helpful? What is the addition here?--don't edit text just explain to me in chat.}
         Then, for each non-negative integer $i$,
         \begin{equation}
             \label{eq:26}
-            \vect{N}^\mathrm{G}\cdot \vect{n}_X
+            \vect{N}^\mathrm{N}\cdot \vect{n}_X
             = \vect{N}^\mathrm{W}\cdot\vect{n}_X = 0
         \end{equation}
         for all $\left(X, Y\right) \in \mathcal{D}_i\times(0, 1)$.
@@ -669,7 +629,7 @@
             \widehat{\Pi}^{(i,j)}\left(X,Y\right)
             = \Pi\left(R_{i,j}\left(X,Y\right)\right).
         \end{equation}
-        For $\alpha=\mathrm{G},\mathrm{W}$, define
+        For $\alpha=\mathrm{N},\mathrm{W}$, define
         \begin{equation}
             \label{eq:29}
             \widehat{\vect{N}}^{\alpha,(i,j)}\left(X,Y\right)
@@ -692,7 +652,7 @@
         $\left(m_{i,j},Y\right)$, so
         $\vect{N}^\alpha\left(m_{i,j},Y\right)\cdot\vect{n}_X
         =-\vect{N}^\alpha\left(m_{i,j},Y\right)\cdot\vect{n}_X$
-        for $\alpha=\mathrm{G},\mathrm{W}$.
+        for $\alpha=\mathrm{N},\mathrm{W}$.
         Thus~\eqref{eq:26} holds at every new midpoint in
         $\mathcal{D}_{i+1}\setminus\mathcal{D}_i$ and hence on all of
         $\mathcal{D}_{i+1}\times(0,1)$.
@@ -705,7 +665,7 @@
 
     Consequently, under the assumptions of Lemma~\ref{lem:symmetry},
     the diagonal structure of $\mat{K}$, the positivity of $K_{xx}$, and the
-    positivity of $\Lambda_\text{G}$ and $\Lambda^\mathrm{W}$ in the
+    positivity of $\Lambda_\text{G}^\mathrm{N}$ and $\Lambda^\mathrm{W}$ in the
     two-phase regime imply from the constitutive laws that
     $\partial_X P=\partial_X\Pi=0$. The vertical flux components are therefore
     also independent of $X$, and
@@ -713,10 +673,9 @@
     \begin{subequations}
         \label{eqs:33}
         \begin{align}
-            \frac{d N_y^\mathrm{G}}{d Y} =& \mathbf{1}_{Y\le \varphi}
-            \frac{P}{P - P_\text{G}^\text{w}}
+            \frac{d N_y^\mathrm{N}}{d Y} =& \mathbf{1}_{Y\le \varphi}
             \left(P_+ - P\right), \label{eq:33a}\\
-            N_y^\mathrm{G} =& \Lambda_\text{G}\left(P,\Pi\right) K_{yy} V_{P,y},\label{eq:33b} \\
+            N_y^\mathrm{N} =& \Lambda_\text{G}^\mathrm{N}\left(P,\Pi\right) K_{yy} V_{P,y},\label{eq:33b} \\
             V_{P,y}=& - \frac{d P}{d Y}, \label{eq:33c}
         \end{align}
     \end{subequations}
@@ -747,22 +706,26 @@
     outlet flow rates, obtained by normalizing
     $\mathcal{V}_\text{G}$ and $\mathcal{V}_\text{L}$ by
     $\pi p_\mathrm{out}\ell_x\ell_y$, can be expressed
-    in terms of $N_y^\mathrm{G}$ and $N_y^\mathrm{W}$ as
+    in terms of $N_y^\mathrm{N}$ and $N_y^\mathrm{W}$ as
     follows. With the one-dimensional orientation used here, positive
     $N_y^\alpha(1)$ denotes outflow through $Y=1$.
-    The measured gas flow is the total humid gas leaving the channel, which
-    is the outlet trace of $N_y^\mathrm{G}$ itself, and the collected liquid
-    excludes the water vapor carried out by the gas at the outlet
-    composition $c_\text{G}^\text{w} = P_\text{G}^\text{w}/P_\text{out}$:
-    \comment{is this the correct usage of a semicolone here?}
+    The measured gas flow is the total humid gas leaving the channel, so
+    the dry nitrogen flux $N_y^\mathrm{N}\left(1\right)$ carries the
+    outlet composition prefactor
+    $P_\text{out}/\left(P_\text{out} - P_\text{G}^\text{w}\right)$.
+    The collected liquid excludes the water vapor carried out by the gas
+    at the outlet composition
+    $c_\text{G}^\text{w} = P_\text{G}^\text{w}/P_\text{out}$:
     \begin{equation}
         \label{eq:35}
         \frac{\mathcal{V}_\text{G}}{\pi p_\mathrm{out}\ell_x\ell_y}
-        = N_y^\mathrm{G}\left(1\right),
+        = \frac{P_\text{out}}{P_\text{out} - P_\text{G}^\text{w}}
+        N_y^\mathrm{N}\left(1\right),
         \qquad
         \frac{\mathcal{V}_\text{L}}{\pi p_\mathrm{out}\ell_x\ell_y}
         = N_y^\mathrm{W}\left(1\right)
-        - \frac{P_\text{G}^\text{w}}{P_\text{out}}N_y^\mathrm{G}\left(1\right).
+        - \frac{P_\text{G}^\text{w}}{P_\text{out} - P_\text{G}^\text{w}}
+        N_y^\mathrm{N}\left(1\right).
     \end{equation}
 
 
@@ -776,7 +739,7 @@
     in mixed-expanded form~\citep{chen1998expanded,chen1998expandedII,BoffiBrezziFortin2013}.
     For ease in notation, we drop the subscript $y$;
     that is, we write
-    $N^\mathrm{G} \coloneqq N_y^\mathrm{G}$,
+    $N^\mathrm{N} \coloneqq N_y^\mathrm{N}$,
     $N^\mathrm{W} \coloneqq N_y^\mathrm{W}$,
     $V_P \coloneqq V_{P,y}$,
     $V_\Pi \coloneqq V_{\Pi,y}$,
@@ -840,7 +803,7 @@
     \]
     with generic elements
     \[
-        w = \left(N^\mathrm{G}, N^\mathrm{W}\right),
+        w = \left(N^\mathrm{N}, N^\mathrm{W}\right),
         \qquad
         q = \left(P,\Pi,V_P,V_\Pi,\Theta\right).
     \]
@@ -851,7 +814,7 @@
     We equip these spaces with the norms
     \[
         \|w\|_{W_h}^2
-        \coloneqq \|N^\mathrm{G}\|_{H^1}^2 + \|N^\mathrm{W}\|_{H^1}^2,
+        \coloneqq \|N^\mathrm{N}\|_{H^1}^2 + \|N^\mathrm{W}\|_{H^1}^2,
         \qquad
         \|q\|_{Q_h}^2
         \coloneqq \|P\|_{L^2}^2 + \|\Pi\|_{L^2}^2
@@ -859,7 +822,7 @@
     \]
 
     Multiplying~\eqref{eq:33c} and~\eqref{eq:34c} by
-    $\left(\widehat{N}^\mathrm{G}, \widehat{N}^\mathrm{W}\right)\in W_h$,
+    $\left(\widehat{N}^\mathrm{N}, \widehat{N}^\mathrm{W}\right)\in W_h$,
     integrating by parts, and subtracting yields
     \begin{equation}
         \label{eq:constr}
@@ -870,13 +833,13 @@
         \label{eq:42}
         \begin{aligned}
             b\left(q, \hat{w}\right)
-            \coloneqq& -\left(V_P, \widehat{N}^\mathrm{G}\right) + \left(P, \left(\widehat{N}^\mathrm{G}\right)^\prime\right)\\
+            \coloneqq& -\left(V_P, \widehat{N}^\mathrm{N}\right) + \left(P, \left(\widehat{N}^\mathrm{N}\right)^\prime\right)\\
             &-\left(V_\Pi, \widehat{N}^\mathrm{W}\right)
             + \left(\Pi, \left(\widehat{N}^\mathrm{W}\right)^\prime\right)
             - \Theta \widehat{N}^\mathrm{W}\left(1\right), \\
             g\left(\hat{w}\right)
-            \coloneqq&P_\text{out}\widehat{N}^\mathrm{G}\left(1\right)
-            - P_\text{in}\left(\widehat{N}^\mathrm{G}\left(0\right) + \widehat{N}^\mathrm{W}\left(0\right)\right).
+            \coloneqq&P_\text{out}\widehat{N}^\mathrm{N}\left(1\right)
+            - P_\text{in}\left(\widehat{N}^\mathrm{N}\left(0\right) + \widehat{N}^\mathrm{W}\left(0\right)\right).
         \end{aligned}
     \end{equation}
     Here
@@ -889,11 +852,11 @@
     \begin{subequations}
         \label{eqs:36}
         \begin{align}
-            \left(\left(N^\mathrm{G}\right)^\prime, \widehat{P}\right)
-            + \int_0^\varphi \mu\left(P\right) P \widehat{P}\, dy
-            =& \int_0^\varphi \mu\left(P\right) P_+\widehat{P}\, dy, \label{eq:36a}\\
-            \left(K \Lambda_\text{G}\left(P, \Pi\right)V_P,
-            \widehat{V}_P\right) - \left(N^\mathrm{G}, \widehat{V}_P\right)
+            \left(\left(N^\mathrm{N}\right)^\prime, \widehat{P}\right)
+            + \int_0^\varphi P \widehat{P}\, dy
+            =& \int_0^\varphi P_+\widehat{P}\, dy, \label{eq:36a}\\
+            \left(K \Lambda_\text{G}^\mathrm{N}\left(P, \Pi\right)V_P,
+            \widehat{V}_P\right) - \left(N^\mathrm{N}, \widehat{V}_P\right)
             =& 0, \label{eq:36b}\\
             \left(\left(N^\mathrm{W}\right)^\prime, \widehat{\Pi}\right)
             =& 0, \label{eq:36c}\\
@@ -912,29 +875,20 @@
         \end{align}
     \end{subequations}
     for all $\left(\widehat{q}, \widehat{w}\right) \in Q_h\times W_h$.
-    In~\eqref{eq:36a} the membrane source of~\eqref{eq:33a} is written in
-    the affine-in-$P$ form
-    $\mu\left(P\right)\left(P_+ - P\right)$ with the humidity factor
-    \begin{equation}
-        \label{eq:mu-def}
-        \mu\left(P\right) \coloneqq \frac{P}{P - P_\text{G}^\text{w}},
-    \end{equation}
-    which is finite and positive by~\eqref{eq:gas-mixture}; this splitting
-    keeps a reaction term with a positive state-dependent weight on the
-    left-hand side and is the splitting frozen by the linearization below.
-    In~\eqref{eq:36e} the outlet relation~\eqref{eq:23b} is imposed with
-    the flux ratio resolved through the outlet constitutive value: by
-    the derivation of $\rho$ in Section~\ref{sec:scaling},
-    $\rho\left(\Theta\right)N^\mathrm{G}\left(1\right)$ agrees at the
-    continuous level with
-    $K\Lambda^\mathrm{W}\left(P_\text{out},\Theta\right)V_P\left(1\right)$,
-    and the latter is the discrete form assembled in the computations; it
-    couples the trace test function to the expanded gradient variable
-    rather than to the flux unknown.
-    \comment{Too much english here--we are essentially re-explaining
-    the equation with english. If there is something that is not
-    clear in the equation, make a statement like "Note that...".
-    Otherwise, everythings should be clear from the mathematics.}
+    Note that~\eqref{eq:36e} imposes the outlet relation~\eqref{eq:23b}
+    through
+    $\rho\left(\Theta\right)N^\mathrm{N}\left(1\right)
+    = K\Lambda^\mathrm{W}\left(P_\text{out},\Theta\right)V_P\left(1\right)$,
+    which holds at the continuous level by the definition of $\rho$
+    in~\eqref{eq:rho-def}. The assembled form is uniformly nondegenerate
+    at the wet end: its weight
+    $K\Lambda^\mathrm{W}\left(P_\text{out},\Theta\right)$ stays positive
+    and bounded as $s_\Theta\to 1$, with
+    $\Lambda^\mathrm{W}\left(1\right)=\nu>0$, whereas
+    $\rho\left(\Theta\right)$ carries
+    $\lambda_\mathrm{G}\left(s_\Theta\right)\to 0$ in its denominator and
+    degenerates in exactly the near-saturated regime where the computed
+    outlet states lie.
 
     Upon summing~\eqref{eqs:36} and utilizing~\eqref{eq:constr},
     we arrive at the nonlinear saddle-point problem:
@@ -944,7 +898,7 @@
         \begin{align}
             a\left(q; \widehat{q}\right)
             + b_{0}\left(w, \widehat{q}\right)
-            =& \int_0^\varphi \mu\left(P\right)P_+\widehat{P}\, dy,
+            =& \int_0^\varphi P_+\widehat{P}\, dy,
             & \forall\,\widehat{q}\in Q_h,
             \label{eq:standard-form-a}\\
             b\left(q, \widehat{w}\right)
@@ -958,23 +912,21 @@
         \label{eq:a-form}
         a\left(q; \widehat{q}\right)
         \coloneqq
-        \int_0^\varphi \mu\left(P\right)P\widehat{P}\, dy
-        + \left(K\Lambda_\text{G}\left(P,\Pi\right)V_P, \widehat{V}_P\right)
+        \int_0^\varphi P\widehat{P}\, dy
+        + \left(K\Lambda_\text{G}^\mathrm{N}\left(P,\Pi\right)V_P, \widehat{V}_P\right)
         + \left(K\Lambda^\mathrm{W}\left(P,\Pi\right)V_\Pi, \widehat{V}_\Pi\right)
         + K\Lambda^\mathrm{W}\left(P_\text{out},\Theta\right)
         V_P\left(1\right)\widehat{\Theta},
     \end{equation}
-    which is linear in $\widehat{q}$ but nonlinear in $q$ (through the
-    coefficient weights, the outlet trace weight, and the source factor
-    $\mu$, which also makes the right-hand side
-    of~\eqref{eq:standard-form-a} state dependent); and the family of
+    which is linear in $\widehat{q}$ but nonlinear in $q$ through the
+    coefficient weights and the outlet trace weight; and the family of
     bilinear forms
     \begin{equation}
         \label{eq:bc-form}
         b_c\left(w, \widehat{q}\right)
         \coloneqq
         b\left(\widehat{q}, w\right)
-        + c\,\widehat{\Theta}\,N^\mathrm{G}\left(1\right),
+        + c\,\widehat{\Theta}\,N^\mathrm{N}\left(1\right),
         \qquad c\in\mathbb{R},
     \end{equation}
     so that $b_0\left(w, \widehat{q}\right) = b\left(\widehat{q}, w\right)$
@@ -1002,9 +954,7 @@ and define
 \[
     \bar s_h=\Psi(\bar\Pi_h-\bar P_h),
     \qquad
-    \bar s_{\Theta,h}=\Psi(\bar\Theta_h-P_\text{out}),
-    \qquad
-    \bar\mu_h=\mu(\bar P_h).
+    \bar s_{\Theta,h}=\Psi(\bar\Theta_h-P_\text{out}).
 \]
 \begin{assumption}[Admissible reference state]
     \label{ass:reference}
@@ -1012,26 +962,26 @@ and define
     $P_\text{out}>P_\text{G}^\text{w}$; the frozen gaps obey
     $\bar\Pi_h-\bar P_h\in\Phi(I_s)$ a.e.\ in $(0,1)$ and
     $\bar\Theta_h-P_\text{out}\in\Phi(I_s)$, so the recovered saturations
-    $\bar s_h$ and $\bar s_{\Theta,h}$ are well defined; the pressure gap
-    obeys $\bar P_h(y)-P_\text{G}^\text{w}\ge p_\star>0$ for a.e.\
-    $y\in(0,1)$, so $\bar\mu_h$ is positive and essentially bounded; and the
+    $\bar s_h$ and $\bar s_{\Theta,h}$ are well defined; and the
     frozen coefficient weights have positive essential lower bounds,
     \begin{equation}
         \label{eq:ass2}
         \operatorname*{ess\,inf}_{(0,1)}
-        K\,\Lambda_\text{G}\left(\bar P_h,\bar\Pi_h\right) \ge c_\mathrm{G} > 0,
+        K\,\Lambda_\text{G}^\mathrm{N}\left(\bar P_h,\bar\Pi_h\right) \ge c_\mathrm{G} > 0,
         \qquad
         \operatorname*{ess\,inf}_{(0,1)}
-        K\,\Lambda^\mathrm{W}\left(\bar P_h,\bar\Pi_h\right) \ge c_\mathrm{W} > 0,
+        K\,\Lambda^\mathrm{W}\left(\bar P_h,\bar\Pi_h\right) \ge c_\mathrm{W} > 0.
     \end{equation}
+    Since $\lambda_\mathrm{G}\le 1$, the first floor in~\eqref{eq:ass2}
+    already forces a positive pressure gap,
+    $\bar P_h-P_\text{G}^\text{w}\ge c_\mathrm{G}/K$ a.e.\ in $(0,1)$.
     The frozen outlet trace weight
-    $\Lambda^\mathrm{W}\left(\bar s_{\Theta,h}\right)$ is then positive and
+    $\Lambda^\mathrm{W}\left(\bar s_{\Theta,h}\right)$ is positive and
     finite by Assumption~\ref{ass:closures}.
 \end{assumption}
 \begin{remark}
     \label{rem:two-sided}
     A two-sided saturation bound
-    $s_\star\le\bar s_h\le 1-s_\star$
     \begin{equation}
         \label{eq:barsh}
         s_\star\le \bar s_h(y)\le 1-s_\star
@@ -1039,7 +989,9 @@ and define
         \qquad
         s_\star\le \bar s_{\Theta,h}\le 1-s_\star,
     \end{equation}
-    together with the pressure-gap floor implies the coefficient floors in
+    together with a pressure-gap floor
+    $\bar P_h-P_\text{G}^\text{w}\ge p_\star>0$,
+    implies the coefficient floors in
     Assumption~\ref{ass:reference}, but it is strictly stronger than
     needed. This matters in practice: the computed states approach full
     liquid saturation at the inlet (the measured range is reported in
@@ -1053,8 +1005,8 @@ At the reference state \(\bar q_h\), define
     \label{eq:discrete-a0}
     a_{0,h}(q_h,\widehat q_h)
     \coloneqq
-    \int_0^\varphi \bar\mu_h P_h\widehat P_h\,dy
-    + \left(K\Lambda_\text{G}(\bar P_h,\bar\Pi_h)V_{P,h},
+    \int_0^\varphi P_h\widehat P_h\,dy
+    + \left(K\Lambda_\text{G}^\mathrm{N}(\bar P_h,\bar\Pi_h)V_{P,h},
         \widehat V_{P,h}\right)
     + \left(K\Lambda^\mathrm{W}(\bar P_h,\bar\Pi_h)V_{\Pi,h},
         \widehat V_{\Pi,h}\right)
@@ -1156,12 +1108,17 @@ The connection to the practical solver is exact at the algebraic level.
         A_{1,h}^k = A_{0,h}\left(q_h^k\right) + E_h\left(q_h^k\right),
     \end{equation}
     where $E_h$ collects exactly the coefficient-derivative blocks that the
-    frozen problem omits: the derivatives of $\Lambda_\text{G}$,
-    $\Lambda^\mathrm{W}$, and $\mu$ through $\lambda_\mathrm{G}^\prime$,
-    $\lambda_\mathrm{L}^\prime$, $D^\prime$, and the inverse tangent
-    $\Psi^\prime$, together with the derivative of the outlet trace weight
+    frozen problem omits: the derivatives of $\Lambda_\text{G}^\mathrm{N}$,
+    which combine the derivative of the affine factor
+    $P-P_\text{G}^\text{w}$ (a block proportional to $\lambda_\mathrm{G}$
+    itself) with the chain rule through $\lambda_\mathrm{G}^\prime$ and the
+    inverse tangent $\Psi^\prime$; the derivatives of $\Lambda^\mathrm{W}$
+    through $\lambda_\mathrm{G}^\prime$, $\lambda_\mathrm{L}^\prime$, and
+    $\Psi^\prime$; and the derivative of the outlet trace weight
     $\Lambda^\mathrm{W}\left(\Psi\left(\Theta-P_\text{out}\right)\right)$
-    in the trace row.
+    in the trace row. The capillary-diffusion factor $D$ enters these
+    blocks only through the value of
+    $\Psi^\prime=\Lambda^\mathrm{W}/\left(\nu D\right)$.
     Weyl's singular-value perturbation inequality gives
     $\sigma_{\min}(A_{1,h}^k)\ge\sigma_{\min}(A_{0,h})-\|E_h\|_2$, and the
     Banach lemma certifies nonsingularity of $A_{1,h}^k$ whenever
@@ -1219,7 +1176,7 @@ The connection to the practical solver is exact at the algebraic level.
     $\Psi_h^\prime$ of the tabulated Kirchhoff inverse described in
     Section~\ref{sec:kirchhoff-inverse}. Bounded, Lipschitz Jacobian
     entries therefore require $C^2$ closures with finite endpoint
-    derivatives---exactly the regularity collected in
+    derivatives: exactly the regularity collected in
     Assumption~\ref{ass:closures}. The next subsection constructs a
     VGM-based closure with these properties.
 
@@ -1280,9 +1237,12 @@ The connection to the practical solver is exact at the algebraic level.
     $c_3,c_4,c_5$ are fixed by matching the value, first derivative, and second
     derivative of the raw VGM gas mobility at $s=s_\text{c}$; hence the cap
     introduces no additional parameter beyond $s_\text{c}$. With this
-    construction, $\lambda_\mathrm{G}\in C^2(0,1)$ is monotone, nonnegative,
-    and normalized, so the gas mobility satisfies
-    Assumption~\ref{ass:closures}; its linear endpoint decay is also what
+    construction, $\lambda_\mathrm{G}\in C^2(0,1)$ is strictly decreasing,
+    nonnegative, and normalized, so the gas mobility satisfies
+    Assumption~\ref{ass:closures}: on $(0,s_\text{c}]$ the cap derivative
+    $h^\prime(x)=x^2\left(3c_3+4c_4x+5c_5x^2\right)$ has a strictly
+    positive quadratic factor for the computed coefficients, and on
+    $[s_\text{c},1]$ the raw law is strictly decreasing; its linear endpoint decay is also what
     keeps the frozen gas-coefficient floor $c_\mathrm{G}$ of
     Assumption~\ref{ass:reference} from degenerating faster than linearly
     in the high-saturation regime the computed solutions occupy
@@ -1302,7 +1262,7 @@ The connection to the practical solver is exact at the algebraic level.
     \]
     are singular as $\theta\to0$ (Supplementary Section~S2), which is
     precisely where the computed states live. The closure is therefore
-    completed by a $C^2$ continuation on the wet end.
+    completed by a $C^2$ regularization on the wet end.
     With $s_\ell=0.995$, the computed model uses the extensions
     \begin{subequations}
         \begin{align}
@@ -1335,21 +1295,44 @@ The connection to the practical solver is exact at the algebraic level.
     $\lambda_\mathrm{L}(1)=1$,
     $\lambda_\mathrm{L}^{\prime\prime}(1)=M_1=5000$, and
     $D^{\prime\prime}(1)=M_2=10000$.
-    The imposed endpoint curvatures are numerical closure parameters, chosen
-    of the same order as the raw junction curvatures
+    The imposed endpoint curvatures are numerical closure parameters, set
+    against the raw junction curvatures
     $\left(\lambda_\mathrm{L}^\mathrm{VGM}\right)^{\prime\prime}(s_\ell)
     \approx 1.2\times10^{3}$ and
     $\left(D^\mathrm{VGM}\right)^{\prime\prime}(s_\ell)
-    \approx 3.9\times10^{3}$, so that the continuation carries the
-    curvature growth of the raw law moderately past the junction instead of
-    letting it diverge; the sensitivity of the calibrated observables to
+    \approx 4.2\times10^{4}$: the regularization carries the curvature of
+    the liquid mobility moderately past its junction value and caps the
+    curvature of the capillary-diffusion factor below its junction value,
+    instead of letting either diverge; the sensitivity of the calibrated
+    observables to
     $s_\text{c}$, $s_\ell$, $M_1$, and $M_2$ is quantified in
     Section~\ref{sec:parameter-identification} and Supplementary
     Section~S2.
     The resulting
-    $\lambda_\mathrm{L}\in C^2(0,1)$ is monotone, and $D$ stays finite and
-    positive up to $s=1$. This continuation constructs a closure in the
-    class of Assumption~\ref{ass:closures}: since
+    $\lambda_\mathrm{L}\in C^2(0,1)$ is strictly increasing (its derivative
+    exceeds $13$ on $[s_\ell,1]$ for the imposed curvatures, and the raw
+    law below $s_\ell$ is strictly increasing), and $D$ stays finite and
+    positive up to $s=1$.
+    The capillary pressure of the regularized closure is the function that
+    the pair $(\lambda_\mathrm{L}, D)$ implies,
+    \[
+        p_\mathrm{c}\left(s\right)
+        \coloneqq
+        \int_s^1
+        \frac{D\left(\sigma\right)}{\lambda_\mathrm{L}\left(\sigma\right)}
+        \, d\sigma,
+    \]
+    which coincides with $p_\mathrm{c}^\mathrm{VGM}$ up to an additive
+    constant below $s_\ell$; the constant is immaterial because only
+    $p_\mathrm{c}^\prime$ enters the model, through~\eqref{eq:4} and $D$.
+    This function discharges the capillary clause of
+    Assumption~\ref{ass:closures}: $p_\mathrm{c}(1)=0$ by construction,
+    $p_\mathrm{c}^\prime=-D/\lambda_\mathrm{L}$ is negative and finite on
+    $\left(0,1\right]$ because $D$ and $\lambda_\mathrm{L}$ are positive
+    there, and $p_\mathrm{c}\in C^2\left(\left(0,1\right]\right)$ because
+    $D$ and $\lambda_\mathrm{L}$ are $C^2$ across the junction.
+    The regularization therefore constructs a closure in the
+    class of Assumption~\ref{ass:closures}. In addition, since
     $\Lambda^\mathrm{W}(1)=\nu$, the water coefficient floor holds on all of
     $[0,1]$ with an explicit constant, and the inverse tangent
     $\Psi^\prime = \Lambda^\mathrm{W}/(\nu D)$ required by the Newton
@@ -1428,8 +1411,8 @@ The connection to the practical solver is exact at the algebraic level.
     iterates, remain the operative nonsingularity evidence for the Newton
     systems, and none of these diagnostics is interpreted as a proof of
     global nonlinear convergence. Third, the measured coupling explains the
-    solver choice quantitatively: already the spectral radius --- a lower
-    bound for the relative operator norm --- shows the
+    solver choice quantitatively: already the spectral radius, a lower
+    bound for the relative operator norm, shows the
     coefficient-sensitivity blocks exceeding the frozen operator by two
     orders of magnitude, so a frozen-coefficient fixed-point iteration
     cannot be expected to contract in this regime, while Newton's method
@@ -1439,33 +1422,25 @@ The connection to the practical solver is exact at the algebraic level.
     computed states rather than assumed. At the converged state of every
     refinement level we record the recovered saturation range, the pressure
     gap $\min(P_h)-P_\text{G}^\text{w}$, and the coefficient floors
-    $\min K\Lambda_\text{G}$ and $\min K\Lambda^\mathrm{W}$ sampled on a
+    $\min K\Lambda_\text{G}^\mathrm{N}$ and $\min K\Lambda^\mathrm{W}$ sampled on a
     high-degree interpolation of the recovered saturation. The computed
     saturations occupy the high-saturation regime and approach full
-    saturation at the inlet (for example, $s_h\in[0.978,\,1)$ with
+    saturation at the inlet (for example, $s_h\in[0.977,\,1]$ with
     $1-\max s_h$ decreasing to $9.2\times10^{-7}$ across the recorded
     $d=1$ levels), so the two-sided bound of
-    Remark~\ref{rem:two-sided} is indeed unavailable, while the measured
-    floors stay positive: the water-coefficient floor is
-    resolution-independent, and the gas-coefficient floor is proportional
+    Remark~\ref{rem:two-sided} is indeed unavailable. The
+    water-coefficient floor is resolution-independent, while the
+    gas-coefficient floor is proportional
     to the distance $1-\max s_h$ of the computed maximum saturation from
-    unity, through the linear endpoint decay of the capped gas mobility.
+    unity, through the linear endpoint decay of the capped gas mobility,
+    and therefore decreases under refinement; at one $d=4$ configuration,
+    $(d,N_0,j)=(4,8,3)$, the recovered maximum saturation reaches $1$
+    within double precision and the sampled gas floor underflows to zero
+    (the finer $(4,8,4)$ level recovers a nonzero floor), so the
+    certificate there rests on the directly measured
+    $\sigma_{\min}(A_{0,h})>0$.
     The measured floors are tabulated alongside the
     singular-value diagnostics in Supplementary Section~S1.
-
-    The same solves also quantify the modeling step of
-    Section~\ref{sec:scaling}. The humid-gas balance identity of the
-    discrete system holds to machine precision at every level, while the
-    residual of the exact nitrogen budget, evaluated a posteriori as
-    \[
-        \left[\left(1-c_\text{G}^\text{w}\right)N^\mathrm{G}_h\right]_0^1
-        -
-        \int_0^\varphi \left(P_+-P_h\right) dy,
-    \]
-    converges under refinement to about $-2.5\%$ of the membrane source at
-    the baseline conditions of Table~\ref{tbl:1}; per-condition values for
-    the calibration runs are reported with the parameter-identification
-    results.
 
     \subsection{Mesh-refinement study}
     \label{sec:mesh-study}
@@ -1498,7 +1473,7 @@ The connection to the practical solver is exact at the algebraic level.
     We then assess mesh sensitivity using the baseline parameters in
     Table~\ref{tbl:1}. For a base mesh with $N=N_0$, refinement level $j$ is
     obtained by bisecting each line segment $j$ times. For each quantity
-    $X\in\{P,\Pi,N^\mathrm{G},N^\mathrm{W}\}$, define the adjacent-level
+    $X\in\{P,\Pi,N^\mathrm{N},N^\mathrm{W}\}$, define the adjacent-level
     self-convergence error
     \[
         E_{2,j}(X)
@@ -1533,29 +1508,31 @@ The connection to the practical solver is exact at the algebraic level.
 
     In addition to field-norm differences, we track the inlet gas flux
     diagnostic
-    $    \lvert N^\mathrm{G}_j\left(0\right)\rvert$
+    $    \lvert N^\mathrm{N}_j\left(0\right)\rvert$
     as a function of refinement. Because constants belong to the discrete
-    test space for $P$, the assembled system satisfies the humid-gas budget
-    identity
+    test space for $P$, the assembled system satisfies the dry-nitrogen
+    budget identity
     \[
-        N^\mathrm{G}_j(1)
+        N^\mathrm{N}_j(1)
         -
         \int_0^\varphi
-            \mu\left(P_j\right)\left(P_+ - P_j\right)\,dy
+            \left(P_+ - P_j\right)\,dy
         =
-        N^\mathrm{G}_j(0)
+        N^\mathrm{N}_j(0)
     \]
-    exactly (to solver tolerance and roundoff) at every refinement level,
-    so a nonzero value of $N^\mathrm{G}_j(0)$ is precisely an additional
-    inlet contribution to the gas budget when the outlet flux is compared
-    with the membrane source term.
+    exactly (to solver tolerance and roundoff) at every refinement level;
+    since the discrete gas balance is the exact nitrogen balance, this
+    budget carries no modeling defect, and a nonzero value of
+    $N^\mathrm{N}_j(0)$ is precisely an additional inlet contribution to
+    the gas budget when the outlet flux is compared with the membrane
+    source term.
     In a sufficiently regular strong solution, the inlet conditions
     $P(0)=\Pi(0)=P_\text{in}$ imply $s(0)=1$, and hence the pointwise
-    constitutive law gives $N^\mathrm{G}(0)=0$ because
+    constitutive law gives $N^\mathrm{N}(0)=0$ because
     $\lambda_\text{G}(1)=0$.
     In the discrete weak formulation, however, this inlet saturation condition
     is enforced only weakly through the transformed pressure variables, so
-    $\lvert N^\mathrm{G}_j(0)\rvert$ may not be zero.
+    $\lvert N^\mathrm{N}_j(0)\rvert$ may not be zero.
 
     \begin{table}[h]
         \centering
@@ -1563,17 +1540,17 @@ The connection to the practical solver is exact at the algebraic level.
         \setlength{\tabcolsep}{3pt}
         \begin{tabular}{c|c|c|c|c|c|c}
             $d$ & $N_0$ & reported fit levels $j$ & $P$ & $\Pi$ &
-            $N^\mathrm{G}$ & $N^\mathrm{W}$ \\
+            $N^\mathrm{N}$ & $N^\mathrm{W}$ \\
             \hline
             1 & 8 & 6--9 &
             $0.999{\pm}0.000$ & $0.999{\pm}0.000$ &
-            $1.076{\pm}0.139$ & $1.059{\pm}0.112$ \\
+            $1.001{\pm}0.003$ & $0.999{\pm}0.001$ \\
             2 & 8 & 4--7 &
-            $1.402{\pm}0.212$ & $1.395{\pm}0.218$ &
-            $2.018{\pm}0.006$ & $1.393{\pm}0.231$ \\
+            $1.402{\pm}0.213$ & $1.395{\pm}0.218$ &
+            $2.019{\pm}0.006$ & $1.391{\pm}0.233$ \\
             3 & 2 & 3--6; 4--7$^\dagger$ &
-            $1.133{\pm}0.399$ & $1.118{\pm}0.409$ &
-            --$^\ddagger$ & $1.548{\pm}0.452$ \\
+            $1.133{\pm}0.401$ & $1.117{\pm}0.411$ &
+            --$^\ddagger$ & $1.549{\pm}0.453$ \\
         \end{tabular}
         \caption{
             Selected adjacent-level field-norm self-convergence rates for the
@@ -1593,18 +1570,18 @@ The connection to the practical solver is exact at the algebraic level.
         \setlength{\tabcolsep}{4pt}
         \begin{tabular}{c|c|c|c|c|c}
             $d$ & $N_0$ & reported fit levels $j$ &
-            $N^\mathrm{G}(0)$ & $N^\mathrm{G}(1)$ &
+            $N^\mathrm{N}(0)$ & $N^\mathrm{N}(1)$ &
             $N^\mathrm{W}(1)$ \\
             \hline
             1 & 8 & 6--9 &
-            $1.000{\pm}0.000$ & $1.076{\pm}0.139$ &
-            $1.059{\pm}0.112$ \\
+            $1.001{\pm}0.001$ & $1.001{\pm}0.003$ &
+            $0.999{\pm}0.001$ \\
             2 & 8 & 4--7 &
-            $1.994{\pm}0.004$ & $2.020{\pm}0.006$ &
-            $1.393{\pm}0.231$ \\
+            $1.994{\pm}0.004$ & $2.021{\pm}0.006$ &
+            $1.391{\pm}0.233$ \\
             3 & 2 & 4--7 &
-            $2.990{\pm}0.011$ & --$^\ddagger$ &
-            $1.548{\pm}0.452$ \\
+            $2.991{\pm}0.014$ & --$^\ddagger$ &
+            $1.549{\pm}0.453$ \\
         \end{tabular}
         \caption{
             Selected adjacent-level self-convergence rates for the
@@ -1669,7 +1646,7 @@ The connection to the practical solver is exact at the algebraic level.
     permeance through the membrane, not as an independent measurement of
     $k_{yy}$ alone. With only three fitted operating conditions, we keep the
     van Genuchten--Mualem parameters $m$ and $p_e$ from
-    \citet{Gostick2006b} and keep the liquid continuation threshold $s_\ell$
+    \citet{Gostick2006b} and keep the liquid regularization threshold $s_\ell$
     and the imposed endpoint curvatures fixed. With that gas closure fixed, we fit only the dimensionless
     permeability $K$ and $\mathcal{Q}_\pi$, the dimensional scale set by the
     permeance through the membrane, in \eqref{eq:81}.
@@ -1695,15 +1672,18 @@ The connection to the practical solver is exact at the algebraic level.
     \[
         Q_\mathrm{G}^\mathrm{mod}\left(K, i\right)
         \coloneqq
-        N^\mathrm{G}\left(1\right)\left(K, i\right),
+        \frac{P_\text{out}}{P_\text{out} - P_\text{G}^\text{w}}
+        N^\mathrm{N}\left(1\right)\left(K, i\right),
     \]
-    the modeled total humid-gas outlet flow, and
+    which is the modeled total humid gas outlet flow; without the
+    prefactor, $N^\mathrm{N}(1)$ is the dry nitrogen flux. The liquid
+    output is
     \[
         Q_\mathrm{L}^\mathrm{mod}\left(K, i\right)
         \coloneqq
         N^\mathrm{W}\left(1\right)\left(K, i\right)
-        - \frac{P_\text{G}^\text{w}}{P_\text{out}}
-        N^\mathrm{G}\left(1\right)\left(K, i\right),
+        - \frac{P_\text{G}^\text{w}}{P_\text{out} - P_\text{G}^\text{w}}
+        N^\mathrm{N}\left(1\right)\left(K, i\right),
     \]
     the collected liquid after removing the vapor carried out by the gas at
     the outlet composition.
@@ -1783,23 +1763,24 @@ and the resulting reduced objective is then minimized over $K$,
     Expressed as dimensionless multipliers on the nominal spacer
     permeability and nominal membrane permeance from which the scales were
     constructed, the fitted point is
-    $K^\star=0.71072$ and $\mathcal{Q}_\pi^\star=0.73836$; it lies in the
+    $K^\star=0.72876$ and $\mathcal{Q}_\pi^\star=0.71860$; it lies in the
     interior of the bounded search region.
     At this point, the gas term in \eqref{eq:81} is
-    $0.06691$, the water term is $0.05863$, and the weighted
-    objective value is $0.72770$.
-    Thus, the maximum relative mismatch is about $6.69\%$ for gas and
-    $5.86\%$ for water across the three averaged experiments.
-    The signed gas residuals are $-6.69\%$, $+6.69\%$, and $+2.85\%$
+    $0.06565$, the water term is $0.05916$, and the weighted
+    objective value is $0.71570$.
+    Thus, the maximum relative mismatch is about $6.57\%$ for gas and
+    $5.92\%$ for water across the three averaged experiments.
+    The signed gas residuals are $-6.57\%$, $+6.57\%$, and $+2.32\%$
     as the water inlet pressure decreases, so the fitted model does not show a
     one-sided gas over-prediction.
-    The corresponding signed water residuals are $-5.86\%$, $+5.86\%$, and
-    $+1.84\%$.
+    The corresponding signed water residuals are $-5.91\%$, $+5.92\%$, and
+    $+2.18\%$.
     The simulated outlet gas flow rates decrease somewhat linearly with
     increased water inlet gauge pressure.
     The decrease is consistent with an increase in the permeate-side
     pressure, which causes less gas to go through
-    the membrane via the term $\pi \left(p_\mathrm{F} - p_\text{G}\right)$.
+    the membrane via the term
+    $\pi \left(p_\mathrm{F} + p_\text{G}^\text{w} - p_\text{G}\right)$.
     At low water inlet pressures, the simulated gas flow rates are nearly
     independent of the water inlet gauge pressure.
 
@@ -1810,12 +1791,12 @@ and the resulting reduced objective is then minimized over $K$,
     $s_\text{c}$ across $[0.10, 0.20]$ leaves the outlet flows unchanged to
     machine precision, because the computed saturations never enter the dry
     range. Halving or doubling the imposed endpoint curvatures $M_1$ and
-    $M_2$ shifts the outlet flows by at most $0.02\%$, and moving the
-    continuation threshold to $s_\ell=0.99$ \comment{isn't it more of a regularization threshold or bound threshold? I dont think we do continuation} shifts them by at most
-    $0.73\%$---well below the calibration residuals.
+    $M_2$ shifts the outlet flows by at most $0.03\%$, and moving the
+    regularization threshold to $s_\ell=0.99$ shifts them by at most
+    $0.74\%$, well below the calibration residuals.
     The variant $s_\ell=0.999$ is rejected at construction by the
     monotonicity certificate of the tabulated Kirchhoff inverse, which
-    bounds the usable continuation range from above.
+    bounds the usable regularization range from above.
 
     \section{Discussion and Conclusions}
     This work connects a laboratory experiment on a membrane-fed spacer channel,
@@ -1826,7 +1807,7 @@ and the resulting reduced objective is then minimized over $K$,
     gas compressibility, partial miscibility through water vapor, and an outlet
     condition that couples the phase fluxes. The calibrated two-parameter fit
     reproduces the three averaged outlet responses with maximum relative
-    residuals of $6.69\%$ for gas and $5.86\%$ for water.
+    residuals of $6.57\%$ for gas and $5.92\%$ for water.
 
     The symmetry-based reduction is important because it preserves the
     two-dimensional origin of the model while making repeated calibration solves
@@ -1883,14 +1864,20 @@ and the resulting reduced objective is then minimized over $K$,
 
     \section*{Statements and Declarations}
 
+    \textbf{Funding:} This work was supported by Ardent Process
+    Technologies. %% TODO(author): confirm funding statement, add grant numbers if applicable.
 
-    \comment{CHeck if these sections are actually used in transport in porous media}
+    \textbf{Competing Interests:} R.F.D., B.B., and L.L. are employees of
+    Ardent Process Technologies, which develops membrane separation
+    technologies. R.E. and A.J.K. declare no competing
+    interests. %% TODO(author): confirm.
+
     \textbf{Author Contributions:} R.F.D.: conceptualization, methodology,
-    software, formal analysis, investigation, writing---original draft.
+    software, formal analysis, investigation, writing -- original draft.
     B.B.: investigation, resources. R.E.: formal analysis,
-    writing---review and editing. A.J.K.: methodology, formal analysis,
-    writing---review and editing. L.L.: supervision, funding acquisition,
-    writing---review and editing. %% TODO(author): confirm author contributions.
+    writing -- review and editing. A.J.K.: methodology, formal analysis,
+    writing -- review and editing. L.L.: supervision, funding acquisition,
+    writing -- review and editing. %% TODO(author): confirm author contributions.
 
     \textbf{Data Availability:} The processed experimental averages,
     simulation outputs, calibration artifacts, and the CSV files underlying

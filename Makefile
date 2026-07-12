@@ -5,7 +5,11 @@ SIGMA_LABEL ?= manuscript-kirchhoff-capped-vgm-bm0p18-sc0p15-phi010
 LATEXDIFF_BASE ?= HEAD
 LATEXDIFF_OPTIONS ?= --math-markup=off --disable-citation-markup --graphics-markup=none --type=CFONT --subtype=SAFE --floattype=FLOATSAFE
 
-.PHONY: latex latex-si latex-force latex-bibtex bibtex latexdiff suite suite-dry-run suite-flow-cell-1d suite-flow-cell-1d-dry-run update-artifacts verify-artifacts tests
+# Path to a local rfd1/revision-skills checkout, used by the revise-for-review skill sync.
+# Override on the command line, e.g. `make update-skill REVISION_SKILLS=~/src/revision-skills`.
+REVISION_SKILLS ?= ../revision-skills
+
+.PHONY: latex latex-si latex-force latex-bibtex bibtex latexdiff suite suite-dry-run suite-flow-cell-1d suite-flow-cell-1d-dry-run update-artifacts verify-artifacts tests check-skill update-skill
 
 latex:
 	LATEX_OUT_DIR="$(LATEX_OUT_DIR)" ./scripts/build_paper.sh "$(CURDIR)/latex/$(DOC)"
@@ -42,3 +46,11 @@ verify-artifacts:
 
 tests:
 	pytest tests/unit -q
+
+# Report whether the vendored revise-for-review skill matches REVISION_SKILLS (no changes).
+check-skill:
+	./scripts/sync-revise-skill.sh --check "$(REVISION_SKILLS)"
+
+# Re-vendor the revise-for-review skill from REVISION_SKILLS, then review + commit + push.
+update-skill:
+	./scripts/sync-revise-skill.sh "$(REVISION_SKILLS)"

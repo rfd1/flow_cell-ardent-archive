@@ -66,38 +66,36 @@ chmod +x "$DEST"/scripts/*.sh "$DEST"/scripts/*.py 2>/dev/null || true
 # Re-apply the vendored-layout fallback: upstream SKILL.md resolves ${CLAUDE_PLUGIN_ROOT}
 # (when unset) to "the plugin/ dir two levels above SKILL.md"; in the flattened vendored
 # layout the deps sit beside SKILL.md, so point the fallback at the skill's own directory.
-python3 - "$DEST/SKILL.md" <<'PY'
-import sys, re
-p = sys.argv[1]
-s = open(p, encoding="utf-8").read()
-vendored = (
-"If `${CLAUDE_PLUGIN_ROOT}` is unset (this skill is\n"
-"  **vendored into the consumer repo** as a project skill under\n"
-"  `.claude/skills/revise-for-review/`, rather than installed as a marketplace plugin —\n"
-"  or you are developing it in its own source repo), the plugin root is **the directory\n"
-"  containing this `SKILL.md`**, which holds `scripts/`, `knowledge/`, `references/`,\n"
-"  `commands/`, and `templates/` bundled alongside it.")
-if "containing this `SKILL.md`" in s:
-    print("  SKILL.md fallback: already in vendored form — no change")
-    sys.exit(0)
-pat = re.compile(
-    r"If `\$\{CLAUDE_PLUGIN_ROOT\}` is unset \(you are\s+"
-    r"developing the skill in its own source repo, not running it as an installed\s+"
-    r"plugin\), the plugin root is the `plugin/` directory two levels above this\s+"
-    r"`SKILL\.md` \(i\.e\. `plugin/skills/revise-for-review/SKILL\.md` → `plugin/`\), which\s+"
-    r"holds `scripts/`, `knowledge/`, `references/`, and `commands/`\.",
-    re.S)
-new, n = pat.subn(vendored, s)
-if n != 1:
-    sys.stderr.write(
-        "ERROR: could not find the expected upstream '${CLAUDE_PLUGIN_ROOT} is unset'\n"
-        "fallback sentence in SKILL.md. The 'Where files live' section likely changed\n"
-        "upstream. Update the pattern in scripts/sync-revise-skill.sh, or hand-edit\n"
-        "SKILL.md so that fallback points at the directory containing SKILL.md.\n")
-    sys.exit(1)
-open(p, "w", encoding="utf-8").write(new)
-print("  SKILL.md fallback: patched to vendored layout")
-PY
+VEND_TEXT=$(cat <<'VEND'
+If `${CLAUDE_PLUGIN_ROOT}` is unset (this skill is
+  **vendored into the consumer repo** as a project skill under
+  `.claude/skills/revise-for-review/`, rather than installed as a marketplace plugin —
+  or you are developing it in its own source repo), the plugin root is **the directory
+  containing this `SKILL.md`**, which holds `scripts/`, `knowledge/`, `references/`,
+  `commands/`, and `templates/` bundled alongside it.
+VEND
+)
+# Perl (present in Git Bash, the devcontainer, and Linux) so this runs on a Windows host
+# without a python install. Fails loudly if the upstream fallback sentence changed.
+SKILL_MD="$DEST/SKILL.md" VEND_TEXT="$VEND_TEXT" perl -CSD -MEncode -e '
+my $p = $ENV{SKILL_MD};
+open my $fh, "<:encoding(UTF-8)", $p or die "open $p: $!\n";
+local $/; my $s = <$fh>; close $fh;
+if (index($s, "containing this `SKILL.md`") >= 0) {
+    print "  SKILL.md fallback: already in vendored form - no change\n"; exit 0;
+}
+my $v = decode("UTF-8", $ENV{VEND_TEXT});
+my $n = ($s =~ s/If `\$\{CLAUDE_PLUGIN_ROOT\}` is unset \(you are\s+developing the skill in its own source repo, not running it as an installed\s+plugin\), the plugin root is the `plugin\/` directory two levels above this\s+`SKILL\.md` \(i\.e\. `plugin\/skills\/revise-for-review\/SKILL\.md` \x{2192} `plugin\/`\), which\s+holds `scripts\/`, `knowledge\/`, `references\/`, and `commands\/`\./$v/s);
+if ($n != 1) {
+    die "ERROR: could not find the expected upstream \x27\${CLAUDE_PLUGIN_ROOT} is unset\x27\n".
+        "fallback sentence in SKILL.md. The \x27Where files live\x27 section likely changed\n".
+        "upstream. Update the pattern in scripts/sync-revise-skill.sh, or hand-edit SKILL.md\n".
+        "so the fallback points at the directory containing SKILL.md.\n";
+}
+open my $out, ">:encoding(UTF-8)", $p or die "write $p: $!\n";
+print $out $s; close $out;
+print "  SKILL.md fallback: patched to vendored layout\n";
+'
 
 git -C "$REPO_ROOT" add "$DEST" >/dev/null 2>&1 || true
 echo

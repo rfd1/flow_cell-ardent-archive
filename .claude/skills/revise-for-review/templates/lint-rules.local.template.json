@@ -1,0 +1,24 @@
+{
+  "_comment": "This repo's notation rules, merged AFTER the shipped CORE rules by style_lint.py (--rules .claude/lint/rules.json). Same schema as the core file: each tex/md rule is {id, message, regex, tier}; tier is 'gate' (default; fails the lint) or 'review' (reported only). The regex is a Python re pattern and, because this is JSON, every backslash is DOUBLED relative to the Python pattern -- e.g. a regex matching the literal control word \\lambda is written \"\\\\\\\\lambda\". Move an entry from _examples into tex_rules/md_rules to activate it; the engine ignores _examples. Mirror each active rule's intent as a bracketed [rule-id] in your CLAUDE.md house-style section.",
+  "tex_rules": [],
+  "md_rules": [],
+  "md_pkg_macros": [],
+  "_examples": {
+    "_note": "Delete or adapt. These illustrate notation rules a chemistry/PDE repo used; they are NOT active until moved into tex_rules.",
+    "tex_rules": [
+      {
+        "id": "cap-r-radius",
+        "tier": "gate",
+        "message": "radii are lowercase r (capital R is the reaction rate); write r_{\\mathrm{module}}",
+        "regex": "\\bR_\\{?(?:\\\\(?:mathrm|text)\\s*\\{)?\\s*module"
+      },
+      {
+        "id": "lambda-flux",
+        "tier": "gate",
+        "message": "interface flux is \\Phi, not \\lambda (\\lambda is conductivity-only)",
+        "regex": "\\\\lambda_\\s*\\{?\\\\?(?:co|hyd|q)\\b|\\\\lam(?:co|hyd|q)\\b"
+      }
+    ],
+    "md_pkg_macros": ["\\Td", "\\Th", "\\Ch", "\\Rh", "\\nablaL"]
+  }
+}

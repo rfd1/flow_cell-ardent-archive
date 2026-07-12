@@ -1,0 +1,51 @@
+# .claude/review-config.yaml  (seeded by /revise-for-review:setup)
+#
+# The per-repo contract that lets the ONE shipped revise-for-review SKILL.md adapt
+# to THIS repo without being edited per repo. The skill reads this at the start of
+# every run, classifies the document under review by matching its path against each
+# class's `recognize` rule, and uses the matched class's build / output_pdf / lint /
+# audience_default / render_gate. The skill interprets this file (no parser runs), so
+# comments are welcome.
+#
+# Replace the example classes below with your repo's real document classes, then
+# delete the ones you don't use. Keep at least one class.
+
+version: 1
+
+# Where this repo records which file wins when docs/code/prose disagree (used by the
+# §4 verification step). Free-form pointer; e.g. "CLAUDE.md#truth-source-hierarchy".
+truth_source_hierarchy: CLAUDE.md
+
+# Lint command a class inherits when it does not set its own. "none" disables the §3
+# mechanical pre-sweep. The shipped portable linter is invoked as:
+#   python ${CLAUDE_PLUGIN_ROOT}/scripts/style_lint.py {file} \
+#     --rules .claude/lint/rules.json --baseline .claude/lint/baseline.txt \
+#     --no-baseline --review
+# (drop --rules if this repo has no notation rules; set "none" if it has no linter).
+default_lint: "none"
+
+# Token substitutions available in build / output_pdf / lint:
+#   {file}    full path of the document under review (e.g. docs/truth/foo.tex)
+#   {docname} basename without extension (e.g. foo)
+#   {deckdir} immediate parent directory name (e.g. presentations/<deckdir>/main.tex)
+
+classes:
+  - name: manuscript
+    recognize:
+      path_glob: "docs/**/*.tex"
+    build: "latexmk -pdf -outdir=build {file}"
+    output_pdf: "build/{docname}.pdf"
+    lint: "none"
+    audience_default: journal
+    render_gate: prose-anchor
+    notes_ref: ".claude/review-notes.md#manuscript"
+
+  - name: deck
+    recognize:
+      path_glob: "presentations/*/main.tex"
+    build: "latexmk -pdf {file}"
+    output_pdf: "presentations/{deckdir}/main.pdf"
+    lint: "none"
+    audience_default: talk
+    render_gate: frametitle
+    notes_ref: ".claude/review-notes.md#presentations"

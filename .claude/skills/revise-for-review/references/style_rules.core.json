@@ -1,0 +1,56 @@
+{
+  "_comment": "Portable CORE house-style rules loaded by style_lint.py. Each tex/md rule is {id, message, regex, tier}. tier is 'gate' (fails the build) or 'review' (reported only). Regex is a Python re pattern; in JSON every backslash is doubled, so a regex matching the literal LaTeX control word \\sim is written \"\\\\\\\\sim\". A consumer repo extends these with its own notation rules via .claude/lint/rules.json (same schema), merged after the core rules. Predicate rules (md-pkg-macro beyond the macro list, inline-display) are built into the engine, not listed here.",
+  "tex_rules": [
+    {
+      "id": "na-cell",
+      "tier": "gate",
+      "message": "use N/A, not a bare '---', in a table cell",
+      "regex": "(?:&\\s*-{3,}\\s*(?=&|\\\\\\\\|$))|(?:^\\s*-{3,}\\s*(?=&|\\\\\\\\))"
+    },
+    {
+      "id": "emdash-tex",
+      "tier": "gate",
+      "message": "no em-dash in body text; recast or use an en-dash with spaces",
+      "regex": "-{3,}"
+    },
+    {
+      "id": "cdot-kern",
+      "tier": "gate",
+      "message": "write a plain \\cdot; the \\!\\cdot\\! thin-space hack renders badly",
+      "regex": "\\\\!\\\\cdot\\\\!"
+    },
+    {
+      "id": "sim-value",
+      "tier": "review",
+      "message": "\\sim is for scaling/order-of-magnitude; use \\approx (or \\mathcal O) for a value",
+      "regex": "\\\\sim\\s*(?:\\\\,\\s*)?(?:\\d|10\\^)"
+    },
+    {
+      "id": "typed-eqref",
+      "tier": "review",
+      "message": "prefer \\cref{eq:...} over a typed equation number (unless citing another work)",
+      "regex": "\\b[Ee]qs?\\.?~?\\s*\\(\\s*\\d|\\b[Ee]quations?~?\\s*\\(\\s*\\d"
+    },
+    {
+      "id": "equiv-def",
+      "tier": "review",
+      "message": "definitions use \\coloneqq (or :=), not \\equiv; reserve \\equiv for an identity",
+      "regex": "\\\\equiv\\b"
+    }
+  ],
+  "md_rules": [
+    {
+      "id": "emdash-md",
+      "tier": "gate",
+      "message": "no em-dash in body text; recast or use an en-dash with spaces",
+      "regex": "—"
+    },
+    {
+      "id": "caret-no-base",
+      "tier": "gate",
+      "message": "script with no base breaks .md math; write Unicode units (e.g. 100 deg C)",
+      "regex": "\\\\,\\s*\\^\\\\?circ|(?:^|\\s)\\^\\\\?circ"
+    }
+  ],
+  "md_pkg_macros": ["\\bm"]
+}

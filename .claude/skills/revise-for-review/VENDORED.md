@@ -40,6 +40,20 @@ Dockerfile change).
 (If the script errors that it can't find the fallback sentence, the upstream "Where files
 live" section changed — update the pattern in `scripts/sync-revise-skill.sh`.)
 
+## Am I on the latest?
+
+Each sync stamps the source commit into `SOURCE.md` (the `source-commit:` line). To check
+whether this vendored snapshot matches your `revision-skills` clone without changing
+anything:
+
+```bash
+(cd ../revision-skills && git pull)                       # make the clone current first
+scripts/sync-revise-skill.sh --check ../revision-skills   # exit 0 = up to date, 1 = behind
+```
+
+It prints the vendored commit vs. the clone's HEAD. A `-dirty` suffix means the clone has
+uncommitted plugin edits (commit them in `revision-skills` for clean provenance).
+
 Repo-local knowledge the skill accrues at review time (`.claude/review-config.yaml`,
 `.claude/review-notes.md`, `.claude/writing-knowledge.md`, `.claude/review-contributions.md`,
 `.claude/lint/`) lives outside this directory and is never touched by an update.

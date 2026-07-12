@@ -65,7 +65,7 @@
     matrices used in the computations differ from the frozen matrices
     exactly by coefficient-derivative blocks, and the smallest singular
     values of both, together with the size of that difference, are
-    measured along the computations. In the calibration regime, outlet-relevant variables show
+    computed. In the calibration regime, outlet-relevant variables show
     stable low-order self-convergence.
     Fitting the dimensionless permeability through the spacer and the permeance
     through the membrane to three averaged experimental operating conditions
@@ -115,9 +115,9 @@
     nitrogen is not.
 
     The next steps connect the model to computation and experiment. The gas
-    phase is tracked through the dry-nitrogen flow rate, for which the
-    membrane source is affine in the gas pressure and the gas balance
-    carries no compositional modeling step. A
+    phase is tracked through the dry-nitrogen flow rate: under the stated
+    vapor-equilibrium closure this balance is exact, and its membrane
+    source is affine in the gas pressure. A
     reflection argument shows that, under uniqueness and regularity
     assumptions, the two-dimensional problem reduces to a one-dimensional
     problem independent of the transverse permeability. We then solve
@@ -141,7 +141,8 @@
     calibration against the available operating conditions rather than a
     held-out validation experiment. The result is nevertheless a complete
     and transferable chain from model statement to measured outlet data:
-    an exact discrete formulation, solvability certificates evaluated on
+    a discrete formulation that introduces no modeling approximation
+    beyond the stated closures, solvability certificates evaluated on
     the computed states, and a calibration procedure that connects both
     to experiment.
 
@@ -216,8 +217,10 @@
     \begin{equation}
         \label{eq:1}
         \vect{u}_\text{G} = - \frac{\lambda_\text{G}\left(s\right)}{\mu_\text{G}}\mat{k}\nabla_{x,y} p_\text{G},
+        \qquad
+        \nabla_{x,y} p_\text{G} \coloneqq \left(\frac{\partial p_\text{G}}{\partial x}, \frac{\partial p_\text{G}}{\partial y}\right)^\top,
     \end{equation}
-    $\left(\nabla_{x,y} p_\text{G} \coloneqq \left(\frac{\partial p_\text{G}}{\partial x}, \frac{\partial p_\text{G}}{\partial y}\right)^\top\right)$ and
+    and
     \begin{equation}
         \label{eq:2}
         \vect{u}_\text{L} = - \frac{\lambda_\text{L}\left(s\right)}{\mu_\text{L}}\mat{k}\nabla_{x,y} p_\text{L}\left(p_\text{G}, s\right),

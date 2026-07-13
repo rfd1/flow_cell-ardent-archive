@@ -1037,39 +1037,27 @@ finite-dimensional generalized saddle-point theorem
 Theorem~\ref{thm:discrete-frozen-linearization} certifies that the frozen
 matrix is nonsingular at every admissible state, but the kernel-stability
 constant $\alpha_h(\bar q_h)$ it rests on is obtained by a compactness
-argument and is not explicit. In Section~\ref{sec:numerical} we therefore
-measure its algebraic counterpart directly, recording the smallest singular
-value $\sigma_{\min}(A_{0,h})$ along every Newton solve.
-
-Throughout the numerical work we compare the two linearizations
-of~\eqref{eqs:standard-form} directly at the algebraic level: the
-frozen matrix $A_{0,h}$ that
-Theorem~\ref{thm:discrete-frozen-linearization} certifies and the
-Newton matrix $A_{1,h}^k$ that the solver inverts. At every iterate,
-$A_{1,h}^k = A_{0,h}\left(q_h^k\right) + E_h\left(q_h^k\right)$. Weyl's
-singular-value perturbation inequality gives
-$\sigma_{\min}(A_{1,h}^k)\ge\sigma_{\min}(A_{0,h})-\|E_h\|_2$, and the
-Banach lemma certifies nonsingularity of $A_{1,h}^k$ whenever
-$\|A_{0,h}^{-1}E_h\|_2<1$~\citep{HornJohnson1991}. The decomposition
-also fixes what the coupling matrix $A_{0,h}^{-1}E_h$ measures. The
-frozen problem~\eqref{eqs:discrete-linearized}, taken as a fixed-point
-iteration (set $\bar q_h = q_h^k$ and solve for $q_h^{k+1}$), corrects
-the iterate by solving with $A_{0,h}(q_h^k)$ in place of the Newton
-matrix, and the two linear models differ by exactly $E_h$; the error
+argument and is not explicit. The connection to the Newton solver used
+in the computations is exact at the algebraic level: at every iterate,
+$A_{1,h}^k = A_{0,h}\left(q_h^k\right) + E_h\left(q_h^k\right)$, and
+the frozen problem~\eqref{eqs:discrete-linearized}, taken as a
+fixed-point iteration (set $\bar q_h = q_h^k$ and solve for
+$q_h^{k+1}$), propagates the error
 $e_h^k \coloneqq q_h^k - q_h^\star$ about a solution $q_h^\star$
-of~\eqref{eqs:standard-form} therefore propagates, to first order, as
+of~\eqref{eqs:standard-form}, to first order, as
 \begin{equation}
     \label{eq:frozen-error-map}
     e_h^{k+1} = -A_{0,h}^{-1}E_h\, e_h^k,
 \end{equation}
-with the matrices evaluated at $q_h^\star$. The spectral radius
-$\varrho(A_{0,h}^{-1}E_h)$ is thus the asymptotic per-sweep error
-multiplier of the frozen iteration, and $\varrho<1$ is its local
-convergence criterion; Newton inverts $A_{0,h}+E_h$ exactly, so its
-error recursion has no linear term, and the size of $E_h$ affects only
-the neighborhood of quadratic convergence, not the local rate. Both
-bounds, the coupling, and the quantities entering them are measured in
-Section~\ref{sec:certificates}.
+with the matrices evaluated at $q_h^\star$. Standard perturbation
+bounds, Weyl's singular-value inequality and the Banach
+lemma~\citep{HornJohnson1991}, relate the nonsingularity of the two
+matrices through the size of $E_h$. Along every solve we measure
+$\sigma_{\min}(A_{0,h})$, the algebraic counterpart of
+$\alpha_h(\bar q_h)$, together with $\sigma_{\min}(A_{1,h}^k)$,
+$\|E_h\|_2$, and the coupling matrix $A_{0,h}^{-1}E_h$
+(Section~\ref{sec:certificates}); Supplementary Section S1 tabulates
+the measurements and develops their interpretation.
 
 
     \section{Numerical Experiments}
@@ -1310,66 +1298,44 @@ Section~\ref{sec:certificates}.
     study below, we assemble both $A_{1,h}^k$ and $A_{0,h}(q_h^k)$ and
     record their smallest singular values, the perturbation norm
     $\|E_h\|_2$, and, on systems small enough for dense linear algebra,
-    the coupling $\|A_{0,h}^{-1}E_h\|_2$ and its spectral radius
-    $\varrho(A_{0,h}^{-1}E_h)$; the values are tabulated per configuration
-    in Supplementary Table~S1. These measurements certify three things.
-
-    First, every linear solve behind the reported results was well posed:
-    $\sigma_{\min}(A_{1,h}^k)>0$ at every recorded iterate and converged
-    state, well above the floating-point floor.
-
-    Second, the frozen-linearization theorem is instantiated at the
-    computed states: $\sigma_{\min}(A_{0,h})>0$ throughout, supplying the
-    size of the stability constant whose existence
-    Theorem~\ref{thm:discrete-frozen-linearization} guarantees without a
-    value. The frozen floor decays under refinement at the same empirical
-    rate as $\sigma_{\min}(A_{1,h})$ and remains within a small factor of
-    it.
-
-    Third, the coefficient nonlinearity is measured, and it is what makes
-    full Newton necessary: $\|E_h\|_2$ is essentially mesh- and
-    degree-independent, the spectral radius $\varrho(A_{0,h}^{-1}E_h)$
-    lies between roughly $110$ and $130$ wherever it was measured, and the
-    operator norm $\|A_{0,h}^{-1}E_h\|_2$, which the Banach certificate
-    requires below unity, is of
-    order $10^{5}$ -- the coupling is large because $\Psi^\prime$ is large
-    where the computed states approach full saturation. Near a computed
-    solution the reading is direct: by the error
-    recursion~\eqref{eq:frozen-error-map}, each sweep of the frozen
-    iteration would amplify the error by two orders of magnitude rather
-    than contract it, while Newton carries $E_h$ exactly and its local
-    rate is unaffected by the size of the coupling; none of these
-    diagnostics is interpreted as a proof of global nonlinear
-    convergence.
+    the coupling matrix $A_{0,h}^{-1}E_h$; the values are tabulated per
+    configuration in Supplementary Table~S1. The measurements show that
+    every linear solve behind the reported results was well posed,
+    with $\sigma_{\min}(A_{1,h}^k)>0$ at every recorded iterate well
+    above the floating-point floor, and that the frozen-linearization
+    theorem is instantiated at the computed states, with
+    $\sigma_{\min}(A_{0,h})>0$ throughout supplying the size of the
+    stability constant whose existence
+    Theorem~\ref{thm:discrete-frozen-linearization} guarantees without
+    a value. The measured spectral radius $\varrho(A_{0,h}^{-1}E_h)$
+    lies between $115$ and $125$ wherever it was computed, so by the
+    error recursion~\eqref{eq:frozen-error-map} each sweep of the
+    frozen iteration would amplify the error by roughly two orders of
+    magnitude rather than contract it, which is the quantitative case
+    for full Newton; none of these diagnostics is interpreted as a
+    proof of global nonlinear convergence.
 
     The hypotheses of Assumption~\ref{ass:reference} are verified on the
-    computed states rather than assumed. At the converged state of every
-    refinement level we record the recovered saturation range, the pressure
-    gap $\min(P_h)-P_\text{G}^\text{w}$, and the coefficient floors
-    $\min K\Lambda_\text{G}^\mathrm{N}$ and $\min K\Lambda^\mathrm{W}$ sampled on a
-    high-degree interpolation of the recovered saturation, together with
+    computed states rather than assumed: at the converged state of every
+    refinement level we record the recovered saturation range, the
+    pressure gap $\min(P_h)-P_\text{G}^\text{w}$, the coefficient floors
+    $\min K\Lambda_\text{G}^\mathrm{N}$ and $\min K\Lambda^\mathrm{W}$
+    sampled on a high-degree interpolation of the recovered saturation,
     the outlet trace gas mobility
-    $\lambda_\mathrm{G}\left(s_{\Theta,h}\right)$ and the frozen outlet
+    $\lambda_\mathrm{G}\left(s_{\Theta,h}\right)$, and the frozen outlet
     ratio $\bar\rho$. The computed outlet trace saturations stay near
     $0.978$ at every recorded level, so
     $\lambda_\mathrm{G}\left(s_{\Theta,h}\right)\approx 4.1\times10^{-2}$
     and $\bar\rho\approx 4.4\times10^{2}$ remain finite with a uniform
-    margin: the trace-saturation gap of
-    Assumption~\ref{ass:reference} holds with room to spare at the outlet
-    even though the bulk saturation reaches unity at the inlet. The computed
-    saturations occupy the high-saturation regime and approach full
-    saturation at the inlet (for example, $s_h\in[0.977,\,1]$ with
-    $1-\max s_h$ decreasing to $9.2\times10^{-7}$ across the recorded
-    $d=1$ levels), so a two-sided saturation bound is indeed
-    unavailable. The
-    water-coefficient floor is resolution-independent, while the
-    gas-coefficient floor is proportional
-    to the distance $1-\max s_h$ of the computed maximum saturation from
-    unity, through the linear endpoint decay of the capped gas mobility,
-    and therefore decreases under refinement; at the finest $d=4$ levels
-    the distance $1-\max s_h$ approaches the resolution limit of double
-    precision while the sampled floors remain positive at every recorded
-    configuration.
+    margin, while the bulk saturations approach full saturation at the
+    inlet ($s_h\in[0.977,\,1]$ with $1-\max s_h$ decreasing to
+    $9.2\times10^{-7}$ across the recorded $d=1$ levels), so a two-sided
+    saturation bound is indeed unavailable. The water-coefficient floor
+    is resolution-independent; the gas-coefficient floor is proportional
+    to $1-\max s_h$ through the linear endpoint decay of the capped gas
+    mobility and therefore decreases under refinement, approaching the
+    resolution limit of double precision at the finest $d=4$ levels
+    while remaining positive at every recorded configuration.
     The measured floors are tabulated alongside the
     singular-value diagnostics in Supplementary Section~S1.
 
@@ -1438,32 +1404,15 @@ Section~\ref{sec:certificates}.
     where $C=2^{b+s}N_0^s$ is independent of $N_v$.
 
     In addition to field-norm differences, we track the inlet nitrogen
-    flux diagnostic
-    $    \lvert N^\mathrm{N}_j\left(0\right)\rvert$
-    as a function of refinement. Because constants belong to the discrete
-    test space for $P$, the assembled system satisfies the dry-nitrogen
-    budget identity
-    \[
-        N^\mathrm{N}_j(1)
-        -
-        \int_0^\varphi
-            \left(P_+ - P_j\right)\,dy
-        =
-        N^\mathrm{N}_j(0)
-    \]
-    exactly (to solver tolerance and roundoff) at every refinement level;
-    since the discrete gas balance is the exact nitrogen balance, this
-    budget carries no modeling defect, and a nonzero value of
-    $N^\mathrm{N}_j(0)$ is precisely an additional inlet contribution to
-    the nitrogen budget when the outlet flux is compared with the membrane
-    source term.
-    In a sufficiently regular strong solution, the inlet conditions
-    $P(0)=\Pi(0)=P_\text{in}$ imply $s(0)=1$, and hence the pointwise
-    constitutive law gives $N^\mathrm{N}(0)=0$ because
-    $\lambda_\text{G}(1)=0$.
-    In the discrete weak formulation, however, this inlet saturation condition
-    is enforced only weakly through the transformed pressure variables, so
-    $\lvert N^\mathrm{N}_j(0)\rvert$ may not be zero.
+    flux diagnostic $\lvert N^\mathrm{N}_j\left(0\right)\rvert$ as a
+    function of refinement: a sufficiently regular strong solution has
+    $N^\mathrm{N}(0)=0$, but the discrete formulation enforces the
+    inlet saturation condition only weakly, so
+    $\lvert N^\mathrm{N}_j(0)\rvert$ may not be zero. The assembled
+    system also satisfies a dry-nitrogen budget identity exactly (to
+    solver tolerance and roundoff) at every refinement level; the
+    identity, its derivation, and its interpretation are given in
+    Supplementary Section~S1.
 
     \begin{table}[h]
         \centering

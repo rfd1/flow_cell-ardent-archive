@@ -758,12 +758,32 @@
     $q_\mathrm{G}=3.18$~\citep{brookscorey1966,Fischer1997}. No
     nonnegative $b$ reaches the linear endpoint: $q_\mathrm{G}=1$
     requires $b=1-2m=-0.18<0$, which by (iii) sacrifices dry-end
-    monotonicity. The local $C^2$ dry-end cap of the main text is the
-    natural repair: it acts only on $0\le s\le s_\mathrm{c}=0.15$,
-    outside the humidified operating regime, and restores
-    $\lambda_\mathrm{G}(0)=1$, strict monotonicity, and boundedness while
-    leaving the wet-end structure $q_\mathrm{G}=1$ of the raw law
-    untouched. Negative fitted connectivity exponents are not foreign to
+    monotonicity. The natural repair is a local $C^2$ dry-end cap:
+    with $s_\mathrm{c}=0.15$, the computed model uses
+    \[
+        \lambda_\text{G}\left(s\right)
+        =
+        \begin{cases}
+        1 - \left(1 - \lambda_\mathrm{G}^\mathrm{VGM}\left(s_\text{c}\right)\right) h\left(s/s_\text{c}\right),
+            & 0 \le s \le s_\text{c},\\[3pt]
+        \lambda_\text{G}^\mathrm{VGM}\left(s\right),
+            & s_\text{c} \le s \le 1,
+        \end{cases}
+        \qquad
+        h(x)=c_3x^3+c_4x^4+c_5x^5,
+    \]
+    where the coefficients $c_3,c_4,c_5$ are fixed by matching the
+    value, first derivative, and second derivative of the raw VGM gas
+    mobility at $s=s_\text{c}$; hence the cap introduces no additional
+    parameter beyond $s_\text{c}$. The cap acts only on
+    $0\le s\le s_\mathrm{c}$, outside the humidified operating regime,
+    and restores $\lambda_\mathrm{G}(0)=1$, strict monotonicity, and
+    boundedness while leaving the wet-end structure $q_\mathrm{G}=1$ of
+    the raw law untouched: on $(0,s_\text{c}]$ the cap derivative
+    $h^\prime(x)=x^2\left(3c_3+4c_4x+5c_5x^2\right)$ has a strictly
+    positive quadratic factor for the computed coefficients, and on
+    $[s_\text{c},1]$ the raw law is strictly decreasing.
+    Negative fitted connectivity exponents are not foreign to
     the conductivity literature~\citep{SchaapLeij2000,Rockhold2015PNNL},
     but $b_\mathrm{G}=-0.18$ should be read as an empirical shape
     parameter selected for its endpoint order, not as a
@@ -820,7 +840,9 @@
     second derivative of $D^\mathrm{VGM}$ at $s_\ell$, and satisfies
     $d^{\prime\prime}(1)=M_2=10000$. Both extended closures are $C^2$
     across the junction by construction, and the resulting
-    $\lambda_\mathrm{L}$ is strictly increasing with $D$ finite and
+    $\lambda_\mathrm{L}$ is strictly increasing (its derivative exceeds
+    $13$ on $[s_\ell,1]$ for the imposed curvatures, and the raw law
+    below $s_\ell$ is strictly increasing) with $D$ finite and
     positive up to $s=1$.
 
     The magnitudes of the imposed endpoint curvatures are set against the

@@ -2,9 +2,11 @@
 
 **From:** Rob (with agent assistance)
 **Date:** 2026-07-13
-**Scope:** presentation only — **no number, rate, fitted value, table entry, or figure
+**Scope:** presentation only. **No result, rate, fitted value, table entry, or figure
 changed.** Every quantitative claim kept its value and its provenance; material moved
-between the main text and the SI, or was stated once instead of several times.
+between the main text and the SI, or was stated once instead of several times. One
+stated range was tightened, not changed: Section 5.2 now quotes the tabulated 115 to 125
+spectral radius (Table S1) instead of the looser 110 to 130 of the earlier draft.
 
 ## Why
 
@@ -13,9 +15,9 @@ grew from 16 to 20 rendered pages, mostly from the frozen-linearization diagnost
 The solver-certificate story had come to be stated in five places (abstract, highlights,
 introduction, end of Section 4, Section 5.2, and again in the Discussion), and
 Section 5.1 repeated the SI's closure construction nearly verbatim. This pass restores
-the proportions around the paper's contribution — the calibrated chain from the 2D
+the proportions around the paper's contribution – the calibrated chain from the 2D
 model through the symmetry reduction and mixed finite elements to the two-parameter fit
-(6.57% gas / 5.92% water) — while keeping the analysis intact.
+(6.57% gas / 5.92% water) – while keeping the analysis intact.
 
 ## Sizes
 
@@ -48,7 +50,7 @@ the Statements and Declarations block.
 
 ## Reading advice
 
-The latexdiff against the May 13 draft is noisy by design — whole blocks moved between
-documents — so please read the new PDF fresh and use this memo as the map. Section
+The latexdiff against the May 13 draft is noisy by design – whole blocks moved between
+documents – so please read the new PDF fresh and use this memo as the map. Section
 order, theorem/assumption numbering, all tables, both figures, and all reported values
 are unchanged.

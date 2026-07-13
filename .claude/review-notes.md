@@ -87,7 +87,7 @@ Organize by **document class** (headings match each class's `notes_ref` in
   ONCE: one condensed paragraph at the end of the FEM section (decomposition
   `A₁ = A₀ + E` plus the error map `eq:frozen-error-map`, with Weyl/Banach cited as
   standard rather than derived) plus exactly one quantitative sentence in 5.2
-  (measured ϱ range 115–125 per Table S1 — not the looser "110–130"); the full
+  (measured ϱ range 115–125 per Table S1, not the looser "110–130"); the full
   interpretation and tables live in SI S1. This SUPERSEDES the round-2 decision that
   the linearization-comparison material is a full main-text passage leading with the
   comparison. The Lemma 1 (symmetry) proof lives in SI S3 as an UNNUMBERED
@@ -96,7 +96,7 @@ Organize by **document class** (headings match each class's `notes_ref` in
   correct); the main text keeps the statement plus a 3–4-sentence sketch. The
   two-sided-bound remark (`rem:two-sided`, `eq:barsh`) was folded into two sentences
   of prose after `ass:reference`; the manuscript now has no remark environments.
-  SI policy is move-don't-copy — every piece of content has exactly one home: the
+  SI policy is move-don't-copy, so every piece of content has exactly one home: the
   E₂ definition and rate-fit model live in main 5.3 (SI S1 points to them), the
   dry-nitrogen budget-identity derivation lives in the SI S1 mass-conservation
   passage, and the dry-end cap construction lives in SI S2 beside the admissibility
@@ -107,7 +107,7 @@ Organize by **document class** (headings match each class's `notes_ref` in
   the round aimed for 7,000–7,500 source words; the achieved floor is ≈8,260
   because the retained mandates (Method-paragraph disclosures, admissibility
   numbers tied to `ass:reference`, intro preview, Declarations) plus the genuinely
-  new round-1/2 content bound it — deeper cuts need Aggressive-tier moves Rob
+  new round-1/2 content bound it; deeper cuts need Aggressive-tier moves Rob
   declined (Sec 3/4 restructure). Round-2 decisions that STILL STAND: Section 5
   ordering (closures → solver → mesh study) with the fused 5.2 and run-in
   `\paragraph` heads; solver-only requirements stated as distinct from the

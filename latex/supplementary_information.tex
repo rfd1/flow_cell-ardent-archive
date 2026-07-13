@@ -918,6 +918,91 @@
         so $\beta j/2^{i+1}\in\mathcal{D}$ lies within $\epsilon$ of $X_0$.
     \end{proof}
 
+    \begin{proof}[Proof of Lemma 1 of the main text]
+        Lemma~1 of the main text asserts that, whenever the scaled
+        two-dimensional problem admits a unique solution with the
+        stated regularity for every horizontal permeability coefficient
+        $K_{xx}>0$, the horizontal flux components vanish,
+        \begin{equation}
+            \label{eq:si-symmetry-identity}
+            \vect{N}^\mathrm{N}\cdot \vect{n}_X
+            = \vect{N}^\mathrm{W}\cdot\vect{n}_X = 0
+            \qquad\text{on }\mathcal{D}_i\times\left(0,1\right),
+        \end{equation}
+        for each non-negative integer $i$.
+        The case $i=0$ is exactly the wall condition of the main text
+        on $X=0$ and $X=\beta$.
+        Assume that~\eqref{eq:si-symmetry-identity} holds on
+        $\mathcal{D}_i\times(0,1)$ for some non-negative integer $i$.
+        For $j=0,\ldots,2^i-1$, set
+        \[
+            a_{i,j}=\frac{\beta j}{2^i},
+            \qquad
+            b_{i,j}=\frac{\beta\left(j+1\right)}{2^i},
+        \]
+        and define the slab $\Omega_{i,j}=\left(a_{i,j},b_{i,j}\right)\times(0,1).$
+        By the induction hypothesis, the restriction of the solution
+        to $\Omega_{i,j}$ satisfies homogeneous normal-flux conditions
+        on both vertical sides of the slab.
+        The rectangular problem on this slab is unique. Indeed, if
+        $L_{i,j}=b_{i,j}-a_{i,j}$ and
+        $\xi=\beta\left(X-a_{i,j}\right)/L_{i,j}$, then pulling a
+        slab solution back to $(0,\beta)\times(0,1)$ and scaling the
+        horizontal flux component by $\beta/L_{i,j}$ gives the same
+        rectangular problem with
+        $K_{xx}$ replaced by $\left(\beta/L_{i,j}\right)^2K_{xx}$.
+        The assumed uniqueness for every positive $K_{xx}$ therefore
+        gives uniqueness on $\Omega_{i,j}$.
+        Define the slab reflection
+        \begin{equation}
+            \label{eq:si-slab-reflection}
+            R_{i,j}\left(X,Y\right)
+            = \left(a_{i,j}+b_{i,j}-X,Y\right),
+            \qquad \left(X,Y\right)\in\Omega_{i,j},
+        \end{equation}
+        and the reflected scalar fields
+        \begin{equation}
+            \label{eq:si-reflected-scalars}
+            \widehat{P}^{(i,j)}\left(X,Y\right)
+            = P\left(R_{i,j}\left(X,Y\right)\right),
+            \qquad
+            \widehat{\Pi}^{(i,j)}\left(X,Y\right)
+            = \Pi\left(R_{i,j}\left(X,Y\right)\right).
+        \end{equation}
+        For $\alpha=\mathrm{N},\mathrm{W}$, define
+        \begin{equation}
+            \label{eq:si-reflected-fluxes}
+            \widehat{\vect{N}}^{\alpha,(i,j)}\left(X,Y\right)
+            =
+            \begin{pmatrix}
+                -1 & 0 \\ 0 & 1
+            \end{pmatrix}
+            \vect{N}^{\alpha}\left(R_{i,j}\left(X,Y\right)\right).
+        \end{equation}
+        Since $\mat{K}$ is diagonal and the data of the problem do not
+        depend on $X$,
+        the reflected fields solve the same rectangular problem on
+        $\Omega_{i,j}$ with the same inlet, outlet, and lateral
+        boundary conditions.
+        The slab uniqueness just obtained therefore implies
+        $\vect{N}^{\alpha}=\widehat{\vect{N}}^{\alpha,(i,j)}$
+        on $\Omega_{i,j}$.
+        At the midpoint
+        $m_{i,j}=\beta(2j+1)/2^{i+1}$, the reflection fixes
+        $\left(m_{i,j},Y\right)$, so
+        $\vect{N}^\alpha\left(m_{i,j},Y\right)\cdot\vect{n}_X
+        =-\vect{N}^\alpha\left(m_{i,j},Y\right)\cdot\vect{n}_X$
+        for $\alpha=\mathrm{N},\mathrm{W}$.
+        Thus~\eqref{eq:si-symmetry-identity} holds at every new midpoint in
+        $\mathcal{D}_{i+1}\setminus\mathcal{D}_i$ and hence on all of
+        $\mathcal{D}_{i+1}\times(0,1)$.
+        By induction,~\eqref{eq:si-symmetry-identity} holds on
+        $\mathcal{D}\times(0,1)$.
+        The continuity of the fluxes and the density of
+        $\mathcal{D}$ in $[0,\beta]$ (Lemma~\ref{lem:dyadic-density})
+        then give the conclusion throughout $\Omega$.
+    \end{proof}
+
     The proof of the frozen-linearization theorem uses two finite-dimensional
     ingredients: the coupling inf-sup conditions and a kernel stability estimate
     for the frozen Kirchhoff block. We record both details here.

@@ -591,82 +591,26 @@
             = \vect{N}^\mathrm{W}\cdot\vect{n}_X = 0
         \end{equation}
         for all $\left(X, Y\right) \in \mathcal{D}_i\times(0, 1)$.
-        Since $\mathcal{D}$ is dense in $\left[0,\beta\right]$
-        (see Supplementary Section S3 for the elementary proof),
+        Since $\mathcal{D}$ is dense in $\left[0,\beta\right]$,
         the same identity holds for all $\left(X, Y\right)\in\Omega$.
     \end{lemma}
-    \begin{proof}
-        The case $i=0$ is exactly the wall condition
-        \eqref{eq:22} on $X=0$ and $X=\beta$.
-        Assume that~\eqref{eq:26} holds on
-        $\mathcal{D}_i\times(0,1)$ for some non-negative integer $i$.
-        For $j=0,\ldots,2^i-1$, set
-        \[
-            a_{i,j}=\frac{\beta j}{2^i},
-            \qquad
-            b_{i,j}=\frac{\beta\left(j+1\right)}{2^i},
-        \]
-        and define the slab $\Omega_{i,j}=\left(a_{i,j},b_{i,j}\right)\times(0,1).$
-        By the induction hypothesis, the restriction of the solution
-        to $\Omega_{i,j}$ satisfies homogeneous normal-flux conditions
-        on both vertical sides of the slab.
-        The rectangular problem on this slab is unique. Indeed, if
-        $L_{i,j}=b_{i,j}-a_{i,j}$ and
-        $\xi=\beta\left(X-a_{i,j}\right)/L_{i,j}$, then pulling a
-        slab solution back to $(0,\beta)\times(0,1)$ and scaling the
-        horizontal flux component by $\beta/L_{i,j}$ gives the same
-        rectangular problem with
-        $K_{xx}$ replaced by $\left(\beta/L_{i,j}\right)^2K_{xx}$.
-        The assumed uniqueness for every positive $K_{xx}$ therefore
-        gives uniqueness on $\Omega_{i,j}$.
-        Define the slab reflection
-        \begin{equation}
-            \label{eq:27}
-            R_{i,j}\left(X,Y\right)
-            = \left(a_{i,j}+b_{i,j}-X,Y\right),
-            \qquad \left(X,Y\right)\in\Omega_{i,j},
-        \end{equation}
-        and the reflected scalar fields
-        \begin{equation}
-            \label{eq:28}
-            \widehat{P}^{(i,j)}\left(X,Y\right)
-            = P\left(R_{i,j}\left(X,Y\right)\right),
-            \qquad
-            \widehat{\Pi}^{(i,j)}\left(X,Y\right)
-            = \Pi\left(R_{i,j}\left(X,Y\right)\right).
-        \end{equation}
-        For $\alpha=\mathrm{N},\mathrm{W}$, define
-        \begin{equation}
-            \label{eq:29}
-            \widehat{\vect{N}}^{\alpha,(i,j)}\left(X,Y\right)
-            =
-            \begin{pmatrix}
-                -1 & 0 \\ 0 & 1
-            \end{pmatrix}
-            \vect{N}^{\alpha}\left(R_{i,j}\left(X,Y\right)\right).
-        \end{equation}
-        Since $\mat{K}$ is diagonal and the data in
-        Equations~\eqref{eq:20}--\eqref{eqs:23} do not depend on $X$,
-        the reflected fields solve the same rectangular problem on
-        $\Omega_{i,j}$ with the same inlet, outlet, and lateral
-        boundary conditions.
-        The slab uniqueness just obtained therefore implies
-        $\vect{N}^{\alpha}=\widehat{\vect{N}}^{\alpha,(i,j)}$
-        on $\Omega_{i,j}$.
-        At the midpoint
-        $m_{i,j}=\beta(2j+1)/2^{i+1}$, the reflection fixes
-        $\left(m_{i,j},Y\right)$, so
-        $\vect{N}^\alpha\left(m_{i,j},Y\right)\cdot\vect{n}_X
-        =-\vect{N}^\alpha\left(m_{i,j},Y\right)\cdot\vect{n}_X$
-        for $\alpha=\mathrm{N},\mathrm{W}$.
-        Thus~\eqref{eq:26} holds at every new midpoint in
-        $\mathcal{D}_{i+1}\setminus\mathcal{D}_i$ and hence on all of
-        $\mathcal{D}_{i+1}\times(0,1)$.
-        By induction,~\eqref{eq:26} holds on
-        $\mathcal{D}\times(0,1)$.
-        The continuity of the fluxes and the density of
-        $\mathcal{D}$ in $[0,\beta]$ then give the conclusion
-        throughout $\Omega$.
+    \begin{proof}[Proof sketch]
+        The case $i=0$ is the wall condition~\eqref{eq:22}. If the
+        identity holds on $\mathcal{D}_i\times(0,1)$, each slab between
+        adjacent points of $\mathcal{D}_i$ inherits homogeneous
+        normal-flux conditions on its vertical sides, and rescaling the
+        horizontal coordinate maps the slab problem to the original
+        rectangular problem with $K_{xx}$ multiplied by the squared
+        aspect-ratio change, so the assumed uniqueness for every
+        positive $K_{xx}$ makes each slab solution unique. Reflecting a
+        slab solution across its vertical midline yields another
+        solution of the same slab problem, so the solution equals its
+        own reflection and the horizontal flux components vanish on the
+        midline, extending the identity to
+        $\mathcal{D}_{i+1}\times(0,1)$. Induction, the continuity of
+        the fluxes, and the density of $\mathcal{D}$ conclude; the full
+        proof, together with the density of $\mathcal{D}$, is given in
+        Supplementary Section S3.
     \end{proof}
 
     Consequently, under the assumptions of Lemma~\ref{lem:symmetry},
@@ -989,26 +933,13 @@ and define
     (Assumption~\ref{ass:closures}), this is equivalent to the
     trace-saturation gap $\bar s_{\Theta,h}<1$, and then $\bar\rho>0$.
 \end{assumption}
-\begin{remark}
-    \label{rem:two-sided}
-    A two-sided saturation bound
-    \begin{equation}
-        \label{eq:barsh}
-        s_\star\le \bar s_h(y)\le 1-s_\star
-        \quad\text{for a.e. }y\in(0,1),
-        \qquad
-        s_\star\le \bar s_{\Theta,h}\le 1-s_\star,
-    \end{equation}
-    together with a pressure-gap floor
-    $\bar P_h-P_\text{G}^\text{w}\ge p_\star>0$,
-    implies the coefficient floors in
-    Assumption~\ref{ass:reference}, but it is strictly stronger than
-    needed. This matters in practice: the computed states approach full
-    liquid saturation at the inlet (the measured range is reported in
-    Section~\ref{sec:numerical}), so the upper bound in~\eqref{eq:barsh}
-    is not available there, while the coefficient floors~\eqref{eq:ass2}
-    remain positive and are measured directly.
-\end{remark}
+A two-sided saturation bound away from both endpoints, together with
+a pressure-gap floor, would imply the coefficient floors
+in~\eqref{eq:ass2} but is strictly stronger than needed: the computed
+states approach full liquid saturation at the inlet (the measured
+range is reported in Section~\ref{sec:numerical}), so no upper
+saturation bound is available there, while the coefficient
+floors~\eqref{eq:ass2} remain positive and are measured directly.
 
 At the reference state \(\bar q_h\), define
 \begin{equation}
@@ -1429,8 +1360,8 @@ Section~\ref{sec:certificates}.
     saturations occupy the high-saturation regime and approach full
     saturation at the inlet (for example, $s_h\in[0.977,\,1]$ with
     $1-\max s_h$ decreasing to $9.2\times10^{-7}$ across the recorded
-    $d=1$ levels), so the two-sided bound of
-    Remark~\ref{rem:two-sided} is indeed unavailable. The
+    $d=1$ levels), so a two-sided saturation bound is indeed
+    unavailable. The
     water-coefficient floor is resolution-independent, while the
     gas-coefficient floor is proportional
     to the distance $1-\max s_h$ of the computed maximum saturation from

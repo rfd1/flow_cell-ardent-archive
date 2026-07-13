@@ -1109,19 +1109,36 @@ constant $\alpha_h(\bar q_h)$ it rests on is obtained by a compactness
 argument and is not explicit. In Section~\ref{sec:numerical} we therefore
 measure its algebraic counterpart directly, recording the smallest singular
 value $\sigma_{\min}(A_{0,h})$ along every Newton solve.
-The connection to the practical solver is exact at the algebraic level.
 
-\begin{remark}[Newton decomposition and measured coupling]
-    \label{rem:newton-decomposition}
-    At every iterate, $A_{1,h}^k = A_{0,h}\left(q_h^k\right)
-    + E_h\left(q_h^k\right)$. Weyl's singular-value perturbation
-    inequality gives
-    $\sigma_{\min}(A_{1,h}^k)\ge\sigma_{\min}(A_{0,h})-\|E_h\|_2$, and the
-    Banach lemma certifies nonsingularity of $A_{1,h}^k$ whenever
-    $\|A_{0,h}^{-1}E_h\|_2<1$~\citep{HornJohnson1991}. Both bounds, and
-    the quantities entering them, are measured in
-    Section~\ref{sec:certificates}.
-\end{remark}
+Throughout the numerical work we compare the two linearizations
+of~\eqref{eqs:standard-form} directly at the algebraic level: the
+frozen matrix $A_{0,h}$ that
+Theorem~\ref{thm:discrete-frozen-linearization} certifies and the
+Newton matrix $A_{1,h}^k$ that the solver inverts. At every iterate,
+$A_{1,h}^k = A_{0,h}\left(q_h^k\right) + E_h\left(q_h^k\right)$. Weyl's
+singular-value perturbation inequality gives
+$\sigma_{\min}(A_{1,h}^k)\ge\sigma_{\min}(A_{0,h})-\|E_h\|_2$, and the
+Banach lemma certifies nonsingularity of $A_{1,h}^k$ whenever
+$\|A_{0,h}^{-1}E_h\|_2<1$~\citep{HornJohnson1991}. The decomposition
+also fixes what the coupling matrix $A_{0,h}^{-1}E_h$ measures. The
+frozen problem~\eqref{eqs:discrete-linearized}, taken as a fixed-point
+iteration (set $\bar q_h = q_h^k$ and solve for $q_h^{k+1}$), corrects
+the iterate by solving with $A_{0,h}(q_h^k)$ in place of the Newton
+matrix, and the two linear models differ by exactly $E_h$; the error
+$e_h^k \coloneqq q_h^k - q_h^\star$ about a solution $q_h^\star$
+of~\eqref{eqs:standard-form} therefore propagates, to first order, as
+\begin{equation}
+    \label{eq:frozen-error-map}
+    e_h^{k+1} = -A_{0,h}^{-1}E_h\, e_h^k,
+\end{equation}
+with the matrices evaluated at $q_h^\star$. The spectral radius
+$\varrho(A_{0,h}^{-1}E_h)$ is thus the asymptotic per-sweep error
+multiplier of the frozen iteration, and $\varrho<1$ is its local
+convergence criterion; Newton inverts $A_{0,h}+E_h$ exactly, so its
+error recursion has no linear term, and the size of $E_h$ affects only
+the neighborhood of quadratic convergence, not the local rate. Both
+bounds, the coupling, and the quantities entering them are measured in
+Section~\ref{sec:certificates}.
 
 
     \section{Numerical Experiments}
@@ -1311,7 +1328,7 @@ The connection to the practical solver is exact at the algebraic level.
     as a nonlinear solver; its role here is that every Newton iterate
     solves one linear system, with matrix
     $A_{1,h}^k = A_{0,h}(q_h^k) + E_h(q_h^k)$ as in
-    Remark~\ref{rem:newton-decomposition}, and both matrices are measured
+    Section~\ref{sec:variational-form}, and both matrices are measured
     along every solve below.
 
     The well-posedness analysis uses only Assumption~\ref{ass:closures};
@@ -1382,14 +1399,17 @@ The connection to the practical solver is exact at the algebraic level.
     full Newton necessary: $\|E_h\|_2$ is essentially mesh- and
     degree-independent, the spectral radius $\varrho(A_{0,h}^{-1}E_h)$
     lies between roughly $110$ and $130$ wherever it was measured, and the
-    operator norm $\|A_{0,h}^{-1}E_h\|_2$, which the Banach criterion of
-    Remark~\ref{rem:newton-decomposition} requires below unity, is of
+    operator norm $\|A_{0,h}^{-1}E_h\|_2$, which the Banach certificate
+    requires below unity, is of
     order $10^{5}$ -- the coupling is large because $\Psi^\prime$ is large
-    where the computed states approach full saturation. Neither classical
-    bound binds in this regime, so a frozen-coefficient fixed-point
-    iteration cannot be expected to contract, while Newton's method uses
-    the coefficient-derivative blocks exactly; none of these diagnostics
-    is interpreted as a proof of global nonlinear convergence.
+    where the computed states approach full saturation. Near a computed
+    solution the reading is direct: by the error
+    recursion~\eqref{eq:frozen-error-map}, each sweep of the frozen
+    iteration would amplify the error by two orders of magnitude rather
+    than contract it, while Newton carries $E_h$ exactly and its local
+    rate is unaffected by the size of the coupling; none of these
+    diagnostics is interpreted as a proof of global nonlinear
+    convergence.
 
     The hypotheses of Assumption~\ref{ass:reference} are verified on the
     computed states rather than assumed. At the converged state of every
@@ -1803,9 +1823,12 @@ and the resulting reduced objective is then minimized over $K$,
     the theorem guarantees a positive stability constant exists, and the
     computation supplies its size. The measured coupling
     $\varrho(A_{0,h}^{-1}E_h)$ of order $10^2$ sizes the coefficient
-    nonlinearity: it is two orders of magnitude beyond what a
-    frozen-coefficient iteration could tolerate, which is the quantitative
-    case for full Newton. The outlet-relevant variables show stable
+    nonlinearity: by the error recursion~\eqref{eq:frozen-error-map} it
+    is the factor by which one frozen-coefficient sweep would amplify
+    the error near a computed solution, two orders of magnitude beyond
+    the contraction threshold $\varrho<1$; Newton inverts $A_{0,h}+E_h$
+    exactly and its local convergence is unaffected, which is the
+    quantitative case for full Newton. The outlet-relevant variables show stable
     self-convergence.
 
     The fitted parameters should be interpreted as effective transport

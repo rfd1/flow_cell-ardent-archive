@@ -9,7 +9,6 @@
 \urlstyle{same}
 \setcounter{secnumdepth}{3}
 
-\DeclareMathOperator*{\argmin}{arg\,min}
 \newcommand{\vect}[1]{\boldsymbol{#1}}
 \newcommand{\mat}[1]{\boldsymbol{#1}}
 \usepackage{amsthm}
@@ -1110,101 +1109,38 @@ the measurements and develops their interpretation.
     $\lambda_\mathrm{G}^\mathrm{VGM}$ has a finite, nonzero endpoint slope:
     the wet-end exponent is $b_\mathrm{G}+2m=1$, so
     $\lambda_\mathrm{G}(s)$ vanishes linearly as $s\to1^{-}$.
-    With $b_\mathrm{G}<0$, however, the raw expression loses monotonicity
-    near the dry endpoint, so it is replaced there by
-    a local cap,
-    \begin{equation}
-        \lambda_\text{G}\left(s\right)
-        =
-        \begin{cases}
-        1 - \left(1 - \lambda_\mathrm{G}^\mathrm{VGM}\left(s_\text{c}\right)\right) h\left(s/s_\text{c}\right),
-            & 0 \le s \le s_\text{c},\\[3pt]
-        \lambda_\text{G}^\mathrm{VGM}\left(s\right),
-            & s_\text{c} \le s \le 1,
-        \end{cases}
-    \end{equation}
-    with $s_\text{c} = 0.15$,
-    where
-    \[
-        h(x)=c_3x^3+c_4x^4+c_5x^5.
-    \]
-    The cap acts only on the dry range $0\le s\le s_\text{c}$, which is outside
-    the humidified operating regime of interest. The coefficients
-    $c_3,c_4,c_5$ are fixed by matching the value, first derivative, and second
-    derivative of the raw VGM gas mobility at $s=s_\text{c}$; hence the cap
-    introduces no additional parameter beyond $s_\text{c}$. With this
-    construction, $\lambda_\mathrm{G}\in C^2(0,1)$ is strictly decreasing,
+    With $b_\mathrm{G}<0$, however, the raw expression loses
+    monotonicity near the dry endpoint, so on $[0,s_\text{c}]$ with
+    $s_\text{c}=0.15$, outside the humidified operating regime of
+    interest, it is replaced by a local $C^2$ cap that matches the
+    value and first two derivatives of the raw law at $s_\text{c}$ and
+    introduces no parameter beyond $s_\text{c}$. The capped
+    $\lambda_\mathrm{G}\in C^2(0,1)$ is strictly decreasing,
     nonnegative, and normalized, so the gas mobility satisfies
-    Assumption~\ref{ass:closures}: on $(0,s_\text{c}]$ the cap derivative
-    $h^\prime(x)=x^2\left(3c_3+4c_4x+5c_5x^2\right)$ has a strictly
-    positive quadratic factor for the computed coefficients, and on
-    $[s_\text{c},1]$ the raw law is strictly decreasing.
+    Assumption~\ref{ass:closures}; the construction is given in
+    Supplementary Section~S2.
 
     For the liquid relative mobility and the capillary-diffusion factor
     $D(s)\coloneqq-\lambda_\mathrm{L}(s)\,p_\mathrm{c}^\prime(s)$, the
-    raw VGM expressions cannot be used up to full saturation: writing
-    $\left(\lambda_\mathrm{L}^\mathrm{VGM}\right)^\prime\sim \left(1 - s\right)^{m-1}$
-    and the factor
-    \[
-        D^\mathrm{VGM}\left(s\right)
-        \coloneqq
-        -\lambda_\mathrm{L}^\mathrm{VGM}\left(s\right)
-        \left(p_\mathrm{c}^\mathrm{VGM}\right)^\prime\left(s\right)
-        \sim \left(1 - s\right)^{-m}
-    \]
-    are singular as $s\to 1^{-}$ (Supplementary Section~S2), which is
-    precisely where the computed states live. The closure is therefore
-    completed by a $C^2$ regularization on the wet end.
-    With $s_\ell=0.995$, the computed model uses the extensions
-    \begin{subequations}
-        \begin{align}
-            \lambda_\text{L}\left(s\right)
-            &=
-            \begin{cases}
-            \lambda_\text{L}^\mathrm{VGM}\left(s\right),
-                & 0 \le s \le s_\ell,\\[3pt]
-            \ell\left(s\right),
-                & s_\ell \le s \le 1,
-            \end{cases}\\
-            D\left(s\right)
-            &=
-            \begin{cases}
-            D^\mathrm{VGM}\left(s\right),
-                & 0 \le s \le s_\ell,\\[3pt]
-            d\left(s\right),
-                & s_\ell \le s \le 1,
-            \end{cases}
-        \end{align}
-    \end{subequations}
-    where
-    \[
-        \ell(s)=a_0+a_1s+a_2s^2+a_3s^3+a_4s^4,
-        \qquad
-        d(s)=d_0+d_1s+d_2s^2+d_3s^3.
-    \]
-    These polynomials match the VGM values, first derivatives, and second
-    derivatives at $s_\ell$. We additionally impose
-    $\lambda_\mathrm{L}(1)=1$,
+    raw VGM expressions cannot be used up to full saturation:
+    $\left(\lambda_\mathrm{L}^\mathrm{VGM}\right)^\prime$ and
+    $D^\mathrm{VGM}$ are singular as $s\to 1^{-}$ (Supplementary
+    Section~S2), which is precisely where the computed states live, so
+    the closure is completed by a $C^2$ regularization on the wet end.
+    With $s_\ell=0.995$, the computed model keeps the raw VGM
+    expressions on $[0,s_\ell]$ and replaces $\lambda_\mathrm{L}$ and
+    $D$ on $[s_\ell,1]$ by polynomial extensions that match the VGM
+    values and first two derivatives at $s_\ell$ and additionally
+    satisfy $\lambda_\mathrm{L}(1)=1$,
     $\lambda_\mathrm{L}^{\prime\prime}(1)=M_1=5000$, and
-    $D^{\prime\prime}(1)=M_2=10000$.
-    The imposed endpoint curvatures are numerical closure parameters, set
-    against the raw junction curvatures
-    $\left(\lambda_\mathrm{L}^\mathrm{VGM}\right)^{\prime\prime}(s_\ell)
-    \approx 1.2\times10^{3}$ and
-    $\left(D^\mathrm{VGM}\right)^{\prime\prime}(s_\ell)
-    \approx 4.2\times10^{4}$: the regularization carries the curvature of
-    the liquid mobility moderately past its junction value and caps the
-    curvature of the capillary-diffusion factor below its junction value,
-    instead of letting either diverge; the sensitivity of the calibrated
-    observables to
-    $s_\text{c}$, $s_\ell$, $M_1$, and $M_2$ is quantified in
-    Section~\ref{sec:parameter-identification} and Supplementary
-    Section~S2.
-    The resulting
-    $\lambda_\mathrm{L}\in C^2(0,1)$ is strictly increasing (its derivative
-    exceeds $13$ on $[s_\ell,1]$ for the imposed curvatures, and the raw
-    law below $s_\ell$ is strictly increasing), and $D$ stays finite and
-    positive up to $s=1$.
+    $D^{\prime\prime}(1)=M_2=10000$. The imposed endpoint curvatures
+    are numerical closure parameters sized against the raw junction
+    curvatures (Supplementary Section~S2); the sensitivity of the
+    calibrated observables to $s_\text{c}$, $s_\ell$, $M_1$, and $M_2$
+    is quantified in Section~\ref{sec:parameter-identification} and
+    Supplementary Section~S2. The resulting
+    $\lambda_\mathrm{L}\in C^2(0,1)$ is strictly increasing, and $D$
+    stays finite and positive up to $s=1$.
     The regularized pair $(\lambda_\mathrm{L}, D)$ implies the capillary
     pressure
     \[
@@ -1596,21 +1532,10 @@ the measurements and develops their interpretation.
     dominates the calibration. The factor 10 
     emphasizes matching the gas outlet flow; the unweighted maximum
     relative residuals are reported below so that the weighting is explicit.
-    Computationally, \eqref{eq:81} is minimized by a bounded reduced scalar
-search: writing $F(K,\mathcal{Q}_\pi)$ for the objective in
-\eqref{eq:81}, the flow-scale parameter is optimized for each fixed $K$,
-and the resulting reduced objective is then minimized over $K$,
-\[
-    \mathcal{Q}_\pi^\star(K)
-    =
-    \argmin_{\mathcal{Q}_\pi \in [\mathcal{Q}_{\pi,\min},\mathcal{Q}_{\pi,\max}]}
-    F(K,\mathcal{Q}_\pi),
-    \qquad
-    K^\star
-    =
-    \argmin_{K\in[K_{\min},K_{\max}]}
-    F\left(K,\mathcal{Q}_\pi^\star(K)\right).
-\]
+    Computationally, \eqref{eq:81} is minimized by a bounded reduced
+    scalar search: the flow-scale parameter $\mathcal{Q}_\pi$ is
+    optimized for each fixed $K$, and the resulting reduced objective
+    is then minimized over $K$ on the bounded search region.
 
 
     \begin{figure}[h]
@@ -1656,19 +1581,12 @@ and the resulting reduced objective is then minimized over $K$,
     At low water inlet pressures, the simulated gas flow rates are nearly
     independent of the water inlet gauge pressure.
 
-    The sensitivity of the calibrated observables to the regularization
-    parameters of the constitutive closure is quantified by re-solving the
-    three averaged conditions at the fitted point with each parameter
-    varied one at a time (Supplementary Section~S2). Moving the dry-end cap
-    $s_\text{c}$ across $[0.10, 0.20]$ leaves the outlet flows unchanged to
-    machine precision, because the computed saturations never enter the dry
-    range. Halving or doubling the imposed endpoint curvatures $M_1$ and
-    $M_2$ shifts the outlet flows by at most $0.03\%$, and moving the
-    regularization threshold to $s_\ell=0.99$ shifts them by at most
-    $0.74\%$, well below the calibration residuals.
-    The variant $s_\ell=0.999$ is rejected at construction by the
-    monotonicity certificate of the tabulated Kirchhoff inverse, which
-    bounds the usable regularization range from above.
+    The sensitivity of the calibrated observables to the closure
+    regularization parameters $s_\text{c}$, $s_\ell$, $M_1$, and $M_2$
+    is quantified by re-solving the three averaged conditions at the
+    fitted point with each parameter varied one at a time
+    (Supplementary Section~S2); every shift is well below the
+    calibration residuals.
 
     \section{Discussion and Conclusions}
     This work connects a laboratory experiment on a membrane-fed spacer channel,
@@ -1695,21 +1613,11 @@ and the resulting reduced objective is then minimized over $K$,
     features. First, the phase flow rates that determine the measured outlet
     quantities are primary unknowns. Second, the nonlinear outlet relation is
     enforced through a trace variable, which exposes the discrete system as a
-    state-dependent generalized saddle-point problem. Positivity of the
-    measured $\sigma_{\min}(A_{1,h}^k)$ at every recorded Newton iterate
-    is the algebraic statement that every linear solve behind the reported
-    results was well posed, and positivity of $\sigma_{\min}(A_{0,h})$
-    instantiates the frozen-linearization theorem at the computed states:
-    the theorem guarantees a positive stability constant exists, and the
-    computation supplies its size. The measured coupling
-    $\varrho(A_{0,h}^{-1}E_h)$ of order $10^2$ sizes the coefficient
-    nonlinearity: by the error recursion~\eqref{eq:frozen-error-map} it
-    is the factor by which one frozen-coefficient sweep would amplify
-    the error near a computed solution, two orders of magnitude beyond
-    the contraction threshold $\varrho<1$; Newton inverts $A_{0,h}+E_h$
-    exactly and its local convergence is unaffected, which is the
-    quantitative case for full Newton. The outlet-relevant variables show stable
-    self-convergence.
+    state-dependent generalized saddle-point problem. The measured
+    linearization certificates confirm that every linear solve behind
+    the reported results was well posed and quantify why full Newton is
+    used (Section~\ref{sec:certificates}), and the outlet-relevant
+    variables show stable self-convergence.
 
     The fitted parameters should be interpreted as effective transport
     parameters for this apparatus and data set. The fitted $K$ combines spacer

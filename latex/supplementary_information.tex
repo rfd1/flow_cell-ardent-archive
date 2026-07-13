@@ -58,6 +58,13 @@
     $\Phi_h$ and the tabulated inverse $\Psi_h$ used in the computations.
     The full interval $I_s=[10^{-8},1]$ is shown together with a
     high-saturation view of the region where the computed solutions lie.
+    The table is constructed by evaluating the numerical Kirchhoff map on
+    a dense grid $s_j\in I_s$, giving inverse data $z_j=\Phi_h(s_j)$ and
+    $s_j=\Psi_h(z_j)$ on $I_z=[\Phi_h(10^{-8}),0]$. Although the
+    saturation values $s_j$ are distinct, some adjacent computed values
+    $z_j=\Phi_h(s_j)$ coincide after floating-point rounding; one
+    representative pair is retained in each such case so that the inverse
+    table is strictly monotone in $z$.
 
     \begin{figure}[h!]
         \centering
@@ -445,7 +452,7 @@
         \centering
         \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=1-unstructured-gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15-velocity-bottom.png}
         \caption{
-            Inlet gas-flux diagnostic $N_h^\mathrm{N}(0)$ for finite
+            Inlet nitrogen-flux diagnostic $N_h^\mathrm{N}(0)$ for finite
             element degree $d=1$. Decay toward zero indicates recovery of the
             physical no-gas-inlet condition despite weak enforcement of
             the transformed inlet constraints.
@@ -457,7 +464,7 @@
         \centering
         \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=2-unstructured-rmin=1-rmax=8-gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15-velocity-bottom.png}
         \caption{
-            Inlet gas-flux diagnostic from
+            Inlet nitrogen-flux diagnostic from
             Fig.~\ref{fig:d1-velocity} for finite element degree $d=2$.
         }
         \label{fig:d2-velocity}
@@ -467,7 +474,7 @@
         \centering
         \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=3-unstructured-N=2-rmin=2-rmax=8-gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15-velocity-bottom.png}
         \caption{
-            Inlet gas-flux diagnostic from
+            Inlet nitrogen-flux diagnostic from
             Fig.~\ref{fig:d1-velocity} for finite element degree $d=3$.
         }
         \label{fig:d3-velocity}
@@ -477,7 +484,7 @@
         \centering
         \includegraphics[width=0.5\textwidth]{output-flowcell-phi=0.10-k=4-unstructured-rmin=0-rmax=5-gas=capped-raw-vgm-raw-vgm-b=-0.18-raw-vgm-cap-s-c=0.15-velocity-bottom.png}
         \caption{
-            Inlet gas-flux diagnostic from
+            Inlet nitrogen-flux diagnostic from
             Fig.~\ref{fig:d1-velocity} for finite element degree $d=4$.
         }
         \label{fig:d4-velocity}

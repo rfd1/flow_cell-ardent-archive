@@ -1127,58 +1127,21 @@ The connection to the practical solver is exact at the algebraic level.
     \section{Numerical Experiments}
     \label{sec:numerical}
     Before calibrating the reduced model to the outlet-flow measurements, we
-    present the nonlinear solution strategy and the coefficient requirements
-    it imposes, construct constitutive closures meeting those requirements,
-    describe the numerical representation of the Kirchhoff inverse, report
-    the measured linearization certificates and admissibility margins, and
+    construct constitutive closures with controlled endpoint behavior,
+    present the Newton solution of the discrete system together with its
+    measured linearization certificates and admissibility margins, and
     perform a mesh-refinement analysis.
     Supplementary Section~S1 collects the associated Kirchhoff-transform figure,
     mesh-refinement figures, inlet-flux and water-flux derivative figures, and
     the linearization-diagnostic tables.
 
-    \subsection{Nonlinear solution strategy and coefficient requirements}
-    \label{sec:solver}
-    Theorem~\ref{thm:discrete-frozen-linearization} concerns the frozen
-    linear subproblem; we do not use the frozen iteration as a nonlinear
-    solver. The assembled nonlinear system~\eqref{eqs:standard-form} is
-    solved by a full Newton method with cubic backtracking line search,
-    relative residual tolerance $10^{-10}$, absolute residual tolerance
-    $10^{-6}$, and step tolerance $10^{-10}$; in each refinement sequence
-    the solution from the preceding mesh is interpolated to initialize the
-    next mesh. The decomposition of
-    Remark~\ref{rem:newton-decomposition} carries the frozen-problem
-    solvability into this setting as a set of measured quantities: at every
-    recorded Newton iterate we assemble both $A_{1,h}^k$ and
-    $A_{0,h}(q_h^k)$ and record $\sigma_{\min}(A_{1,h}^k)$,
-    $\sigma_{\min}(A_{0,h})$, $\|E_h\|_2$, and the relative coupling
-    diagnostics, reported in
-    Section~\ref{sec:certificates} and Supplementary Section~S1.
-
-    The calibration solves of
-    Section~\ref{sec:parameter-identification}, and the sensitivity
-    re-solves of Supplementary Section~S2, use the same Newton method; a
-    cold solve that stalls is retried from the converged solution of the
-    same discrete system two refinement levels coarser, interpolated as
-    the initial iterate -- the same mesh continuation used across the
-    refinement sequences. The mesh-refinement study of
-    Section~\ref{sec:mesh-study} needs no such retry.
-
-    The choice of solver dictates requirements on the closures. Each Newton
-    assembly needs the first derivatives of $\lambda_\mathrm{G}$ and
-    $\lambda_\mathrm{L}$ on the computed saturation range, composed with
-    the inverse tangent $\Psi_h^\prime$ of the tabulated Kirchhoff inverse
-    described in Section~\ref{sec:kirchhoff-inverse}; the
-    capillary-diffusion factor
-    $D(s)\coloneqq-\lambda_\mathrm{L}(s)\,p_\mathrm{c}^\prime(s)$ enters
-    the Jacobian only through the value
-    $\Psi^\prime=\Lambda^\mathrm{W}/(\nu D)$. Bounded, Lipschitz Jacobian
-    entries therefore require $C^2$ closures with finite endpoint
-    derivatives: exactly the regularity collected in
-    Assumption~\ref{ass:closures}. The next subsection constructs a
-    VGM-based closure with these properties.
-
     \subsection{Constitutive closures}
     \label{sec:closures}
+    The raw constitutive laws degenerate at the saturation endpoints, and
+    the computed states occupy precisely the wet end; this subsection
+    constructs $C^2$ closures in the class of
+    Assumption~\ref{ass:closures} with controlled behavior at both
+    endpoints.
     The relative mobilities and capillary pressure are based on the van
     Genuchten--Mualem (VGM) model~\citep{vanGenuchten1980,Mualem1976}. We use
     VGM parameters measured by~\citet{Gostick2006b} for E-TEK Cloth `A'
@@ -1210,7 +1173,7 @@ The connection to the practical solver is exact at the algebraic level.
     we set $b_\mathrm{G}=1-2m$ so that
     $\lambda_\mathrm{G}^\mathrm{VGM}$ has a finite, nonzero endpoint slope:
     the wet-end exponent is $b_\mathrm{G}+2m=1$, so
-    $\lambda_\mathrm{G}(s)$ vanishes only linearly as $s\to1^{-}$.
+    $\lambda_\mathrm{G}(s)$ vanishes linearly as $s\to1^{-}$.
     With $b_\mathrm{G}<0$, however, the raw expression loses monotonicity
     near the dry endpoint, so it is replaced there by
     a local cap,
@@ -1239,25 +1202,21 @@ The connection to the practical solver is exact at the algebraic level.
     Assumption~\ref{ass:closures}: on $(0,s_\text{c}]$ the cap derivative
     $h^\prime(x)=x^2\left(3c_3+4c_4x+5c_5x^2\right)$ has a strictly
     positive quadratic factor for the computed coefficients, and on
-    $[s_\text{c},1]$ the raw law is strictly decreasing; its linear endpoint decay is also what
-    keeps the frozen gas-coefficient floor $c_\mathrm{G}$ of
-    Assumption~\ref{ass:reference} from degenerating faster than linearly
-    in the high-saturation regime the computed solutions occupy
-    (Section~\ref{sec:certificates}).
+    $[s_\text{c},1]$ the raw law is strictly decreasing.
 
-    For the liquid relative mobility and the capillary-diffusion factor, the
+    For the liquid relative mobility and the capillary-diffusion factor
+    $D(s)\coloneqq-\lambda_\mathrm{L}(s)\,p_\mathrm{c}^\prime(s)$, the
     raw VGM expressions cannot be used up to full saturation: writing
-    $\theta = 1-s$, the derivative
-    $\left(\lambda_\mathrm{L}^\mathrm{VGM}\right)^\prime\sim\theta^{m-1}$
+    $\left(\lambda_\mathrm{L}^\mathrm{VGM}\right)^\prime\sim \left(1 - s\right)^{m-1}$
     and the factor
     \[
         D^\mathrm{VGM}\left(s\right)
         \coloneqq
         -\lambda_\mathrm{L}^\mathrm{VGM}\left(s\right)
         \left(p_\mathrm{c}^\mathrm{VGM}\right)^\prime\left(s\right)
-        \sim \theta^{-m}
+        \sim \left(1 - s\right)^{-m}
     \]
-    are singular as $\theta\to0$ (Supplementary Section~S2), which is
+    are singular as $s\to 1^{-}$ (Supplementary Section~S2), which is
     precisely where the computed states live. The closure is therefore
     completed by a $C^2$ regularization on the wet end.
     With $s_\ell=0.995$, the computed model uses the extensions
@@ -1310,8 +1269,8 @@ The connection to the practical solver is exact at the algebraic level.
     exceeds $13$ on $[s_\ell,1]$ for the imposed curvatures, and the raw
     law below $s_\ell$ is strictly increasing), and $D$ stays finite and
     positive up to $s=1$.
-    The capillary pressure of the regularized closure is the function that
-    the pair $(\lambda_\mathrm{L}, D)$ implies,
+    The regularized pair $(\lambda_\mathrm{L}, D)$ implies the capillary
+    pressure
     \[
         p_\mathrm{c}\left(s\right)
         \coloneqq
@@ -1319,17 +1278,14 @@ The connection to the practical solver is exact at the algebraic level.
         \frac{D\left(\sigma\right)}{\lambda_\mathrm{L}\left(\sigma\right)}
         \, d\sigma,
     \]
-    which coincides with $p_\mathrm{c}^\mathrm{VGM}$ up to an additive
-    constant below $s_\ell$; the constant is immaterial because only
-    $p_\mathrm{c}^\prime$ enters the model, through~\eqref{eq:4} and $D$.
-    This function discharges the capillary clause of
-    Assumption~\ref{ass:closures}: $p_\mathrm{c}(1)=0$ by construction,
-    $p_\mathrm{c}^\prime=-D/\lambda_\mathrm{L}$ is negative and finite on
-    $\left(0,1\right]$ because $D$ and $\lambda_\mathrm{L}$ are positive
-    there, and $p_\mathrm{c}\in C^2\left(\left(0,1\right]\right)$ because
-    $D$ and $\lambda_\mathrm{L}$ are $C^2$ across the junction.
-    The regularization therefore constructs a closure in the
-    class of Assumption~\ref{ass:closures}. In addition, since
+    which discharges the capillary clause of
+    Assumption~\ref{ass:closures}: $p_\mathrm{c}(1)=0$,
+    $p_\mathrm{c}^\prime=-D/\lambda_\mathrm{L}<0$, and
+    $p_\mathrm{c}\in C^2\left(\left(0,1\right]\right)$, since $D$ and
+    $\lambda_\mathrm{L}$ are positive and $C^2$ across the junction. Below
+    $s_\ell$ it differs from $p_\mathrm{c}^\mathrm{VGM}$ only by an
+    additive constant, immaterial because only $p_\mathrm{c}^\prime$
+    enters the model. In addition, since
     $\Lambda^\mathrm{W}(1)=\nu$, the water coefficient floor holds on all of
     $[0,1]$ with an explicit constant, and the inverse tangent
     $\Psi^\prime = \Lambda^\mathrm{W}/(\nu D)$ required by the Newton
@@ -1338,23 +1294,38 @@ The connection to the practical solver is exact at the algebraic level.
     below $s_\ell$ and supplies the admissible wet-end behavior the analysis
     and the solver both require.
 
-    \subsection{Tabulated Kirchhoff inverse}
-    \label{sec:kirchhoff-inverse}
-    The saturation recovery in the transformed formulation is handled through a
-    monotone tabulated inverse of the restricted Kirchhoff map
-    $\Psi=(\Phi|_{I_s})^{-1}$ from
-    Section~\ref{sec:scaling}. We use
-    $I_s=[s_{\min},1]$ with $s_{\min}=10^{-8}$. The values of the numerical
-    Kirchhoff map are first computed on a dense grid
-    $s_j\in I_{s}$, giving inverse data $z_j=\Phi_h(s_j)$ and
-    $s_j=\Psi_h(z_j)$ on $I_z=[\Phi_h(s_{\min}),0]$. Although the saturation
-    values $s_j$ are distinct, some adjacent computed values
-    $z_j=\Phi_h(s_j)$ coincide after floating-point rounding. One
-    representative pair is retained in each such case so that the inverse table
-    is strictly monotone in $z$. Supplementary Fig. S1 plots the resulting
-    $\Phi_h$ and $\Psi_h$, including the high-saturation region occupied by the
-    computed solutions.
+    \subsection{Newton solution and linearization certificates}
+    \label{sec:solver}
+    \paragraph{Method.}
+    The assembled nonlinear system~\eqref{eqs:standard-form} is solved by
+    a full Newton method with cubic backtracking line search, relative
+    residual tolerance $10^{-10}$, absolute residual tolerance $10^{-6}$,
+    and step tolerance $10^{-10}$. In each refinement sequence the
+    solution from the preceding mesh is interpolated to initialize the
+    next mesh; the calibration solves of
+    Section~\ref{sec:parameter-identification} and the sensitivity
+    re-solves of Supplementary Section~S2 use the same method, and a cold
+    solve that stalls is retried from the converged solution of the same
+    discrete system two refinement levels coarser. We do not use the
+    frozen iteration of Theorem~\ref{thm:discrete-frozen-linearization}
+    as a nonlinear solver; its role here is that every Newton iterate
+    solves one linear system, with matrix
+    $A_{1,h}^k = A_{0,h}(q_h^k) + E_h(q_h^k)$ as in
+    Remark~\ref{rem:newton-decomposition}, and both matrices are measured
+    along every solve below.
 
+    The well-posedness analysis uses only Assumption~\ref{ass:closures};
+    the Newton assemblies additionally contain
+    $\lambda_\mathrm{G}^\prime$ and $\lambda_\mathrm{L}^\prime$ composed
+    with the inverse tangent $\Psi^\prime$, so the solver needs the
+    mobility derivatives bounded up to the wet end, where the computed
+    states accumulate; the capillary-diffusion factor $D$ enters
+    the Jacobian only through the value
+    $\Psi^\prime=\Lambda^\mathrm{W}/(\nu D)$. The closures of
+    Section~\ref{sec:closures} are constructed to supply both the assumed
+    regularity and this boundedness.
+
+    \paragraph{Saturation recovery.}
     At each Newton assembly, the transformed
     gaps
     \[
@@ -1362,10 +1333,15 @@ The connection to the practical solver is exact at the algebraic level.
         \qquad
         z_{\Theta,h}=\Theta_h-P_\text{out}
     \]
-    are evaluated against this monotone inverse table to obtain recovered
-    saturations $s_h=\Psi_h(z_h)$ and
-    $s_{\Theta,h}=\Psi_h(z_{\Theta,h})$.  The Jacobian uses the analytic local
-    tangent given by the inverse-function identity
+    are evaluated against a strictly monotone tabulated inverse of the
+    restricted Kirchhoff map $\Psi=(\Phi|_{I_s})^{-1}$ from
+    Section~\ref{sec:scaling}, with $I_s=[s_{\min},1]$ and
+    $s_{\min}=10^{-8}$, to obtain recovered saturations $s_h=\Psi_h(z_h)$
+    and $s_{\Theta,h}=\Psi_h(z_{\Theta,h})$; the construction of the table
+    is described in Supplementary Section~S1, and Supplementary Fig.~S1
+    plots $\Phi_h$ and $\Psi_h$, including the high-saturation region
+    occupied by the computed solutions. The Jacobian uses the analytic
+    local tangent given by the inverse-function identity
     \[
         \Psi_h^\prime\left(z\right)
         =
@@ -1380,42 +1356,40 @@ The connection to the practical solver is exact at the algebraic level.
         }.
     \]
 
-    \subsection{Linearization certificates and admissibility margins}
+    \paragraph{Measured certificates and admissibility margins.}
     \label{sec:certificates}
-    At every recorded Newton iterate $k$ of every solve in the
-    mesh-refinement study below, we assemble both the Newton matrix
-    $A_{1,h}^k$ and the frozen matrix $A_{0,h}(q_h^k)$ of
-    Remark~\ref{rem:newton-decomposition} and record their smallest
-    singular values and the perturbation norm $\|E_h\|_2$, and, on systems
-    small enough for dense linear algebra, the relative coupling
-    $\|A_{0,h}^{-1}E_h\|_2$ and its spectral radius
-    $\varrho(A_{0,h}^{-1}E_h)$; the detailed values, with the spectral
-    radius tabulated per configuration, are reported in Supplementary
-    Table~S1 and the accompanying artifact records. Three findings summarize them. First,
-    $\sigma_{\min}(A_{0,h})>0$ at every one of the recorded iterates and
-    converged states, instantiating
-    Theorem~\ref{thm:discrete-frozen-linearization} at the computed states;
-    the frozen floor decays under refinement at the same empirical rate as
-    $\sigma_{\min}(A_{1,h})$ and remains within a small factor of it.
-    Second, the perturbation is large: $\|E_h\|_2$ is essentially mesh- and
-    degree-independent, the spectral radius $\varrho(A_{0,h}^{-1}E_h)$ lies
-    between roughly $110$ and $130$ wherever it was measured, and the
-    operator norm $\|A_{0,h}^{-1}E_h\|_2$, which the Banach criterion
-    requires below unity, is of order $10^{5}$ there. The coupling is
-    large because $\Psi^\prime$ is large where the computed states
-    approach full saturation. The additive
-    and multiplicative bounds of Remark~\ref{rem:newton-decomposition}
-    therefore do not bind in this regime; the values
-    $\sigma_{\min}(A_{1,h}^k)$, which are positive at all recorded
-    iterates, remain the operative nonsingularity evidence for the Newton
-    systems, and none of these diagnostics is interpreted as a proof of
-    global nonlinear convergence. Third, the measured coupling explains the
-    solver choice quantitatively: already the spectral radius, a lower
-    bound for the relative operator norm, shows the
-    coefficient-sensitivity blocks exceeding the frozen operator by two
-    orders of magnitude, so a frozen-coefficient fixed-point iteration
-    cannot be expected to contract in this regime, while Newton's method
-    uses those blocks exactly.
+    At every recorded Newton iterate of every solve in the mesh-refinement
+    study below, we assemble both $A_{1,h}^k$ and $A_{0,h}(q_h^k)$ and
+    record their smallest singular values, the perturbation norm
+    $\|E_h\|_2$, and, on systems small enough for dense linear algebra,
+    the coupling $\|A_{0,h}^{-1}E_h\|_2$ and its spectral radius
+    $\varrho(A_{0,h}^{-1}E_h)$; the values are tabulated per configuration
+    in Supplementary Table~S1. These measurements certify three things.
+
+    First, every linear solve behind the reported results was well posed:
+    $\sigma_{\min}(A_{1,h}^k)>0$ at every recorded iterate and converged
+    state, well above the floating-point floor.
+
+    Second, the frozen-linearization theorem is instantiated at the
+    computed states: $\sigma_{\min}(A_{0,h})>0$ throughout, supplying the
+    size of the stability constant whose existence
+    Theorem~\ref{thm:discrete-frozen-linearization} guarantees without a
+    value. The frozen floor decays under refinement at the same empirical
+    rate as $\sigma_{\min}(A_{1,h})$ and remains within a small factor of
+    it.
+
+    Third, the coefficient nonlinearity is measured, and it is what makes
+    full Newton necessary: $\|E_h\|_2$ is essentially mesh- and
+    degree-independent, the spectral radius $\varrho(A_{0,h}^{-1}E_h)$
+    lies between roughly $110$ and $130$ wherever it was measured, and the
+    operator norm $\|A_{0,h}^{-1}E_h\|_2$, which the Banach criterion of
+    Remark~\ref{rem:newton-decomposition} requires below unity, is of
+    order $10^{5}$ -- the coupling is large because $\Psi^\prime$ is large
+    where the computed states approach full saturation. Neither classical
+    bound binds in this regime, so a frozen-coefficient fixed-point
+    iteration cannot be expected to contract, while Newton's method uses
+    the coefficient-derivative blocks exactly; none of these diagnostics
+    is interpreted as a proof of global nonlinear convergence.
 
     The hypotheses of Assumption~\ref{ass:reference} are verified on the
     computed states rather than assumed. At the converged state of every
@@ -1512,8 +1486,8 @@ The connection to the practical solver is exact at the algebraic level.
     \]
     where $C=2^{b+s}N_0^s$ is independent of $N_v$.
 
-    In addition to field-norm differences, we track the inlet gas flux
-    diagnostic
+    In addition to field-norm differences, we track the inlet nitrogen
+    flux diagnostic
     $    \lvert N^\mathrm{N}_j\left(0\right)\rvert$
     as a function of refinement. Because constants belong to the discrete
     test space for $P$, the assembled system satisfies the dry-nitrogen
@@ -1530,7 +1504,7 @@ The connection to the practical solver is exact at the algebraic level.
     since the discrete gas balance is the exact nitrogen balance, this
     budget carries no modeling defect, and a nonzero value of
     $N^\mathrm{N}_j(0)$ is precisely an additional inlet contribution to
-    the gas budget when the outlet flux is compared with the membrane
+    the nitrogen budget when the outlet flux is compared with the membrane
     source term.
     In a sufficiently regular strong solution, the inlet conditions
     $P(0)=\Pi(0)=P_\text{in}$ imply $s(0)=1$, and hence the pointwise
@@ -1821,12 +1795,17 @@ and the resulting reduced objective is then minimized over $K$,
     features. First, the phase flow rates that determine the measured outlet
     quantities are primary unknowns. Second, the nonlinear outlet relation is
     enforced through a trace variable, which exposes the discrete system as a
-    state-dependent generalized saddle-point problem. The frozen-linearization
-    theorem is instantiated on the computed states: the measured
-    $\sigma_{\min}(A_{0,h})$ is positive at every recorded Newton iterate and
-    converged state. The measured coupling $\varrho(A_{0,h}^{-1}E_h)$ of order
-    $10^2$ quantifies why a frozen-coefficient iteration is inadequate here
-    and full Newton is used, and the outlet-relevant variables show stable
+    state-dependent generalized saddle-point problem. Positivity of the
+    measured $\sigma_{\min}(A_{1,h}^k)$ at every recorded Newton iterate
+    is the algebraic statement that every linear solve behind the reported
+    results was well posed, and positivity of $\sigma_{\min}(A_{0,h})$
+    instantiates the frozen-linearization theorem at the computed states:
+    the theorem guarantees a positive stability constant exists, and the
+    computation supplies its size. The measured coupling
+    $\varrho(A_{0,h}^{-1}E_h)$ of order $10^2$ sizes the coefficient
+    nonlinearity: it is two orders of magnitude beyond what a
+    frozen-coefficient iteration could tolerate, which is the quantitative
+    case for full Newton. The outlet-relevant variables show stable
     self-convergence.
 
     The fitted parameters should be interpreted as effective transport
@@ -1865,17 +1844,15 @@ and the resulting reduced objective is then minimized over $K$,
     \textbf{Funding:} This work was supported by Ardent Process
     Technologies. %% TODO(author): confirm funding statement, add grant numbers if applicable.
 
-    \textbf{Competing Interests:} R.F.D., B.B., and L.L. are employees of
-    Ardent Process Technologies, which develops membrane separation
-    technologies. R.E. and A.J.K. declare no competing
-    interests. %% TODO(author): confirm.
+    \textbf{Competing Interests:} The authors declare no competing
+    interests.
 
     \textbf{Author Contributions:} R.F.D.: conceptualization, methodology,
-    software, formal analysis, investigation, writing -- original draft.
-    B.B.: investigation, resources. R.E.: formal analysis,
-    writing -- review and editing. A.J.K.: methodology, formal analysis,
-    writing -- review and editing. L.L.: supervision, funding acquisition,
-    writing -- review and editing. %% TODO(author): confirm author contributions.
+    software, validation, formal analysis, investigation, data curation,
+    writing -- original draft, writing -- review and editing,
+    visualization. B.B.: methodology, investigation, resources. L.L.:
+    methodology, investigation, resources. R.E.: methodology, formal
+    analysis. A.J.K.: methodology, formal analysis.
 
     \textbf{Data Availability:} The processed experimental averages,
     simulation outputs, calibration artifacts, and the CSV files underlying

@@ -78,6 +78,42 @@ Organize by **document class** (headings match each class's `notes_ref` in
   the frozen-iteration error map `eq:frozen-error-map`) is MAIN TEXT at
   the end of the FEM section, not a remark, and the paragraph leads with
   how the work compares the two linearizations (Rob, 2026-07-13).
+- **Standing structural decisions (round 3, 2026-07-13, Rob):** The headline story
+  is the calibrated model→measurement chain (2D model → symmetry reduction →
+  expanded mixed FEM → two-parameter fit, residuals 6.57%/5.92%); the abstract and
+  Article Highlights lead with physics/calibration, and the singular-value highlight
+  bullet was replaced by the fit-result bullet. This SUPERSEDES the round-2 emphasis
+  on the measured certificates as a headline item. The certificate thread is stated
+  ONCE: one condensed paragraph at the end of the FEM section (decomposition
+  `A₁ = A₀ + E` plus the error map `eq:frozen-error-map`, with Weyl/Banach cited as
+  standard rather than derived) plus exactly one quantitative sentence in 5.2
+  (measured ϱ range 115–125 per Table S1 — not the looser "110–130"); the full
+  interpretation and tables live in SI S1. This SUPERSEDES the round-2 decision that
+  the linearization-comparison material is a full main-text passage leading with the
+  comparison. The Lemma 1 (symmetry) proof lives in SI S3 as an UNNUMBERED
+  `\begin{proof}[Proof of Lemma 1 of the main text]` right after `lem:dyadic-density`
+  (unnumbered so the typed "Supplementary Lemma S3" reference in the main text stays
+  correct); the main text keeps the statement plus a 3–4-sentence sketch. The
+  two-sided-bound remark (`rem:two-sided`, `eq:barsh`) was folded into two sentences
+  of prose after `ass:reference`; the manuscript now has no remark environments.
+  SI policy is move-don't-copy — every piece of content has exactly one home: the
+  E₂ definition and rate-fit model live in main 5.3 (SI S1 points to them), the
+  dry-nitrogen budget-identity derivation lives in the SI S1 mass-conservation
+  passage, and the dry-end cap construction lives in SI S2 beside the admissibility
+  discussion. latexdiff readability vs `bd1104e` is explicitly NOT a goal for this
+  round; co-authors get the change memo
+  `tasks/memo-tipm-simplification-coauthors-2026-07.md` instead. The Introduction
+  KEEPS its full method preview (Rob declined to compress it). Word-target note:
+  the round aimed for 7,000–7,500 source words; the achieved floor is ≈8,260
+  because the retained mandates (Method-paragraph disclosures, admissibility
+  numbers tied to `ass:reference`, intro preview, Declarations) plus the genuinely
+  new round-1/2 content bound it — deeper cuts need Aggressive-tier moves Rob
+  declined (Sec 3/4 restructure). Round-2 decisions that STILL STAND: Section 5
+  ordering (closures → solver → mesh study) with the fused 5.2 and run-in
+  `\paragraph` heads; solver-only requirements stated as distinct from the
+  well-posedness assumptions; the SI-local θ = 1 − s shorthand; and all round-1
+  mandates (disclosures, ρ-coupled trace row, regularization terminology,
+  Funding/Competing-Interests).
 - **House style (Rob, 2026-07-12):** a `$$…$$`/display equation may open
   mid-sentence; the sentence's punctuation is set at the end of the
   mathematics, inside the display (e.g. `…\lambda_G(\Psi(\Pi-P)).$$`). The

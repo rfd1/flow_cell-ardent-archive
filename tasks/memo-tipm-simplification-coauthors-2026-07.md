@@ -39,7 +39,7 @@ the Statements and Declarations block.
 | Newton decomposition + error map | Derived at end of Section 4, re-narrated in 5.2, re-derived in Discussion | One paragraph at end of Section 4 (Weyl/Banach cited, not derived); one quantitative sentence in 5.2 (measured spectral radius 115–125); Discussion cites 5.2 |
 | Certificate narration in 5.2 | ~475 words restating SI Table S1/S2 numbers | Halved; per-level numbers live in SI Tables S1–S2 |
 | Dry-end cap construction | Full construction in Section 5.1 | Two-sentence summary in 5.1; construction in SI S2 with the admissibility discussion that motivates it |
-| Wet-end extension polynomials + junction curvatures | Displayed in Section 5.1 (duplicating SI S2.4) | Matching conditions and imposed values (s_l, M1, M2) stay in 5.1; polynomials and curvature numbers single-homed in SI S2.4 |
+| Wet-end extension polynomials + junction curvatures | Displayed in Section 5.1 (duplicating SI S2.4) | Matching conditions and imposed values (s_ℓ, M1, M2) stay in 5.1; polynomials and curvature numbers single-homed in SI S2.4 |
 | Dry-N2 budget identity derivation | Displayed + derived in Section 5.3 | Two sentences in 5.3; identity, derivation, and interpretation in the SI S1 mass-conservation passage |
 | Reduced scalar-search display | argmin display in Section 6 | One sentence |
 | Regularization-sensitivity recap | Full paragraph of numbers in Section 6 | One sentence + SI S2 pointer (numbers single-homed in SI Table S3) |

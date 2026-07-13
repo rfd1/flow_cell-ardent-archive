@@ -48,32 +48,29 @@
     membrane module performance, but it creates partially miscible gas-liquid flow
     through a fibrous porous spacer.
     Gas enters through the membrane while liquid water flows along the permeate
-    channel, causing the gas fraction to increase downstream and coupling local
-    flow rates to pressure through gas compressibility.
-    We develop a quantitative model that connects
+    channel, so the gas fraction increases downstream and gas
+    compressibility couples the local flow rates to pressure.
+    We develop and calibrate a quantitative model that connects
     these effects to outlet gas and water measurements. The formulation begins
     with a two-dimensional porous-medium model stated in the dry-nitrogen
     and water fluxes, and uses reflection symmetry to
     reduce it to one dimension when the solution is unique and sufficiently
-    regular. The reduced problem is solved with an expanded mixed finite-element
-    method that approximates pressure, a Kirchhoff-transformed water potential,
-    and phase flow rates directly, while enforcing the nonlinear outlet
-    condition with an auxiliary trace variable. The resulting discrete system is
-    a nonlinear generalized saddle-point problem whose frozen linearization
-    is proven uniquely solvable at every admissible state; the Newton
-    matrices used in the computations differ from the frozen matrices
-    exactly by coefficient-derivative blocks, and the smallest singular
-    values of both, together with the size of that difference, are
-    computed. In the calibration regime, the outlet fluxes
+    regular. The reduced problem is solved with an expanded mixed
+    finite-element method in which pressure, a Kirchhoff-transformed
+    water potential, and the phase flow rates are primary unknowns and
+    the nonlinear outlet condition is enforced with an auxiliary trace
+    variable. The frozen linearization of the resulting nonlinear
+    generalized saddle-point problem is proven uniquely solvable at
+    every admissible state, and measured linearization diagnostics
+    verify the solvability of every Newton system behind the reported
+    results. In the calibration regime, the outlet fluxes
     self-converge at close to order $d$ for the tested degrees $d=1,2,3$.
     Fitting the dimensionless permeability through the spacer and the permeance
     through the membrane to three averaged experimental operating conditions
-    gives maximum relative residuals
-    of $6.57\%$ for gas and $5.92\%$ for water.
-    These results demonstrate
-    calibrated reproduction of measured outlet responses
-    and provide a basis for parameter identification in
-    membrane experiments with permeate-side liquid flow.
+    reproduces the measured outlet flows with maximum relative residuals
+    of $6.57\%$ for gas and $5.92\%$ for water, providing a basis for
+    parameter identification in membrane experiments with permeate-side
+    liquid flow.
     \end{abstract}
 
     \noindent\textbf{Keywords:} two-phase flow; porous media; membrane gas
@@ -83,9 +80,9 @@
     \noindent\textbf{Article Highlights}
     \begin{itemize}
         \item Symmetry reduces the channel model from two dimensions to one.
-        \item Mixed finite elements compute gas pressure, complementary pressure, and phase flow rates.
+        \item Mixed finite elements compute gas and complementary pressures and phase flow rates.
         \item Experimental outlet data calibrate spacer and membrane transport parameters.
-        \item Smallest singular values of the frozen and Newton matrices are measured across the study.
+        \item Two fitted parameters match outlet gas and water flows to 6.57\% and 5.92\%.
     \end{itemize}
 
 
@@ -1591,7 +1588,7 @@ the measurements and develops their interpretation.
     \section{Discussion and Conclusions}
     This work connects a laboratory experiment on a membrane-fed spacer channel,
     a reduced porous-media model, mixed finite-element simulation, and parameter
-    identification in one reviewer-facing workflow. The experiments supply
+    identification in a single quantitative chain. The experiments supply
     outlet gas and water flow rates for permeate-side liquid flow in a
     membrane-fed spacer channel. The model represents membrane gas injection,
     gas compressibility, partial miscibility through water vapor, and an outlet

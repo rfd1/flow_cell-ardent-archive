@@ -101,21 +101,11 @@
     % times, and $S_8$ and $P_8$ are the numerical solutions
     % obtained on the mesh refined 8 times.
     To investigate the dependence of the numerical solution on the
-    amount of refinement, we estimated the adjacent-level difference in
-    the $L^2$ norm between successive levels in each refinement sequence,
-    via
-    \[
-        E_{2,j}(X)
-        \coloneqq
-        \|X_j - X_{j+1}\|_{L^2\left(0, 1\right)},
-    \]
-    for each
+    amount of refinement, we estimated the adjacent-level
+    self-convergence error $E_{2,j}(X)$ defined in Section~5 of the
+    main text, here for the extended set
     $X \in \{P, \Pi, V_P, V_\Pi, N^\mathrm{W}, N^\mathrm{N},
-    \left(N^\mathrm{N}\right)^\prime\}$,
-    where $X_j$ is the numerical solution
-    obtained on the mesh refined $j$
-    times, and $X_{j+1}$ is the numerical solution
-    obtained on the next refinement level.
+    \left(N^\mathrm{N}\right)^\prime\}$.
     The model implies $\left(N^\mathrm{W}\right)^\prime=0$, so
     adjacent-level differences in $\left(N^\mathrm{W}\right)^\prime$ are
     excluded from these rate estimates because they measure numerical
@@ -183,27 +173,16 @@
 
     The results for finite element degrees $d=1$, 2, 3, and 4
     are shown in Supplementary Figs.~\ref{fig:d1}--\ref{fig:d4}.
-    For each plotted quantity we report the least-squares slope estimate in
-    the model
-    \[
-        \log_2\left(E_{2,j}\right) \approx -sj + b,
-    \]
-    with fit-quality diagnostics recorded in the accompanying computational
-    artifacts. The reported fit levels are the retained refinement indices used
+    For each plotted quantity we report the least-squares slope estimate
+    in the fit model of Section~5 of the main text, with fit-quality
+    diagnostics recorded in the accompanying computational artifacts.
+    The reported fit levels are the retained refinement indices used
     in this least-squares fit; by default the plotting workflow uses the four
     finest retained adjacent-level differences after precision-floor or
     terminal-outlier trimming, while preserving diagnostics for all retained
     points in the fit-diagnostic CSV files.
     The $R^2$ values are shown directly in the $d=1$ and $d=2$ figures for
     the plotted adjacent-level quantities.
-    Since the number of vertices $N_v = N_0 2^{j+1} + 1$,
-    it follows that
-    \[
-        E_{2,j} \approx C h^{s},
-    \]
-    where $h\coloneqq 1/(N_v - 1)$ is average length of
-    the line segments, and $C = 2^{b+s} N_0^s$
-    is independent of $N_v$.
 
     Fig.~\ref{fig:d1} shows a stable first-order regime for $d=1$ under the
     selected $C^2$ dry-end-capped VGM gas mobility.
@@ -372,6 +351,15 @@
     between $115$ and $125$, it grows mildly along each Newton path, and
     the operator norm $\|A_{0,h}^{-1}E_h\|_2$, the quantity the Banach
     criterion requires below unity, is of order $10^{5}$.
+    By the frozen-iteration error map stated in Section~4 of the main
+    text, the spectral radius is the asymptotic per-sweep error
+    multiplier of the frozen iteration and $\varrho<1$ its local
+    convergence criterion, so near a computed solution one frozen sweep
+    would amplify the error by roughly two orders of magnitude rather
+    than contract it; Newton inverts $A_{0,h}+E_h$ exactly, so its
+    error recursion has no linear term and the size of the coupling
+    affects only the neighborhood of quadratic convergence, not the
+    local rate.
     The coefficient-derivative blocks therefore dominate the frozen
     operator by at least two orders of magnitude in the relative operator
     norm, uniformly across the refinement ladders; this is the quantitative
@@ -394,9 +382,6 @@
     ($5.42\times10^{-13}$ and $3.35\times10^{-13}$ at the two finest
     levels), yet the sampled gas floor remains positive at every
     configuration of the study.
-    The dry-nitrogen budget identity of the
-    assembled system holds to machine precision at every configuration,
-    consistent with the exactness of the discrete gas balance.
 
     \begin{table}[p]
     \centering
@@ -539,11 +524,32 @@
     \end{figure}
 
     Another important aspect of the numerical
-    simulations is the ability of the numerical 
+    simulations is the ability of the numerical
     solution to conserve mass.
     Since $N_h^\mathrm{N}, N_h^\mathrm{W} \in S_h^d$,
     normal flux continuity is built into the approximation, and the balance
     equations enforce conservation in the discrete weak sense.
+    Because constants belong to the discrete test space for $P$, the
+    assembled system satisfies the dry-nitrogen budget identity
+    \[
+        N^\mathrm{N}_j(1)
+        -
+        \int_0^\varphi
+            \left(P_+ - P_j\right)\,dy
+        =
+        N^\mathrm{N}_j(0)
+    \]
+    exactly (to solver tolerance and roundoff) at every refinement
+    level $j$, and the identity holds to machine precision at every
+    configuration of the study. Since the discrete gas balance is the
+    exact nitrogen balance, this budget carries no modeling defect,
+    and a nonzero value of $N^\mathrm{N}_j(0)$ is precisely an
+    additional inlet contribution to the nitrogen budget when the
+    outlet flux is compared with the membrane source term.
+    In a sufficiently regular strong solution, the inlet conditions
+    $P(0)=\Pi(0)=P_\text{in}$ imply $s(0)=1$, and hence the pointwise
+    constitutive law gives $N^\mathrm{N}\left(0\right)=0$ because
+    $\lambda_\text{G}(1)=0$.
     However, $N^\mathrm{N}\left(0\right)$ is not necessarily
     zero in the numerical solution
     since the transformed inlet conditions $P=P_\text{in}$ and $\Pi=P_\text{in}$

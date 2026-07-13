@@ -59,6 +59,25 @@ Organize by **document class** (headings match each class's `notes_ref` in
   `sec:si-continuation` stays frozen. Funding + Competing Interests are
   mandatory for Springer/TIPM and must never be deleted from
   "Statements and Declarations".
+- **Standing structural decisions (round 2, 2026-07-12/13):** Section 5 is
+  ordered closures, then solver, then mesh study: 5.1 "Constitutive
+  closures" (self-motivated opening; the capillary pressure is implied by
+  the regularized pair (λ_L, D)), 5.2 a single fused "Newton solution and
+  linearization certificates" subsection with run-in `\paragraph` heads
+  (Method / Saturation recovery / Measured certificates and admissibility
+  margins), 5.3 "Mesh-refinement study"; the Kirchhoff-inverse table
+  construction lives in SI Section S1. Solver-only requirements are stated
+  honestly as DISTINCT from the assumptions: the well-posedness analysis
+  uses only `ass:closures`, while the Newton assemblies additionally need
+  the mobility derivatives bounded up to the wet end (D enters the
+  Jacobian only through the value Ψ′ = Λ^W/(νD)); never claim the solver
+  needs "exactly" the assumed regularity. The SI keeps a local shorthand
+  where it is heavily used even when the main text drops it (θ = 1 − s
+  stays in the SI S2 asymptotics; the main text spells out 1 − s). The
+  linearization-comparison material (Newton decomposition, Weyl/Banach,
+  the frozen-iteration error map `eq:frozen-error-map`) is MAIN TEXT at
+  the end of the FEM section, not a remark, and the paragraph leads with
+  how the work compares the two linearizations (Rob, 2026-07-13).
 - **House style (Rob, 2026-07-12):** a `$$…$$`/display equation may open
   mid-sentence; the sentence's punctuation is set at the end of the
   mathematics, inside the display (e.g. `…\lambda_G(\Psi(\Pi-P)).$$`). The

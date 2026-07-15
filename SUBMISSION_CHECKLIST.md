@@ -10,7 +10,7 @@ Manuscript package: `latex/manuscript_tipm.tex`
 - [x] DOI links checked where available in cited references.
 - [x] Statements and Declarations present (Funding, Competing Interests,
       Author Contributions, Data Availability, Code Availability, Ethics,
-      Commercial products, AI use) — placeholder text marked with
+      Commercial products, AI use) – placeholder text marked with
       `%% TODO(author)` comments requires author confirmation.
 - [x] Confidential markings removed from the submission source.
 - [x] Table of contents removed from the submission source.
@@ -24,6 +24,8 @@ Manuscript package: `latex/manuscript_tipm.tex`
 - [ ] Figures legible at final journal size and not reliant only on color.
 - [ ] Supplementary files identified (supplementary_information.pdf is the
       single supplementary file; confirm designation at submission).
+- [ ] Suggested reviewers verified and entered in Editorial Manager (slate
+      and 15-minute pre-submission check in `SUGGESTED_REVIEWERS.md`).
 
 ## Notes for Authors
 

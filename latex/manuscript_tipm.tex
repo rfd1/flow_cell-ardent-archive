@@ -47,8 +47,8 @@
     to which gas permeates (the permeate channel) can improve
     membrane module performance, but it creates partially miscible gas-liquid flow
     through a fibrous porous spacer.
-    Gas enters through the membrane while liquid water flows along the permeate
-    channel, so the gas fraction increases downstream and gas
+    Because gas enters through the membrane along the length of the permeate
+    channel, the gas fraction increases downstream, and gas
     compressibility couples the local flow rates to pressure.
     We develop and calibrate a quantitative model that connects
     these effects to outlet gas and water measurements. The formulation begins
@@ -74,15 +74,15 @@
     \end{abstract}
 
     \noindent\textbf{Keywords:} two-phase flow; porous media; membrane gas
-    separation; permeate-side liquid flow; mixed finite elements; parameter identification
+    separation; mixed finite elements;
 
     \medskip
     \noindent\textbf{Article Highlights}
     \begin{itemize}
         \item Symmetry reduces the channel model from two dimensions to one.
         \item Mixed finite elements compute gas and complementary pressures and phase flow rates.
-        \item Experimental outlet data calibrate spacer and membrane transport parameters.
-        \item Two fitted parameters match outlet gas and water flows to 6.57\% and 5.92\%.
+        \item Experimental outlet data calibrate spacer and membrane parameters,
+        matching gas and water flows to 6.57~\% and 5.92~\%.
     \end{itemize}
 
 
@@ -1650,11 +1650,12 @@ the measurements and develops their interpretation.
 
     \section*{Statements and Declarations}
 
-    \textbf{Funding:} This work was supported by Ardent Process
-    Technologies. %% TODO(author): confirm funding statement, add grant numbers if applicable.
+    \textbf{Funding:} 
+    The authors declare that no funds, grants, or other support
+    were received during the preparation of this manuscript.
 
-    \textbf{Competing Interests:} The authors declare no competing
-    interests.
+    \textbf{Competing Interests:}
+    The authors have no relevant financial or non-financial interests to disclose.
 
     \textbf{Author Contributions:} R.F.D.: conceptualization, methodology,
     software, validation, formal analysis, investigation, data curation,
@@ -1662,17 +1663,6 @@ the measurements and develops their interpretation.
     visualization. B.B.: methodology, investigation, resources. L.L.:
     methodology, investigation, resources. R.E.: methodology, formal
     analysis. A.J.K.: methodology, formal analysis.
-
-    \textbf{Data Availability:} The processed experimental averages,
-    simulation outputs, calibration artifacts, and the CSV files underlying
-    all tables and figures are available from the corresponding author on
-    reasonable request. %% TODO(author): consider archiving artifacts/ with a DOI.
-
-    \textbf{Code Availability:} The solver and analysis scripts are
-    available from the corresponding author on reasonable
-    request. %% TODO(author): confirm.
-
-    \textbf{Ethics approval and consent to participate:} Not applicable.
 
     \textbf{Commercial products disclaimer:} Certain commercial equipment,
     instruments, materials, or software are identified in this manuscript to
@@ -1682,13 +1672,11 @@ the measurements and develops their interpretation.
     or equipment identified are necessarily the best available for the purpose.
 
     \textbf{Use of artificial intelligence tools:} During preparation of this
-    manuscript, R.F.D. used OpenAI ChatGPT/GPT-5.5 Pro and OpenAI Codex
+    manuscript, R.F.D. used OpenAI ChatGPT, OpenAI Codex, and Claude Code
     to assist with manuscript organization, language editing, formatting checks,
     and review of mathematical and numerical presentation. The authors reviewed,
     edited, and verified all output and take full responsibility
-    for the accuracy, originality, and integrity of the final manuscript. No AI
-    tool was listed as an author.
-
+    for the accuracy, originality, and integrity of the final manuscript.
 
     \bibliographystyle{plainnat}
     \bibliography{references}

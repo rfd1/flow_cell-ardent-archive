@@ -17,7 +17,11 @@ SUBMISSION_FILES ?= \
 	parameter-identification-results-capped-vgm-bm0p18-sc0p15-relative-w10-final.png
 
 SIGMA_LABEL ?= manuscript-kirchhoff-capped-vgm-bm0p18-sc0p15-phi010
-LATEXDIFF_BASE ?= HEAD
+# Baseline for the peer-review round: the annotated tag on the state uploaded to
+# Editorial Manager. `make latexdiff` then shows exactly what a reviewer's copy of
+# the manuscript would gain. Override for a different pair, e.g.
+# `make latexdiff LATEXDIFF_BASE=<rev>`.
+LATEXDIFF_BASE ?= submitted/tipm-2026-07-31
 LATEXDIFF_OPTIONS ?= --math-markup=off --disable-citation-markup --graphics-markup=none --type=CFONT --subtype=SAFE --floattype=FLOATSAFE
 
 # Path to a local rfd1/revision-skills checkout, used by the revise-for-review skill sync.

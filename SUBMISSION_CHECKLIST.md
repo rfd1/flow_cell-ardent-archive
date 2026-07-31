@@ -1,6 +1,6 @@
 # Submission Checklist
 
-Manuscript package: `submission/` — build it with `make latex`, zip it with
+Manuscript package: `submission/` – build it with `make latex`, zip it with
 `make submission-zip` (writes `artifacts/papers/tipm-submission.zip`).
 
 - [x] PDF compiles.
@@ -58,8 +58,16 @@ Manuscript package: `submission/` — build it with `make latex`, zip it with
   manuscript needs, so nothing can be dropped from the upload unnoticed.
 - If the template ever has to be abandoned, commit `bce131c` is the same
   manuscript as a format-neutral `article`-class package.
-- The manuscript and code use the exact dry-N2 gas balance
-  (2026-07-12); the latexdiff base for the review round is `bd1104e`.
+- The manuscript and code use the exact dry-N2 gas balance (2026-07-12). The
+  internal pre-submission review round diffed against `bd1104e`; the peer-review
+  round diffs against the submission tag below.
+- The submitted state is the annotated tag `submitted/tipm-2026-07-31` on commit
+  `6cfb949`, which is what Editorial Manager received: the six `submission/`
+  upload files, `cover_letter.tex`, and the supplementary information. It is the
+  default `LATEXDIFF_BASE`, so `make latexdiff` builds the change-marked PDF that
+  accompanies a response to reviewers. Do not move or delete the tag once
+  reviewers hold a copy of that PDF; a revised submission gets its own tag
+  (`submitted/tipm-<date>-r1`).
 - `make latexdiff` needs the manuscript to exist at the same repo path in the base
   revision, so a base older than the 2026-07-31 move to `submission/` fails. For an
   older base, run

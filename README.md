@@ -30,7 +30,8 @@ Common Commands
 - `make latex-si`: build `latex/supplementary_information.tex`.
 - `make submission-zip`: package the main-text sources as
   `artifacts/papers/tipm-submission.zip` for upload.
-- `make latexdiff`: build a diff PDF against `LATEXDIFF_BASE` (default `HEAD`).
+- `make latexdiff`: build a diff PDF against `LATEXDIFF_BASE` (default
+  `submitted/tipm-2026-07-31`, the tag on the submitted manuscript).
 - `make verify-artifacts`: check manuscript-facing PDFs, figures, tables, inline values, and source CSVs.
 - `make update-artifacts`: regenerate the manuscript-facing artifact bundle.
 - `make suite-dry-run`: print the legacy broad 1D reproduction workflow without solver work.

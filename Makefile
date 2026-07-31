@@ -11,6 +11,8 @@ SUBMISSION_ZIP ?= $(LATEX_OUT_DIR)/tipm-submission.zip
 SUBMISSION_FILES ?= \
 	manuscript_tipm.tex \
 	references.bib \
+	sn-jnl.cls \
+	sn-basic.bst \
 	flow-cell-sketch.png \
 	parameter-identification-results-capped-vgm-bm0p18-sc0p15-relative-w10-final.png
 

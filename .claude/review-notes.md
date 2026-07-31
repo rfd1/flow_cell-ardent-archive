@@ -35,7 +35,16 @@ Organize by **document class** (headings match each class's `notes_ref` in
   (2026-07-31): it compiles in place there, `make latex` copies the PDF to
   `artifacts/papers/`, and `submission/` carries flat copies of the two figures it
   includes, which `make verify-artifacts` compares byte for byte against
-  `artifacts/figures/flow-cell-1d/`.
+  `artifacts/figures/flow-cell-1d/`. The manuscript is
+  `\documentclass[pdflatex,sn-basic,referee]{sn-jnl}` (2026-07-31): the class loads
+  `geometry`, `natbib`, `hyperref` and `amsthm` and issues its own
+  `\bibliographystyle`, so never add those to the preamble; theorem environments must
+  be declared under `thmstyleone`/`thmstyletwo` with independent counters; tables use
+  `booktabs` rules with `\caption`+`\label` above the `tabular`. `sn-jnl.cls` and
+  `sn-basic.bst` are vendored beside the manuscript because they are not in TeX Live.
+  The SI is still `article`-class. `scripts/build_latexdiff.sh` hides the sibling
+  `.bbl` during `latexdiff-vc --flatten`, which would otherwise inline it and emit
+  `\csname \DIFadd{urlstyle}\endcsname` that does not compile.
 - **Standing structural decisions:** (2026-07-12 run) Constitutive-closure
   hypotheses are ASSUMED once in the dimensional section (`ass:closures`,
   Section 2) and DERIVED in the scaled section — never

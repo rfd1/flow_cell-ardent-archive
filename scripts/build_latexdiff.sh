@@ -108,10 +108,32 @@ fi
 
 mkdir -p "$OUT_DIR" "$DIFF_SOURCE_DIR"
 
+# --flatten inlines a sibling .bbl in place of \bibliography{...}. The bibliography
+# preamble that natbib-style .bst files emit contains
+# \expandafter\ifx\csname urlstyle\endcsname, and latexdiff's markup inside \csname
+# makes the diff source uncompilable. The manuscript builds in its own directory now,
+# so that .bbl is sitting right there; hide it for the duration of the run and let
+# the diff document keep its \bibliography line, which bibtex resolves normally.
+BBL_FILE="$DOC_DIR/$DOC_STEM.bbl"
+BBL_STASH="$BBL_FILE.latexdiff-stash"
+restore_bbl() {
+  if [ -f "$BBL_STASH" ]; then
+    mv "$BBL_STASH" "$BBL_FILE"
+  fi
+}
+
+if [ -f "$BBL_FILE" ]; then
+  trap 'restore_bbl' EXIT INT TERM
+  mv "$BBL_FILE" "$BBL_STASH"
+fi
+
 (
   cd "$DOC_DIR"
   latexdiff-vc --git --flatten $LATEXDIFF_OPTIONS -r "$LATEXDIFF_BASE" --dir="$DIFF_SOURCE_DIR" --force "$DOC_FILE"
 )
+
+restore_bbl
+trap - EXIT INT TERM
 
 LATEX_FORCE_REBUILD=1 LATEX_SOURCE_DIR="$DOC_DIR" LATEX_JOBNAME="$DIFF_JOBNAME" "$SCRIPT_DIR/build_paper.sh" "$DIFF_TEX"
 

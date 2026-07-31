@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerate the data-derived artifacts used by latex/manuscript_tipm.tex and
+# Regenerate the data-derived artifacts used by submission/manuscript_tipm.tex and
 # latex/supplementary_information.tex.
 #
 # This is the manuscript-facing workflow, not the legacy broad suite. It writes

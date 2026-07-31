@@ -1,20 +1,29 @@
 # Submission Checklist
 
-Manuscript package: `latex/manuscript_tipm.tex`
+Manuscript package: `submission/` — build it with `make latex`, zip it with
+`make submission-zip` (writes `artifacts/papers/tipm-submission.zip`).
 
 - [x] PDF compiles.
 - [x] Abstract is 150--250 words.
 - [x] Keywords present.
-- [x] Article Highlights present (4 bullets, each <= 85 characters).
+- [ ] Article Highlights: 3 bullets present. The third runs ~118 characters
+      ("Experimental outlet data calibrate spacer and membrane parameters,
+      matching gas and water flows to 6.57 % and 5.92 %."), over the 85-character
+      guidance. Author decision: shorten it, or confirm the limit does not apply.
 - [x] Author-year references configured.
 - [x] DOI links checked where available in cited references.
 - [x] Statements and Declarations present (Funding, Competing Interests,
-      Author Contributions, Data Availability, Code Availability, Ethics,
-      Commercial products, AI use) – placeholder text marked with
-      `%% TODO(author)` comments requires author confirmation.
+      Author Contributions, Commercial products, AI use). Data Availability,
+      Code Availability, and Ethics approval were removed deliberately
+      (2026-07-31): the author confirmed against the journal guidelines that
+      they are optional for this submission. Do not re-add them.
 - [x] Confidential markings removed from the submission source.
 - [x] Table of contents removed from the submission source.
 - [x] `twoside` dropped from both document classes.
+- [x] Main text is a self-contained folder: `submission/` holds the manuscript,
+      `references.bib`, and flat copies of both included figures at one level.
+      Proven by extracting `artifacts/papers/tipm-submission.zip` into an empty
+      directory and running `pdflatex -> bibtex -> pdflatex -> pdflatex` there.
 - [x] ORCID iDs: corresponding-author iD entered (0000-0001-9925-5748);
       co-author iDs optional but recommended.
 - [x] Funding and Competing Interests statements restored after review
@@ -29,17 +38,16 @@ Manuscript package: `latex/manuscript_tipm.tex`
 
 ## Notes for Authors
 
-- No official Springer Nature `sn-jnl.cls` template was found in the repository.
-  The submission source is a cleaned `article`-class package; TIPM accepts
-  format-neutral initial submissions, so migration to `sn-jnl` is deferred to
-  a revision if the journal requires it. The bibliography still uses
-  `plainnat`; switch to a Springer author-year `.bst` (e.g. `spbasic`) if
-  requested at submission.
-- Funding, competing interests, author contributions, data availability, and
-  code availability carry `%% TODO(author)` confirmation comments in the
-  Statements and Declarations section; the corresponding-author ORCID is
-  entered. The manuscript and code now use the exact dry-N2 gas balance
+- The Springer Nature authoring template is vendored at `sn-article-template/`.
+  This package is still `article`-class with `plainnat`; TIPM accepts
+  format-neutral initial submissions, so it is submittable as-is. The port to
+  `sn-jnl` is the next commit and can be reverted back to this state.
+- The corresponding-author ORCID is entered. The manuscript and code use the exact dry-N2 gas balance
   (2026-07-12); the latexdiff base for the review round is `bd1104e`.
+- `make latexdiff` needs the manuscript to exist at the same repo path in the base
+  revision, so a base older than the 2026-07-31 move to `submission/` fails. For an
+  older base, run
+  `git show <base>:latex/manuscript_tipm.tex > old.tex && latexdiff old.tex submission/manuscript_tipm.tex`.
 - Figure legibility and supplementary-file designation require human review
   before submission.
 - The historical fit CSVs `fit-results-rational-*`/`fit-results-relative-*`

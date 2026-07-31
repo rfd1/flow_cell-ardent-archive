@@ -14,13 +14,15 @@ When documents, code, and prose disagree, ground truth is (highest authority fir
    `make verify-artifacts`.
 3. **Theory / implementation notes** (`latex/relative_mobility_theory_note.tex`,
    `latex/kirchhoff_inverse_implementation_note.tex`) — the derivations.
-4. **Manuscript / SI prose** (`latex/manuscript_tipm.tex`,
+4. **Manuscript / SI prose** (`submission/manuscript_tipm.tex`,
    `latex/supplementary_information.tex`).
 
 Every manuscript number, figure, table value, and quantitative claim must trace to code,
 data, or artifact provenance (AGENTS.md §8). Canonical sources are the files above plus
-`latex/references.bib` and `SUBMISSION_CHECKLIST.md`; treat old `papers/flow-cell-1d/…`
-paths as stale unless the user confirms a separate checkout is in scope.
+`submission/references.bib` and `SUBMISSION_CHECKLIST.md`; treat old `papers/flow-cell-1d/…`
+and `latex/manuscript_tipm.tex` paths as stale unless the user confirms a separate checkout
+is in scope. `submission/` is the uploadable main-text package: manuscript, bibliography,
+and flat figure copies at one level, compiled in place by `make latex`.
 
 ## House style (enforced by `revise-for-review` + `style_lint.py`)
 

@@ -21,17 +21,18 @@ truth_source_hierarchy: "CLAUDE.md#truth-source-hierarchy"
 default_lint: "python3 .claude/skills/revise-for-review/scripts/style_lint.py {file} --rules .claude/lint/rules.json --baseline .claude/lint/baseline.txt --no-baseline --review"
 
 # Token substitutions available in build / output_pdf / lint:
-#   {file}    full path of the document under review (e.g. latex/manuscript_tipm.tex)
+#   {file}    full path of the document under review (e.g. submission/manuscript_tipm.tex)
 #   {docname} basename without extension (e.g. manuscript_tipm)
 
 classes:
   # Journal manuscript + its supplementary information -> Transport in Porous Media.
   # Both build via scripts/build_paper.sh into artifacts/papers/<name>.pdf
   # (LATEX_OUT_DIR defaults to artifacts/papers). Equivalent Make targets:
-  # `make latex` (manuscript) and `make latex-si` (SI).
+  # `make latex` (manuscript) and `make latex-si` (SI). The manuscript lives in the
+  # self-contained upload package under submission/; the SI stays under latex/.
   - name: manuscript
     recognize:
-      path_glob: "latex/{manuscript_tipm,supplementary_information}.tex"
+      path_glob: "{submission/manuscript_tipm,latex/supplementary_information}.tex"
     build: "./scripts/build_paper.sh {file}"
     output_pdf: "artifacts/papers/{docname}.pdf"
     audience_default: transport-in-porous-media

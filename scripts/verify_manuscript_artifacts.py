@@ -1,7 +1,7 @@
 """Verify manuscript_tipm figures, SI figures, and inline data.
 
 This script is intentionally non-solving.  It checks the artifacts used by
-``latex/manuscript_tipm.tex`` and ``latex/supplementary_information.tex``
+``submission/manuscript_tipm.tex`` and ``latex/supplementary_information.tex``
 against the current plot/code contracts and, when source CSVs are available,
 regenerates the plot-only figures into a temporary directory and compares the
 rendered pixels against the manuscript and SI figures.
@@ -923,6 +923,37 @@ def _check_generated_figure_contract(include_names: set[str], figure_dir: Path) 
     return results
 
 
+def _check_submission_figure_copies(
+    include_names: set[str],
+    tex_dir: Path,
+    figure_dir: Path,
+) -> list[CheckResult]:
+    """Check the flat figure copies beside the manuscript against their canonical originals.
+
+    The uploaded package has to be self-contained, so the manuscript directory holds
+    its own copies of the figures rather than reaching into ``artifacts/``. Those
+    copies are duplicates, so compare them byte for byte and fail when they drift.
+    """
+    if tex_dir == figure_dir:
+        return []
+
+    results: list[CheckResult] = []
+    for name in sorted(include_names):
+        local = tex_dir / name
+        canonical = figure_dir / name
+        if not local.exists():
+            results.append(CheckResult("FAIL", f"submission copy {name}", f"missing {local}"))
+        elif not canonical.exists():
+            results.append(CheckResult("FAIL", f"submission copy {name}", f"missing original {canonical}"))
+        elif local.read_bytes() == canonical.read_bytes():
+            results.append(CheckResult("PASS", f"submission copy {name}", f"identical to {canonical}"))
+        else:
+            results.append(
+                CheckResult("FAIL", f"submission copy {name}", f"differs from {canonical}; re-copy it")
+            )
+    return results
+
+
 def _regenerate_convergence_figures(simulation_dir: Path, output_dir: Path) -> list[CheckResult]:
     missing = [name for name in _expected_convergence_csvs() if not (simulation_dir / name).exists()]
     if missing:
@@ -1313,6 +1344,7 @@ def _run_checks(args: argparse.Namespace) -> list[CheckResult]:
         results.append(CheckResult("FAIL", "supplement TeX", f"missing {supplement_tex_path}"))
 
     results.extend(_check_generated_figure_contract(all_include_names, figure_dir))
+    results.extend(_check_submission_figure_copies(include_names, tex_path.parent, figure_dir))
     results.extend(_check_parameter_table(tex))
     results.extend(_check_vgm_regularization_defaults())
     results.extend(_check_sigma_table(combined_tex, simulation_dir, args.sigma_label))
@@ -1352,7 +1384,7 @@ def _run_checks(args: argparse.Namespace) -> list[CheckResult]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--tex", type=Path, default=PROJECT_ROOT / "latex/manuscript_tipm.tex")
+    parser.add_argument("--tex", type=Path, default=PROJECT_ROOT / "submission/manuscript_tipm.tex")
     parser.add_argument("--supplement-tex", type=Path, default=PROJECT_ROOT / "latex/supplementary_information.tex")
     parser.add_argument("--figure-dir", type=Path, default=PROJECT_ROOT / "artifacts/figures/flow-cell-1d")
     parser.add_argument("--simulation-dir", type=Path, default=PROJECT_ROOT / "artifacts/simulations/flow-cell-1d")

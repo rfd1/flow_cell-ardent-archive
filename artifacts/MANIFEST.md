@@ -7,7 +7,9 @@ Tracked artifacts in this directory are the canonical paper outputs:
 - `papers/supplementary_information.pdf`: latest built Supplementary
   Information PDF, stored under `artifacts/papers/supplementary_information.pdf`.
 - `figures/flow-cell-1d/*.png`: figures referenced by
-  `latex/manuscript_tipm.tex` and `latex/supplementary_information.tex`.
+  `submission/manuscript_tipm.tex` and `latex/supplementary_information.tex`.
+  The two the manuscript includes are also duplicated into `submission/` so the
+  uploaded package is self-contained; `make verify-artifacts` fails if the copies drift.
 
 Regenerate the manuscript-facing artifacts with:
 

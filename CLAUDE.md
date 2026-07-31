@@ -63,3 +63,9 @@ Mechanical rules carry a `[linter rule-id]` and are checked by the vendored lint
 <!-- Repo-specific notation rules go below (add as review runs surface them). Each
      regex-catchable notation rule gets a [rule-id] here AND a matching entry in
      .claude/lint/rules.json. -->
+
+### Repo-specific notation
+
+- A percentage is `$6.57$~\%`: the number in math, the math closed, then a tied space
+  before `\%`. Same form for signed values (`$-6.57$~\%`) and in every document, so the
+  manuscript and SI read alike. `[percent-tie]`

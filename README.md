@@ -11,8 +11,6 @@ Repo Map
   bibliography, and flat copies of the figures it includes all sit at one level,
   so the folder compiles in place and zips as-is for Editorial Manager.
 - `latex/`: supplementary information and the internal theory/implementation notes.
-- `sn-article-template/`: upstream Springer Nature authoring template, kept as the
-  provenance for the class and bibliography style vendored into `submission/`.
 - `src/flowcell_1d/`: Python package used by the manuscript computations and checks.
 - `scripts/`: manuscript artifact, plotting, verification, and LaTeX helper entrypoints.
 - `experiments/`: calibration/legacy-data workflows still used by manuscript artifacts.
@@ -46,9 +44,31 @@ The supplementary diagnostics and proof material are in
 
 `submission/` holds duplicates of the two figures the manuscript includes, because the
 uploaded package cannot reach into `artifacts/`. `make verify-artifacts` compares those
-copies byte for byte against `artifacts/figures/flow-cell-1d/` so they cannot go stale.
-Documents under `latex/` still cite `\bibliography{references}`; the build scripts export
-`BIBINPUTS` so BibTeX finds `submission/references.bib`.
+copies byte for byte against `artifacts/figures/flow-cell-1d/` so they cannot go stale,
+and checks that `SUBMISSION_FILES` in the `Makefile` still lists everything the
+manuscript needs, so a new figure cannot be left out of the upload.
+
+`references.bib` lives in `submission/`, and `latex/references.bib` is a symlink to it,
+so the documents under `latex/` resolve `\bibliography{references}` under latexmk,
+Overleaf, and editor integrations as well as under `make`. The build scripts also export
+`BIBINPUTS`, which is what resolves the bibliography for the latexdiff build, since that
+one compiles out of a scratch directory.
+
+Vendored template files
+-----------------------
+
+`submission/sn-jnl.cls` and `submission/sn-basic.bst` are the Springer Nature journal
+class and Springer Basic author-year bibliography style. Neither ships with TeX Live, and
+the submission system needs both in the upload, so they are committed rather than
+installed. They came from the Springer Nature LaTeX author support page,
+<https://www.springernature.com/gp/authors/campaigns/latex-author-support>, downloaded
+2026-07-31. `sn-basic.bst` self-reports `2024/07/19 v1.1`; `sn-jnl.cls` is docstrip-generated
+from `classes.dtx` and carries no version string. Both are distributed under the LaTeX
+Project Public License 1.3c. Treat them as read-only upstream files: to update, re-download
+the template and replace them wholesale.
+
+`sn-jnl.cls` uses carriage-return line endings, as Springer ships it, so git and `grep` see
+it as a single line. TeX reads it correctly; leave the line endings alone.
 
 The manuscript-facing numerical workflow is:
 

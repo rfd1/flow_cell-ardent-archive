@@ -53,9 +53,12 @@
 ### 8. TIPM Submission Manuscript Work
 - The active submission target is Transport in Porous Media. Keep `AGENTS.md`
   concise: it is an operating manual, not a duplicate journal checklist.
-- Canonical sources are `latex/manuscript_tipm.tex`,
-  `latex/supplementary_information.tex`, `latex/references.bib`,
+- Canonical sources are `submission/manuscript_tipm.tex`,
+  `latex/supplementary_information.tex`, `submission/references.bib`,
   `SUBMISSION_CHECKLIST.md`, and manuscript-facing outputs under `artifacts/`.
+  `submission/` is the self-contained package uploaded to the journal: the
+  manuscript compiles in place there, and its figure copies must stay
+  byte-identical to `artifacts/figures/flow-cell-1d/`.
   Treat old `papers/flow-cell-1d/...` paths as stale unless the user explicitly
   confirms that a separate checkout is in scope.
 - Write manuscript prose with careful computational-scientist authorial

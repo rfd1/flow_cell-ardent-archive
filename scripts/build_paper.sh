@@ -33,6 +33,17 @@ configure_build_locale() {
 
 configure_build_locale
 
+# references.bib lives beside the manuscript in submission/ so the uploaded package
+# is self-contained. Documents still under latex/ keep \bibliography{references};
+# this absolute search path resolves it regardless of bibtex's working directory.
+# A trailing colon tells kpathsea to append its default path.
+if [ -n "${BIBINPUTS:-}" ]; then
+  BIBINPUTS="$PROJECT_ROOT/submission:$BIBINPUTS"
+else
+  BIBINPUTS="$PROJECT_ROOT/submission:"
+fi
+export BIBINPUTS
+
 is_truthy() {
   case "${1:-0}" in
     1|[Tt][Rr][Uu][Ee]|[Yy][Ee][Ss]|[Oo][Nn])
@@ -60,6 +71,7 @@ resolve_doc() {
   esac
 
   for SEARCH_DIR in \
+    "$PROJECT_ROOT/submission" \
     "$PROJECT_ROOT/latex"
   do
     if [ -f "$SEARCH_DIR/$1" ]; then

@@ -28,9 +28,14 @@ Organize by **document class** (headings match each class's `notes_ref` in
   When regenerating artifacts mid-revision (manuscript uncompilable or its numbers still
   stale), run `FORCE=1 RUN_LATEX=0 RUN_VERIFY=0 ./scripts/run_flow_cell_1d_manuscript_artifacts.sh`
   — the script's default latex+verify stages would otherwise fail spuriously (2026-07-12). Canonical
-  sources: `latex/manuscript_tipm.tex`, `latex/supplementary_information.tex`,
-  `latex/references.bib`, `SUBMISSION_CHECKLIST.md`. Treat old `papers/flow-cell-1d/…`
-  paths as stale unless the user confirms a separate checkout is in scope.
+  sources: `submission/manuscript_tipm.tex`, `latex/supplementary_information.tex`,
+  `submission/references.bib`, `SUBMISSION_CHECKLIST.md`. Treat old `papers/flow-cell-1d/…`
+  and `latex/manuscript_tipm.tex` paths as stale unless the user confirms a separate checkout
+  is in scope. The manuscript moved into the self-contained upload package `submission/`
+  (2026-07-31): it compiles in place there, `make latex` copies the PDF to
+  `artifacts/papers/`, and `submission/` carries flat copies of the two figures it
+  includes, which `make verify-artifacts` compares byte for byte against
+  `artifacts/figures/flow-cell-1d/`.
 - **Standing structural decisions:** (2026-07-12 run) Constitutive-closure
   hypotheses are ASSUMED once in the dimensional section (`ass:closures`,
   Section 2) and DERIVED in the scaled section — never

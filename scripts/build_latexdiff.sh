@@ -33,6 +33,15 @@ configure_build_locale() {
 
 configure_build_locale
 
+# See scripts/build_paper.sh: references.bib lives in submission/, and the latexdiff
+# source is built out of a scratch directory, so bibtex needs an absolute search path.
+if [ -n "${BIBINPUTS:-}" ]; then
+  BIBINPUTS="$PROJECT_ROOT/submission:$BIBINPUTS"
+else
+  BIBINPUTS="$PROJECT_ROOT/submission:"
+fi
+export BIBINPUTS
+
 resolve_doc() {
   case "$1" in
     "$PROJECT_ROOT"/*)
@@ -46,6 +55,7 @@ resolve_doc() {
   esac
 
   for SEARCH_DIR in \
+    "$PROJECT_ROOT/submission" \
     "$PROJECT_ROOT/latex"
   do
     if [ -f "$SEARCH_DIR/$1" ]; then

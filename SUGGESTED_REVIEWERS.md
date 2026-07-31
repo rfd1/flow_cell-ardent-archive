@@ -1,6 +1,6 @@
 # Suggested Reviewers
 
-For the Transport in Porous Media submission of `latex/manuscript_tipm.tex`
+For the Transport in Porous Media submission of `submission/manuscript_tipm.tex`
 (two-phase flow in a membrane-fed spacer channel: reduction, expanded mixed
 finite elements, calibration). Compiled 2026-07-13 from web searches across
 the paper's three expertise axes: (1) mixed/expanded finite elements and

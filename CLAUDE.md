@@ -19,7 +19,7 @@ When documents, code, and prose disagree, ground truth is (highest authority fir
 
 Every manuscript number, figure, table value, and quantitative claim must trace to code,
 data, or artifact provenance (AGENTS.md §8). Canonical sources are the files above plus
-`submission/references.bib` and `SUBMISSION_CHECKLIST.md`; treat old `papers/flow-cell-1d/…`
+`submission/references.bib` and `README.md`; treat old `papers/flow-cell-1d/…`
 and `latex/manuscript_tipm.tex` paths as stale unless the user confirms a separate checkout
 is in scope. `submission/` is the uploadable main-text package: manuscript, bibliography,
 and flat figure copies at one level, compiled in place by `make latex`.

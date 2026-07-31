@@ -55,6 +55,52 @@ Overleaf, and editor integrations as well as under `make`. The build scripts als
 `BIBINPUTS`, which is what resolves the bibliography for the latexdiff build, since that
 one compiles out of a scratch directory.
 
+Submission package
+------------------
+
+Build with `make latex`, package with `make submission-zip` (writes
+`artifacts/papers/tipm-submission.zip`). The zip is source-only, six files: manuscript,
+bibliography, class, style, and the two figures. The journal compiles the PDF.
+
+The main text uses `\documentclass[pdflatex,sn-basic,referee]{sn-jnl}`. `sn-basic`
+without the `Numbered` option is the Springer Basic author-year style TIPM specifies;
+`referee` gives the double line spacing Springer asks for at the review stage, so drop it
+for a single-spaced copy.
+
+Standing decisions, which the journal's own submission form does not record:
+
+- Data Availability, Code Availability, and Ethics approval statements were removed
+  deliberately (2026-07-31), the author having confirmed against the journal guidelines
+  that they are optional here. Do not re-add them. Funding, Competing Interests, Author
+  Contributions, commercial products, and AI use do appear, and must keep matching what
+  was entered in Editorial Manager.
+- `sn-jnl` has no ORCID macro, so the corresponding-author iD (0000-0001-9925-5748) lives
+  here rather than in the manuscript source.
+- If the Springer template ever has to be abandoned, commit `bce131c` is the same
+  manuscript as a format-neutral `article`-class package.
+
+Peer-review round
+-----------------
+
+The submitted state is the annotated tag `submitted/tipm-2026-07-31` on commit `6cfb949`:
+the six `submission/` upload files, `cover_letter.tex`, and the supplementary information,
+exactly as Editorial Manager received them. It is the default `LATEXDIFF_BASE`, so
+`make latexdiff` builds the change-marked PDF that accompanies a response to reviewers.
+Leave the tag where it is once reviewers hold that PDF; a revised submission gets its own
+tag (`submitted/tipm-<date>-r1`). The earlier internal round diffed against `bd1104e`.
+
+`make latexdiff` needs the manuscript to exist at the same repo path in the base revision,
+so a base older than the 2026-07-31 move to `submission/` fails. For an older base, run
+`git show <base>:latex/manuscript_tipm.tex > old.tex && latexdiff old.tex submission/manuscript_tipm.tex`.
+
+The manuscript and code use the exact dry-N2 gas balance (2026-07-12). The historical fit
+CSVs `fit-results-rational-*`/`fit-results-relative-*` under
+`artifacts/simulations/flow-cell-1d/compare_to_flow_cell/` predate the characteristic-flux
+convention fix in `experiments/compare_to_flow_cell/run_relative_bounded_refit.py` and
+`fit_legacy_1d_results.py` (their `pi_scale` columns are in feed-pressure units); the
+manuscript-cited capped-VGM fit artifacts were regenerated with the corrected
+outlet-pressure convention.
+
 Vendored template files
 -----------------------
 

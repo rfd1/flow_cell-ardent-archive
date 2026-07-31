@@ -55,7 +55,9 @@
   concise: it is an operating manual, not a duplicate journal checklist.
 - Canonical sources are `submission/manuscript_tipm.tex`,
   `latex/supplementary_information.tex`, `submission/references.bib`,
-  `SUBMISSION_CHECKLIST.md`, and manuscript-facing outputs under `artifacts/`.
+  and manuscript-facing outputs under `artifacts/`. Submission-package facts and
+  standing declaration decisions live under "Submission package" in `README.md`;
+  the journal's own web form is the checklist, and the repo does not mirror it.
   `submission/` is the self-contained package uploaded to the journal: the
   manuscript compiles in place there, and its figure copies must stay
   byte-identical to `artifacts/figures/flow-cell-1d/`.

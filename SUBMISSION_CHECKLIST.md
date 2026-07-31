@@ -21,11 +21,15 @@ Manuscript package: `submission/` — build it with `make latex`, zip it with
 - [x] Table of contents removed from the submission source.
 - [x] `twoside` dropped from both document classes.
 - [x] Main text is a self-contained folder: `submission/` holds the manuscript,
-      `references.bib`, and flat copies of both included figures at one level.
-      Proven by extracting `artifacts/papers/tipm-submission.zip` into an empty
-      directory and running `pdflatex -> bibtex -> pdflatex -> pdflatex` there.
-- [x] ORCID iDs: corresponding-author iD entered (0000-0001-9925-5748);
-      co-author iDs optional but recommended.
+      `references.bib`, `sn-jnl.cls`, `sn-basic.bst`, and flat copies of both
+      included figures at one level. Proven by extracting
+      `artifacts/papers/tipm-submission.zip` into an empty directory and running
+      `pdflatex -> bibtex -> pdflatex -> pdflatex` there.
+- [x] Main text is in the Springer Nature `sn-jnl` template with the Springer
+      Basic author-year reference style.
+- [ ] ORCID iDs entered in Editorial Manager. `sn-jnl` has no ORCID macro, so the
+      corresponding-author iD (0000-0001-9925-5748) is recorded here rather than in
+      the manuscript source; co-author iDs optional but recommended.
 - [x] Funding and Competing Interests statements restored after review
       (mandatory under Springer/TIPM "Statements and Declarations";
       submissions without them are returned as incomplete). The same
@@ -38,11 +42,18 @@ Manuscript package: `submission/` — build it with `make latex`, zip it with
 
 ## Notes for Authors
 
-- The Springer Nature authoring template is vendored at `sn-article-template/`.
-  This package is still `article`-class with `plainnat`; TIPM accepts
-  format-neutral initial submissions, so it is submittable as-is. The port to
-  `sn-jnl` is the next commit and can be reverted back to this state.
-- The corresponding-author ORCID is entered. The manuscript and code use the exact dry-N2 gas balance
+- The main text uses the Springer Nature template:
+  `\documentclass[pdflatex,sn-basic,referee]{sn-jnl}`. `sn-basic` without the
+  `Numbered` option is the Springer Basic author-year style TIPM specifies, and
+  `referee` gives the double line spacing Springer asks for at the review stage;
+  drop it for a single-spaced copy. `sn-jnl.cls` and `sn-basic.bst` are vendored
+  into `submission/` and included in the zip, as the class file requires and the
+  submission system needs. Upstream copies stay in `sn-article-template/`.
+- The zip is source-only, six files: manuscript, bibliography, class, style, and
+  the two figures. The journal compiles the PDF.
+- If the template ever has to be abandoned, commit `bce131c` is the same
+  manuscript as a format-neutral `article`-class package.
+- The manuscript and code use the exact dry-N2 gas balance
   (2026-07-12); the latexdiff base for the review round is `bd1104e`.
 - `make latexdiff` needs the manuscript to exist at the same repo path in the base
   revision, so a base older than the 2026-07-31 move to `submission/` fails. For an

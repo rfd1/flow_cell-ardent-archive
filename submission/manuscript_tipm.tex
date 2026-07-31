@@ -1,47 +1,51 @@
-\documentclass{article}
+%% Springer Nature journal article template. sn-jnl.cls and sn-basic.bst are kept
+%% in this directory, as the class file requires and the submission system needs.
+%% sn-basic without the Numbered option gives the Springer Basic author-year
+%% reference style; the class loads natbib, geometry, hyperref and amsthm itself
+%% and issues its own \bibliographystyle, so none of those are set here.
+\documentclass[pdflatex,sn-basic,referee]{sn-jnl}
 
-\usepackage{amsmath,amsfonts,mathtools,amssymb}
 \usepackage{graphicx}
-\usepackage[margin=1in]{geometry}
-\usepackage[authoryear,round]{natbib}
-\usepackage[hidelinks]{hyperref}
-\urlstyle{same}
-\setcounter{secnumdepth}{3}
+\usepackage{amsmath,amsfonts,amssymb}
+\usepackage{mathtools}
+\usepackage{amsthm}
+\usepackage{booktabs}
 
 \newcommand{\vect}[1]{\boldsymbol{#1}}
 \newcommand{\mat}[1]{\boldsymbol{#1}}
-\usepackage{amsthm}
+
+%% Independent counters, matching the numbering the text refers to.
+\theoremstyle{thmstyleone}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+
+\theoremstyle{thmstyletwo}
 \newtheorem{assumption}{Assumption}
 \newtheorem{remark}{Remark}
 
-
-
-\newtheorem{lemma}{Lemma}
-\newtheorem{theorem}{Theorem}
-\newtheorem{corollary}{Corollary}
-
-\title{
-    Two-Phase Flow in a Membrane-Fed Spacer Channel:
-    Reduction, Mixed Finite Elements, and Calibration
-}
-\author{
-    Robert F. DeJaco\textsuperscript{1},
-    Brandon Burghardt\textsuperscript{1},
-    Ryan Evans\textsuperscript{2}, \\
-    Anthony J. Kearsley\textsuperscript{2},
-    and Lloyd Lobo\textsuperscript{1} \\
-    \textsuperscript{1}Ardent Process Technologies, New Castle, DE \\
-    \textsuperscript{2}National Institute of Standards and Technology, \\
-    Gaithersburg, MD \\
-    Corresponding author email: \texttt{rdejaco@ardenttechnologies.com} \\
-    Corresponding author ORCID: 0000-0001-9925-5748
-}
-\date{}
-
 \begin{document}
-    \maketitle 
 
-    \begin{abstract}
+\title[Two-Phase Flow in a Membrane-Fed Spacer Channel]{Two-Phase Flow in a
+Membrane-Fed Spacer Channel: Reduction, Mixed Finite Elements, and Calibration}
+
+\author*[1]{\fnm{Robert F.} \sur{DeJaco}}\email{rdejaco@ardenttechnologies.com}
+
+\author[1]{\fnm{Brandon} \sur{Burghardt}}\nomail
+
+\author[2]{\fnm{Ryan} \sur{Evans}}\nomail
+
+\author[2]{\fnm{Anthony J.} \sur{Kearsley}}\nomail
+
+\author[1]{\fnm{Lloyd} \sur{Lobo}}\nomail
+
+\affil*[1]{\orgname{Ardent Process Technologies}, \orgaddress{\city{New Castle},
+\state{DE}, \country{USA}}}
+
+\affil[2]{\orgname{National Institute of Standards and Technology},
+\orgaddress{\city{Gaithersburg}, \state{MD}, \country{USA}}}
+
+    \abstract{
     Flowing liquid water along the channel
     to which gas permeates (the permeate channel) can improve
     membrane module performance, but it creates partially miscible gas-liquid flow
@@ -70,20 +74,20 @@
     of $6.57\%$ for gas and $5.92\%$ for water, providing a basis for
     parameter identification in membrane experiments with permeate-side
     liquid flow.
-    \end{abstract}
+    }
 
-    \noindent\textbf{Keywords:} two-phase flow; porous media; membrane gas
-    separation; mixed finite elements;
+    \keywords{two-phase flow, porous media, membrane gas separation,
+    mixed finite elements}
 
-    \medskip
-    \noindent\textbf{Article Highlights}
+    \maketitle
+
+    \section*{Article Highlights}
     \begin{itemize}
         \item Symmetry reduces the channel model from two dimensions to one.
         \item Mixed finite elements compute gas and complementary pressures and phase flow rates.
         \item Experimental outlet data calibrate spacer and membrane parameters,
         matching gas and water flows to 6.57~\% and 5.92~\%.
     \end{itemize}
-
 
     \section{Introduction}
     Gas mixtures can be separated at high throughput and purity with
@@ -1275,12 +1279,14 @@ the measurements and develops their interpretation.
     \subsection{Mesh-refinement study}
     \label{sec:mesh-study}
 
-    \begin{table}
+    \begin{table}[h]
         \centering
         \caption{Baseline parameter values used in the numerical experiments.}
-        \begin{tabular}{c|c}
+        \label{tbl:1}
+        \begin{tabular}{cc}
+            \toprule
             Parameter & Value \\
-            \hline
+            \midrule
             $K_{yy}$ & 5.7016 \\
             $P_\mathrm{F}$ & 10.5264 \\
             $P_\text{in}$ & 3.7218 \\
@@ -1295,9 +1301,8 @@ the measurements and develops their interpretation.
             $s_\ell$ & 0.995 \\
             $M_1$ & 5000 \\
             $M_2$ & 10000 \\
-            \hline
+            \botrule
         \end{tabular}
-        \label{tbl:1}
     \end{table}
 
     We then assess mesh sensitivity using the baseline parameters in
@@ -1351,10 +1356,18 @@ the measurements and develops their interpretation.
         \centering
         \scriptsize
         \setlength{\tabcolsep}{3pt}
-        \begin{tabular}{c|c|c|c|c|c|c}
+        \caption{
+            Selected adjacent-level field-norm self-convergence rates for the
+            calibration-relevant mesh-refinement studies. Rate entries are the
+            least-squares rates plus/minus the confidence half-width shown in
+            the figure annotations.
+        }
+        \label{tab:selected-refinement-field-rates}
+        \begin{tabular}{ccccccc}
+            \toprule
             $d$ & $N_0$ & reported fit levels $j$ & $P$ & $\Pi$ &
             $N^\mathrm{N}$ & $N^\mathrm{W}$ \\
-            \hline
+            \midrule
             1 & 8 & 6--9 &
             $0.999{\pm}0.000$ & $0.999{\pm}0.000$ &
             $1.074{\pm}0.123$ & $1.071{\pm}0.124$ \\
@@ -1364,25 +1377,26 @@ the measurements and develops their interpretation.
             3 & 2 & 4--7 &
             $1.879{\pm}0.554$ & $2.009{\pm}0.299$ &
             $3.001{\pm}0.042$ & $3.209{\pm}0.240$ \\
+            \botrule
         \end{tabular}
-        \caption{
-            Selected adjacent-level field-norm self-convergence rates for the
-            calibration-relevant mesh-refinement studies. Rate entries are the
-            least-squares rates plus/minus the confidence half-width shown in
-            the figure annotations.
-        }
-        \label{tab:selected-refinement-field-rates}
     \end{table}
 
     \begin{table}[h]
         \centering
         \small
         \setlength{\tabcolsep}{4pt}
-        \begin{tabular}{c|c|c|c|c|c}
+        \caption{
+            Selected adjacent-level self-convergence rates for the
+            inlet-flux mass-balance diagnostic and the raw outlet fluxes used in
+            the outlet-flow formulas.
+        }
+        \label{tab:selected-refinement-outlet-rates}
+        \begin{tabular}{cccccc}
+            \toprule
             $d$ & $N_0$ & reported fit levels $j$ &
             $N^\mathrm{N}(0)$ & $N^\mathrm{N}(1)$ &
             $N^\mathrm{W}(1)$ \\
-            \hline
+            \midrule
             1 & 8 & 6--9 &
             $0.996{\pm}0.007$ & $1.074{\pm}0.123$ &
             $1.071{\pm}0.124$ \\
@@ -1392,13 +1406,8 @@ the measurements and develops their interpretation.
             3 & 2 & 4--7 &
             $2.995{\pm}0.023$ & $3.001{\pm}0.042$ &
             $3.209{\pm}0.240$ \\
+            \botrule
         \end{tabular}
-        \caption{
-            Selected adjacent-level self-convergence rates for the
-            inlet-flux mass-balance diagnostic and the raw outlet fluxes used in
-            the outlet-flow formulas.
-        }
-        \label{tab:selected-refinement-outlet-rates}
     \end{table}
 
     The results of the mesh refinement analysis are summarized in
@@ -1647,9 +1656,18 @@ the measurements and develops their interpretation.
     symmetry no longer holds.
 
 
+    \backmatter
+
+    \bmhead{Supplementary information}
+    This article has an accompanying supplementary information file,
+    \texttt{supplementary\_information.pdf}, containing the dry-nitrogen budget
+    identity, the singular-value and admissibility tables, the regularization
+    sensitivity study, the convergence and flux-diagnostic figures, and the
+    supporting lemmas referenced in the text.
+
     \section*{Statements and Declarations}
 
-    \textbf{Funding:} 
+    \textbf{Funding:}
     The authors declare that no funds, grants, or other support
     were received during the preparation of this manuscript.
 
@@ -1677,7 +1695,6 @@ the measurements and develops their interpretation.
     edited, and verified all output and take full responsibility
     for the accuracy, originality, and integrity of the final manuscript.
 
-    \bibliographystyle{plainnat}
     \bibliography{references}
 
 \end{document}

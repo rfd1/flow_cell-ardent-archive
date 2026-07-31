@@ -9,7 +9,7 @@ SUBMISSION_DIR ?= $(CURDIR)/submission
 SUBMISSION_PDF ?= $(SUBMISSION_DIR)/$(DOC:.tex=.pdf)
 SUBMISSION_ZIP ?= $(LATEX_OUT_DIR)/tipm-submission.zip
 SUBMISSION_FILES ?= \
-	manuscript_tipm.tex \
+	$(DOC) \
 	references.bib \
 	sn-jnl.cls \
 	sn-basic.bst \
@@ -35,9 +35,7 @@ latex-si:
 	LATEX_OUT_DIR="$(LATEX_OUT_DIR)" ./scripts/build_paper.sh "$(CURDIR)/latex/$(SI_DOC)"
 
 latex-force:
-	LATEX_FORCE_REBUILD=1 LATEX_OUT_DIR="$(SUBMISSION_DIR)" ./scripts/build_paper.sh "$(SUBMISSION_DIR)/$(DOC)"
-	mkdir -p "$(LATEX_OUT_DIR)"
-	cp "$(SUBMISSION_PDF)" "$(LATEX_OUT_DIR)/$(DOC:.tex=.pdf)"
+	LATEX_FORCE_REBUILD=1 $(MAKE) latex
 
 latex-bibtex:
 	$(MAKE) latex-force

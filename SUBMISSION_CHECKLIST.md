@@ -30,10 +30,12 @@ Manuscript package: `submission/` — build it with `make latex`, zip it with
 - [ ] ORCID iDs entered in Editorial Manager. `sn-jnl` has no ORCID macro, so the
       corresponding-author iD (0000-0001-9925-5748) is recorded here rather than in
       the manuscript source; co-author iDs optional but recommended.
-- [x] Funding and Competing Interests statements restored after review
-      (mandatory under Springer/TIPM "Statements and Declarations";
-      submissions without them are returned as incomplete). The same
-      information must also be entered in Editorial Manager at submission.
+- [x] Funding and Competing Interests statements present (mandatory under
+      Springer/TIPM "Statements and Declarations"; submissions without them are
+      returned as incomplete). Both declare none: no funds, grants, or other
+      support were received, and no relevant financial or non-financial
+      interests exist. The same information must also be entered in Editorial
+      Manager at submission, where it has to match the manuscript exactly.
 - [ ] Figures legible at final journal size and not reliant only on color.
 - [ ] Supplementary files identified (supplementary_information.pdf is the
       single supplementary file; confirm designation at submission).
@@ -48,9 +50,12 @@ Manuscript package: `submission/` — build it with `make latex`, zip it with
   `referee` gives the double line spacing Springer asks for at the review stage;
   drop it for a single-spaced copy. `sn-jnl.cls` and `sn-basic.bst` are vendored
   into `submission/` and included in the zip, as the class file requires and the
-  submission system needs. Upstream copies stay in `sn-article-template/`.
+  submission system needs. Their upstream source, versions, and license are
+  recorded under "Vendored template files" in `README.md`.
 - The zip is source-only, six files: manuscript, bibliography, class, style, and
-  the two figures. The journal compiles the PDF.
+  the two figures. The journal compiles the PDF. `make verify-artifacts` checks
+  that the `SUBMISSION_FILES` list in the `Makefile` still matches what the
+  manuscript needs, so nothing can be dropped from the upload unnoticed.
 - If the template ever has to be abandoned, commit `bce131c` is the same
   manuscript as a format-neutral `article`-class package.
 - The manuscript and code use the exact dry-N2 gas balance

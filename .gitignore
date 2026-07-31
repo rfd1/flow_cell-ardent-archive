@@ -46,7 +46,7 @@ visualization/
 
 # The manuscript compiles inside submission/ so the uploaded package is self-contained.
 # The tracked PDF stays artifacts/papers/manuscript_tipm.pdf; this one is a build product.
-/submission/manuscript_tipm.pdf
+/submission/*.pdf
 
 *.log
 *.out

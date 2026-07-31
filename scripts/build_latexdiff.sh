@@ -122,8 +122,12 @@ restore_bbl() {
   fi
 }
 
+# INT and TERM get their own handlers: a bare handler restores the file and then lets
+# sh resume the script, so Ctrl-C during latexdiff-vc would fall through into the build.
 if [ -f "$BBL_FILE" ]; then
-  trap 'restore_bbl' EXIT INT TERM
+  trap 'restore_bbl' EXIT
+  trap 'restore_bbl; exit 130' INT
+  trap 'restore_bbl; exit 143' TERM
   mv "$BBL_FILE" "$BBL_STASH"
 fi
 

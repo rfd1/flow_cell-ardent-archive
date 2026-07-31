@@ -41,7 +41,15 @@ Organize by **document class** (headings match each class's `notes_ref` in
   `\bibliographystyle`, so never add those to the preamble; theorem environments must
   be declared under `thmstyleone`/`thmstyletwo` with independent counters; tables use
   `booktabs` rules with `\caption`+`\label` above the `tabular`. `sn-jnl.cls` and
-  `sn-basic.bst` are vendored beside the manuscript because they are not in TeX Live.
+  `sn-basic.bst` are vendored beside the manuscript because they are not in TeX Live;
+  their upstream source, versions and LPPL terms are under "Vendored template files" in
+  `README.md`, and `sn-jnl.cls` is CR-only, so leave its line endings alone.
+  `latex/references.bib` is a symlink to `submission/references.bib`, so documents under
+  `latex/` resolve `\bibliography{references}` without `BIBINPUTS`; the build scripts still
+  export it because the latexdiff build compiles out of a scratch directory.
+  The upload manifest is `SUBMISSION_FILES` in the `Makefile`, and `make verify-artifacts`
+  fails when it stops matching what the manuscript source needs, so a new `\includegraphics`
+  has to be added there too.
   The SI is still `article`-class. `scripts/build_latexdiff.sh` hides the sibling
   `.bbl` during `latexdiff-vc --flatten`, which would otherwise inline it and emit
   `\csname \DIFadd{urlstyle}\endcsname` that does not compile.

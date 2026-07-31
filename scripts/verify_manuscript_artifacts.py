@@ -954,6 +954,99 @@ def _check_submission_figure_copies(
     return results
 
 
+def _parse_submission_files(makefile: Path) -> list[str] | None:
+    """Read the ``SUBMISSION_FILES`` list out of the Makefile.
+
+    The assignment is a ``?=`` with backslash continuations; ``$(DOC)`` is expanded
+    from the ``DOC ?=`` line above it.
+    """
+    if not makefile.exists():
+        return None
+    text = makefile.read_text(encoding="utf-8")
+
+    doc_match = re.search(r"^DOC\s*\?=\s*(?P<value>\S+)\s*$", text, re.MULTILINE)
+    doc = doc_match.group("value") if doc_match else ""
+
+    match = re.search(
+        r"^SUBMISSION_FILES\s*\?=\s*(?P<value>(?:[^\n\\]*\\\n)*[^\n]*)$",
+        text,
+        re.MULTILINE,
+    )
+    if match is None:
+        return None
+
+    value = match.group("value").replace("\\\n", " ").replace("$(DOC)", doc)
+    return value.split()
+
+
+def _submission_required_files(include_names: set[str], tex: str, tex_dir: Path, tex_name: str) -> set[str]:
+    """Derive the files the uploaded package needs from the manuscript source itself."""
+    required = {tex_name} | set(include_names)
+
+    documentclass = re.search(
+        r"\\documentclass(?:\[(?P<options>[^\]]*)\])?\{(?P<name>[^{}]+)\}",
+        tex,
+    )
+    if documentclass is not None:
+        # Only a vendored class ships with the package; a TeX Live class does not.
+        name = documentclass.group("name")
+        if (tex_dir / f"{name}.cls").exists():
+            required.add(f"{name}.cls")
+        # sn-jnl picks its .bst from the sn-* class option (sn-basic -> sn-basic.bst).
+        for option in (documentclass.group("options") or "").split(","):
+            option = option.strip()
+            if option.startswith("sn-") and (tex_dir / f"{option}.bst").exists():
+                required.add(f"{option}.bst")
+
+    for match in re.finditer(r"\\bibliography\{(?P<names>[^{}]+)\}", tex):
+        for name in match.group("names").split(","):
+            required.add(f"{name.strip()}.bib")
+
+    return required
+
+
+def _check_submission_manifest(
+    include_names: set[str],
+    tex: str,
+    tex_path: Path,
+    makefile: Path,
+) -> list[CheckResult]:
+    """Check the upload manifest against what the manuscript actually needs.
+
+    ``make submission-zip`` packages the hand-written ``SUBMISSION_FILES`` list. A file
+    listed there but absent fails the zip loudly; a file the manuscript needs but the
+    list omits would ship a broken package silently. Derive the required set from the
+    manuscript source so the two cannot drift.
+
+    The manifest describes the main text only, so this is a no-op for any other document.
+    """
+    if tex_path.parent != PROJECT_ROOT / "submission":
+        return []
+
+    listed = _parse_submission_files(makefile)
+    if listed is None:
+        return [CheckResult("FAIL", "submission manifest", f"no SUBMISSION_FILES in {makefile}")]
+
+    required = _submission_required_files(include_names, tex, tex_path.parent, tex_path.name)
+
+    results: list[CheckResult] = []
+    for name in sorted(required - set(listed)):
+        results.append(
+            CheckResult("FAIL", f"submission manifest {name}", f"needed by {tex_path.name}; add it to SUBMISSION_FILES")
+        )
+    for name in sorted(set(listed) - required):
+        detail = "not required by the manuscript; remove it from SUBMISSION_FILES"
+        if not (tex_path.parent / name).exists():
+            detail = f"missing {tex_path.parent / name}"
+        results.append(CheckResult("FAIL", f"submission manifest {name}", detail))
+
+    if not results:
+        results.append(
+            CheckResult("PASS", "submission manifest", f"{len(listed)} files match what {tex_path.name} needs")
+        )
+    return results
+
+
 def _regenerate_convergence_figures(simulation_dir: Path, output_dir: Path) -> list[CheckResult]:
     missing = [name for name in _expected_convergence_csvs() if not (simulation_dir / name).exists()]
     if missing:
@@ -1345,6 +1438,7 @@ def _run_checks(args: argparse.Namespace) -> list[CheckResult]:
 
     results.extend(_check_generated_figure_contract(all_include_names, figure_dir))
     results.extend(_check_submission_figure_copies(include_names, tex_path.parent, figure_dir))
+    results.extend(_check_submission_manifest(include_names, tex, tex_path, PROJECT_ROOT / "Makefile"))
     results.extend(_check_parameter_table(tex))
     results.extend(_check_vgm_regularization_defaults())
     results.extend(_check_sigma_table(combined_tex, simulation_dir, args.sigma_label))

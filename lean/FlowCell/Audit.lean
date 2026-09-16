@@ -94,3 +94,21 @@ acceptable ones are `propext`, `Classical.choice`, and `Quot.sound`. CI addition
 #print axioms FlowCell.Symmetry.closure_dyadicSet
 #print axioms FlowCell.Symmetry.ReflectionData.flux_zero_on_dyadicLevel
 #print axioms FlowCell.Symmetry.ReflectionData.flux_zero
+
+-- Lemma 1 for the concrete two-dimensional problem class and the 1D reduction
+#print axioms FlowCell.Symmetry.reflect2D_isSol
+#print axioms FlowCell.Symmetry.pullback_isSol
+#print axioms FlowCell.Symmetry.slab_unique
+#print axioms FlowCell.Symmetry.restrict_isSol
+#print axioms FlowCell.Symmetry.lemma_symmetry
+#print axioms FlowCell.Symmetry.dX_eq_zero
+#print axioms FlowCell.Symmetry.P_indep_X
+#print axioms FlowCell.Symmetry.flux_indep_X
+#print axioms FlowCell.Symmetry.oneD_system
+
+-- Wet-end continuations
+#print axioms FlowCell.VGM.ell_one
+#print axioms FlowCell.VGM.ell''_one
+#print axioms FlowCell.VGM.dcont''_one
+#print axioms FlowCell.VGM.lamLreg_closure
+#print axioms FlowCell.VGM.Dreg_closure

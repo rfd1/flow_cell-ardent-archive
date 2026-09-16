@@ -14,5 +14,7 @@ import FlowCell.SaddlePoint.KernelStability
 import FlowCell.SaddlePoint.FrozenTheorem
 import FlowCell.Symmetry.Dyadic
 import FlowCell.Symmetry.ReflectionPrinciple
+import FlowCell.Symmetry.Problem2D
 import FlowCell.VGM.Raw
 import FlowCell.VGM.Monotonicity
+import FlowCell.VGM.WetEnd

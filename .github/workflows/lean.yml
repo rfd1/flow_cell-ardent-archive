@@ -1,0 +1,37 @@
+# Machine-checked proofs of the manuscript's mathematics (see lean/README.md).
+# Runs on plain ubuntu-latest, independent of the dolfinx container used by python-app.yml.
+name: Lean proofs
+
+on:
+  push:
+    branches: [ "main" ]
+    paths: [ "lean/**", ".github/workflows/lean.yml" ]
+  pull_request:
+    branches: [ "main" ]
+    paths: [ "lean/**", ".github/workflows/lean.yml" ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build FlowCell and audit axioms
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean
+          use-mathlib-cache: true
+          # Fail if any FlowCell declaration depends on an axiom outside
+          # propext, Classical.choice, Quot.sound (this also catches sorry).
+          axiom-audit: true
+      - name: Forbid sorry in sources
+        run: |
+          if grep -rn --include='*.lean' -E '\bsorry\b' lean/FlowCell lean/FlowCell.lean; then
+            echo "sorry found in Lean sources"; exit 1
+          fi
+      - name: Print axiom report
+        working-directory: lean
+        run: lake env lean FlowCell/Audit.lean

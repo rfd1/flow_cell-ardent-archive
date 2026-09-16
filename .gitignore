@@ -66,3 +66,6 @@ structured-mesh*
 
 
 tasks/todo*md
+
+# Lean 4 build directory (Mathlib oleans, several GB)
+lean/.lake/

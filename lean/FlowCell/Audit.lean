@@ -61,6 +61,13 @@ acceptable ones are `propext`, `Classical.choice`, and `Quot.sound`. CI addition
 #print axioms FlowCell.VGM.lamG_le
 #print axioms FlowCell.VGM.lamG_continuousOn
 
+-- SI Proposition S1 (i) monotonicity and (iii)
+#print axioms FlowCell.VGM.lamL_strictMonoOn_Ioc
+#print axioms FlowCell.VGM.lamL_strictMonoOn
+#print axioms FlowCell.VGM.lamG_strictAntiOn_of_nonneg
+#print axioms FlowCell.VGM.exists_lamG_gt_one
+#print axioms FlowCell.VGM.lamG_antitoneOn_iff
+
 -- Graded mesh
 #print axioms FlowCell.Mesh.gamma_eq
 #print axioms FlowCell.Mesh.one_lt_gamma_iff

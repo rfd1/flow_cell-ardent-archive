@@ -54,7 +54,8 @@ checks numerically and the Lean statement takes as a named hypothesis).
 | SI 344-348 | Weyl-type bound `σ_min(A_0 + E) ≥ σ_min(A_0) - ‖E‖` | `Newton.sigmaMin_add_ge`, `sigmaMin_pos_of_injective` (minimum-modulus `sigmaMin`) | done |
 | SI 348-352 | Banach lemma: `‖A_0^{-1}E‖ < 1` gives invertibility with an explicit bound | `Newton.banach_lemma` | done |
 | manuscript 1079-1110, SI 585-676 | raw VGM closures, closed-form derivatives, endpoint behaviour | `VGM.lamL`, `VGM.lamG`, `VGM.pc`, `VGM.D` with closed-form first and second derivatives (`lamL_hasDerivAt`, `pc_hasDerivAt`, `lamG_hasDerivAt`, `D_hasDerivAt`, ...), endpoint values, signs, the Bernoulli bounds `A_le`, `lamG_le`, and continuity at `s = 1` for `q_G > 0` (`lamG_continuousOn`) | done |
-| SI `prop:admissible-exponents` (i)-(iii) | admissible exponent intervals, corrected curvature dichotomy | | planned |
+| SI `prop:admissible-exponents` (i) monotonicity, (iii) | `λ_L` strictly increasing for `a > -2/m` (concavity inequality from Bernoulli); `λ_G` nonincreasing on `[0,1]` iff `b ≥ 0`, dry-end overshoot for `b < 0` | `VGM.one_sub_rpow_le`, `lamL'_pos`, `lamL_strictMonoOn_Ioc`, `lamL_strictMonoOn`, `lamG_strictAntiOn_of_nonneg`, `exists_lamG_gt_one`, `lamG_antitoneOn_iff` | done |
+| SI `prop:admissible-exponents` (i) asymptotics, (ii) | `λ_L = m² s^{a+2/m}(1+o(1))`, extension criteria, `O`-bounds on `λ_G'`, `λ_G''`, corrected curvature dichotomy | | in progress |
 | manuscript 1111-1120, SI 760-790 | capped gas mobility: `C^2` gluing, strict monotonicity, normalization | | planned |
 | manuscript 1122-1159, SI 824-870 | wet-end continuations and the implied `p_c` | | planned (three numeric facts as hypotheses) |
 

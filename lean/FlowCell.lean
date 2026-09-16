@@ -15,3 +15,4 @@ import FlowCell.SaddlePoint.FrozenTheorem
 import FlowCell.Symmetry.Dyadic
 import FlowCell.Symmetry.ReflectionPrinciple
 import FlowCell.VGM.Raw
+import FlowCell.VGM.Monotonicity

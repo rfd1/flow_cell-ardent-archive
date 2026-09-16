@@ -29,6 +29,25 @@ acceptable ones are `propext`, `Classical.choice`, and `Quot.sound`. CI addition
 #print axioms FlowCell.Kirchhoff.Psi_lipschitzOnWith
 #print axioms FlowCell.Kirchhoff.Psi_zero
 
+-- Kirchhoff transform specialized to Assumption 2
+#print axioms FlowCell.ClosureAssumptions.admissibleInterval
+#print axioms FlowCell.ClosureAssumptions.Phi_strictMonoOn_Ioc
+#print axioms FlowCell.ClosureAssumptions.Psi_deriv_formula
+#print axioms FlowCell.ClosureAssumptions.Psi_lipschitzOnWith
+
+-- Mixed spaces: test-element identities of SI Lemma S2 and the Riesz lift
+#print axioms FlowCell.SaddlePoint.bForm_qb
+#print axioms FlowCell.SaddlePoint.bcForm_qc
+#print axioms FlowCell.SaddlePoint.MixedFESpaces.exists_L2_riesz
+
+-- Raw VGM closures
+#print axioms FlowCell.VGM.lamL_hasDerivAt
+#print axioms FlowCell.VGM.pc_hasDerivAt
+#print axioms FlowCell.VGM.lamG_hasDerivAt
+#print axioms FlowCell.VGM.D'_hasDerivAt
+#print axioms FlowCell.VGM.lamG_le
+#print axioms FlowCell.VGM.lamG_continuousOn
+
 -- Graded mesh
 #print axioms FlowCell.Mesh.gamma_eq
 #print axioms FlowCell.Mesh.one_lt_gamma_iff

@@ -3,8 +3,11 @@
 import FlowCell.Closures.Assumptions
 import FlowCell.Closures.Derived
 import FlowCell.Kirchhoff.Transform
+import FlowCell.Kirchhoff.Closure
 import FlowCell.Mesh.Graded
 import FlowCell.Newton.Perturbation
 import FlowCell.SaddlePoint.Abstract
+import FlowCell.SaddlePoint.MixedSpaces
 import FlowCell.Symmetry.Dyadic
 import FlowCell.Symmetry.ReflectionPrinciple
+import FlowCell.VGM.Raw

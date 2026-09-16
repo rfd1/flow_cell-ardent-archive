@@ -33,8 +33,8 @@ checks numerically and the Lean statement takes as a named hypothesis).
 |---|---|---|---|
 | `ass:closures` (manuscript 257-272) | Assumption 2 on the closures | `FlowCell.ClosureAssumptions` (explicit-derivative form), `ClosureAssumptions.ofContDiff` (from the paper's `C^2` wording), `lamG_contDiffOn`, `lamL_contDiffOn`, `pc_contDiffOn` | done |
 | manuscript 462-471 | `Λ^W` continuous, positive on `[0,1]`, endpoint values, positive floor | `ClosureAssumptions.LamW_continuousOn`, `LamW_zero`, `LamW_one`, `LamW_pos`, `exists_LamW_floor` | done |
-| manuscript 471-477 | `Φ' = -ν λ_L P_c'/Λ^W > 0`; `Φ` strictly increasing with derivative bounded away from zero on compact `I_s` | `ClosureAssumptions.Phi_deriv_pos`; `Kirchhoff.Phi_hasDerivWithinAt`, `Kirchhoff.Phi_strictMonoOn`, `Kirchhoff.exists_deriv_floor` | done (specialization of the Kirchhoff module to the closure structure: planned) |
-| manuscript 478-487 | inverse `Ψ`, `Ψ' = 1/(Φ'∘Ψ)`, `Ψ`, `Ψ'` bounded, `Ψ(0) = 1` | `Kirchhoff.Psi_Phi`, `Phi_Psi`, `Psi_hasDerivAt`, `Psi_lipschitzOnWith`, `Psi_zero` | done |
+| manuscript 471-477 | `Φ' = -ν λ_L P_c'/Λ^W > 0`; `Φ` strictly increasing with derivative bounded away from zero on compact `I_s` | `ClosureAssumptions.Phi_deriv_pos`; `Kirchhoff.Phi_hasDerivWithinAt`, `Kirchhoff.Phi_strictMonoOn`, `Kirchhoff.exists_deriv_floor`; specialized to Assumption 2 in `ClosureAssumptions.admissibleInterval`, `ClosureAssumptions.Phi_strictMonoOn`, `Phi_strictMonoOn_Ioc`, `exists_Phi_deriv_floor` | done |
+| manuscript 478-487 | inverse `Ψ`, `Ψ' = 1/(Φ'∘Ψ)`, `Ψ`, `Ψ'` bounded, `Ψ(0) = 1` | `Kirchhoff.Psi_Phi`, `Phi_Psi`, `Psi_hasDerivAt`, `Psi_lipschitzOnWith`, `Psi_zero`; for Assumption 2: `ClosureAssumptions.Psi_hasDerivAt`, `Psi_lipschitzOnWith`, `Psi_zero` | done |
 | Kirchhoff note Prop. "Inverse tangent" (= manuscript 1214-1228) | `Ψ'(z) = Λ^W/(-ν λ_L p_c')` at `Ψ(z)` | `Kirchhoff.Psi_deriv_formula` | done |
 | manuscript 503-512 | `Λ_G^N > 0` when `P > P_G^w` in the two-phase regime | `ClosureAssumptions.LamGN_pos` | done |
 | `eq:rho-def` (manuscript 541-557) | `ρ` finite iff trace saturation `< 1`, then positive | `ClosureAssumptions.rho_denom_ne_zero_iff`, `rho_pos` | done |
@@ -43,7 +43,7 @@ checks numerically and the Lean statement takes as a named hypothesis).
 | `lem:symmetry`, SI proof (SI 948-1031) | reflection induction: horizontal flux vanishes on `𝒟_i × (0,1)`, then on `Ω` | `Symmetry.ReflectionData` (the PDE facts as fields), `ReflectionData.midline_flux_zero`, `flux_zero_on_dyadicLevel`, `flux_zero` | done at the abstract level; concrete PDE class and covariance lemmas planned |
 | manuscript 614-648 | `∂_X P = ∂_X Π = 0`, reduction to 1D | | planned |
 | manuscript 698-728 | graded mesh: `eq:66a`, `eq:66b`, `eq:67`, `γ > 1 ⟺ φ < 1/2` | `Mesh.ell1_first_half`, `ell1_total`, `gamma_pow_eq`, `gamma_eq`, `one_lt_gamma_iff`, `exists_unique_gamma`, `mesh_wellDefined` | done |
-| manuscript 730-880 | discrete spaces, norms, forms `b`, `b_c`, `a_0` | `SaddlePoint.MixedFESpaces`, `Qh`, `Wh`, `bForm`, `bcForm`, `a0Form` | in progress |
+| manuscript 730-880 | discrete spaces, norms, forms `b`, `b_c`, `a_0` | `SaddlePoint.MixedFESpaces` (abstract; concrete piecewise polynomials are Tier 2), `Qh`, `Wh` (`WithLp 2` products with the paper's norms), `bForm`, `bcForm`, `FrozenWeights`, `a0Form`, `MixedFESpaces.exists_L2_riesz` | done |
 | SI `lem:discrete-b-infsup` | inf-sup for `b` and `b_c` with constant `≥ 1` | | planned |
 | SI `lem:discrete-kernel-stability` | trivial left kernel, kernel dimensions, positive inf-sup constant | `SaddlePoint.kernel_infsup` (constant from trivial kernel), `finrank_kerB`, `finrank_kerC`, `finrank_kerB_eq_finrank_kerC`; the kernel computation itself | done (bridge lemmas); kernel computation planned |
 | manuscript 1004-1013 | invertibility on the kernels is equivalent to a positive inf-sup constant | `SaddlePoint.exists_infSup_const_of_left_kernel_trivial`, `infSup_ge_of_forall_exists` | done |
@@ -52,7 +52,7 @@ checks numerically and the Lean statement takes as a named hypothesis).
 | `eq:frozen-error-map` (manuscript 1041-1049) | frozen iteration propagates the error as `-A_0^{-1} E` to first order | `Newton.frozenMap_hasFDerivAt`, `frozen_error_map_isLittleO` | done |
 | SI 344-348 | Weyl-type bound `σ_min(A_0 + E) ≥ σ_min(A_0) - ‖E‖` | `Newton.sigmaMin_add_ge`, `sigmaMin_pos_of_injective` (minimum-modulus `sigmaMin`) | done |
 | SI 348-352 | Banach lemma: `‖A_0^{-1}E‖ < 1` gives invertibility with an explicit bound | `Newton.banach_lemma` | done |
-| manuscript 1079-1110, SI 585-676 | raw VGM closures, closed-form derivatives, endpoint behaviour | `VGM.lamL`, `VGM.lamG`, `VGM.pc`, `VGM.D` and derivative lemmas | in progress |
+| manuscript 1079-1110, SI 585-676 | raw VGM closures, closed-form derivatives, endpoint behaviour | `VGM.lamL`, `VGM.lamG`, `VGM.pc`, `VGM.D` with closed-form first and second derivatives (`lamL_hasDerivAt`, `pc_hasDerivAt`, `lamG_hasDerivAt`, `D_hasDerivAt`, ...), endpoint values, signs, the Bernoulli bounds `A_le`, `lamG_le`, and continuity at `s = 1` for `q_G > 0` (`lamG_continuousOn`) | done |
 | SI `prop:admissible-exponents` (i)-(iii) | admissible exponent intervals, corrected curvature dichotomy | | planned |
 | manuscript 1111-1120, SI 760-790 | capped gas mobility: `C^2` gluing, strict monotonicity, normalization | | planned |
 | manuscript 1122-1159, SI 824-870 | wet-end continuations and the implied `p_c` | | planned (three numeric facts as hypotheses) |

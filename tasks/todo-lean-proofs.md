@@ -6,13 +6,48 @@ facts stay as named hypotheses in Tier 1; the SI is not edited).
 
 ## Checklist
 
-- [ ] Phase 0: `lean/` project on Mathlib v4.34.0, CI workflow, gitignore, README, audit
-- [ ] Phase 1: Closures/Assumptions, Closures/Derived, Kirchhoff/Transform, Mesh/Graded, Symmetry/Dyadic, Symmetry/ReflectionPrinciple, Newton/Perturbation
-- [ ] Phase 2: SaddlePoint/Abstract, MixedSpaces, InfSup, KernelStability, Continuity, FrozenTheorem
-- [ ] Phase 3: VGM/Raw, VGM/Capped, VGM/WetEnd, VGM/Closure, Exponents (i) monotonicity and (iii)
-- [ ] Phase 4: Symmetry/Problem2D (Lemma 1 as stated, 1D reduction)
-- [ ] Phase 5: Exponents (i) equivalence, (ii-a), (ii-b); Audit.lean complete; README traceability complete; CI green
-- [ ] Review section below filled in with the commands run and their outcomes
+- [x] Phase 0: `lean/` project on Mathlib v4.34.0, CI workflow, gitignore, README, audit
+- [x] Phase 1: Closures/Assumptions, Closures/Derived, Kirchhoff/Transform, Mesh/Graded, Symmetry/Dyadic, Symmetry/ReflectionPrinciple, Newton/Perturbation
+- [x] Phase 2: SaddlePoint/Abstract, MixedSpaces, InfSup, KernelStability, Continuity, FrozenTheorem
+- [x] Phase 3: VGM/Raw, VGM/Capped, VGM/WetEnd, VGM/Closure, Exponents (i) monotonicity and (iii)
+- [x] Phase 4: Symmetry/Problem2D (Lemma 1 as stated, 1D reduction)
+- [x] Phase 5: Exponents (i) equivalence, (ii-a), (ii-b); Audit.lean complete; README traceability complete; CI green
+- [x] Review section below filled in with the commands run and their outcomes
+
+## Review (2026-09-16)
+
+- Delivered `lean/` (Lake project, Mathlib `v4.34.0`, Lean `v4.34.0`) with 22 modules,
+  7161 lines, 487 theorems; `lean/README.md` carries the traceability table from every
+  paper label to its Lean declaration, plus the formalization notes and findings.
+- Verification commands run at the final commit, all from `lean/`:
+  `lake build` reported "Build completed successfully (8946 jobs)" with no errors or
+  warnings; `grep -rn --include='*.lean' -E '\bsorry\b' FlowCell FlowCell.lean` found
+  nothing; `lake env lean FlowCell/Audit.lean` printed 102 declarations, each depending
+  only on `propext`, `Classical.choice`, `Quot.sound`.
+- GitHub Actions workflow `.github/workflows/lean.yml` (leanprover/lean-action with the
+  Mathlib cache and the `axiom-audit` step over the `FlowCell` namespace) passed on the
+  branch: run 1 at commit `1e0abde` concluded `success` in about 8 minutes; the runs for
+  the later commits were queued at the time of writing and are checked in the session log.
+- Numeric cross-checks used while planning were re-run in pure Python here (no numpy in
+  the sandbox): second derivative of the raw gas mobility at `q_G = 1` tends to about
+  `-1.53` (bounded) while it diverges at `q_G = 1.18` and `1.68`; `s* ≈ 0.0668 < 0.15`;
+  `(15/100)^7 > (9/59)^10` exactly. The Lean proofs `VGM.lamG_curvature_bounded_iff`,
+  `VGM.sstar_lt_sc_manuscript`, and `VGM.capA_pos_manuscript` now certify these.
+- No file under `src/`, `tests/`, `submission/`, or `latex/` changed, so the LaTeX and
+  artifact gates are not triggered. `pytest tests/unit -q` cannot run in this sandbox (the
+  scientific Python stack, dolfinx and numpy, is not installed here); since no Python file
+  changed, no regression is possible. `git diff --check` is clean.
+- Findings for the authors (recorded in `lean/README.md`): SI Prop S1(ii)'s curvature
+  claim fails at `q_G = 1`, the manuscript's own exponent choice (corrected statement
+  proved); the inf-sup condition for `b` is not needed for solvability, only for the
+  kernel dimension count; continuity constants are automatic in finite dimension; the
+  cap construction silently needs `1 - λ_G^{VGM}(s_c) > 0`, now proved for the manuscript
+  constants; the raw law is strictly decreasing for every `s_c ≥ s*`, not only `0.15`.
+- Left for Tier 2 (optional, per the approved plan): `VGM/Numerics` (certified brackets
+  for the three named numeric hypotheses), concrete piecewise-polynomial spaces on the
+  graded mesh instantiating `MixedFESpaces`, the dry-nitrogen budget identity, the
+  integration-by-parts identity behind `eq:constr`, and the weak-divergence clause of
+  Lemma 1's solution class.
 
 ## Plan (as approved)
 

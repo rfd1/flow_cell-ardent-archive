@@ -80,6 +80,15 @@ acceptable ones are `propext`, `Classical.choice`, and `Quot.sound`. CI addition
 #print axioms FlowCell.VGM.lamG''_unbounded_of_lt_two
 #print axioms FlowCell.VGM.lamG_curvature_bounded_iff
 
+-- Assumption 2 for the manuscript's closure (three named numeric hypotheses remain)
+#print axioms FlowCell.VGM.pcReg_hasDerivWithinAt
+#print axioms FlowCell.VGM.pcReg_eq_pc_add_const
+#print axioms FlowCell.VGM.manuscriptClosure
+#print axioms FlowCell.VGM.manuscriptClosureInstance
+#print axioms FlowCell.VGM.manuscriptClosureInstance_lamG_contDiffOn
+#print axioms FlowCell.VGM.manuscriptClosureInstance_pc_contDiffOn
+#print axioms FlowCell.VGM.manuscriptClosureInstance_LamW_pos
+
 -- Graded mesh
 #print axioms FlowCell.Mesh.gamma_eq
 #print axioms FlowCell.Mesh.one_lt_gamma_iff

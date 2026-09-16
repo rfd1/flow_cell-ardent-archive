@@ -20,3 +20,4 @@ import FlowCell.VGM.Monotonicity
 import FlowCell.VGM.WetEnd
 import FlowCell.VGM.Capped
 import FlowCell.VGM.Exponents
+import FlowCell.VGM.Closure

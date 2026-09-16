@@ -57,7 +57,20 @@ checks numerically and the Lean statement takes as a named hypothesis).
 | SI `prop:admissible-exponents` (i) monotonicity, (iii) | `λ_L` strictly increasing for `a > -2/m` (concavity inequality from Bernoulli); `λ_G` nonincreasing on `[0,1]` iff `b ≥ 0`, dry-end overshoot for `b < 0` | `VGM.one_sub_rpow_le`, `lamL'_pos`, `lamL_strictMonoOn_Ioc`, `lamL_strictMonoOn`, `lamG_strictAntiOn_of_nonneg`, `exists_lamG_gt_one`, `lamG_antitoneOn_iff` | done |
 | SI `prop:admissible-exponents` (i) asymptotics, (ii); SI 585-676 | `λ_L ~ m² s^{a+2/m}` at `0⁺` and the extension criterion `a > -2/m`; `A = θ/m + O(θ²)`; `λ_G ~ m^{-2m} θ^{q_G}` at `1⁻` and the criterion `q_G > 0`; `λ_G' = O(θ^{q_G-1})`, `λ_G'' = O(θ^{q_G-2})`; curvature dichotomy corrected to `q_G ≥ 2` or `q_G = 1` | `VGM.lamL_isEquivalent`, `lamL_tendsto_zero_iff`, `A_sub_theta_div_m_isBigO`, `lamG_isEquivalent`, `lamG_tendsto_zero_iff`, `lamG'_isBigO`, `lamG''_isBigO`, `lamG''_bounded_of_two_le`, `lamG''_bounded_of_q_eq_one`, `lamG''_unbounded_of_lt_two`, `lamG_curvature_bounded_iff` | done (statement corrected, see findings) |
 | manuscript 1111-1120, SI 760-790 | capped gas mobility: coefficients as in `constitutive_variants.py`, `C^2` gluing at `s_c`, strict monotonicity, normalization; raw law strictly decreasing beyond `s_* = (1-1/(2m))^{m/(1-m)}`; `s_* < s_c` and `λ_G^{VGM}(s_c) < 1` for the manuscript constants by exact rational arithmetic | `VGM.lamGcap`, `cap_value`, `cap_deriv`, `cap_deriv2`, `lamGcap_hasDerivAt`, `q_pos_on_Icc` (the code's vertex certificate), `lamG'_neg_of_sstar_lt`, `sstar_lt_sc_manuscript`, `capA_pos_manuscript`, `lamGcap_strictAntiOn`, bundles `lamGcap_closure`, `lamGcap_closure_manuscript` | done; `q > 0` on `[0,1]` for the computed coefficients is the named hypothesis `hcert` (hypothesis) |
+| manuscript 1143-1166 | the implied `p_c := ∫_s^1 D/λ_L` satisfies the capillary clause (`p_c(1) = 0`, `p_c' = -D/λ_L < 0`, `C^2` on `(0,1]`), differs from `p_c^{VGM}` by a constant below `s_ℓ`; the manuscript's closure satisfies Assumption 2 | `VGM.pcReg`, `pcReg_hasDerivWithinAt`, `pcReg'_neg`, `pcReg''_continuousOn`, `pcReg_eq_pc_add_const`, `VGM.manuscriptClosure` (parametric), `VGM.manuscriptClosureInstance` (the manuscript constants; remaining hypotheses `hcert`, `hslope`, `hd`), corollaries `manuscriptClosureInstance_lamG_contDiffOn`, `_pc_contDiffOn`, `_LamW_pos` | done (three named numeric hypotheses) |
 | manuscript 1122-1159, SI 824-870 | wet-end quartic and cubic continuations (shifted Hermite form), `C^2` gluing at `s_ℓ`, `ℓ(1) = 1`, `ℓ''(1) = M_1`, `d''(1) = M_2`, strict monotonicity of the glued `λ_L`, positivity of the glued `D` | `VGM.ell`, `dcont`, `lamLreg`, `Dreg`, `ell_one`, `ell''_one`, `dcont''_one`, `lamLreg_hasDerivAt`, `Dreg_hasDerivAt`, `lamLreg_strictMonoOn`, `Dreg_pos`, bundles `lamLreg_closure`, `Dreg_closure` | done; `ℓ' > 0` and `d > 0` on `[s_ℓ, 1]` are the named hypotheses `hslope`, `hd` (hypothesis) |
+
+## Status summary
+
+Every theorem, lemma, proposition and derivation of the manuscript and SI listed above is
+formalized and builds without `sorry`; the axiom audit reports only `propext`,
+`Classical.choice`, and `Quot.sound`. Three facts remain named hypotheses because the paper
+itself certifies them numerically rather than proving them: positivity of the cap's
+quadratic factor `q` on `[0,1]` for the computed coefficients (`hcert`), `ℓ' > 0` on
+`[s_ℓ, 1]` (`hslope`), and `d > 0` on `[s_ℓ, 1]` (`hd`). They are checked in double precision
+by `tests/unit/test_constitutive_variants.py` and `tests/unit/test_vgm.py`, and a certified
+Lean verification by rational-power bracketing is the planned Tier 2 module `VGM/Numerics`
+(see `tasks/todo-lean-proofs.md`).
 
 ## Formalization notes and findings
 

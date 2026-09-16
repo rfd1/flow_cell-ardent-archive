@@ -18,6 +18,8 @@ Repo Map
 - `assets/`: editable figure sources and non-submission source images.
 - `artifacts/`: first-class manuscript outputs and source data needed to verify them.
 - `tasks/`: local planning and review notes.
+- `lean/`: Lean 4 + Mathlib formalization of the manuscript's proofs (see `lean/README.md`);
+  checked by `.github/workflows/lean.yml`.
 
 Common Commands
 ---------------

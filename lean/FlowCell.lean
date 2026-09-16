@@ -18,3 +18,4 @@ import FlowCell.Symmetry.Problem2D
 import FlowCell.VGM.Raw
 import FlowCell.VGM.Monotonicity
 import FlowCell.VGM.WetEnd
+import FlowCell.VGM.Capped

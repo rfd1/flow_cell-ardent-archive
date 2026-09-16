@@ -4,7 +4,6 @@ name: Lean proofs
 
 on:
   push:
-    branches: [ "main" ]
     paths: [ "lean/**", ".github/workflows/lean.yml" ]
   pull_request:
     branches: [ "main" ]

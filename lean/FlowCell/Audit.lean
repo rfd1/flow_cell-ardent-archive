@@ -106,6 +106,15 @@ acceptable ones are `propext`, `Classical.choice`, and `Quot.sound`. CI addition
 #print axioms FlowCell.Symmetry.flux_indep_X
 #print axioms FlowCell.Symmetry.oneD_system
 
+-- Capped gas mobility
+#print axioms FlowCell.VGM.hasDerivAt_piecewise
+#print axioms FlowCell.VGM.q_pos_on_Icc
+#print axioms FlowCell.VGM.lamG'_neg_of_sstar_lt
+#print axioms FlowCell.VGM.sstar_lt_sc_manuscript
+#print axioms FlowCell.VGM.capA_pos_manuscript
+#print axioms FlowCell.VGM.lamGcap_closure
+#print axioms FlowCell.VGM.lamGcap_closure_manuscript
+
 -- Wet-end continuations
 #print axioms FlowCell.VGM.ell_one
 #print axioms FlowCell.VGM.ell''_one

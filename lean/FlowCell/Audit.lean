@@ -40,6 +40,19 @@ acceptable ones are `propext`, `Classical.choice`, and `Quot.sound`. CI addition
 #print axioms FlowCell.SaddlePoint.bcForm_qc
 #print axioms FlowCell.SaddlePoint.MixedFESpaces.exists_L2_riesz
 
+-- SI Lemma S2, SI Lemma S3, continuity constants, and Theorem 1
+#print axioms FlowCell.SaddlePoint.bForm_infSup
+#print axioms FlowCell.SaddlePoint.bcForm_infSup
+#print axioms FlowCell.SaddlePoint.bForm_infSup_iInf_iSup
+#print axioms FlowCell.SaddlePoint.bcForm_infSup_iInf_iSup
+#print axioms FlowCell.SaddlePoint.finrank_kerB_bForm_eq_finrank_kerC_bcForm
+#print axioms FlowCell.SaddlePoint.a0Form_continuity
+#print axioms FlowCell.SaddlePoint.a0Form_kernel_condition
+#print axioms FlowCell.SaddlePoint.a0Form_kernel_infsup
+#print axioms FlowCell.SaddlePoint.discrete_frozen_linearization
+#print axioms FlowCell.SaddlePoint.discrete_frozen_linearization_existsUnique
+#print axioms FlowCell.SaddlePoint.discrete_frozen_linearization_stability
+
 -- Raw VGM closures
 #print axioms FlowCell.VGM.lamL_hasDerivAt
 #print axioms FlowCell.VGM.pc_hasDerivAt

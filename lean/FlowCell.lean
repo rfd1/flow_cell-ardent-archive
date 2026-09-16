@@ -8,6 +8,10 @@ import FlowCell.Mesh.Graded
 import FlowCell.Newton.Perturbation
 import FlowCell.SaddlePoint.Abstract
 import FlowCell.SaddlePoint.MixedSpaces
+import FlowCell.SaddlePoint.InfSup
+import FlowCell.SaddlePoint.Continuity
+import FlowCell.SaddlePoint.KernelStability
+import FlowCell.SaddlePoint.FrozenTheorem
 import FlowCell.Symmetry.Dyadic
 import FlowCell.Symmetry.ReflectionPrinciple
 import FlowCell.VGM.Raw

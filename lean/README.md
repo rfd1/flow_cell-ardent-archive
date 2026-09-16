@@ -26,8 +26,8 @@ SI label (or line range) it renders.
 
 ## Traceability
 
-Statuses: done (proved, standard axioms only), planned, hypothesis (a fact the paper
-checks numerically and the Lean statement takes as a named hypothesis).
+Statuses: done (proved, standard axioms only); hypothesis (a fact the paper checks
+numerically and the Lean statement takes as a named hypothesis).
 
 | Paper label (file, lines) | Statement | Lean declaration | Status |
 |---|---|---|---|
@@ -83,7 +83,8 @@ Lean verification by rational-power bracketing is the planned Tier 2 module `VGM
   image, matching the paper's "by continuous extension" at the endpoints.
 - Lemma 1 is split into an abstract reflection principle (`ReflectionData`) whose fields are
   exactly the PDE facts the SI proof uses (restriction, slab uniqueness, reflection
-  covariance, wall condition) and a concrete instantiation (planned). The induction carries
+  covariance, wall condition) and the concrete instantiation `Symmetry.Problem2D`, whose
+  `IsSol2D` class writes the equations with slice derivatives. The induction carries
   two invariants: the field solves every level-`i` slab problem, and the flux vanishes on
   `𝒟_i × (0,1)`.
 - The generalized saddle-point theorem needs only the inf-sup condition for `b_c` and the

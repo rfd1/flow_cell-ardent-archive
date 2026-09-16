@@ -68,6 +68,18 @@ acceptable ones are `propext`, `Classical.choice`, and `Quot.sound`. CI addition
 #print axioms FlowCell.VGM.exists_lamG_gt_one
 #print axioms FlowCell.VGM.lamG_antitoneOn_iff
 
+-- SI Proposition S1 (i) asymptotics and (ii), with the corrected curvature dichotomy
+#print axioms FlowCell.VGM.lamL_isEquivalent
+#print axioms FlowCell.VGM.lamL_tendsto_zero_iff
+#print axioms FlowCell.VGM.lamG_isEquivalent
+#print axioms FlowCell.VGM.lamG_tendsto_zero_iff
+#print axioms FlowCell.VGM.lamG'_isBigO
+#print axioms FlowCell.VGM.lamG''_isBigO
+#print axioms FlowCell.VGM.lamG''_bounded_of_two_le
+#print axioms FlowCell.VGM.lamG''_bounded_of_q_eq_one
+#print axioms FlowCell.VGM.lamG''_unbounded_of_lt_two
+#print axioms FlowCell.VGM.lamG_curvature_bounded_iff
+
 -- Graded mesh
 #print axioms FlowCell.Mesh.gamma_eq
 #print axioms FlowCell.Mesh.one_lt_gamma_iff

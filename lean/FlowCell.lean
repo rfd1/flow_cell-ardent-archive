@@ -19,3 +19,4 @@ import FlowCell.VGM.Raw
 import FlowCell.VGM.Monotonicity
 import FlowCell.VGM.WetEnd
 import FlowCell.VGM.Capped
+import FlowCell.VGM.Exponents

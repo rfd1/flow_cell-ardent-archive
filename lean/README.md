@@ -11,7 +11,7 @@ the Lean development is checked by `.github/workflows/lean.yml`.
 cd lean
 lake exe cache get   # Mathlib oleans (several GB, once)
 lake build           # builds FlowCell
-lake env lean FlowCell/Audit.lean   # prints the axioms every theorem depends on
+lake env lean FlowCell/Audit.lean   # prints the axioms the main theorems depend on
 ```
 
 Toolchain: install `elan`, which reads `lean-toolchain`.
@@ -22,19 +22,63 @@ The repository's truth-source order (code, artifacts, notes, prose) applies. Def
 mirror the implementation: the cap polynomial and its coefficients follow
 `src/flowcell_1d/constitutive_variants.py`, the wet-end continuations follow
 `src/flowcell_1d/van_genuchten_m.py`, and every theorem statement cites the manuscript or
-SI label it renders.
+SI label (or line range) it renders.
 
 ## Traceability
 
-| Paper label (file) | Statement | Lean declaration | Status |
-|---|---|---|---|
-| smoke | Mathlib available | `flowcell_smoke` | done |
+Statuses: done (proved, standard axioms only), planned, hypothesis (a fact the paper
+checks numerically and the Lean statement takes as a named hypothesis).
 
-Statuses: planned, in progress, done, hypothesis (a fact the paper checks numerically and
-the Lean statement takes as a named hypothesis).
+| Paper label (file, lines) | Statement | Lean declaration | Status |
+|---|---|---|---|
+| `ass:closures` (manuscript 257-272) | Assumption 2 on the closures | `FlowCell.ClosureAssumptions` (explicit-derivative form), `ClosureAssumptions.ofContDiff` (from the paper's `C^2` wording), `lamG_contDiffOn`, `lamL_contDiffOn`, `pc_contDiffOn` | done |
+| manuscript 462-471 | `Λ^W` continuous, positive on `[0,1]`, endpoint values, positive floor | `ClosureAssumptions.LamW_continuousOn`, `LamW_zero`, `LamW_one`, `LamW_pos`, `exists_LamW_floor` | done |
+| manuscript 471-477 | `Φ' = -ν λ_L P_c'/Λ^W > 0`; `Φ` strictly increasing with derivative bounded away from zero on compact `I_s` | `ClosureAssumptions.Phi_deriv_pos`; `Kirchhoff.Phi_hasDerivWithinAt`, `Kirchhoff.Phi_strictMonoOn`, `Kirchhoff.exists_deriv_floor` | done (specialization of the Kirchhoff module to the closure structure: planned) |
+| manuscript 478-487 | inverse `Ψ`, `Ψ' = 1/(Φ'∘Ψ)`, `Ψ`, `Ψ'` bounded, `Ψ(0) = 1` | `Kirchhoff.Psi_Phi`, `Phi_Psi`, `Psi_hasDerivAt`, `Psi_lipschitzOnWith`, `Psi_zero` | done |
+| Kirchhoff note Prop. "Inverse tangent" (= manuscript 1214-1228) | `Ψ'(z) = Λ^W/(-ν λ_L p_c')` at `Ψ(z)` | `Kirchhoff.Psi_deriv_formula` | done |
+| manuscript 503-512 | `Λ_G^N > 0` when `P > P_G^w` in the two-phase regime | `ClosureAssumptions.LamGN_pos` | done |
+| `eq:rho-def` (manuscript 541-557) | `ρ` finite iff trace saturation `< 1`, then positive | `ClosureAssumptions.rho_denom_ne_zero_iff`, `rho_pos` | done |
+| `ass:reference` remark (manuscript 924-932) | coefficient floor forces `P - P_G^w ≥ c_G/K` | `ClosureAssumptions.pressure_gap_of_floor`, `pressure_gap_pos` | done |
+| SI `lem:dyadic-density` | `𝒟` dense in `[0, β]` | `Symmetry.dyadicSet_dense`, `Symmetry.closure_dyadicSet` | done |
+| `lem:symmetry`, SI proof (SI 948-1031) | reflection induction: horizontal flux vanishes on `𝒟_i × (0,1)`, then on `Ω` | `Symmetry.ReflectionData` (the PDE facts as fields), `ReflectionData.midline_flux_zero`, `flux_zero_on_dyadicLevel`, `flux_zero` | done at the abstract level; concrete PDE class and covariance lemmas planned |
+| manuscript 614-648 | `∂_X P = ∂_X Π = 0`, reduction to 1D | | planned |
+| manuscript 698-728 | graded mesh: `eq:66a`, `eq:66b`, `eq:67`, `γ > 1 ⟺ φ < 1/2` | `Mesh.ell1_first_half`, `ell1_total`, `gamma_pow_eq`, `gamma_eq`, `one_lt_gamma_iff`, `exists_unique_gamma`, `mesh_wellDefined` | done |
+| manuscript 730-880 | discrete spaces, norms, forms `b`, `b_c`, `a_0` | `SaddlePoint.MixedFESpaces`, `Qh`, `Wh`, `bForm`, `bcForm`, `a0Form` | in progress |
+| SI `lem:discrete-b-infsup` | inf-sup for `b` and `b_c` with constant `≥ 1` | | planned |
+| SI `lem:discrete-kernel-stability` | trivial left kernel, kernel dimensions, positive inf-sup constant | `SaddlePoint.kernel_infsup` (constant from trivial kernel), `finrank_kerB`, `finrank_kerC`, `finrank_kerB_eq_finrank_kerC`; the kernel computation itself | done (bridge lemmas); kernel computation planned |
+| manuscript 1004-1013 | invertibility on the kernels is equivalent to a positive inf-sup constant | `SaddlePoint.exists_infSup_const_of_left_kernel_trivial`, `infSup_ge_of_forall_exists` | done |
+| generalized saddle-point theorem (cited, Nicolaides 1982; Boffi, Brezzi, Fortin 2013) | unique solvability and stability of the block system | `SaddlePoint.saddle_point_solvable` | done |
+| `thm:discrete-frozen-linearization` | Theorem 1 for the mixed spaces | | planned |
+| `eq:frozen-error-map` (manuscript 1041-1049) | frozen iteration propagates the error as `-A_0^{-1} E` to first order | `Newton.frozenMap_hasFDerivAt`, `frozen_error_map_isLittleO` | done |
+| SI 344-348 | Weyl-type bound `σ_min(A_0 + E) ≥ σ_min(A_0) - ‖E‖` | `Newton.sigmaMin_add_ge`, `sigmaMin_pos_of_injective` (minimum-modulus `sigmaMin`) | done |
+| SI 348-352 | Banach lemma: `‖A_0^{-1}E‖ < 1` gives invertibility with an explicit bound | `Newton.banach_lemma` | done |
+| manuscript 1079-1110, SI 585-676 | raw VGM closures, closed-form derivatives, endpoint behaviour | `VGM.lamL`, `VGM.lamG`, `VGM.pc`, `VGM.D` and derivative lemmas | in progress |
+| SI `prop:admissible-exponents` (i)-(iii) | admissible exponent intervals, corrected curvature dichotomy | | planned |
+| manuscript 1111-1120, SI 760-790 | capped gas mobility: `C^2` gluing, strict monotonicity, normalization | | planned |
+| manuscript 1122-1159, SI 824-870 | wet-end continuations and the implied `p_c` | | planned (three numeric facts as hypotheses) |
 
 ## Formalization notes and findings
 
-To be filled in as modules land: design choices (abstract mixed spaces, explicit
-derivative fields, slice derivatives), and statements where the formal version differs
-from the paper's wording.
+- Assumption 2 is stated in explicit-derivative form (fields `lamG'`, `lamG''`, `pc'`, `pc''`
+  with `HasDerivAt`/`HasDerivWithinAt`), and `ClosureAssumptions.ofContDiff` builds it from the
+  paper's `C^2` wording. This avoids `derivWithin` bookkeeping downstream.
+- The Kirchhoff module is parametrized by functions and an `AdmissibleInterval` hypothesis
+  (integrand continuous on `[s₋, 1]`, `Φ' > 0`), which the closure module discharges. `Ψ` is
+  `Function.invFunOn Φ I_s`, and "Ψ' bounded" is rendered as `LipschitzOnWith` on the closed
+  image, matching the paper's "by continuous extension" at the endpoints.
+- Lemma 1 is split into an abstract reflection principle (`ReflectionData`) whose fields are
+  exactly the PDE facts the SI proof uses (restriction, slab uniqueness, reflection
+  covariance, wall condition) and a concrete instantiation (planned). The induction carries
+  two invariants: the field solves every level-`i` slab problem, and the flux vanishes on
+  `𝒟_i × (0,1)`.
+- The generalized saddle-point theorem needs only the inf-sup condition for `b_c` and the
+  kernel condition; the inf-sup condition for `b` enters only the dimension count
+  `dim K_b = dim K_c`. Continuity of the forms is automatic in finite dimension and is not a
+  hypothesis anywhere.
+- `Newton.sigmaMin` is the minimum modulus `inf_{‖x‖=1} ‖A x‖`, the operational meaning of the
+  measured `σ_min`; equality with the smallest singular value is not needed.
+- `frozenMap A0 F q := (A0 q)⁻¹ (A0 q q - F q)` makes "to first order" precise: its Fréchet
+  derivative at a solution is `-A_0^{-1} E` with `E = A_1 - A_0`.
+- SI Proposition S1(ii) claims `λ_G''` is bounded at `s = 1` iff `q_G ≥ 2`; this fails at
+  `q_G = 1` (the manuscript's own choice), where the second derivative is bounded. The Lean
+  statement will carry the corrected condition (`q_G ≥ 2` or `q_G = 1`).

@@ -3,9 +3,55 @@ import FlowCell
 /-!
 # Axiom audit
 
-Every top-level theorem of the development is listed here. Running
+The main theorems of the development are listed here. Running
 `lake env lean FlowCell/Audit.lean` prints the axioms each depends on; the only
-acceptable ones are `propext`, `Classical.choice`, and `Quot.sound`.
+acceptable ones are `propext`, `Classical.choice`, and `Quot.sound`. CI additionally runs
+`leanprover-community/axiom-audit` over the whole `FlowCell` namespace.
 -/
 
-#print axioms flowcell_smoke
+-- Closures (Assumption 2 and its consequences)
+#print axioms FlowCell.ClosureAssumptions.lamG_contDiffOn
+#print axioms FlowCell.ClosureAssumptions.pc_contDiffOn
+#print axioms FlowCell.ClosureAssumptions.LamW_pos
+#print axioms FlowCell.ClosureAssumptions.exists_LamW_floor
+#print axioms FlowCell.ClosureAssumptions.LamGN_pos
+#print axioms FlowCell.ClosureAssumptions.rho_denom_ne_zero_iff
+#print axioms FlowCell.ClosureAssumptions.rho_pos
+#print axioms FlowCell.ClosureAssumptions.pressure_gap_of_floor
+#print axioms FlowCell.ClosureAssumptions.Phi_deriv_pos
+
+-- Kirchhoff transform
+#print axioms FlowCell.Kirchhoff.Phi_hasDerivWithinAt
+#print axioms FlowCell.Kirchhoff.Phi_strictMonoOn
+#print axioms FlowCell.Kirchhoff.exists_deriv_floor
+#print axioms FlowCell.Kirchhoff.Psi_hasDerivAt
+#print axioms FlowCell.Kirchhoff.Psi_deriv_formula
+#print axioms FlowCell.Kirchhoff.Psi_lipschitzOnWith
+#print axioms FlowCell.Kirchhoff.Psi_zero
+
+-- Graded mesh
+#print axioms FlowCell.Mesh.gamma_eq
+#print axioms FlowCell.Mesh.one_lt_gamma_iff
+#print axioms FlowCell.Mesh.exists_unique_gamma
+#print axioms FlowCell.Mesh.mesh_wellDefined
+
+-- Perturbation bounds and the frozen error map
+#print axioms FlowCell.Newton.sigmaMin_add_ge
+#print axioms FlowCell.Newton.sigmaMin_pos_of_injective
+#print axioms FlowCell.Newton.banach_lemma
+#print axioms FlowCell.Newton.frozenMap_hasFDerivAt
+#print axioms FlowCell.Newton.frozen_error_map_isLittleO
+
+-- Generalized saddle-point theorem and bridge lemmas
+#print axioms FlowCell.SaddlePoint.saddle_point_solvable
+#print axioms FlowCell.SaddlePoint.exists_infSup_const_of_left_kernel_trivial
+#print axioms FlowCell.SaddlePoint.kernel_infsup
+#print axioms FlowCell.SaddlePoint.infSup_ge_of_forall_exists
+#print axioms FlowCell.SaddlePoint.finrank_kerB
+#print axioms FlowCell.SaddlePoint.finrank_kerC
+
+-- Dyadic density and the abstract reflection principle
+#print axioms FlowCell.Symmetry.dyadicSet_dense
+#print axioms FlowCell.Symmetry.closure_dyadicSet
+#print axioms FlowCell.Symmetry.ReflectionData.flux_zero_on_dyadicLevel
+#print axioms FlowCell.Symmetry.ReflectionData.flux_zero

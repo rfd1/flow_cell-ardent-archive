@@ -1,1 +1,10 @@
-import FlowCell.Smoke
+-- Root module of the FlowCell development: machine-checked proofs for the TIPM manuscript.
+-- See README.md for the traceability table from paper labels to declarations.
+import FlowCell.Closures.Assumptions
+import FlowCell.Closures.Derived
+import FlowCell.Kirchhoff.Transform
+import FlowCell.Mesh.Graded
+import FlowCell.Newton.Perturbation
+import FlowCell.SaddlePoint.Abstract
+import FlowCell.Symmetry.Dyadic
+import FlowCell.Symmetry.ReflectionPrinciple
